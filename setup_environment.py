@@ -67,7 +67,6 @@ def install(python: Path, *requirements: str, repair_qt: bool = False) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Install this project and its dependencies in the project's .venv.",
-        epilog="The optional live microscope recorder also needs licensed AutoScript TEM 1.18.0 vendor wheels.",
     )
     parser.add_argument("--gpu", action="store_true", help="Include the CUDA 12 Python packages.")
     parser.add_argument("--cad", action="store_true", help="Install STEP tools separately in environment/cad.")

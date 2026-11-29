@@ -1,0 +1,81 @@
+{
+  "definition": "Equally weighted axis nodes at the stated tip-relative endpoints; sqrt(mean(Bz**2)).",
+  "interpretation": "The coil excitations are shared. The sleeve geometry, tetrahedra and vacuum continuation change, so this is not a same-mesh material-off comparison.",
+  "cases": {
+    "prior_L3": {
+      "mesh_sha256": "648265c259793028bde93e7a04f7adf49ef65104981184377cd385a83b206500",
+      "input_sha256": "7b5686523af7053626ff4180a5888ad112e83832f7952bf65e5a3dd4d361255d",
+      "excitation_sha256": "ad44b1314c7de2894d7ed35a970e94a289d74436448ae869a6d17d15a62e1cd7",
+      "solution_sha256": "0957da756f65382aaed7648eb7e85a04a3c93c6aaa21813a961bd6afca53da2d",
+      "gun_table_sha256": "0b8968817a08e3b1c1237216ab2325fbdf70bb50bb0e5f481ff662d37b19fd99",
+      "mesh_format": "netgen-local-bisection",
+      "tetrahedra": 2454833,
+      "P2_degrees_of_freedom": 3293857,
+      "nonlinear_relative_residual": 1.296526961548001e-07,
+      "steps_in_final_solver_run": 2,
+      "gun_vacuum_radius_mm": 12.0,
+      "axis": {
+        "0-38_mm": {
+          "nodes": 77,
+          "Bz_RMS_uT": 80.74766380051184,
+          "transverse_B_RMS_uT": 0.01847684377358198
+        },
+        "50-350_mm": {
+          "nodes": 601,
+          "Bz_RMS_uT": 1144.9881279251724,
+          "transverse_B_RMS_uT": 0.5863814458825464
+        }
+      }
+    },
+    "new_level_2": {
+      "mesh_sha256": "d1ccbac226fd9231d66c253ecdcb4cbcac7bbc7334b5c34e5d60844cedb5b371",
+      "input_sha256": "8313005e2a9147f7cc7319f632700c4de4578dc3b57cced69c135699eca5b04e",
+      "excitation_sha256": "ad44b1314c7de2894d7ed35a970e94a289d74436448ae869a6d17d15a62e1cd7",
+      "solution_sha256": "ed9c1dc12e82f5a89d675f4e28c90251d95fb521c6310457ac38808dddafb64f",
+      "gun_table_sha256": "5d54bea24f6f7714f8265153d0dfd07fa71c2b3d92e23ae61c2c71de4acbe26e",
+      "mesh_format": "netgen-gun-shield",
+      "tetrahedra": 2332531,
+      "P2_degrees_of_freedom": 3120189,
+      "nonlinear_relative_residual": 1.024426955703254e-08,
+      "steps_in_final_solver_run": 19,
+      "gun_vacuum_radius_mm": 4.9,
+      "axis": {
+        "0-38_mm": {
+          "nodes": 77,
+          "Bz_RMS_uT": 1486.0773775815915,
+          "transverse_B_RMS_uT": 0.3913929383324631
+        },
+        "50-350_mm": {
+          "nodes": 601,
+          "Bz_RMS_uT": 4.395744433782206,
+          "transverse_B_RMS_uT": 0.00058485460068357
+        }
+      }
+    },
+    "new_level_1": {
+      "mesh_sha256": "448f2ebb1c291b73194e1090d13ae2cdc7416fc1a1b3b94c30d54723fa0f7120",
+      "input_sha256": "8313005e2a9147f7cc7319f632700c4de4578dc3b57cced69c135699eca5b04e",
+      "excitation_sha256": "ad44b1314c7de2894d7ed35a970e94a289d74436448ae869a6d17d15a62e1cd7",
+      "solution_sha256": "0ec24e04d069acd0c44463dfd1ac91842fb41f94bc17754747b8d00e26d3bbe2",
+      "gun_table_sha256": "17c535e5478c86ee6775ca30882e885b5bc9995a310ae67a641cad4086a2ba3a",
+      "mesh_format": "netgen-gun-shield",
+      "tetrahedra": 1195784,
+      "P2_degrees_of_freedom": 1601142,
+      "nonlinear_relative_residual": 1.1107056918430329e-11,
+      "steps_in_final_solver_run": 21,
+      "gun_vacuum_radius_mm": 4.9,
+      "axis": {
+        "0-38_mm": {
+          "nodes": 77,
+          "Bz_RMS_uT": 1420.2479761712607,
+          "transverse_B_RMS_uT": 108.6898137412888
+        },
+        "50-350_mm": {
+          "nodes": 601,
+          "Bz_RMS_uT": 4.298151231455934,
+          "transverse_B_RMS_uT": 0.00901891668471558
+        }
+      }
+    }
+  }
+}

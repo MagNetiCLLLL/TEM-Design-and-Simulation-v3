@@ -1,0 +1,12 @@
+configs/operating_modes/** -text
+configs/physics/*.json -text
+configs/materials/** -text
+configs/instruments/** -text
+licenses/** -text
+third_party_licenses/** -text
+LICENSE -text
+COPYRIGHT -text
+*.npz binary
+*.sol binary
+*.gz binary
+*.png binary

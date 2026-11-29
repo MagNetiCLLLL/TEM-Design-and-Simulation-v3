@@ -1,0 +1,286 @@
+{
+  "source_sampling": "fei-tip-diametric-equal-pairs-v1",
+  "source_phase_current_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+  "format": "nanoprobe-total-field-v1",
+  "case": "magnetic2-p2",
+  "source_count": 100000,
+  "source_current_uA": 15.0,
+  "gun_exit_z_mm": 450.0,
+  "specimen_upper_surface_z_mm": 1599.1999974999999,
+  "c2_aperture_um": 100,
+  "solution_sha256": "ed9c1dc12e82f5a89d675f4e28c90251d95fb521c6310457ac38808dddafb64f",
+  "electrode_request_sha256": "5becb10a4c55e95f17f4599316c264b29a53de504720d217c461ff8947e3212a",
+  "finite_element_order": 2,
+  "cells": 2332531,
+  "refinement": {
+    "magnetic": {
+      "mesh_level": 2,
+      "order": 2,
+      "fine_size_factor": 0.7,
+      "axis_size_before_scaling_mm": 1.7,
+      "radial_size_slope": 0.22,
+      "axial_size_slope": 0.19,
+      "fine_start_local_mm": -15.0,
+      "fine_end_local_mm": 1160.0,
+      "curvature_elements": 32,
+      "minimum_circle_nodes": 36,
+      "exterior_max_size_mm": 65.0,
+      "relative_residual": 2e-07
+    },
+    "bore": {
+      "column_axial_pitch_mm": 0.25,
+      "column_radial_nodes": 21,
+      "column_azimuth_nodes": 32,
+      "gun_axial_pitch_mm": 0.5,
+      "gun_radial_nodes": 31,
+      "gun_azimuth_nodes": 40
+    },
+    "electrostatic": {
+      "exit_mm": 1650.0,
+      "downstream_max_pitch_mm": 2.0,
+      "relative_residual": 1e-09,
+      "maximum_vertices": 2000000
+    }
+  },
+  "electrostatic": {
+    "domain_end_mm": 1650.0,
+    "model": "Single axisymmetric curved-tip electrode FEM",
+    "grounded_foils": [
+      "C1",
+      "C2",
+      "C3"
+    ],
+    "vertices": 1942934,
+    "relative_residual": 1.7462298274040223e-15,
+    "outer_rings": 7,
+    "high_tension_kV": 300.0,
+    "installed_initial_source_uA": 15.0,
+    "isolated_conductors": [
+      {
+        "key": "magnetic_sleeve",
+        "potential_relative_to_tip_V": 138834.18204274736,
+        "net_free_charge_C": -1.0297736881795152e-19,
+        "sum_absolute_nodal_charges_C": 1.0368927913254055e-06,
+        "voltage_spread_V": 0.0
+      }
+    ],
+    "gun_exit_kinetic_energy": {
+      "min_eV": 300000.20041982166,
+      "current_weighted_mean_eV": 300000.5775932825,
+      "max_eV": 300002.26290520676,
+      "max_energy_balance_error_eV": 0.00040857910074354464
+    }
+  },
+  "magnetostatic": "Three-dimensional nonlinear total field, curl(T)=J, H=T-grad(u), div(B)=0",
+  "force_interpolation": "Unaveraged three-dimensional current-free bore continuation; direct gun and column field tables",
+  "resource_limits": {
+    "logical_cpu_ids": [
+      8,
+      10
+    ],
+    "logical_cpus_on_execution_host": 32,
+    "gpu_devices_used": 0
+  },
+  "current_A": {
+    "probe_hp1_hexapole": -2.631749,
+    "probe_hp2_hexapole": 0.036981,
+    "probe_hpol_hexapole_x": -1.145727,
+    "probe_hpol_hexapole_y": -11.582695,
+    "probe_tl21_lens": 353.1021327704256,
+    "probe_tl22_lens": -88.91303609451654,
+    "condenser_lens_1/physical-pack-0": -21.25,
+    "condenser_lens_2/physical-pack-1": -14.85,
+    "condenser_lens_3/physical-pack-2": 5.562648353,
+    "mini_condenser/physical-pack-3": 358.4096160285103,
+    "objective_lens/physical-pack-4": -14.431176778551986,
+    "objective_lens/physical-pack-5": -14.431176778551986,
+    "diffraction_lens/physical-pack-6": 28.96289606194065,
+    "intermediate_lens/physical-pack-7": 0.06188894277520134,
+    "projector_lens_1/physical-pack-8": 32.8252695494996,
+    "projector_lens_2/physical-pack-9": 7.514137300316783,
+    "ac/0/x": 0.0,
+    "ac/0/y": 0.0,
+    "ac/1/x": 0.0,
+    "ac/1/y": 0.0,
+    "adapter_lens": -112.77063311500001,
+    "probe_tl12_lens": -142.41081473687055,
+    "probe_hpc_hexapole_x": 69.869465,
+    "probe_hpc_hexapole_y": -90.968633,
+    "entrance0x": 0.0,
+    "entrance0y": 0.0,
+    "entrance1x": 0.0,
+    "entrance1y": 0.0,
+    "qpolx": 9.004216413614675e-05,
+    "qpoly": 0.00019573775588477635
+  },
+  "installed_geometry": {
+    "matched_windings": 30,
+    "matched_solids": 95,
+    "additional_CAD_BH_or_soft_magnetic_regions": []
+  },
+  "constitutive_curves": {
+    "armco_pure_iron": {
+      "knots": 43,
+      "source": "Cleveland-Cliffs, ARMCO Pure Iron, Figure 7, printed page 6 (PDF page 8). Cleveland-Cliffs, Figure 8, intrinsic J(H) + mu0 H. First additional point 25 kA/m.",
+      "sha256": "6dfa647959a0a2827169e10b8d476d9098459e1d7b159223728d7bcb4772b568",
+      "datasheet_sha256": "b3306c48e295f80ad1c63e93854d495338682906665850121159a7e4e4c8a0e9",
+      "above_table_volume_fraction": 0.0
+    },
+    "permenorm_5000_h2": {
+      "knots": 27,
+      "source": "VACUUMSCHMELZE, PERMENORM 5000 H2 solid material, page 1, Static Initial Curve. VAC solid datasheet p. 2, 1.60 T at 40 kA/m; linear-H interpolation to that measured endpoint.",
+      "sha256": "a97aa875a59b054f8c5ad53826000e12ea69f28b64a50ad8e994e8f8db31bdb0",
+      "datasheet_sha256": "624088da74c002bdaf6c15cdd51d4c034d25d8ca9a07b8e7d3cb38a0a6e8a605",
+      "above_table_volume_fraction": 0.0
+    }
+  },
+  "qualification": "Numerical diagnostic. Mesh sensitivity limits interpretation of transverse offsets and interceptions.",
+  "mesh_comparison": [
+    "magnetic1-p2",
+    "magnetic2-p2"
+  ],
+  "assets": {
+    "gun_manifest": {
+      "path": "configs/instruments/gun/FEG.toml",
+      "sha256": "a25a9e91b098e2d479759b6aedd2be075308724f7a3c5d1bfb77e504e172922d",
+      "normalize_lf": true
+    },
+    "column_manifest": {
+      "path": "configs/instruments/column/C3_ProbeCorrector.toml",
+      "sha256": "dac3fe3c5be4371dd8bebb397ea99d0bc13f5b0c79696ca689e78d114313f044",
+      "normalize_lf": true
+    },
+    "recording_manifest": {
+      "path": "configs/instruments/project_and_recording_system/NoEnergyFilter.toml",
+      "sha256": "5d2105196ef8afccdb5d46edfe47afa1606ffbd63598da95c73bc17ff6163799",
+      "normalize_lf": true
+    },
+    "excitation": {
+      "path": "configs/operating_modes/nanoprobe_total_field/excitation.json",
+      "sha256": "ad44b1314c7de2894d7ed35a970e94a289d74436448ae869a6d17d15a62e1cd7"
+    },
+    "starting_refinement": {
+      "path": "configs/physics/nanoprobe_total_field.toml",
+      "sha256": "ac48ba870b8dea0742cf9547e1ef5e51b05c1acd29f2ec44d14b43e34b12e7b5",
+      "normalize_lf": true
+    },
+    "geometry_recipe": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic-input.json",
+      "sha256": "8313005e2a9147f7cc7319f632700c4de4578dc3b57cced69c135699eca5b04e"
+    },
+    "original_source": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/tip-source.npz",
+      "sha256": "75bae507a39691501d12d7d26aa06e1e0713630d54fd7527201d7c42b190d23d"
+    },
+    "source_profile": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/tip-source.json",
+      "sha256": "4b3e023ac9b53c4aac88848777c7c517d38299e7fe9011b78026b0e53f0bfbe5"
+    },
+    "electric_fem": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/electrostatic.npz",
+      "sha256": "781d00d7ac0f35982b3a65e842786be54f4923f4152ed3869f0c8fbc37792098"
+    },
+    "electrodes": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/electrostatic.json",
+      "sha256": "75f0e94f1335c0d819384474e651d399b0afbf6aa5b08f0ecf8800c87a0e8c5f"
+    },
+    "mesh": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/mesh2.vol.gz",
+      "sha256": "d1ccbac226fd9231d66c253ecdcb4cbcac7bbc7334b5c34e5d60844cedb5b371"
+    },
+    "mesh_recipe": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/mesh2.json",
+      "sha256": "ffd27ac69e0721e3d4308979f24f837d6a993da24a83ad237c563d2d7352c896"
+    },
+    "solution": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2.sol",
+      "sha256": "ed9c1dc12e82f5a89d675f4e28c90251d95fb521c6310457ac38808dddafb64f"
+    },
+    "solution_receipt": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2.json",
+      "sha256": "71f6548a6a96409708bae71767336aff977f79786bbfbea607ca6faee871e4b3"
+    },
+    "gun_table": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2-gun.npz",
+      "sha256": "5d54bea24f6f7714f8265153d0dfd07fa71c2b3d92e23ae61c2c71de4acbe26e"
+    },
+    "column_table": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2-column.npz",
+      "sha256": "a8acf57f37d76a931c9a6be119c480e91d1598236a1c942d305a71a876533d19"
+    },
+    "table_receipt": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2-bore.json",
+      "sha256": "2bcb6c377227c75536243536071fed5701ec6c2899e37c501295d45e284da0f6"
+    },
+    "result": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2-result.json",
+      "sha256": "7d3fa89bd012d8291c680bef084a11c7258192e2fabf6a4d0d84055f1c9f4683"
+    },
+    "armco_pure_iron": {
+      "path": "configs/materials/magnetic/armco_pure_iron.toml",
+      "sha256": "fee3024d0028bde2e32ad7bf19c06f7da06fc8d52b3f7ee9386ee46619c96185",
+      "normalize_lf": true
+    },
+    "permenorm_5000_h2": {
+      "path": "configs/materials/magnetic/permenorm_5000_h2.toml",
+      "sha256": "db09cd090b023b470c428d2a23a6dc4ab101dd1225968192e4e95a4ef0a448c1",
+      "normalize_lf": true
+    },
+    "rays": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2-full-column.png",
+      "sha256": "c8116edc24b69b872713c0fc831a306d6ee55f70528432d5fff02c14bb3bdfd7"
+    },
+    "centroid": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2-centroid.png",
+      "sha256": "d6ba38808eb4cc38a090ecd603d73716036abb4ddc4074c11453b516eda64242"
+    },
+    "specimen": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2-specimen.png",
+      "sha256": "a55f732b0547ef20dd429a69bfb0604cdcc9a15ee5c5233006bcc6d4a2811803"
+    },
+    "specimen_data": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2-landings.npz",
+      "sha256": "89b9f66a142596850851d894856d7d1efa6f48b68d5de107ed22a0aad590d1cc"
+    },
+    "loss_map": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2-loss-map.png",
+      "sha256": "26f532595011dad570517a70d5ddc0d2412ddfbe547195153222cfce3bb32e34"
+    },
+    "losses": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2-intercepts.csv",
+      "sha256": "6188d11283456b239814cd1c533bc0926f03f5009b743b88a6a3da085fb0a441"
+    },
+    "centroid_data": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2-centroid.csv",
+      "sha256": "3e22be15d3763af1ea6f3658815c18d4d58113093c0bc8515eda46c20f826a6d"
+    },
+    "comparison": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/comparison.json",
+      "sha256": "9393c7e0f7333a2f48873a8e5807ba87bbf2ce73371cc239a3d63634c27486c6"
+    },
+    "centroid_comparison": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/centroid-comparison.png",
+      "sha256": "f4ac7c13ed29d4083535910239ddf918cba1102bbc45bbdaf9fcd2527f535743"
+    },
+    "field_sampling_check": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2-native-vs-bore.csv",
+      "sha256": "c739a70d6b7027bde6bc43846166e882fc277669966c5dda9b089b0f860a33f0"
+    },
+    "gun_sampling_check": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2-gun-interpolation-check.json",
+      "sha256": "bf1714e41a43ef6de5141e0c675d8f853f642f78ad11f80ccde64be638e24f90"
+    },
+    "gun_axis_potential": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/electrostatic-axis.csv",
+      "sha256": "18a84a26ec4214d8238ffdf1d53895b46d5c4a749eb14f1b3a38231fde301996"
+    },
+    "accelerator_section": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/accelerator-section-potential.png",
+      "sha256": "c957a758e60001df974a9f5d2aeed50940c9c4d0258ac794bb627965b6731a97"
+    },
+    "gun_axis_magnetic_comparison": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic-gun-axis-reference.json",
+      "sha256": "f581825bdcc72423907c075bee28b94e057280159694ef8ffd9e63fe930b5e92"
+    }
+  }
+}

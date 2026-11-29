@@ -1,0 +1,85 @@
+{
+  "sampled_positions": 40512,
+  "vacuum_continuation_radius_mm": 4.9,
+  "direct_native_outer_positions": 85,
+  "unregistered_native_max_difference_T": 0.17605548544000754,
+  "unregistered_in_iron_count": 6,
+  "nominal_in_iron_count": 0,
+  "max_outer_native_difference_T": 0.00010382656546109604,
+  "p95_absolute_difference_T": 2.298051185710381e-07,
+  "max_absolute_difference_T": 0.005434506252027947,
+  "max_error_location": {
+    "primary_index": 83798,
+    "terminal_event": 39,
+    "z_from_tip_mm": 365.2666666666667,
+    "radius_mm": 4.8274689664801995,
+    "x_mm": -4.546009469777346,
+    "y_mm": 1.6242704587057233,
+    "comparison": "interior vacuum continuation",
+    "reference_B_T": [
+      -0.015030916259795588,
+      0.005090916435119899,
+      -0.018030709074277597
+    ],
+    "tracking_B_T": [
+      -0.010175440149187897,
+      0.003439349039087379,
+      -0.01982807800663712
+    ],
+    "difference_T": 0.005434506252027947
+  },
+  "all_logged_surviving_primary_positions": {
+    "gun_exit": {
+      "primaries": 1553,
+      "positions": 327683,
+      "p95_absolute_difference_T": 1.045394729768095e-07,
+      "max_error_location": {
+        "primary_index": 52448,
+        "terminal_event": -1,
+        "z_from_tip_mm": 365.2666666666667,
+        "radius_mm": 2.9188903273810496,
+        "x_mm": 0.8852455648593605,
+        "y_mm": 2.781413495540619,
+        "comparison": "interior vacuum continuation",
+        "reference_B_T": [
+          0.0013023481535806667,
+          0.004210763872351915,
+          -0.01186307725369015
+        ],
+        "tracking_B_T": [
+          0.0013052490380557184,
+          0.004220845776703091,
+          -0.011869186997012806
+        ],
+        "difference_T": 1.2140382594984083e-05
+      }
+    },
+    "specimen_upper_surface": {
+      "primaries": 100,
+      "positions": 21100,
+      "p95_absolute_difference_T": 5.1908898187619994e-08,
+      "max_error_location": {
+        "primary_index": 22641,
+        "terminal_event": -1,
+        "z_from_tip_mm": 368.00000000000006,
+        "radius_mm": 0.13321346255346797,
+        "x_mm": -0.12749909365084022,
+        "y_mm": 0.038598027458647266,
+        "comparison": "interior vacuum continuation",
+        "reference_B_T": [
+          -5.006916387475889e-05,
+          -6.915899457452306e-07,
+          -0.015189738002783924
+        ],
+        "tracking_B_T": [
+          -5.000752264677061e-05,
+          -7.229379276636999e-07,
+          -0.015192016589619523
+        ],
+        "difference_T": 2.2796360025939934e-06
+      }
+    }
+  },
+  "handoff_count": 1553,
+  "max_gun_column_handoff_difference_T": 4.948331757978663e-07
+}

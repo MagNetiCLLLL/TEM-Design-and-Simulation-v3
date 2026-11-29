@@ -1,0 +1,250 @@
+{
+  "mesh_sha256": "d1ccbac226fd9231d66c253ecdcb4cbcac7bbc7334b5c34e5d60844cedb5b371",
+  "solution_sha256": "ed9c1dc12e82f5a89d675f4e28c90251d95fb521c6310457ac38808dddafb64f",
+  "order": 2,
+  "dofs": 3120189,
+  "relative_residual": 1.024426955703254e-08,
+  "iterations": [
+    [
+      0,
+      0.0019590366818698956,
+      0.25,
+      61680538.41471782
+    ],
+    [
+      1,
+      0.002058616273372043,
+      0.25,
+      61680538.40823012
+    ],
+    [
+      2,
+      0.0017172098698447571,
+      0.125,
+      61680537.99128898
+    ],
+    [
+      3,
+      0.00159815688613005,
+      0.25,
+      61680537.93132425
+    ],
+    [
+      4,
+      0.001135649602622792,
+      0.5,
+      61680537.90733603
+    ],
+    [
+      5,
+      0.0010788312041365724,
+      0.25,
+      61680537.87825388
+    ],
+    [
+      6,
+      0.0007862659494318553,
+      0.25,
+      61680537.85647574
+    ],
+    [
+      7,
+      0.0008850275647707816,
+      0.25,
+      61680537.83430343
+    ],
+    [
+      8,
+      0.0004951831098097916,
+      0.25,
+      61680537.82714851
+    ],
+    [
+      9,
+      0.00033783644743574156,
+      0.125,
+      61680537.81463861
+    ],
+    [
+      10,
+      0.00028543207330375067,
+      0.125,
+      61680537.8050043
+    ],
+    [
+      11,
+      0.0002464319364470579,
+      0.5,
+      61680537.79998627
+    ],
+    [
+      12,
+      0.0001684647850507261,
+      0.5,
+      61680537.79953724
+    ],
+    [
+      13,
+      0.00018561728258504373,
+      0.25,
+      61680537.79633561
+    ],
+    [
+      14,
+      9.01167097144184e-05,
+      1.0,
+      61680537.79560677
+    ],
+    [
+      15,
+      2.1774074427173157e-05,
+      1.0,
+      61680537.79555772
+    ],
+    [
+      16,
+      1.1615465368963588e-05,
+      1.0,
+      61680537.79554602
+    ],
+    [
+      17,
+      3.334587680291658e-06,
+      1.0,
+      61680537.79554579
+    ],
+    [
+      18,
+      5.37963244567184e-07,
+      1.0,
+      61680537.79554574
+    ]
+  ],
+  "linear_solves": [
+    {
+      "iteration": 0,
+      "method": "direct",
+      "forcing_tolerance": 0.011065251583984364,
+      "true_relative_residual": 1.5309837675521196e-14
+    },
+    {
+      "iteration": 1,
+      "method": "previous_factor_pcg",
+      "forcing_tolerance": 0.011342994185211975,
+      "true_relative_residual": 0.0056360131622561335
+    },
+    {
+      "iteration": 2,
+      "method": "previous_factor_pcg",
+      "forcing_tolerance": 0.010359807761985612,
+      "true_relative_residual": 0.0061707345667527565
+    },
+    {
+      "iteration": 3,
+      "method": "previous_factor_pcg",
+      "forcing_tolerance": 0.009994238609475367,
+      "true_relative_residual": 0.007831015052978637
+    },
+    {
+      "iteration": 4,
+      "method": "direct",
+      "forcing_tolerance": 0.008424850156763888,
+      "true_relative_residual": 1.2680691406227815e-14
+    },
+    {
+      "iteration": 5,
+      "method": "previous_factor_pcg",
+      "forcing_tolerance": 0.008211391493439817,
+      "true_relative_residual": 0.003926535087661082
+    },
+    {
+      "iteration": 6,
+      "method": "previous_factor_pcg",
+      "forcing_tolerance": 0.007010108546912162,
+      "true_relative_residual": 0.002433806477797498
+    },
+    {
+      "iteration": 7,
+      "method": "previous_factor_pcg",
+      "forcing_tolerance": 0.00743735321187409,
+      "true_relative_residual": 0.002085053976130294
+    },
+    {
+      "iteration": 8,
+      "method": "direct",
+      "forcing_tolerance": 0.0055631775419369795,
+      "true_relative_residual": 1.735399113721191e-14
+    },
+    {
+      "iteration": 9,
+      "method": "previous_factor_pcg",
+      "forcing_tolerance": 0.0045950819323200155,
+      "true_relative_residual": 0.001212574300079247
+    },
+    {
+      "iteration": 10,
+      "method": "previous_factor_pcg",
+      "forcing_tolerance": 0.004223683769114872,
+      "true_relative_residual": 0.001673631496254021
+    },
+    {
+      "iteration": 11,
+      "method": "previous_factor_pcg",
+      "forcing_tolerance": 0.003924537683338143,
+      "true_relative_residual": 0.000885621203687742
+    },
+    {
+      "iteration": 12,
+      "method": "previous_factor_pcg",
+      "forcing_tolerance": 0.0032448496214262964,
+      "true_relative_residual": 0.0020024608735058572
+    },
+    {
+      "iteration": 13,
+      "method": "direct",
+      "forcing_tolerance": 0.003406035842671834,
+      "true_relative_residual": 9.205178481808569e-15
+    },
+    {
+      "iteration": 14,
+      "method": "previous_factor_pcg",
+      "forcing_tolerance": 0.0023732455324199284,
+      "true_relative_residual": 0.0007427971641735178
+    },
+    {
+      "iteration": 15,
+      "method": "previous_factor_pcg",
+      "forcing_tolerance": 0.00116656746555796,
+      "true_relative_residual": 0.00042404007438817134
+    },
+    {
+      "iteration": 16,
+      "method": "previous_factor_pcg",
+      "forcing_tolerance": 0.0008520367278235277,
+      "true_relative_residual": 0.00021380092941366037
+    },
+    {
+      "iteration": 17,
+      "method": "direct",
+      "forcing_tolerance": 1e-07,
+      "true_relative_residual": 5.776171519061973e-16
+    },
+    {
+      "iteration": 18,
+      "method": "previous_factor_pcg",
+      "forcing_tolerance": 1e-07,
+      "true_relative_residual": 4.5081571493132026e-08
+    }
+  ],
+  "constitutive_range": {
+    "armco_pure_iron": {
+      "volume_m3": 0.012840943480590183,
+      "outside_table_fraction": 0.0
+    },
+    "permenorm_5000_h2": {
+      "volume_m3": 8.98642372963305e-05,
+      "outside_table_fraction": 0.0
+    }
+  },
+  "formulation": "3-D full H; volumetric winding curl(T)=J"
+}

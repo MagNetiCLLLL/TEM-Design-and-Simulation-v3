@@ -1,0 +1,18 @@
+schema = "relative-crossover-rules-v3"
+
+# Beam direction follows increasing z. Values are interval counts.
+# Hardware faces are resolved from the selected column at evaluation time.
+# The specimen surface is an observation endpoint.
+[feg_c3_probe_corrector_nanoprobe]
+interpretation = "Intermediate two-dimensional beam waists relative to the installed optical elements."
+# name, upstream face, downstream face, Normal count, Large-angle count
+rules = [
+  ["c1_to_c2", "c1_exit", "c2_entrance", 1, 1],
+  ["c2_to_c3", "c2_exit", "c3_entrance", 1, 1],
+  ["c3_to_adl", "c3_exit", "adl_entrance", 0, 1],
+  ["adl_to_tl22", "adl_entrance", "tl22_exit", 0, 0],
+  ["corrector_internal", "tl22_exit", "tl21_entrance", 1, 1],
+  ["tl21_to_scan_exit", "tl21_entrance", "lower_scan_exit", 0, 0],
+  ["downstream_output", "lower_scan_exit", "mini_entrance", 1, 1],
+  ["mini_to_specimen", "mini_entrance", "specimen_surface", 0, 0],
+]

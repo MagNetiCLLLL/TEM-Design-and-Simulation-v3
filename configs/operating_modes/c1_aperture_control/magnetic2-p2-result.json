@@ -1,0 +1,213 @@
+{
+  "source_sampling": "fei-tip-diametric-equal-pairs-v1",
+  "source_phase_current_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+  "seed_archive_sha256": "75bae507a39691501d12d7d26aa06e1e0713630d54fd7527201d7c42b190d23d",
+  "solution": "magnetic2-p2",
+  "field_sha256": "ed9c1dc12e82f5a89d675f4e28c90251d95fb521c6310457ac38808dddafb64f",
+  "electrode_request_sha256": "9a05af08f12887d2e1b48ca05a9395947bf53056ddcf4a783f118e4c68bff29a",
+  "emitted": 100000,
+  "emitted_nA": 15000.0,
+  "gun_exit": 1553,
+  "gun_exit_z_mm": 450.0,
+  "gun_exit_nA": 8.828924560546874,
+  "gun_exit_kinetic_energy": {
+    "min_eV": 300000.2004235114,
+    "current_weighted_mean_eV": 300000.56225394487,
+    "max_eV": 300001.5835694773,
+    "max_energy_balance_error_eV": 0.0004085641235564985
+  },
+  "C2_transmitted": 100,
+  "C2_transmitted_nA": 0.2836669921875,
+  "sample": 100,
+  "sample_nA": 0.2836669921875,
+  "sample_z_mm": 1599.1999974999999,
+  "sample_centroid_um": [
+    -10.978034318058848,
+    -31.2941752830635
+  ],
+  "D95_um": 128.2461840606863,
+  "planes": {
+    "C2_exit": [
+      765.1,
+      100.0,
+      0.2836669921875,
+      -7.646017071768626,
+      -1.419600144441061,
+      7.776685774279064,
+      6.990904046801953,
+      6.739970455922099,
+      13.71144041899059
+    ],
+    "C3_winding_entrance": [
+      838.5,
+      100.0,
+      0.2836669921875,
+      -8.263789852644907,
+      -18.69975431174379,
+      20.44433990248297,
+      10.643872769885183,
+      10.418233705968847,
+      13.71144041899059
+    ],
+    "C3_mid": [
+      915.0,
+      100.0,
+      0.2836669921875,
+      -2.0551276237595926,
+      -36.97178632892782,
+      37.02886082371201,
+      13.543460188131691,
+      14.634422502149896,
+      13.71144041899059
+    ],
+    "ADL_mid": [
+      1088.2,
+      100.0,
+      0.2836669921875,
+      -10.840310964980558,
+      -32.92727537218143,
+      34.66580166753602,
+      7.671360805678538,
+      8.221100451623329,
+      13.71144041899059
+    ],
+    "HP2_mid": [
+      1144.54,
+      100.0,
+      0.2836669921875,
+      -14.824945175360913,
+      -16.216205450055238,
+      21.9714432537068,
+      3.2584033021458962,
+      2.9149320730548403,
+      13.71144041899059
+    ]
+  },
+  "C2_incident": [
+    764.9,
+    1511.0,
+    8.6022216796875,
+    0.6232150585556585,
+    16.23523110553137,
+    16.247188250870483,
+    86.9390743710692,
+    83.14872529159001,
+    112.58989958028107
+  ],
+  "C2_exit_direction": {
+    "interval_mm": [
+      765.1,
+      765.4090209281001
+    ],
+    "mean_tx_ty_mrad": [
+      -0.011834412751283444,
+      -0.21734999801916804
+    ]
+  },
+  "post_c2_acceptance": {
+    "radius_um": 200.0,
+    "max_outside_fraction": 0.05,
+    "transmitted_count": 100,
+    "transmitted_nA": 0.2836669921875,
+    "c2_exit_z_mm": 765.1,
+    "specimen_z_mm": 1599.1999974999999,
+    "observation_planes": 2400,
+    "outside_count": 0,
+    "outside_nA": 0.0,
+    "outside_fraction": 0.0,
+    "first_exceedance_z_mm": null,
+    "max_radius_um": 133.8518173902425,
+    "max_radius_z_mm": 916.3637663448,
+    "max_radius_source_id": 22641,
+    "passed": true,
+    "status": "passed",
+    "criterion": "Nanoprobe Normal diagnostic reference: cumulative C2-transmitted current that exceeds the specified optical-axis radius on any recorded downstream plane. Physical aperture losses are reported separately."
+  },
+  "plane_columns": [
+    "z_mm",
+    "live_particles",
+    "current_nA",
+    "centroid_x_um",
+    "centroid_y_um",
+    "displacement_um",
+    "dispersion_scale_x_um",
+    "dispersion_scale_y_um",
+    "effective_count"
+  ],
+  "last_occupied_observation_mm": 1144.8958113733001,
+  "sustained_displacement_threshold_um_to_z_mm": {
+    "1.0": 765.1,
+    "5.0": 765.1,
+    "10.0": 785.625,
+    "25.0": 858.6457754502001,
+    "50.0": null,
+    "100.0": null
+  },
+  "persistence_mm": 2.0,
+  "intercepts": [
+    {
+      "part": "extractor",
+      "n": 25049,
+      "nA": 9248.7,
+      "first_mm": 0.75,
+      "last_mm": 1.3000000000000003
+    },
+    {
+      "part": "electrostatic_lens",
+      "n": 2057,
+      "nA": 715.8,
+      "first_mm": 14.000000000000002,
+      "last_mm": 18.77795545184238
+    },
+    {
+      "part": "gun_aperture",
+      "n": 936,
+      "nA": 296.025,
+      "first_mm": 23.9,
+      "last_mm": 24.096962900839134
+    },
+    {
+      "part": "magnetic_sleeve",
+      "n": 25223,
+      "nA": 4230.344934082032,
+      "first_mm": 68.13902770343809,
+      "last_mm": 361.0460217007557
+    },
+    {
+      "part": "grounded_outlet:19",
+      "n": 2508,
+      "nA": 43.321691894531256,
+      "first_mm": 370.0,
+      "last_mm": 370.0
+    },
+    {
+      "part": "outside_outlet_entrance",
+      "n": 7705,
+      "nA": 211.5655700683594,
+      "first_mm": 370.0,
+      "last_mm": 370.0
+    },
+    {
+      "part": "C1_aperture",
+      "n": 34969,
+      "nA": 245.41387939453125,
+      "first_mm": 444.90000000000003,
+      "last_mm": 444.90000000000003
+    },
+    {
+      "part": "grounded_outlet:26",
+      "n": 40,
+      "nA": 0.109808349609375,
+      "first_mm": 670.5523227947,
+      "last_mm": 698.8113391267
+    },
+    {
+      "part": "condenser_aperture_2",
+      "n": 1413,
+      "nA": 8.43544921875,
+      "first_mm": 755.0,
+      "last_mm": 764.9290376359
+    }
+  ],
+  "max_column_step_um": 59.99791160005152
+}

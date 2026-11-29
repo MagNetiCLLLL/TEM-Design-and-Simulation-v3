@@ -1,0 +1,30 @@
+# Starting resolution for the fixed-excitation, three-dimensional Nanoprobe FEM.
+# These settings reproduce the saved fine quadratic trial. Beam observables
+# still require a separate mesh comparison when accuracy matters.
+[magnetic]
+mesh_level = 2
+order = 2
+fine_size_factor = 0.70
+axis_size_before_scaling_mm = 1.7
+radial_size_slope = 0.22
+axial_size_slope = 0.19
+fine_start_local_mm = -15.0
+fine_end_local_mm = 1160.0
+curvature_elements = 32
+minimum_circle_nodes = 36
+exterior_max_size_mm = 65.0
+relative_residual = 2e-7
+
+[bore]
+column_axial_pitch_mm = 0.25
+column_radial_nodes = 21
+column_azimuth_nodes = 32
+gun_axial_pitch_mm = 0.5
+gun_radial_nodes = 31
+gun_azimuth_nodes = 40
+
+[electrostatic]
+exit_mm = 1650.0
+downstream_max_pitch_mm = 2.0
+relative_residual = 1e-9
+maximum_vertices = 2000000

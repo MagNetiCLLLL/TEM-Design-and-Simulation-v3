@@ -1,0 +1,358 @@
+{
+  "gun_stops": [
+    {
+      "key": "extractor",
+      "start_m": 0.00030000000000000003,
+      "stop_m": 0.00075,
+      "inner_m": 0.002,
+      "outer_m": 0.01,
+      "potential_rise_v": 4000.0
+    },
+    {
+      "key": "extractor",
+      "start_m": 0.00075,
+      "stop_m": 0.0013000000000000002,
+      "inner_m": 0.00025,
+      "outer_m": 0.01,
+      "potential_rise_v": 4000.0
+    },
+    {
+      "key": "electrostatic_lens",
+      "start_m": 0.014000000000000002,
+      "stop_m": 0.022000000000000002,
+      "inner_m": 0.004,
+      "outer_m": 0.03,
+      "potential_rise_v": 50.0
+    },
+    {
+      "key": "exit_anode",
+      "start_m": 0.0315,
+      "stop_m": 0.0365,
+      "inner_m": 0.0045000000000000005,
+      "outer_m": 0.05,
+      "role": "exit_anode",
+      "material_key": "electrode",
+      "potential_rise_v": 4000.0
+    },
+    {
+      "key": "outer_ring_1",
+      "start_m": 0.036000000000000004,
+      "stop_m": 0.048,
+      "inner_m": 0.055,
+      "outer_m": 0.15,
+      "role": "voltage_ring",
+      "material_key": "electrode",
+      "potential_rise_v": 4000.0
+    },
+    {
+      "key": "outer_ring_2",
+      "start_m": 0.08933333333333333,
+      "stop_m": 0.10133333333333333,
+      "inner_m": 0.055,
+      "outer_m": 0.15,
+      "role": "voltage_ring",
+      "material_key": "electrode",
+      "potential_rise_v": 53333.33333333333
+    },
+    {
+      "key": "outer_ring_3",
+      "start_m": 0.14266666666666666,
+      "stop_m": 0.15466666666666665,
+      "inner_m": 0.055,
+      "outer_m": 0.15,
+      "role": "voltage_ring",
+      "material_key": "electrode",
+      "potential_rise_v": 102666.66666666666
+    },
+    {
+      "key": "outer_ring_4",
+      "start_m": 0.196,
+      "stop_m": 0.20800000000000002,
+      "inner_m": 0.055,
+      "outer_m": 0.15,
+      "role": "voltage_ring",
+      "material_key": "electrode",
+      "potential_rise_v": 152000.0
+    },
+    {
+      "key": "outer_ring_5",
+      "start_m": 0.24933333333333335,
+      "stop_m": 0.26133333333333336,
+      "inner_m": 0.055,
+      "outer_m": 0.15,
+      "role": "voltage_ring",
+      "material_key": "electrode",
+      "potential_rise_v": 201333.3333333333
+    },
+    {
+      "key": "outer_ring_6",
+      "start_m": 0.3026666666666667,
+      "stop_m": 0.3146666666666667,
+      "inner_m": 0.055,
+      "outer_m": 0.15,
+      "role": "voltage_ring",
+      "material_key": "electrode",
+      "potential_rise_v": 250666.6666666667
+    },
+    {
+      "key": "outer_ring_7",
+      "start_m": 0.356,
+      "stop_m": 0.368,
+      "inner_m": 0.055,
+      "outer_m": 0.15,
+      "role": "voltage_ring",
+      "material_key": "electrode",
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "gun_aperture",
+      "start_m": 0.023899999999999998,
+      "stop_m": 0.024100000000000003,
+      "inner_m": 0.002,
+      "outer_m": 0.0175,
+      "potential_rise_v": 4000.0
+    },
+    {
+      "key": "grounded_outlet:19",
+      "start_m": 0.37,
+      "stop_m": 0.398,
+      "inner_m": 0.0025,
+      "outer_m": 0.00275,
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "grounded_outlet:20",
+      "start_m": 0.398,
+      "stop_m": 0.422,
+      "inner_m": 0.005,
+      "outer_m": 0.00525,
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "grounded_outlet:21",
+      "start_m": 0.422,
+      "stop_m": 0.427,
+      "inner_m": 0.0025,
+      "outer_m": 0.00275,
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "grounded_outlet:22",
+      "start_m": 0.427,
+      "stop_m": 0.439,
+      "inner_m": 0.005,
+      "outer_m": 0.00525,
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "grounded_outlet:23",
+      "start_m": 0.439,
+      "stop_m": 0.444,
+      "inner_m": 0.0025,
+      "outer_m": 0.00275,
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "grounded_outlet:24",
+      "start_m": 0.444,
+      "stop_m": 0.446,
+      "inner_m": 0.003,
+      "outer_m": 0.0032500000000000003,
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "grounded_outlet:25",
+      "start_m": 0.446,
+      "stop_m": 0.45,
+      "inner_m": 0.0025,
+      "outer_m": 0.00275,
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "grounded_outlet:26",
+      "start_m": 0.45,
+      "stop_m": 1.5345,
+      "inner_m": 0.0028799999999999997,
+      "outer_m": 0.0096,
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "grounded_outlet_joint:0",
+      "start_m": 0.398,
+      "stop_m": 0.398,
+      "inner_m": 0.0025,
+      "outer_m": 0.00525,
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "grounded_outlet_joint:1",
+      "start_m": 0.422,
+      "stop_m": 0.422,
+      "inner_m": 0.0025,
+      "outer_m": 0.00525,
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "grounded_outlet_joint:2",
+      "start_m": 0.427,
+      "stop_m": 0.427,
+      "inner_m": 0.0025,
+      "outer_m": 0.00525,
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "grounded_outlet_joint:3",
+      "start_m": 0.439,
+      "stop_m": 0.439,
+      "inner_m": 0.0025,
+      "outer_m": 0.00525,
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "grounded_outlet_joint:4",
+      "start_m": 0.444,
+      "stop_m": 0.444,
+      "inner_m": 0.0025,
+      "outer_m": 0.0032500000000000003,
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "grounded_outlet_joint:5",
+      "start_m": 0.446,
+      "stop_m": 0.446,
+      "inner_m": 0.0025,
+      "outer_m": 0.0032500000000000003,
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "grounded_outlet_joint:6",
+      "start_m": 0.45,
+      "stop_m": 0.45,
+      "inner_m": 0.0025,
+      "outer_m": 0.0096,
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "feg_emitter_enclosure",
+      "start_m": -0.0018000000000000002,
+      "stop_m": -0.0015,
+      "inner_m": 0.0003,
+      "outer_m": 0.01,
+      "potential_rise_v": 0.0
+    },
+    {
+      "key": "feg_cathode_holder",
+      "start_m": -0.005,
+      "stop_m": -0.004,
+      "inner_m": 0.0003,
+      "outer_m": 0.0015,
+      "potential_rise_v": 0.0
+    },
+    {
+      "key": "C1_aperture",
+      "start_m": 0.4449,
+      "stop_m": 0.4451,
+      "inner_m": 0.0005,
+      "outer_m": 0.003,
+      "potential_rise_v": 300000.0
+    },
+    {
+      "key": "magnetic_sleeve",
+      "start_m": 0.039,
+      "stop_m": 0.365,
+      "inner_m": 0.005,
+      "outer_m": 0.009000000000000001,
+      "role": "floating_tube",
+      "material_key": "permenorm_5000_h2",
+      "net_free_charge_C": 0.0
+    },
+    {
+      "key": "insulator_2",
+      "start_m": 0.048,
+      "stop_m": 0.08933333333333333,
+      "inner_m": 0.1348,
+      "outer_m": 0.15,
+      "role": "dielectric",
+      "material_key": "alumina_nominal",
+      "relative_permittivity": 9.4
+    },
+    {
+      "key": "insulator_3",
+      "start_m": 0.10133333333333333,
+      "stop_m": 0.14266666666666666,
+      "inner_m": 0.1348,
+      "outer_m": 0.15,
+      "role": "dielectric",
+      "material_key": "alumina_nominal",
+      "relative_permittivity": 9.4
+    },
+    {
+      "key": "insulator_4",
+      "start_m": 0.15466666666666665,
+      "stop_m": 0.196,
+      "inner_m": 0.1348,
+      "outer_m": 0.15,
+      "role": "dielectric",
+      "material_key": "alumina_nominal",
+      "relative_permittivity": 9.4
+    },
+    {
+      "key": "insulator_5",
+      "start_m": 0.20800000000000002,
+      "stop_m": 0.24933333333333335,
+      "inner_m": 0.1348,
+      "outer_m": 0.15,
+      "role": "dielectric",
+      "material_key": "alumina_nominal",
+      "relative_permittivity": 9.4
+    },
+    {
+      "key": "insulator_6",
+      "start_m": 0.26133333333333336,
+      "stop_m": 0.3026666666666667,
+      "inner_m": 0.1348,
+      "outer_m": 0.15,
+      "role": "dielectric",
+      "material_key": "alumina_nominal",
+      "relative_permittivity": 9.4
+    },
+    {
+      "key": "insulator_7",
+      "start_m": 0.3146666666666667,
+      "stop_m": 0.356,
+      "inner_m": 0.1348,
+      "outer_m": 0.15,
+      "role": "dielectric",
+      "material_key": "alumina_nominal",
+      "relative_permittivity": 9.4
+    },
+    {
+      "key": "gun_deflector_bore",
+      "start_m": 0.398,
+      "stop_m": 0.422,
+      "inner_m": 0.005,
+      "outer_m": 0.045,
+      "potential_rise_v": 0.0
+    },
+    {
+      "key": "gun_stigmator_bore",
+      "start_m": 0.427,
+      "stop_m": 0.439,
+      "inner_m": 0.005,
+      "outer_m": 0.045,
+      "potential_rise_v": 0.0
+    },
+    {
+      "key": "outside_outlet_entrance",
+      "start_m": 0.37,
+      "stop_m": 0.37,
+      "inner_m": 0.00275,
+      "outer_m": 0.15
+    }
+  ],
+  "minimum_ring_bore_m": 0.00025,
+  "source_file_sha256": "75bae507a39691501d12d7d26aa06e1e0713630d54fd7527201d7c42b190d23d",
+  "original_tracking_file_sha256": "633a115c76a8037c43341248a80ad266a1314a7f5380cc8d25b2a7059e060f82",
+  "electric_request_sha256": "5becb10a4c55e95f17f4599316c264b29a53de504720d217c461ff8947e3212a",
+  "gun_exit_m": 0.45
+}

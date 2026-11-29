@@ -1,0 +1,1112 @@
+{
+  "request": {
+    "schema": "continuous-curvature-closed-gun-field-v1",
+    "potential_reference": "rise_relative_to_original_tip_v",
+    "source_admission": "continuous_curvature_classical_tip",
+    "rings": [
+      {
+        "key": "extractor",
+        "start_m": 0.00030000000000000003,
+        "stop_m": 0.00075,
+        "inner_m": 0.002,
+        "outer_m": 0.01,
+        "potential_rise_v": 4000.0
+      },
+      {
+        "key": "extractor",
+        "start_m": 0.00075,
+        "stop_m": 0.0013000000000000002,
+        "inner_m": 0.00025,
+        "outer_m": 0.01,
+        "potential_rise_v": 4000.0
+      },
+      {
+        "key": "electrostatic_lens",
+        "start_m": 0.014000000000000002,
+        "stop_m": 0.022000000000000002,
+        "inner_m": 0.004,
+        "outer_m": 0.03,
+        "potential_rise_v": 50.0
+      },
+      {
+        "key": "exit_anode",
+        "start_m": 0.0315,
+        "stop_m": 0.0365,
+        "inner_m": 0.0045000000000000005,
+        "outer_m": 0.05,
+        "role": "exit_anode",
+        "material_key": "electrode",
+        "potential_rise_v": 4000.0
+      },
+      {
+        "key": "outer_ring_1",
+        "start_m": 0.036000000000000004,
+        "stop_m": 0.048,
+        "inner_m": 0.055,
+        "outer_m": 0.15,
+        "role": "voltage_ring",
+        "material_key": "electrode",
+        "potential_rise_v": 4000.0
+      },
+      {
+        "key": "outer_ring_2",
+        "start_m": 0.08933333333333333,
+        "stop_m": 0.10133333333333333,
+        "inner_m": 0.055,
+        "outer_m": 0.15,
+        "role": "voltage_ring",
+        "material_key": "electrode",
+        "potential_rise_v": 53333.33333333333
+      },
+      {
+        "key": "outer_ring_3",
+        "start_m": 0.14266666666666666,
+        "stop_m": 0.15466666666666665,
+        "inner_m": 0.055,
+        "outer_m": 0.15,
+        "role": "voltage_ring",
+        "material_key": "electrode",
+        "potential_rise_v": 102666.66666666666
+      },
+      {
+        "key": "outer_ring_4",
+        "start_m": 0.196,
+        "stop_m": 0.20800000000000002,
+        "inner_m": 0.055,
+        "outer_m": 0.15,
+        "role": "voltage_ring",
+        "material_key": "electrode",
+        "potential_rise_v": 152000.0
+      },
+      {
+        "key": "outer_ring_5",
+        "start_m": 0.24933333333333335,
+        "stop_m": 0.26133333333333336,
+        "inner_m": 0.055,
+        "outer_m": 0.15,
+        "role": "voltage_ring",
+        "material_key": "electrode",
+        "potential_rise_v": 201333.3333333333
+      },
+      {
+        "key": "outer_ring_6",
+        "start_m": 0.3026666666666667,
+        "stop_m": 0.3146666666666667,
+        "inner_m": 0.055,
+        "outer_m": 0.15,
+        "role": "voltage_ring",
+        "material_key": "electrode",
+        "potential_rise_v": 250666.6666666667
+      },
+      {
+        "key": "outer_ring_7",
+        "start_m": 0.356,
+        "stop_m": 0.368,
+        "inner_m": 0.055,
+        "outer_m": 0.15,
+        "role": "voltage_ring",
+        "material_key": "electrode",
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "gun_aperture",
+        "start_m": 0.023899999999999998,
+        "stop_m": 0.024100000000000003,
+        "inner_m": 0.002,
+        "outer_m": 0.0175,
+        "potential_rise_v": 4000.0
+      },
+      {
+        "key": "grounded_outlet:19",
+        "start_m": 0.37,
+        "stop_m": 0.398,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet:20",
+        "start_m": 0.398,
+        "stop_m": 0.422,
+        "inner_m": 0.005,
+        "outer_m": 0.00525,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet:21",
+        "start_m": 0.422,
+        "stop_m": 0.427,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet:22",
+        "start_m": 0.427,
+        "stop_m": 0.439,
+        "inner_m": 0.005,
+        "outer_m": 0.00525,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet:23",
+        "start_m": 0.439,
+        "stop_m": 0.444,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet:24",
+        "start_m": 0.444,
+        "stop_m": 0.446,
+        "inner_m": 0.003,
+        "outer_m": 0.0032500000000000003,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet:25",
+        "start_m": 0.446,
+        "stop_m": 0.45,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet:26",
+        "start_m": 0.45,
+        "stop_m": 1.5345,
+        "inner_m": 0.0028799999999999997,
+        "outer_m": 0.0096,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet:27",
+        "start_m": 1.5345,
+        "stop_m": 1.5965,
+        "inner_m": 0.0028799999999999997,
+        "outer_m": 0.00313,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet:28",
+        "start_m": 1.5965,
+        "stop_m": 1.59919995,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet:29",
+        "start_m": 1.59919995,
+        "stop_m": 1.59920005,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet:30",
+        "start_m": 1.59920005,
+        "stop_m": 1.5997000000000001,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet:31",
+        "start_m": 1.5997000000000001,
+        "stop_m": 1.6017000000000001,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet:32",
+        "start_m": 1.6017000000000001,
+        "stop_m": 1.6019,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet:33",
+        "start_m": 1.6019,
+        "stop_m": 1.65,
+        "inner_m": 0.0028799999999999997,
+        "outer_m": 0.00313,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet_joint:0",
+        "start_m": 0.398,
+        "stop_m": 0.398,
+        "inner_m": 0.0025,
+        "outer_m": 0.00525,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet_joint:1",
+        "start_m": 0.422,
+        "stop_m": 0.422,
+        "inner_m": 0.0025,
+        "outer_m": 0.00525,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet_joint:2",
+        "start_m": 0.427,
+        "stop_m": 0.427,
+        "inner_m": 0.0025,
+        "outer_m": 0.00525,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet_joint:3",
+        "start_m": 0.439,
+        "stop_m": 0.439,
+        "inner_m": 0.0025,
+        "outer_m": 0.00525,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet_joint:4",
+        "start_m": 0.444,
+        "stop_m": 0.444,
+        "inner_m": 0.0025,
+        "outer_m": 0.0032500000000000003,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet_joint:5",
+        "start_m": 0.446,
+        "stop_m": 0.446,
+        "inner_m": 0.0025,
+        "outer_m": 0.0032500000000000003,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet_joint:6",
+        "start_m": 0.45,
+        "stop_m": 0.45,
+        "inner_m": 0.0025,
+        "outer_m": 0.0096,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet_joint:7",
+        "start_m": 1.5345,
+        "stop_m": 1.5345,
+        "inner_m": 0.0028799999999999997,
+        "outer_m": 0.0096,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet_joint:8",
+        "start_m": 1.5965,
+        "stop_m": 1.5965,
+        "inner_m": 0.0025,
+        "outer_m": 0.00313,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "grounded_outlet_joint:13",
+        "start_m": 1.6019,
+        "stop_m": 1.6019,
+        "inner_m": 0.0025,
+        "outer_m": 0.00313,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "feg_emitter_enclosure",
+        "start_m": -0.0018000000000000002,
+        "stop_m": -0.0015,
+        "inner_m": 0.0003,
+        "outer_m": 0.01,
+        "potential_rise_v": 0.0
+      },
+      {
+        "key": "feg_cathode_holder",
+        "start_m": -0.005,
+        "stop_m": -0.004,
+        "inner_m": 0.0003,
+        "outer_m": 0.0015,
+        "potential_rise_v": 0.0
+      },
+      {
+        "key": "C1_aperture",
+        "start_m": 0.4449,
+        "stop_m": 0.4451,
+        "inner_m": 0.0005,
+        "outer_m": 0.003,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "condenser_aperture_2",
+        "start_m": 0.7649,
+        "stop_m": 0.7651,
+        "inner_m": 5e-05,
+        "outer_m": 0.0028799999999999997,
+        "potential_rise_v": 300000.0
+      },
+      {
+        "key": "condenser_aperture_3",
+        "start_m": 1.0099,
+        "stop_m": 1.0101,
+        "inner_m": 0.002,
+        "outer_m": 0.0028799999999999997,
+        "potential_rise_v": 300000.0
+      }
+    ],
+    "high_tension_v": 300000.0,
+    "extraction_v": 4000.0,
+    "accelerator_voltage_start_reference": "exit_anode",
+    "domain": {
+      "entrance_m": -0.006,
+      "exit_m": 1.65,
+      "gun_exit_m": 0.45,
+      "outer_radius_m": 0.3
+    },
+    "boundary_conditions": {
+      "cathode": {
+        "type": "finite_curved_conductor",
+        "rise_v": 0.0,
+        "geometry": {
+          "apex_radius_nm": 100.0,
+          "cone_half_angle_deg": 5.0,
+          "shank_length_um": 6000.0,
+          "emission_support_radius_nm": 98.4807753012208
+        },
+        "source_positions": "original_unmodified_emission"
+      },
+      "exit": {
+        "type": "uniform_dirichlet",
+        "rise_v": 300000.0,
+        "location": "numerical_cut_inside_continuing_grounded_liner"
+      },
+      "radial_outer": "natural_zero_normal_derivative",
+      "axis": "axisymmetric_regular",
+      "metal": "annular_dirichlet",
+      "grounded_liner": "physical_shells_and_radial_step_faces_at_ground",
+      "back": "natural_zero_normal_derivative_outside_conductor",
+      "cathode_domain_intersection": "Conductor portions intersecting the back or radial numerical boundary remain at cathode potential; the numerical domain need not enclose the whole shank.",
+      "floating": "independent equipotential with zero net free charge",
+      "dielectric": "continuous potential and normal electric displacement"
+    },
+    "limitations": [
+      "Continuous curvature uses the original spherical cap and tangent-cone conductor; emitted positions are not moved.",
+      "Annular electrode contours use current mechanical bore, thickness and outer dimensions.",
+      "Grounding the downstream liner is an explicit simulator electrical design, not measured wiring.",
+      "Radial joints between stepped liner shells are idealised zero-thickness grounded faces.",
+      "Magnetic controls, aperture absorption and any installed monochromator remain separate required operations.",
+      "Field evaluation is strict inside the solved domain; no analytic fallback or energy reset.",
+      "Original analytical emission positions are unchanged; nonzero launch potential from the chordal conductor representation is a mesh error, not an energy reset.",
+      "The seven external rings use a nominal equal divider; the OEM connections are unmeasured.",
+      "The floating sleeve has zero initial net charge. Accumulated intercepted current and surface charging are omitted.",
+      "The spacer permittivity is nominal. Space charge, tip image forces and tunnelling are omitted."
+    ],
+    "numerics": {
+      "cells_per_bore": 15,
+      "outer_radius_factor": 2.0,
+      "exit_extension_mm": 50.0,
+      "mesh": "electrode-local-and-grounded-liner-face-graded-v2",
+      "interpolation": "conforming_cut_cells_with_same_potential_regular_axis",
+      "linear_residual_tolerance": 1e-09,
+      "maximum_vertices": 2000000,
+      "grounded_liner_face_refinement_bores": 2.0,
+      "grounded_liner_axial_cells_per_bore": 7.5,
+      "apex_cells_per_radius": 72,
+      "tip_nodes": 195,
+      "axis_core_fraction": 0.01,
+      "downstream_max_axial_pitch_mm": 2,
+      "external_stack_face_refinement_pitch_mm": 0.5,
+      "base_tip_mesh_maximum_vertices": 1500000
+    },
+    "implementation_sha256": {
+      "FEG.toml": "f2360126cbd675ff635f92064b981e712b8c12c2973a693965e7333423b789f2",
+      "axis_field_interpolation.py": "48ba31febbfa0801a349c983bc04de414e28d52b22b04a3468cb5d5275e9fb40",
+      "axis_regular_potential.py": "220993bd1487751402aa6c8c0ab56c8697a9cc2cc0c3dd32155fa0eaaded67d5",
+      "axisymmetric_cut_field.py": "c6aad0c90ea88202c66c778c3c17f97859e22de82aa1567e3723383c49abc78f",
+      "closed_gun_field.py": "199ec9dad2414f7c615efd8ba5024a350c2c913eff57a044d1bf84b2541c11f7",
+      "continuous_curvature_conductor.py": "07c04d53b43284b0b3550810a9e324de8bbbbbf003970a5c0fe6b7a25c02653f",
+      "continuous_gun_field.py": "1959f12e08ae45c71964649ded0dea0fca1f2cd98519ee358f3a7bb83f061213",
+      "cpu_resources.py": "09dac55bc71e00a6f2ef237dceb4f1305db98ecdd4880d32eb1c493fc26ead66",
+      "electric.py": "39461152d4a0e07565e64f1861400a650a1c7840fbaf08981677e6d35d6067e8",
+      "electrode_mesh.py": "635d38c0c165601aef11f9f6990458e4b774f1e7b1649b10149820dc61242b64",
+      "grounded_tip_field.py": "768b6239e9307377f3b93ce47f10c09ab1f292cf19a7eda9d35141ae74700ad2",
+      "gun_accelerator_boundaries.py": "6907f11aa75316d386eec562f506c4a1f6fee0af42adfbafaeb2d22ac11bfa45",
+      "gun_accelerator_geometry.py": "27421bcecb3fbf032e819c7411c58c9cb4136072d85ea3bdb1f06007d3e1734a",
+      "gun_rear_geometry.py": "8b5389bd69d833c64e5b1bd054e31262ae5ab039973dae8629df6bd553cf41e7",
+      "gun_shield_electric.py": "4b5b0616bd4c2489e846ba90e5cfcd7cdf030a88e7bf3eef27da36f182a5ae18",
+      "planar_gun_field.py": "c0b19098613ff641c05faae49719779a1e3880d15f46ea4c3500468bb1f40d97"
+    },
+    "libraries": {
+      "numpy": "2.4.6",
+      "scipy": "1.18.0"
+    },
+    "model_status": "continuous_curvature_conductor_with_grounded_outlet",
+    "grounded_liner": [
+      {
+        "key": "grounded_outlet:19",
+        "start_m": 0.37,
+        "stop_m": 0.398,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275
+      },
+      {
+        "key": "grounded_outlet:20",
+        "start_m": 0.398,
+        "stop_m": 0.422,
+        "inner_m": 0.005,
+        "outer_m": 0.00525
+      },
+      {
+        "key": "grounded_outlet:21",
+        "start_m": 0.422,
+        "stop_m": 0.427,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275
+      },
+      {
+        "key": "grounded_outlet:22",
+        "start_m": 0.427,
+        "stop_m": 0.439,
+        "inner_m": 0.005,
+        "outer_m": 0.00525
+      },
+      {
+        "key": "grounded_outlet:23",
+        "start_m": 0.439,
+        "stop_m": 0.444,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275
+      },
+      {
+        "key": "grounded_outlet:24",
+        "start_m": 0.444,
+        "stop_m": 0.446,
+        "inner_m": 0.003,
+        "outer_m": 0.0032500000000000003
+      },
+      {
+        "key": "grounded_outlet:25",
+        "start_m": 0.446,
+        "stop_m": 0.45,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275
+      },
+      {
+        "key": "grounded_outlet:26",
+        "start_m": 0.45,
+        "stop_m": 1.5345,
+        "inner_m": 0.0028799999999999997,
+        "outer_m": 0.0096
+      },
+      {
+        "key": "grounded_outlet:27",
+        "start_m": 1.5345,
+        "stop_m": 1.5965,
+        "inner_m": 0.0028799999999999997,
+        "outer_m": 0.00313
+      },
+      {
+        "key": "grounded_outlet:28",
+        "start_m": 1.5965,
+        "stop_m": 1.59919995,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275
+      },
+      {
+        "key": "grounded_outlet:29",
+        "start_m": 1.59919995,
+        "stop_m": 1.59920005,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275
+      },
+      {
+        "key": "grounded_outlet:30",
+        "start_m": 1.59920005,
+        "stop_m": 1.5997000000000001,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275
+      },
+      {
+        "key": "grounded_outlet:31",
+        "start_m": 1.5997000000000001,
+        "stop_m": 1.6017000000000001,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275
+      },
+      {
+        "key": "grounded_outlet:32",
+        "start_m": 1.6017000000000001,
+        "stop_m": 1.6019,
+        "inner_m": 0.0025,
+        "outer_m": 0.00275
+      },
+      {
+        "key": "grounded_outlet:33",
+        "start_m": 1.6019,
+        "stop_m": 1.6639000000000002,
+        "inner_m": 0.0028799999999999997,
+        "outer_m": 0.00313
+      },
+      {
+        "key": "grounded_outlet:34",
+        "start_m": 1.6639000000000002,
+        "stop_m": 1.6802000000000001,
+        "inner_m": 0.0028799999999999997,
+        "outer_m": 0.00313
+      },
+      {
+        "key": "grounded_outlet:35",
+        "start_m": 1.6802000000000001,
+        "stop_m": 1.8094000000000001,
+        "inner_m": 0.0028799999999999997,
+        "outer_m": 0.00313
+      },
+      {
+        "key": "grounded_outlet:36",
+        "start_m": 1.8094000000000001,
+        "stop_m": 1.8144000000000002,
+        "inner_m": 0.0028799999999999997,
+        "outer_m": 0.00313
+      },
+      {
+        "key": "grounded_outlet:37",
+        "start_m": 1.8144000000000002,
+        "stop_m": 1.8344,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:38",
+        "start_m": 1.8344,
+        "stop_m": 1.8444,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:39",
+        "start_m": 1.8444,
+        "stop_m": 1.8469000000000002,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:40",
+        "start_m": 1.8469000000000002,
+        "stop_m": 1.8509000000000002,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:41",
+        "start_m": 1.8509000000000002,
+        "stop_m": 1.8519,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:42",
+        "start_m": 1.8519,
+        "stop_m": 1.8744,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:43",
+        "start_m": 1.8744,
+        "stop_m": 1.9494,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:44",
+        "start_m": 1.9494,
+        "stop_m": 2.1039000000000003,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:45",
+        "start_m": 2.1039000000000003,
+        "stop_m": 2.1099,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:46",
+        "start_m": 2.1099,
+        "stop_m": 2.1844,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:47",
+        "start_m": 2.1844,
+        "stop_m": 2.2329000000000003,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:48",
+        "start_m": 2.2329000000000003,
+        "stop_m": 2.2729,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:49",
+        "start_m": 2.2729,
+        "stop_m": 2.3094,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:50",
+        "start_m": 2.3094,
+        "stop_m": 2.3734,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:51",
+        "start_m": 2.3734,
+        "stop_m": 2.5304,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:52",
+        "start_m": 2.5304,
+        "stop_m": 2.5869,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:53",
+        "start_m": 2.5869,
+        "stop_m": 2.59415,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:54",
+        "start_m": 2.59415,
+        "stop_m": 2.59465,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:55",
+        "start_m": 2.59465,
+        "stop_m": 2.71415,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:56",
+        "start_m": 2.71415,
+        "stop_m": 2.7146500000000002,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:57",
+        "start_m": 2.7146500000000002,
+        "stop_m": 2.8041500000000004,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:58",
+        "start_m": 2.8041500000000004,
+        "stop_m": 2.80465,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:59",
+        "start_m": 2.80465,
+        "stop_m": 2.87415,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:60",
+        "start_m": 2.87415,
+        "stop_m": 2.8746500000000004,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:61",
+        "start_m": 2.8746500000000004,
+        "stop_m": 2.98665,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      },
+      {
+        "key": "grounded_outlet:62",
+        "start_m": 2.98665,
+        "stop_m": 2.98715,
+        "inner_m": 0.01,
+        "outer_m": 0.010750000000000001
+      }
+    ],
+    "ground_assignment": {
+      "reference": "simulator_electrical_model_design",
+      "ground_potential_rise_v": 300000.0,
+      "start": "accelerator_mechanical_downstream_face",
+      "extent": "connected_resolved_vacuum_liner_through_downstream_column_tube",
+      "step_joints": "zero_thickness_grounded_radial_faces",
+      "upstream_apertures": "installed_gun_aperture_at_exit_anode_potential"
+    },
+    "required_composition": "ordinary_apertures_magnetic_components_and_installed_monochromator",
+    "cathode_geometry": {
+      "apex_radius_nm": 100.0,
+      "cone_half_angle_deg": 5.0,
+      "shank_length_um": 6000.0,
+      "emission_support_radius_nm": 98.4807753012208
+    },
+    "rear_gun": {
+      "tip_origin_z_mm": 0.0,
+      "parts": [
+        {
+          "key": "feg_emitter_enclosure",
+          "role": "emitter_enclosure_electrode",
+          "start_mm": -1.8,
+          "stop_mm": -1.5,
+          "inner_mm": 0.3,
+          "outer_mm": 10.0,
+          "voltage_reference": "tip",
+          "bias_kv": 0.0
+        },
+        {
+          "key": "feg_cathode_holder",
+          "role": "cathode_holder",
+          "start_mm": -5.0,
+          "stop_mm": -4.0,
+          "inner_mm": 0.3,
+          "outer_mm": 1.5,
+          "voltage_reference": "tip",
+          "bias_kv": 0.0
+        },
+        {
+          "key": "feg_rear_insulator",
+          "role": "insulator",
+          "start_mm": -6.0,
+          "stop_mm": -5.0,
+          "inner_mm": 1.0,
+          "outer_mm": 10.0,
+          "voltage_reference": null,
+          "bias_kv": null
+        }
+      ],
+      "rings": [
+        {
+          "key": "feg_emitter_enclosure",
+          "start_m": -0.0018000000000000002,
+          "stop_m": -0.0015,
+          "inner_m": 0.0003,
+          "outer_m": 0.01,
+          "potential_rise_v": 0.0
+        },
+        {
+          "key": "feg_cathode_holder",
+          "start_m": -0.005,
+          "stop_m": -0.004,
+          "inner_m": 0.0003,
+          "outer_m": 0.0015,
+          "potential_rise_v": 0.0
+        }
+      ],
+      "tip_connected_keys": [
+        "feg_cathode_holder"
+      ],
+      "embedded_tip_electrode_keys": [],
+      "field_status": "active_curved_conductors",
+      "insulators": "geometry_and_interception_only_no_dielectric_polarization"
+    },
+    "reference_case": {
+      "patent": "US20180323036A1 Fig. 2",
+      "aperture_supply": "anode",
+      "accelerator_start_V": 4000.0,
+      "aperture_annular_equivalent": true,
+      "lens_bias_V": 50.0
+    },
+    "accelerator_stack": [
+      {
+        "region": "magnetic_sleeve",
+        "role": "floating_tube",
+        "start_mm": 39.0,
+        "stop_mm": 365.0,
+        "inner_radius_mm": 5.0,
+        "outer_radius_mm": 9.0,
+        "material_key": "permenorm_5000_h2",
+        "divider_fraction": null,
+        "relative_permittivity": null,
+        "potential_rise_v": null
+      },
+      {
+        "region": "exit_anode",
+        "role": "exit_anode",
+        "start_mm": 31.5,
+        "stop_mm": 36.5,
+        "inner_radius_mm": 4.5,
+        "outer_radius_mm": 50.0,
+        "material_key": "electrode",
+        "divider_fraction": null,
+        "relative_permittivity": null,
+        "potential_rise_v": 4000.0
+      },
+      {
+        "region": "outer_ring_1",
+        "role": "voltage_ring",
+        "start_mm": 36.0,
+        "stop_mm": 48.0,
+        "inner_radius_mm": 55.0,
+        "outer_radius_mm": 150.0,
+        "material_key": "electrode",
+        "divider_fraction": 0.0,
+        "relative_permittivity": null,
+        "potential_rise_v": null
+      },
+      {
+        "region": "insulator_2",
+        "role": "dielectric",
+        "start_mm": 48.0,
+        "stop_mm": 89.33333333333333,
+        "inner_radius_mm": 134.8,
+        "outer_radius_mm": 150.0,
+        "material_key": "alumina_nominal",
+        "divider_fraction": null,
+        "relative_permittivity": 9.4,
+        "potential_rise_v": null
+      },
+      {
+        "region": "outer_ring_2",
+        "role": "voltage_ring",
+        "start_mm": 89.33333333333333,
+        "stop_mm": 101.33333333333333,
+        "inner_radius_mm": 55.0,
+        "outer_radius_mm": 150.0,
+        "material_key": "electrode",
+        "divider_fraction": 0.16666666666666666,
+        "relative_permittivity": null,
+        "potential_rise_v": null
+      },
+      {
+        "region": "insulator_3",
+        "role": "dielectric",
+        "start_mm": 101.33333333333333,
+        "stop_mm": 142.66666666666666,
+        "inner_radius_mm": 134.8,
+        "outer_radius_mm": 150.0,
+        "material_key": "alumina_nominal",
+        "divider_fraction": null,
+        "relative_permittivity": 9.4,
+        "potential_rise_v": null
+      },
+      {
+        "region": "outer_ring_3",
+        "role": "voltage_ring",
+        "start_mm": 142.66666666666666,
+        "stop_mm": 154.66666666666666,
+        "inner_radius_mm": 55.0,
+        "outer_radius_mm": 150.0,
+        "material_key": "electrode",
+        "divider_fraction": 0.3333333333333333,
+        "relative_permittivity": null,
+        "potential_rise_v": null
+      },
+      {
+        "region": "insulator_4",
+        "role": "dielectric",
+        "start_mm": 154.66666666666666,
+        "stop_mm": 196.0,
+        "inner_radius_mm": 134.8,
+        "outer_radius_mm": 150.0,
+        "material_key": "alumina_nominal",
+        "divider_fraction": null,
+        "relative_permittivity": 9.4,
+        "potential_rise_v": null
+      },
+      {
+        "region": "outer_ring_4",
+        "role": "voltage_ring",
+        "start_mm": 196.0,
+        "stop_mm": 208.0,
+        "inner_radius_mm": 55.0,
+        "outer_radius_mm": 150.0,
+        "material_key": "electrode",
+        "divider_fraction": 0.5,
+        "relative_permittivity": null,
+        "potential_rise_v": null
+      },
+      {
+        "region": "insulator_5",
+        "role": "dielectric",
+        "start_mm": 208.0,
+        "stop_mm": 249.33333333333334,
+        "inner_radius_mm": 134.8,
+        "outer_radius_mm": 150.0,
+        "material_key": "alumina_nominal",
+        "divider_fraction": null,
+        "relative_permittivity": 9.4,
+        "potential_rise_v": null
+      },
+      {
+        "region": "outer_ring_5",
+        "role": "voltage_ring",
+        "start_mm": 249.33333333333334,
+        "stop_mm": 261.33333333333337,
+        "inner_radius_mm": 55.0,
+        "outer_radius_mm": 150.0,
+        "material_key": "electrode",
+        "divider_fraction": 0.6666666666666666,
+        "relative_permittivity": null,
+        "potential_rise_v": null
+      },
+      {
+        "region": "insulator_6",
+        "role": "dielectric",
+        "start_mm": 261.33333333333337,
+        "stop_mm": 302.6666666666667,
+        "inner_radius_mm": 134.8,
+        "outer_radius_mm": 150.0,
+        "material_key": "alumina_nominal",
+        "divider_fraction": null,
+        "relative_permittivity": 9.4,
+        "potential_rise_v": null
+      },
+      {
+        "region": "outer_ring_6",
+        "role": "voltage_ring",
+        "start_mm": 302.6666666666667,
+        "stop_mm": 314.6666666666667,
+        "inner_radius_mm": 55.0,
+        "outer_radius_mm": 150.0,
+        "material_key": "electrode",
+        "divider_fraction": 0.8333333333333334,
+        "relative_permittivity": null,
+        "potential_rise_v": null
+      },
+      {
+        "region": "insulator_7",
+        "role": "dielectric",
+        "start_mm": 314.6666666666667,
+        "stop_mm": 356.0,
+        "inner_radius_mm": 134.8,
+        "outer_radius_mm": 150.0,
+        "material_key": "alumina_nominal",
+        "divider_fraction": null,
+        "relative_permittivity": 9.4,
+        "potential_rise_v": null
+      },
+      {
+        "region": "outer_ring_7",
+        "role": "voltage_ring",
+        "start_mm": 356.0,
+        "stop_mm": 368.0,
+        "inner_radius_mm": 55.0,
+        "outer_radius_mm": 150.0,
+        "material_key": "electrode",
+        "divider_fraction": 1.0,
+        "relative_permittivity": null,
+        "potential_rise_v": null
+      }
+    ],
+    "accelerator_field": "installed_seven_external_rings_and_sleeve",
+    "floating_conductors": [
+      {
+        "key": "magnetic_sleeve",
+        "start_m": 0.039,
+        "stop_m": 0.365,
+        "inner_m": 0.005,
+        "outer_m": 0.009000000000000001,
+        "role": "floating_tube",
+        "material_key": "permenorm_5000_h2",
+        "net_free_charge_C": 0.0
+      }
+    ],
+    "dielectrics": [
+      {
+        "key": "insulator_2",
+        "start_m": 0.048,
+        "stop_m": 0.08933333333333333,
+        "inner_m": 0.1348,
+        "outer_m": 0.15,
+        "role": "dielectric",
+        "material_key": "alumina_nominal",
+        "relative_permittivity": 9.4
+      },
+      {
+        "key": "insulator_3",
+        "start_m": 0.10133333333333333,
+        "stop_m": 0.14266666666666666,
+        "inner_m": 0.1348,
+        "outer_m": 0.15,
+        "role": "dielectric",
+        "material_key": "alumina_nominal",
+        "relative_permittivity": 9.4
+      },
+      {
+        "key": "insulator_4",
+        "start_m": 0.15466666666666665,
+        "stop_m": 0.196,
+        "inner_m": 0.1348,
+        "outer_m": 0.15,
+        "role": "dielectric",
+        "material_key": "alumina_nominal",
+        "relative_permittivity": 9.4
+      },
+      {
+        "key": "insulator_5",
+        "start_m": 0.20800000000000002,
+        "stop_m": 0.24933333333333335,
+        "inner_m": 0.1348,
+        "outer_m": 0.15,
+        "role": "dielectric",
+        "material_key": "alumina_nominal",
+        "relative_permittivity": 9.4
+      },
+      {
+        "key": "insulator_6",
+        "start_m": 0.26133333333333336,
+        "stop_m": 0.3026666666666667,
+        "inner_m": 0.1348,
+        "outer_m": 0.15,
+        "role": "dielectric",
+        "material_key": "alumina_nominal",
+        "relative_permittivity": 9.4
+      },
+      {
+        "key": "insulator_7",
+        "start_m": 0.3146666666666667,
+        "stop_m": 0.356,
+        "inner_m": 0.1348,
+        "outer_m": 0.15,
+        "role": "dielectric",
+        "material_key": "alumina_nominal",
+        "relative_permittivity": 9.4
+      }
+    ]
+  },
+  "request_sha256": "5becb10a4c55e95f17f4599316c264b29a53de504720d217c461ff8947e3212a",
+  "file_sha256": "781d00d7ac0f35982b3a65e842786be54f4923f4152ed3869f0c8fbc37792098",
+  "vertices": 1942934,
+  "elements": 3781613,
+  "residual": 1.7462298274040223e-15,
+  "dirichlet_error_V": 0.0,
+  "isolated_conductors": [
+    {
+      "key": "magnetic_sleeve",
+      "potential_relative_to_tip_V": 138834.18204274736,
+      "net_free_charge_C": -1.0297736881795152e-19,
+      "sum_absolute_nodal_charges_C": 1.0368927913254055e-06,
+      "voltage_spread_V": 0.0
+    }
+  ],
+  "axis_csv_sha256": "18a84a26ec4214d8238ffdf1d53895b46d5c4a749eb14f1b3a38231fde301996"
+}

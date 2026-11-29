@@ -121,7 +121,7 @@ Optional GPU/CUDA packages and the separate CAD environment are outside this
 CPU inventory. Their Python package license does not automatically cover
 bundled CUDA libraries, drivers, CAD kernels or other native components; audit
 the exact optional artifacts before redistributing them. Developer tools are
-also outside the runtime inventory. AutoScript is outside this review's scope.
+also outside the runtime inventory.
 
 Manufacturer reference PDFs, screenshots and downloaded originals are kept
 locally and excluded from new repository distributions. They are not licensed

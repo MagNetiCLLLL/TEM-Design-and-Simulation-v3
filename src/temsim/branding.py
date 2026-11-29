@@ -11,7 +11,6 @@ APP_SUBTITLE = "An Interactive TEM/STEM Platform for Education and Research"
 WINDOW_TITLE = f"{APP_NAME} — {APP_SUBTITLE}"
 ORGANIZATION_NAME = APP_NAME
 DISTRIBUTION_NAME = "tem-design-simulation"
-RECORDER_NAME = f"{APP_NAME} Instrument Recorder"
 
 
 def application_settings():
@@ -19,13 +18,6 @@ def application_settings():
     from PySide6.QtCore import QSettings
 
     return QSettings(ORGANIZATION_NAME, APP_NAME)
-
-
-def recorder_settings():
-    """Keep recorder output paths and geometry separate from workbench settings."""
-    from PySide6.QtCore import QSettings
-
-    return QSettings(ORGANIZATION_NAME, RECORDER_NAME)
 
 
 def _application_storage_base() -> Path:

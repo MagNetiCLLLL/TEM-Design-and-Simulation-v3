@@ -751,11 +751,6 @@ class MainWindow(QMainWindow):
         self.cache_settings_action = self.simulation_menu.cache_settings_action
         self.cache_settings_action.triggered.connect(self._show_cache_settings)
 
-        microscope_menu = self.menuBar().addMenu("Microscope")
-        recorder_action = microscope_menu.addAction("Instrument Recorder...")
-        recorder_action.setObjectName("instrumentRecorderAction")
-        recorder_action.triggered.connect(self._open_instrument_recorder)
-
         help_menu = self.menuBar().addMenu("Help")
         help_menu.setObjectName("helpMenu")
         self.help_action = QAction("User guide", self)
@@ -773,18 +768,6 @@ class MainWindow(QMainWindow):
         dialog.show()
         dialog.raise_()
         dialog.activateWindow()
-
-    def _open_instrument_recorder(self) -> None:
-        from temsim.gui.instrument_recorder import InstrumentRecorderWindow
-
-        recorder = getattr(self, "_instrument_recorder", None)
-        if recorder is None or recorder._shutdown:
-            if recorder is not None:
-                recorder.deleteLater()
-            recorder = self._instrument_recorder = InstrumentRecorderWindow(self)
-        recorder.show()
-        recorder.raise_()
-        recorder.activateWindow()
 
     def _apply_cache_preferences(self, preferences) -> None:
         """Change retention only; never invalidate results or request a solve."""
@@ -3592,12 +3575,6 @@ class MainWindow(QMainWindow):
         self.workspace.magnetic_field.field_lines.set_active(False)
         if not self.working_points.shutdown():
             self.working_points.status.setText("Waiting for sampling or archive verification to reach its cancellation boundary; close again when it finishes")
-            event.ignore()
-            return
-        recorder = getattr(self, "_instrument_recorder", None)
-        if recorder is not None and not recorder._shutdown and not recorder.close():
-            recorder.show()
-            recorder.raise_()
             event.ignore()
             return
         if self._configuration_dialog is not None:

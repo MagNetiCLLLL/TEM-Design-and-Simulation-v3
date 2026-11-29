@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tem-design-simulation"
 version = "3.0.0"
-description = "TEM Design & Simulation â€” An Interactive TEM/STEM Platform for Education and Research"
+description = "TEM Design & Simulation - An Interactive TEM/STEM Platform for Education and Research"
 license = "GPL-3.0-only"
 license-files = [
     "LICENSE",
@@ -53,7 +53,6 @@ gpu = [
 
 [project.scripts]
 tem-design-simulation-v3 = "temsim.app:run"
-tem-design-simulation-recorder = "temsim.recorder.__main__:run"
 tem-design-simulation-experiment = "temsim.experiment_cli:main"
 tem-design-simulation-corrector = "temsim.corrector_field_cli:main"
 
@@ -68,7 +67,6 @@ bdist_wheel = "temsim._build.FreshWheel"
 
 [tool.setuptools.package-data]
 "temsim.gui" = ["assets/*.svg"]
-"temsim.recorder" = ["autoscript_1_18.json"]
 
 [tool.setuptools.data-files]
 "share/tem-design-simulation-v3" = ["requirements-cad.txt"]

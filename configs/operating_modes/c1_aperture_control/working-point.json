@@ -233,6 +233,10 @@
       "sha256": "db09cd090b023b470c428d2a23a6dc4ab101dd1225968192e4e95a4ef0a448c1",
       "normalize_lf": true
     },
+    "ray_paths": {
+      "path": "configs/operating_modes/c1_aperture_control/magnetic2-p2-ray-paths.npz",
+      "sha256": "cb131854c485bf89f1b90db440983967e5722395428d241bc3475773946cb1d1"
+    },
     "rays": {
       "path": "configs/operating_modes/c1_aperture_control/magnetic2-p2-full-column.png",
       "sha256": "4526706eacf94cfdf2e2850621081195b1b77a14427824c38fe885b65b50c159"

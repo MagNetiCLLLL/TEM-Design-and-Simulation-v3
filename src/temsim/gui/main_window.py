@@ -9,6 +9,8 @@ from temsim.gui.input_policy import (
     WheelSafeSpinBox as QSpinBox,
 )
 
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from pathlib import Path
 from dataclasses import replace
 from copy import copy
@@ -17,7 +19,7 @@ from temsim import input_io
 
 import numpy as np
 
-from PySide6.QtCore import QByteArray, QSettings, QSignalBlocker, Qt, QTimer, Signal
+from PySide6.QtCore import QByteArray, QEvent, QSettings, QSignalBlocker, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QCloseEvent, QValidator
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
@@ -33,7 +35,6 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QSplitter,
-    QStackedWidget,
     QToolBar,
     QWidget,
     QVBoxLayout,
@@ -208,30 +209,34 @@ class MainWindow(QMainWindow):
         super().__init__(parent)
         self._startup_working_point = startup_working_point
         self._joint_fem_startup = joint_fem_startup
-        self._requested_editor_optics = "thin"
         self._editor_fem_profile = None
         self.fem_page = None
-        self._editor_layout = None
+        self._material_fields_active = False
+        self._fem_disabled_controls = []
+        self._fem_disabled_tabs = []
+        self._startup_viewport = None
         install_numeric_input_policy()
         self.setObjectName("mainWindow")
         self.setWindowTitle(WINDOW_TITLE)
         self.resize(1500, 920)
         self.setDockNestingEnabled(True)
 
-        if joint_fem_startup:
-            self.setCentralWidget(QStackedWidget(self))
-            self._open_joint_fem()
-        else:
-            self._initialize_editable_instrument()
+        self._initialize_editable_instrument()
 
     def _initialize_editable_instrument(self):
         from temsim.gui.result_files import ResultFiles
         startup_settings = QSettings() if self._startup_working_point is not None else None
         self.result_files = ResultFiles(self, startup_settings=startup_settings, skip_startup_result=self._joint_fem_startup)
 
-        self.catalog = AssemblyCatalog()
+        self.manifest_editor = ManifestEditor()
+        # Construct the Qt controls while the input audit and energy-filter calibration run.
+        with ThreadPoolExecutor(max_workers=1, thread_name_prefix="instrument-startup") as executor:
+            initial_state = executor.submit(copy_context().run, default_state)
+            catalog = executor.submit(copy_context().run, self.manifest_editor.load_audited_catalog)
+            workspace = VisualizationWorkspace(self)
+            self.state = initial_state.result()
+            self.catalog, catalog_audit = catalog.result()
         self.selection = self.catalog.default_selection()
-        self.state = default_state()
         self.assembly = self.catalog.apply(self.state, self.selection)
         # Source defaults are owned by the tip / assembly loader, not a
         # GUI-only override. Explicit profile and model choices remain separate.
@@ -243,9 +248,7 @@ class MainWindow(QMainWindow):
                 )
             self.state.step_mm = 0.05
         from temsim.editable_optics import select_optics_mode
-        select_optics_mode(self.state, self._requested_editor_optics, fem_profile=self._editor_fem_profile)
-        self.manifest_editor = ManifestEditor()
-        catalog_audit = self.manifest_editor.validate_catalog()
+        select_optics_mode(self.state, "thin")
         self._runtime_targets = {}
         self._anchors_by_key = {}
         self._selected_component_key = None
@@ -254,7 +257,7 @@ class MainWindow(QMainWindow):
         self._df_geometry_dialog = None
         self._configuration_dialog = None
 
-        self.workspace = VisualizationWorkspace(self)
+        self.workspace = workspace
         self._physical_revision = 0
         self._alignment_commits = AlignmentCommitGate()
         self._active_working_checkpoint = None
@@ -270,11 +273,7 @@ class MainWindow(QMainWindow):
         self.workspace.model_inspector.error.connect(self._show_error)
         self.workspace.model_inspector.pole_materials.save_requested.connect(self._save_manifest_updates)
         self.workspace.hardware_tuning.runtime_changed.connect(self._hardware_tuning_changed)
-        if self._joint_fem_startup:
-            self.centralWidget().addWidget(self.workspace)
-            self.centralWidget().setCurrentWidget(self.workspace)
-        else:
-            self.setCentralWidget(self.workspace)
+        self.setCentralWidget(self.workspace)
 
         self.assembly_panel = AssemblyPanel(
             self.catalog, self.selection, self
@@ -575,66 +574,113 @@ class MainWindow(QMainWindow):
         self._refresh_assembly_views()
         self.workspace_layouts = WorkspaceLayouts(self, QSettings(), self.layouts_menu)
         self._restore_workspace()
-        self.workspace_layouts.restore_active()
+        startup_tabs = {
+            "visualizationTabs": "Ray Diagram" if self._joint_fem_startup else "Physical Layout",
+            "physicalLayoutTabs": "2D",
+        }
+        self.workspace_layouts.restore_active(startup_tabs=startup_tabs)
         self.workspace.interactive_calculation.controller.busy_changed.connect(self.result_files.refresh_actions)
         self.calculations.pool.coordinator.changed.connect(self.result_files.refresh_actions)
         self.result_files.refresh_actions()
+        point_loaded = (not self._joint_fem_startup and not self.result_files.hold_automatic_preview
+                        and self._install_startup_working_point())
+        physical = self.workspace.physical_layout
+        self.workspace.display_instrument_geometry(self.assembly, self.state)
+        if self._joint_fem_startup:
+            self._open_joint_fem()
+        elif not point_loaded:
+            self._startup_generation = self.calculations.generation
+            self._startup_viewport = physical.plot.viewport()
+            self._startup_viewport.installEventFilter(self)
+            self.installEventFilter(self)
+
+    def eventFilter(self, watched, event):
+        viewport = self._startup_viewport
+        if viewport is not None and event.type() == QEvent.Type.Paint and (
+            watched is viewport or (watched is self and not viewport.isVisibleTo(self))
+        ):
+            # Wait for the section's paint, or the window's if another page was selected first.
+            viewport.removeEventFilter(self)
+            self.removeEventFilter(self)
+            self._startup_viewport = None
+            QTimer.singleShot(0, self, self._start_after_section)
+        return super().eventFilter(watched, event)
+
+    def _start_after_section(self):
+        if (self.result_files._closed or self._material_fields_active
+                or self.calculations.generation != self._startup_generation
+                or self.preview_timer.isActive()):
+            return
         if self.result_files.hold_automatic_preview:
-            QTimer.singleShot(0, self.result_files.start)
-        elif not self._install_startup_working_point():
-            self.preview_timer.start(self.INITIAL_PREVIEW_DELAY_MS)
+            self.result_files.start()
+        else:
+            self.run_preview()
 
     def _open_joint_fem(self):
-        if self._editor_layout is not None:
+        if self._material_fields_active:
+            self.workspace.show_ray_diagram()
+            return
+        if self.result_files.loading or self.result_files._saving:
+            self._refresh_simulation_mode()
+            self.status_label.setText("Finish the current result file operation before switching models.")
             return
         from temsim.gui.joint_fem_page import JointFEMPage
 
         if self.fem_page is None:
-            stack = self.centralWidget()
-            if not isinstance(stack, QStackedWidget):
-                editor = self.takeCentralWidget()
-                stack = QStackedWidget(self)
-                stack.addWidget(editor)
-                self.setCentralWidget(stack)
-            self.fem_page = JointFEMPage(stack)
-            stack.addWidget(self.fem_page)
-            self.fem_page.open_editor.connect(self._show_editable_instrument)
-        self._editor_layout = self.saveState()
-        if hasattr(self, "preview_timer"):
-            self.preview_timer.stop()
-        self.centralWidget().setCurrentWidget(self.fem_page)
-        for kind in (QDockWidget, QToolBar):
-            for control in self.findChildren(kind, options=Qt.FindDirectChildrenOnly):
-                control.hide()
-        self.menuBar().hide()
-        self.statusBar().hide()
+            self.fem_page = JointFEMPage(self.workspace.ray_models)
+            self.fem_page.status_changed.connect(self._fem_status_changed)
+        self._cancel_calculations()
+        if self._direct_alignment_state_token is not None or self._preset_state_token is not None:
+            self._invalidate_direct_alignment()
+        self._material_fields_active = True
+        self.workspace.show_ray_model(self.fem_page)
+        self._set_editable_instrument_access(False)
+        self._refresh_simulation_mode()
+        self.result_files.refresh_actions()
         self.fem_page.start()
 
-    def _show_editable_instrument(self, optics_mode):
-        if self._editor_layout is None:
+    def _fem_status_changed(self, text):
+        if self._material_fields_active:
+            self.status_label.setText(text)
+
+    def _set_editable_instrument_access(self, enabled):
+        # The fixed material-field checkpoint has its own excitation, precision and geometry.
+        # Keep the CAD browser accessible and keep editable-model results associated with their executor.
+        tabs = self.workspace.tabs
+        magnetic_field = self.workspace.magnetic_field
+        magnetic_field.set_material_fields_active(not enabled)
+        self.calculation_progress.setVisible(enabled and self.calculation_progress.displayed is not None)
+        self.progress.setVisible(enabled and bool(self._progress_owners - {"calculation"}))
+        if enabled:
+            for control in self._fem_disabled_controls:
+                control.setEnabled(True)
+            for page in self._fem_disabled_tabs:
+                tabs.setTabEnabled(tabs.indexOf(page), True)
+            self._fem_disabled_controls.clear()
+            self._fem_disabled_tabs.clear()
             return
-        if self.fem_page.shutdown() is False:
-            return
-        self.menuBar().show()
-        self.statusBar().show()
-        previous_layout = self._editor_layout
-        self._editor_layout = None
-        self._requested_editor_optics = optics_mode
-        self._editor_fem_profile = self.fem_page.profile
-        if not hasattr(self, "workspace"):
-            try:
-                self._initialize_editable_instrument()
-            except (KeyError, OSError, ValueError) as exc:
-                self._editor_layout = previous_layout
-                self.menuBar().hide()
-                self.statusBar().hide()
-                self.fem_page.status.setText(f"Unable to open {OPTICS_LABELS[optics_mode]}: {exc}")
-                return
+        for i in range(tabs.count()):
+            page = tabs.widget(i)
+            if page not in (self.workspace.ray_page, self.workspace.physical_layout, magnetic_field) and tabs.isTabEnabled(i):
+                self._fem_disabled_tabs.append(page)
+                tabs.setTabEnabled(i, False)
+        for control in (
+            self.instrument_editor, self.live_tuning_dock.widget(), self.probe_corrector_dock.widget(),
+            self.virtual_electrons_dock.widget(), self.open_profile_action, self.save_profile_action,
+            self.probe_corrector_dock.toggleViewAction(), self.virtual_electrons_dock.toggleViewAction(),
+            self.live_tuning_dock.toggleViewAction(), self.recorder_action, getattr(self, "_instrument_recorder", None),
+            self.reload_toml_action, self.high_rays, self.high_step, self.compute_backend, self.tuning_quality,
+            self.findChild(QPushButton, "coherentNumericalSettingsButton"),
+        ):
+            if control is not None and control.isEnabled():
+                self._fem_disabled_controls.append(control)
+                control.setEnabled(False)
+
+    def _configure_lens_models(self):
+        if self._material_fields_active:
+            self.fem_page.edit_geometry.click()
         else:
-            self.centralWidget().setCurrentWidget(self.workspace)
-            self.restoreState(previous_layout)
-            self.set_simulation_mode(optics_mode)
-        self.workspace.tabs.setCurrentWidget(self.workspace.model_inspector)
+            self.workspace.tabs.setCurrentWidget(self.workspace.model_inspector)
 
     def _inspect_approximation_lens(self, key):
         page = self.workspace.model_inspector
@@ -743,18 +789,18 @@ class MainWindow(QMainWindow):
         self.simulation_menu = SimulationMenu(self)
         self.menuBar().addMenu(self.simulation_menu)
         self.simulation_menu.mode_requested.connect(self.set_simulation_mode)
-        self.simulation_menu.configure_requested.connect(
-            lambda: self.workspace.tabs.setCurrentWidget(self.workspace.model_inspector)
-        )
+        self.simulation_menu.single_electron_action.triggered.connect(self._open_single_electron_emission)
+        self.simulation_menu.lens_scan_action.triggered.connect(self.workspace.show_lens_current_scan)
+        self.simulation_menu.configure_requested.connect(self._configure_lens_models)
         self.simulation_menu.aboutToShow.connect(self._refresh_simulation_mode)
-        self.simulation_menu.set_state(self.state)
+        self.simulation_menu.set_state(self.state, material_fields=self._material_fields_active)
         self.cache_settings_action = self.simulation_menu.cache_settings_action
         self.cache_settings_action.triggered.connect(self._show_cache_settings)
 
         microscope_menu = self.menuBar().addMenu("Microscope")
-        recorder_action = microscope_menu.addAction("Instrument Recorder...")
-        recorder_action.setObjectName("instrumentRecorderAction")
-        recorder_action.triggered.connect(self._open_instrument_recorder)
+        self.recorder_action = microscope_menu.addAction("Instrument Recorder...")
+        self.recorder_action.setObjectName("instrumentRecorderAction")
+        self.recorder_action.triggered.connect(self._open_instrument_recorder)
 
         help_menu = self.menuBar().addMenu("Help")
         help_menu.setObjectName("helpMenu")
@@ -839,14 +885,42 @@ class MainWindow(QMainWindow):
         self._cache_settings_dialog.raise_()
         self._cache_settings_dialog.activateWindow()
 
-    def _refresh_simulation_mode(self) -> None:
-        if not hasattr(self, "simulation_menu"):
-            return
-        self.simulation_menu.set_state(self.state)
-        if hasattr(self, "simulation_mode_label"):
+    def _open_single_electron_emission(self):
+        self.workspace.show_single_electron_emission()
+        self._refresh_ray_toolbar_context()
+
+    def _refresh_ray_toolbar_context(self, *_args):
+        single = self.workspace.viewing_single_electron()
+        scanning = self.workspace.viewing_lens_current_scan()
+        self.simulation_menu.set_state(self.state, material_fields=self._material_fields_active,
+                                       single_electron=single, lens_scan=scanning)
+        self._toolbar_preview.setText("Run lens scan" if scanning else "Emit one electron" if single else "Update rays")
+        self._toolbar_setup.setVisible(not scanning)
+        self._toolbar_setup.setText("Emission settings" if single else "Calculate setup")
+        for action in self._editable_ray_toolbar_actions:
+            action.setVisible(not (self._material_fields_active or single or scanning))
+        self.result_files.refresh_actions()
+        if scanning:
+            self.simulation_mode_label.setText("Lens current scan · FEM")
+            self.simulation_mode_label.setToolTip("Independent material-field solutions at the selected lens currents")
+        elif single:
+            self.simulation_mode_label.setText("Single electron · FEM")
+            self.simulation_mode_label.setToolTip("Nanoprobe Normal · fixed pole-piece and electrode fields")
+        elif self._material_fields_active:
+            self.simulation_mode_label.setText(OPTICS_LABELS["fem"])
+            self.simulation_mode_label.setToolTip("Ray Diagram uses the selected solved material-field working point.")
+        else:
             selected = MODE_BY_KEY[mode_key(self.state)]
             self.simulation_mode_label.setText(OPTICS_LABELS.get(editor_optics_mode(self.state), mode_display_label(self.state)))
             self.simulation_mode_label.setToolTip(selected.detail)
+
+    def _refresh_simulation_mode(self) -> None:
+        if not hasattr(self, "simulation_menu"):
+            return
+        if hasattr(self, "simulation_mode_label"):
+            self._refresh_ray_toolbar_context()
+        if self._material_fields_active:
+            return
         if hasattr(self, "workspace"):
             self.workspace.coherent_beam.update_simulation_mode(self.state)
             self.workspace.interactive_calculation.set_optics_access(editor_optics_mode(self.state) is not None)
@@ -895,17 +969,28 @@ class MainWindow(QMainWindow):
             self._open_joint_fem()
             return
         from temsim.editable_optics import select_optics_mode
+        leaving_fem = self._material_fields_active
+        if leaving_fem:
+            self._editor_fem_profile = self.fem_page.profile
         try:
             original = editor_optics_mode(self.state)
             select_optics_mode(self.state, key, fem_profile=self._editor_fem_profile)
-            self._requested_editor_optics = key
-            changed = original != key
         except (KeyError, OSError, ValueError) as exc:
             self._refresh_simulation_mode()
             self._show_error(str(exc))
             return
+        if leaving_fem:
+            if not self.fem_page.shutdown():
+                self._refresh_simulation_mode()
+                self.status_label.setText("Waiting for the material-field job to stop.")
+                return
+            self._material_fields_active = False
+            self._set_editable_instrument_access(True)
+            self.workspace.show_ray_model()
+            self.result_files.refresh_actions()
         self._refresh_simulation_mode()
-        if not changed:
+        self.workspace.show_ray_diagram()
+        if original == key and not leaving_fem:
             return
         self._invalidate_direct_alignment()
         condenser_key, projector_key = self._state_operating_mode_keys(self.state)
@@ -917,7 +1002,6 @@ class MainWindow(QMainWindow):
         self.parameter_panel.refresh_runtime_values()
         self.log_output.appendPlainText(f"Column lens model: {OPTICS_LABELS[key]}")
         self.status_label.setText(f"{OPTICS_LABELS[key]} selected. Recalculate to update the displayed trajectories.")
-        self.workspace.tabs.setCurrentWidget(self.workspace.model_inspector)
         self.schedule_preview("simulation_mode")
 
     def _set_round_lens_option(self, value, setter, parameter):
@@ -953,16 +1037,19 @@ class MainWindow(QMainWindow):
         toolbar.addSeparator()
 
         setup_button = QPushButton("Calculate setup")
+        self._toolbar_setup = setup_button
         setup_button.setObjectName("calculateSetupButton")
         setup_button.setProperty("calculationAction", True)
         setup_button.clicked.connect(self._open_calculate_setup)
         toolbar.addWidget(setup_button)
 
         preview_button = QPushButton("Update rays")
+        self._toolbar_preview = preview_button
         preview_button.setObjectName("previewButton")
         preview_button.setProperty("calculationAction", True)
-        preview_button.clicked.connect(self.run_preview)
+        preview_button.clicked.connect(lambda: self._request_toolbar_rays(self.run_preview))
         toolbar.addWidget(preview_button)
+        editor_actions_start = len(toolbar.actions())
         self.tuning_quality = QComboBox()
         self.tuning_quality.setObjectName("tuningQuality")
         self.tuning_quality.addItem("Preview: fast rays", "Preview")
@@ -1042,7 +1129,7 @@ class MainWindow(QMainWindow):
             "Update Ray Diagram and retain the incident beam for Scanning Image, Sample "
             "and detector calculations. Then use Calculate on the corresponding page."
         )
-        high_button.clicked.connect(self.run_high_accuracy)
+        high_button.clicked.connect(lambda: self._request_toolbar_rays(self.run_high_accuracy))
         toolbar.addWidget(high_button)
         wave_settings_button = QPushButton("Coherent settings")
         wave_settings_button.setObjectName("coherentNumericalSettingsButton")
@@ -1052,14 +1139,41 @@ class MainWindow(QMainWindow):
         )
         wave_settings_button.clicked.connect(self._show_coherent_numerics)
         toolbar.addWidget(wave_settings_button)
+        self._editable_ray_toolbar_actions = toolbar.actions()[editor_actions_start:]
         cancel_button = QPushButton("Cancel calculations")
         cancel_button.setObjectName("cancelCapturedCalculations")
         cancel_button.setToolTip("Cancel queued/running Preview and High calculations at safe boundaries. Completed working points and independent experiments remain available.")
-        cancel_button.clicked.connect(self._cancel_calculations)
+        cancel_button.clicked.connect(self._cancel_toolbar_calculations)
         toolbar.addWidget(cancel_button)
         self.addToolBar(toolbar)
 
+    def _request_toolbar_rays(self, editor_calculation):
+        if self.workspace.viewing_lens_current_scan():
+            self.workspace.show_lens_current_scan()
+            self.workspace.magnetic_field.lens_scan.run_button.click()
+        elif self.workspace.viewing_single_electron():
+            field = self.workspace.magnetic_field.fem_field
+            if not field.single_electron_panel.emit_button.isEnabled():
+                self._open_single_electron_emission()
+            else:
+                field.single_electron_panel.emit_button.click()
+        elif self._material_fields_active:
+            self.fem_page.retrace.click()
+        else:
+            editor_calculation()
+
+    def _cancel_toolbar_calculations(self):
+        if self.workspace.viewing_lens_current_scan():
+            self.workspace.magnetic_field.lens_scan.cancel()
+        elif self.workspace.viewing_single_electron():
+            self.workspace.magnetic_field.fem_field.single_electron_panel.cancel()
+        else:
+            self._cancel_calculations()
+
     def _cancel_calculations(self):
+        if self._material_fields_active:
+            self.fem_page.cancel_run()
+            return
         self.live_beam_refresh.cancel()
         self.workspace.coherent_beam.cancel()
         self.mixed_stem.cancel()
@@ -1077,6 +1191,12 @@ class MainWindow(QMainWindow):
         self.status_label.setText("Calculation cancellation requested; previous complete results retained")
 
     def _open_calculate_setup(self):
+        if self.workspace.viewing_single_electron():
+            self._open_single_electron_emission()
+            return
+        if self._material_fields_active:
+            self.fem_page.rebuild.click()
+            return
         from temsim.gui.calculate_setup import CalculateSetupDialog
         dialog = CalculateSetupDialog(self.state, self)
         dialog.changed.connect(self._calculate_setup_changed)
@@ -1106,18 +1226,27 @@ class MainWindow(QMainWindow):
         self.statusBar().addWidget(self.status_label, 1)
         self.simulation_mode_label = QLabel()
         self.simulation_mode_label.setObjectName("simulationModeLabel")
+        self.workspace.tabs.currentChanged.connect(self._refresh_ray_toolbar_context)
+        self.workspace.magnetic_field.field_tabs.currentChanged.connect(self._refresh_ray_toolbar_context)
+        self.workspace.magnetic_field.fem_field.single_electron_button.toggled.connect(self._refresh_ray_toolbar_context)
+        self.workspace.ray_result_tabs.currentChanged.connect(self._refresh_ray_toolbar_context)
         self.simulation_mode_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.statusBar().addPermanentWidget(self.simulation_mode_label)
         self.statusBar().addPermanentWidget(self.progress)
         from temsim.gui.calculation_progress import CalculationProgressWidget
         self.calculation_progress = CalculationProgressWidget(self)
         self.statusBar().addPermanentWidget(self.calculation_progress)
-        self.calculations.progress_detail.connect(self.calculation_progress.set_progress)
-        self.mixed_stem.progress_detail.connect(self.calculation_progress.set_progress)
-        self.workspace.coherent_beam.progress_detail.connect(self.calculation_progress.set_progress)
+        self.calculations.progress_detail.connect(self._editable_calculation_progress)
+        self.mixed_stem.progress_detail.connect(self._editable_calculation_progress)
+        self.workspace.coherent_beam.progress_detail.connect(self._editable_calculation_progress)
         self.workspace.coherent_beam.progress_detail.connect(self.paired_beams.accept_wave_progress)
-        self.paired_beams.progress_detail.connect(self.calculation_progress.set_progress)
+        self.paired_beams.progress_detail.connect(self._editable_calculation_progress)
         self._refresh_simulation_mode()
+
+    def _editable_calculation_progress(self, update):
+        self.calculation_progress.set_progress(update)
+        if self._material_fields_active:
+            self.calculation_progress.hide()
 
     def _set_progress_active(self, owner: str, active: bool) -> None:
         if active:
@@ -1126,7 +1255,7 @@ class MainWindow(QMainWindow):
             self._progress_owners.discard(str(owner))
         # Particle, coherent and paired work use independently owned counters.
         # The indeterminate legacy bar remains for calibration jobs only.
-        self.progress.setVisible(bool(self._progress_owners - {"calculation"}))
+        self.progress.setVisible(not self._material_fields_active and bool(self._progress_owners - {"calculation"}))
         self.result_files.refresh_actions()
 
     @input_io.using_state_inputs
@@ -1290,7 +1419,10 @@ class MainWindow(QMainWindow):
                 self._live_tuning_layout_initialized = True
 
     def _show_virtual_electrons(self) -> None:
+        if self._material_fields_active:
+            return
         field = self.workspace.magnetic_field
+        field.show_working_diagnostics()
         self.workspace.tabs.setCurrentWidget(field)
         self.workspace._refresh_visible_ray_panels()
         field.display_mode.setCurrentIndex(field.display_mode.findData("electron"))
@@ -1427,7 +1559,7 @@ class MainWindow(QMainWindow):
             self.log_output.appendPlainText(f"Automatic section save could not start: {exc}")
 
     def _interactive_work_allowed(self) -> bool:
-        return not ("calculation" in self._progress_owners or self.design_sweeps.running
+        return not (self._material_fields_active or "calculation" in self._progress_owners or self.design_sweeps.running
                     or self._direct_alignment_state_token is not None or self._preset_state_token is not None)
 
     def _interactive_operation_finished(self) -> None:
@@ -1752,6 +1884,9 @@ class MainWindow(QMainWindow):
         elif destination == "magnetic":
             field = self.workspace.magnetic_field
             self.workspace.tabs.setCurrentWidget(field)
+            if self._material_fields_active:
+                return
+            field.show_working_diagnostics()
             field.display_mode.setCurrentIndex(field.display_mode.findData("vectors"))
             self.workspace._refresh_visible_ray_panels()
             field.focus_component(part)
@@ -1837,10 +1972,12 @@ class MainWindow(QMainWindow):
 
     def _calculate_paired_beams(self):
         """Continue the accepted particle snapshot without starting a Tip wave."""
-        if not self.result_files.loading:
+        if not self._material_fields_active and not self.result_files.loading:
             self.workspace.coherent_beam.calculate()
 
     def _paired_particles_ready(self, captured, request, summary, context, duration):
+        if self._material_fields_active:
+            return
         if context.token != self.paired_beams.token or not self.paired_beams.is_current():
             self._paired_beams_failed("Captured inputs are no longer current; no mixed pair was published.")
             return
@@ -2003,10 +2140,7 @@ class MainWindow(QMainWindow):
         self._physical_revision += 1
         self.workspace.result_readout.set_revision(self._physical_revision)
         self.workspace.hardware_tuning.set_revision(self._physical_revision)
-        from types import SimpleNamespace
-        self.workspace.physical_layout.display_result(SimpleNamespace(
-            assembly=self.assembly, layout=self.state._resolved_optics_layout,
-            state_snapshot=self.state))
+        self.workspace.display_instrument_geometry(self.assembly, self.state)
         message = "Instrument assembled. Lens preset calibration is separate; use Direct Alignment or Live tuning."
         self.status_label.setText(message)
         self.log_output.appendPlainText(message)
@@ -2255,6 +2389,8 @@ class MainWindow(QMainWindow):
     @input_io.using_state_inputs
     def _install_working_point(self, state, checkpoint, *, fork=False) -> None:
         """Replace physical state and checkpoint together; never apply presets."""
+        if self._material_fields_active:
+            raise ValueError("Select the FEM working point in Ray Diagram.")
         from temsim.optics.electron_gun.source_policy import require_physical_gun_source
         require_physical_gun_source(state.electron_gun)
         previous = (self.state, self.assembly, self.selection,
@@ -2492,7 +2628,7 @@ class MainWindow(QMainWindow):
                 and self._interactive_preview_generation == self.calculations.generation)
 
     def schedule_preview(self, _parameter: str = "", *, automatic: bool = True) -> None:
-        if self._editor_layout is not None:
+        if self._material_fields_active:
             return
         if hasattr(self, "mixed_stem"):
             self.mixed_stem.cancel()
@@ -2711,7 +2847,7 @@ class MainWindow(QMainWindow):
         )
 
     def run_preview(self) -> None:
-        if self._editor_layout is not None:
+        if self._material_fields_active:
             return
         if self.result_files.loading or (self.sender() is self.preview_timer
                                          and self.result_files.hold_automatic_preview):
@@ -2774,6 +2910,8 @@ class MainWindow(QMainWindow):
             section_request=self.workspace.interactive_calculation.segment_request())
 
     def run_page_calculation(self, workflow: str) -> None:
+        if self._material_fields_active:
+            return
         from temsim.calculation_workflow import validate_workflow
         try:
             validate_workflow(workflow)
@@ -2820,13 +2958,15 @@ class MainWindow(QMainWindow):
             self.workspace.scan_control.mark_stem_frame_stale()
 
     def _mixed_stem_started(self):
+        if self._material_fields_active:
+            return
         self._set_progress_active("mixed_stem", True)
         self.workspace.scan_control.calculation_bar.status.setText(
             f"Preparing {self.state.electron_gun.emitter.ray_count:,} original particles and CUDA mixed scanning…")
         self.status_label.setText("Mixed particles + waves (CUDA) acquisition submitted with captured inputs.")
 
     def _mixed_stem_ready(self, acquisition, frame, diffraction, seconds):
-        if self.result_files.loading or self.result_files.hold_automatic_preview:
+        if self._material_fields_active or self.result_files.loading or self.result_files.hold_automatic_preview:
             return
         self.workspace.publish_mixed_stem(acquisition, frame, diffraction)
         self.result_files.refresh_actions()
@@ -2838,6 +2978,8 @@ class MainWindow(QMainWindow):
             "BF 0–15 mrad / ADF 50–150 mrad are ideal specimen-exit windows.")
 
     def _mixed_stem_failed(self, message):
+        if self._material_fields_active:
+            return
         self.workspace.scan_control.calculation_bar.status.setText(
             "Mixed particles + waves (CUDA) failed; the previous complete frame is retained.")
         self._show_error("Mixed particles + waves (CUDA) acquisition failed: " + message)
@@ -2877,7 +3019,7 @@ class MainWindow(QMainWindow):
             self._show_error("Mixed scan was not loaded; previous results retained: " + str(error))
 
     def _submit_high_accuracy(self, *, workflow="full", section_request=None, existing_result=None) -> None:
-        if self.result_files.loading:
+        if self._material_fields_active or self.result_files.loading:
             return
         self.result_files.hold_automatic_preview = False
         self.live_beam_refresh.cancel()
@@ -2906,6 +3048,8 @@ class MainWindow(QMainWindow):
             self._show_error(message)
 
     def _calculation_started(self, quality: str) -> None:
+        if self._material_fields_active:
+            return
         self.workspace.physical_layout.model_editor.set_calculation_status("running", f"{quality} submitted for captured settings; waiting or running in the shared queue.")
         if quality == "High accuracy":
             self.workspace.design_explorer.set_calculation_status(
@@ -2921,12 +3065,14 @@ class MainWindow(QMainWindow):
         total: int,
         stage: str,
     ) -> None:
+        if self._material_fields_active:
+            return
         self.status_label.setText(f"{quality}: {stage}...")
         if stage.startswith("Backend requirements |"):
             self.log_output.appendPlainText(stage)
 
     def _calculation_ready(self, quality: str, result, duration: float, *, paired_token=None) -> None:
-        if self.result_files.loading or self.result_files.hold_automatic_preview:
+        if self._material_fields_active or self.result_files.loading or self.result_files.hold_automatic_preview:
             return
         numerical = (getattr(result, "performance", None) or {}).get("numerical_preparation", {})
         if quality == "High accuracy" and numerical:
@@ -3056,6 +3202,8 @@ class MainWindow(QMainWindow):
                 self.log_output.appendPlainText(line)
 
     def _calculation_failed(self, quality: str, message: str) -> None:
+        if self._material_fields_active:
+            return
         self.live_beam_refresh.cancel()
         if self.result_files.loading or self.result_files.hold_automatic_preview:
             return
@@ -3065,6 +3213,8 @@ class MainWindow(QMainWindow):
 
     def _calculation_finished(self, _quality: str) -> None:
         self._set_progress_active("calculation", self.calculations.has_pending_requests)
+        if self._material_fields_active:
+            return
         self._schedule_design_explorer_refresh()
         if _quality in ("Preview", "Medium"):
             self._interactive_preview_generation = None
@@ -3243,6 +3393,8 @@ class MainWindow(QMainWindow):
         self.assembly_panel.operating_mode_status.setToolTip(message)
 
     def _save_model_document(self, path, updates):
+        if self._material_fields_active:
+            raise ValueError("Use Model Inspector in Ray Diagram to edit the selected FEM instrument.")
         if input_io.archive_payload(self.state) is not None:
             raise ValueError("Archived structure is read-only; restore a live input record before saving geometry")
         import os
@@ -3373,6 +3525,12 @@ class MainWindow(QMainWindow):
         return dialog
 
     def _save_manifest_updates(self, target, updates, *, report_error=True) -> bool:
+        if self._material_fields_active:
+            message = "Use Model Inspector in Ray Diagram to edit the selected FEM instrument."
+            if not report_error:
+                raise ValueError(message)
+            self._show_error(message)
+            return False
         if input_io.archive_payload(self.state) is not None:
             if report_error:
                 self._show_error("Archived structure is read-only; restore a live input record before saving geometry")
@@ -3570,24 +3728,13 @@ class MainWindow(QMainWindow):
         self.resize(1500, 920)
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
-        if not hasattr(self, "workspace"):
-            if self.fem_page.shutdown() is False:
-                event.ignore()
-                return
-            super().closeEvent(event)
-            return
+        self.workspace.magnetic_field.lens_scan.cancel()
         if self.fem_page is not None and self.fem_page.shutdown() is False:
             event.ignore()
             return
         if not self.probe_correction.shutdown():
             event.ignore()
             return
-        if self._editor_layout is not None:
-            self.centralWidget().setCurrentWidget(self.workspace)
-            self.menuBar().show()
-            self.statusBar().show()
-            self.restoreState(self._editor_layout)
-            self._editor_layout = None
         # Release shared numerical admission before waiting for other workers.
         self.workspace.magnetic_field.field_lines.set_active(False)
         if not self.working_points.shutdown():
@@ -3639,4 +3786,10 @@ class MainWindow(QMainWindow):
         self.result_files.close()
         if getattr(self, "_help_dialog", None) is not None:
             self._help_dialog.close()
+        if not self.workspace.magnetic_field.fem_field.single_electron_panel.shutdown():
+            event.ignore()
+            return
+        if not self.workspace.magnetic_field.lens_scan.shutdown():
+            event.ignore()
+            return
         super().closeEvent(event)

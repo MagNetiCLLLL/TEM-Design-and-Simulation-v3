@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from collections.abc import Mapping
+from functools import cache
 import math
 
 import numpy as np
@@ -36,10 +37,14 @@ class _Mesh:
     key: str
     region: str
     color: np.ndarray
-    face_groups: tuple
+    face_groups: np.ndarray
+    group_names: tuple
     surfaces: dict
     edges: tuple
     wireframe: bool = False
+
+    def group_mask(self, name):
+        return self.face_groups == self.group_names.index(name)
 
 
 @dataclass(frozen=True)
@@ -52,6 +57,14 @@ class _PreparedMesh:
     bases: np.ndarray
     groups: np.ndarray
     bounds_corners: np.ndarray
+
+
+@dataclass(frozen=True)
+class _PreparedMeshPool:
+    meshes: tuple
+    prepared: tuple
+    section: bool
+    keep_positive_y: bool
 
 
 def _value(record, name, default=None):
@@ -88,10 +101,6 @@ def _mesh(record) -> _Mesh:
     key = str(_value(record, "key", ""))
     if not key:
         raise ValueError("Every mesh needs a part key")
-    raw_groups = _value(record, "face_groups", ())
-    groups = () if raw_groups is None else tuple(str(value) for value in raw_groups)
-    if groups and len(groups) != len(faces):
-        raise ValueError("Mesh face_groups must have one semantic ID per triangle")
     surfaces = {}
     for identity, value in _value(record, "surfaces", {}).items():
         metadata = dict(value)
@@ -104,8 +113,18 @@ def _mesh(record) -> _Mesh:
                 raise ValueError("Surface normal must be a finite nonzero three-vector")
             metadata["normal"] = tuple(normal / np.linalg.norm(normal))
         surfaces[str(identity)] = metadata
-    if groups and not set(groups).issubset(surfaces):
-        raise ValueError("Mesh face_groups must refer to declared semantic surfaces")
+    group_names = tuple(surfaces)
+    raw_groups = _value(record, "face_groups", ())
+    groups = np.empty(0, dtype=np.int32)
+    if raw_groups is not None:
+        indices = {name: index for index, name in enumerate(group_names)}
+        try:
+            groups = np.fromiter((indices[str(value)] for value in raw_groups), dtype=np.int32)
+        except KeyError as exc:
+            raise ValueError("Mesh face_groups must refer to declared semantic surfaces") from exc
+        if groups.size and len(groups) != len(faces):
+            raise ValueError("Mesh face_groups must have one semantic ID per triangle")
+    groups.setflags(write=False)
     edges = []
     for raw_edge in _value(record, "edges", ()):
         edge = dict(raw_edge)
@@ -122,7 +141,7 @@ def _mesh(record) -> _Mesh:
     faces.setflags(write=False)
     return _Mesh(vertices, faces, key, str(_value(record, "region", "body")),
                  _color(_value(record, "color", _value(record, "materialcolor", "#8c9dad"))),
-                 groups, surfaces, tuple(edges), bool(_value(record, "wireframe", False)))
+                 groups, group_names, surfaces, tuple(edges), bool(_value(record, "wireframe", False)))
 
 
 def _view_rotation(direction) -> np.ndarray:
@@ -156,32 +175,36 @@ def _section_triangles(triangles, *, with_sources=False, keep_positive_y=True):
     sign = 1.0 if keep_positive_y else -1.0
     triangles = np.asarray(triangles, dtype=float).reshape(-1, 3, 3)
     inside = sign * triangles[..., 1] >= 0
-    retained = np.all(inside, axis=1)
-    crossing = np.flatnonzero(np.any(inside, axis=1) & ~retained)
-    counts = retained.astype(np.int64)
-    clipped = []
-    # Most faces of a column remain wholly inside/outside the section. Only
-    # intersecting faces need polygon clipping; preserve source-face order for
-    # deterministic coincident-surface depth and semantic picking.
-    for source in crossing:
-        triangle = triangles[source]
-        polygon = []
-        for previous, current in zip(np.roll(triangle, 1, axis=0), triangle):
-            previous_inside, current_inside = sign * previous[1] >= 0, sign * current[1] >= 0
-            if previous_inside != current_inside:
-                fraction = previous[1] / (previous[1] - current[1])
-                polygon.append(previous + fraction * (current - previous))
-            if current_inside:
-                polygon.append(current)
-        for index in range(1, len(polygon) - 1):
-            clipped.append([polygon[0], polygon[index], polygon[index + 1]])
-            counts[source] += 1
+    masks = inside[:, 0].astype(np.uint8) + 2 * inside[:, 1].astype(np.uint8) + 4 * inside[:, 2].astype(np.uint8)
+    # A crossing with two inside vertices gives a quad, split along its fan diagonal.
+    counts = np.array([0, 1, 1, 2, 1, 2, 2, 1], dtype=np.int64)[masks]
+    offsets = np.cumsum(counts) - counts
     sources = np.repeat(np.arange(len(triangles), dtype=np.int64), counts)
     result = np.empty((len(sources), 3, 3), dtype=float)
-    original = retained[sources]
-    result[original] = triangles[sources[original]]
-    if clipped:
-        result[~original] = clipped
+    retained = masks == 7
+    result[offsets[retained]] = triangles[retained]
+    # Clip all faces with the same inside vertices together. Writing to their
+    # original face offsets preserves depth tie-breaking and semantic picking.
+    for mask in range(1, 7):
+        indices = np.flatnonzero(masks == mask)
+        if not indices.size:
+            continue
+        faces = triangles[indices]
+        polygon = []
+        for current_index in range(3):
+            previous_index = (current_index - 1) % 3
+            previous_inside = bool(mask & (1 << previous_index))
+            current_inside = bool(mask & (1 << current_index))
+            current = faces[:, current_index]
+            if previous_inside != current_inside:
+                previous = faces[:, previous_index]
+                fraction = previous[:, 1] / (previous[:, 1] - current[:, 1])
+                polygon.append(previous + fraction[:, None] * (current - previous))
+            if current_inside:
+                polygon.append(current)
+        starts = offsets[indices]
+        for index in range(1, len(polygon) - 1):
+            result[starts + index - 1] = np.stack((polygon[0], polygon[index], polygon[index + 1]), axis=1)
     return (result, sources) if with_sources else result
 
 
@@ -192,12 +215,12 @@ def _prepare_mesh(mesh, section, keep_positive_y):
                           else (triangles, np.arange(len(mesh.faces), dtype=np.int64)))
     normals = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
     normals /= np.maximum(np.linalg.norm(normals, axis=1)[:, None], 1e-20)
-    bases = np.tile(mesh.color, (len(triangles), 1))
-    groups = np.asarray(mesh.face_groups)[sources] if mesh.face_groups else np.empty(0, dtype=str)
-    if mesh.face_groups:
-        for group, metadata in mesh.surfaces.items():
-            if "color" in metadata:
-                bases[groups == group] = metadata["color"]
+    groups = mesh.face_groups[sources] if section and mesh.face_groups.size else mesh.face_groups
+    if groups.size and any("color" in metadata for metadata in mesh.surfaces.values()):
+        palette = np.array([metadata.get("color", mesh.color) for metadata in mesh.surfaces.values()])
+        bases = palette[groups]
+    else:
+        bases = np.broadcast_to(mesh.color, (len(triangles), 3))
     if len(triangles):
         low, high = triangles.min(axis=(0, 1)), triangles.max(axis=(0, 1))
         corners = np.array([[x, y, z] for x in (0, 1) for y in (0, 1) for z in (0, 1)])
@@ -207,6 +230,14 @@ def _prepare_mesh(mesh, section, keep_positive_y):
     for array in (triangles, sources, normals, bases, groups, bounds_corners):
         array.setflags(write=False)
     return _PreparedMesh(triangles, sources, normals, bases, groups, bounds_corners)
+
+
+def prepare_mesh_pool(records, *, section=False, keep_positive_y=True):
+    """Build the requested camera-independent geometry before handing it to the view."""
+    warm_mesh_renderer()
+    meshes = tuple(_mesh(record) for record in records)
+    prepared = tuple(_prepare_mesh(mesh, section, keep_positive_y) for mesh in meshes)
+    return _PreparedMeshPool(meshes, prepared, section, keep_positive_y)
 
 
 @njit(cache=True, nogil=True)
@@ -243,6 +274,19 @@ def _rasterize(triangles, colors, mesh_id, face_offset, pixels, depth, ids, face
                         pixels[y, x, 2] = colors[index, 2]
                 wa += dax
                 wb += dbx
+
+
+@cache
+def warm_mesh_renderer():
+    """Load driver bindings and compile the fallback kernel without a window or GL context."""
+    try:
+        from OpenGL.GL import shaders
+    except Exception:
+        # The renderer reports driver errors on its first real context attempt.
+        pass
+    _rasterize(np.empty((0, 3, 3)), np.empty((0, 3), dtype=np.uint8), 0, 0,
+               np.empty((1, 1, 4), dtype=np.uint8), np.empty((1, 1)),
+               np.empty((1, 1), dtype=np.int32), np.empty((1, 1), dtype=np.int32), 0.0)
 
 
 @njit(cache=True, nogil=True)
@@ -337,7 +381,7 @@ def _closest_topology_geometry(mesh, kind, group, point):
         candidates = starts + fraction[:, None] * directions
         index = np.argmin(np.sum((candidates - point) ** 2, axis=1))
         return candidates[index], None
-    triangles = mesh.vertices[mesh.faces[np.array([value == group for value in mesh.face_groups])]]
+    triangles = mesh.vertices[mesh.faces[mesh.group_mask(group)]]
     normals = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
     lengths = np.linalg.norm(normals, axis=1)
     triangles, normals = triangles[lengths > 1e-20], normals[lengths > 1e-20]
@@ -416,7 +460,7 @@ class PartModelView(QWidget):
         self._ids = np.empty((0, 0), dtype=np.int32)
         self._face_ids = np.empty((0, 0), dtype=np.int32)
         self._screen_triangles = np.empty((0, 3, 3))
-        self._render_sources = ()
+        self._face_offsets = np.empty(0, dtype=np.int64)
         self._render_mesh_ids = np.empty(0, dtype=np.int32)
         self._gpu_renderer = None
         self._gpu_attempted = False
@@ -473,7 +517,7 @@ class PartModelView(QWidget):
                 continue
             key, region, kind, group = identity
             mesh = next((mesh for mesh in self._meshes if (mesh.key, mesh.region) == (key, region)
-                         and ((kind == "face" and group in mesh.surfaces and group in mesh.face_groups)
+                         and ((kind == "face" and group in mesh.surfaces and mesh.group_mask(group).any())
                               or (kind == "edge" and any(edge["id"] == group for edge in mesh.edges)))), None)
             if mesh is None:
                 continue
@@ -515,6 +559,11 @@ class PartModelView(QWidget):
         return self._rotation.copy()
 
     @property
+    def camera_state(self):
+        """Comparable view transform for preserving navigation during a progressive load."""
+        return (tuple(self._rotation.flat), tuple(self._center), tuple(self._pan), self._zoom, self._radius)
+
+    @property
     def zoom_factor(self):
         return self._zoom
 
@@ -533,6 +582,13 @@ class PartModelView(QWidget):
         meshes = tuple(_mesh(record) for record in records)
         self._mesh_pool = meshes
         self._prepared_cache = {}
+
+    def set_prepared_mesh_pool(self, pool):
+        """Install the worker's detached pool; Qt painting and GL upload stay on this thread."""
+        self._mesh_pool = pool.meshes
+        side = pool.keep_positive_y if pool.section else None
+        self._prepared_cache = {(id(mesh), pool.section, side): item
+                                for mesh, item in zip(pool.meshes, pool.prepared)}
 
     def set_visible_mesh_indices(self, indices, *, preserve_view=False):
         """Show a subset of the retained pool without copying geometry again."""
@@ -568,10 +624,9 @@ class PartModelView(QWidget):
         self._prepared = tuple(prepared)
         self._triangles = tuple(item.triangles for item in prepared)
         self._triangle_sources = tuple(item.sources for item in prepared)
-        self._render_sources = tuple((mesh_id, int(source)) for mesh_id, item in enumerate(prepared)
-                                     for source in item.sources)
-        self._render_mesh_ids = np.repeat(np.arange(len(prepared), dtype=np.int32),
-                                          [len(item.triangles) for item in prepared])
+        counts = [len(item.triangles) for item in prepared]
+        self._face_offsets = np.cumsum([0, *counts], dtype=np.int64)[:-1]
+        self._render_mesh_ids = np.repeat(np.arange(len(prepared), dtype=np.int32), counts)
         self._gpu_geometry_dirty = True
 
     def set_selection(self, key, region=None, *, related_keys=()):
@@ -615,9 +670,10 @@ class PartModelView(QWidget):
                 continue
             if mesh.region == region:
                 points.append(mesh.vertices)
-            elif region in mesh.face_groups:
-                faces = mesh.faces[np.asarray(mesh.face_groups) == region]
-                points.append(mesh.vertices[np.unique(faces)])
+            elif mesh.face_groups.size and region in mesh.surfaces:
+                faces = mesh.faces[mesh.group_mask(region)]
+                if len(faces):
+                    points.append(mesh.vertices[np.unique(faces)])
         if not points:
             return False
         self._fit_points(points)
@@ -697,12 +753,18 @@ class PartModelView(QWidget):
     def _scale(self):
         return max(1, min(self.width(), self.height())) * 0.42 / self._radius * self._zoom
 
-    def project_points(self, vertices):
+    def project_points(self, vertices, *, out=None):
         """Return widget x/y and camera depth (greater is nearer) for vertices."""
-        camera = (np.asarray(vertices, dtype=float) - self._center) @ self._rotation.T
-        screen = camera.copy()
-        screen[..., 0] = camera[..., 0] * self._scale() + self.width() / 2 + self._pan[0]
-        screen[..., 1] = -camera[..., 1] * self._scale() + self.height() / 2 + self._pan[1]
+        vertices = np.asarray(vertices, dtype=float)
+        camera_output = None if out is None else out.reshape(-1, 3)
+        screen = np.matmul(vertices.reshape(-1, 3) - self._center, self._rotation.T,
+                           out=camera_output).reshape(vertices.shape)
+        screen[..., 0] *= self._scale()
+        screen[..., 0] += self.width() / 2
+        screen[..., 0] += self._pan[0]
+        screen[..., 1] *= -self._scale()
+        screen[..., 1] += self.height() / 2
+        screen[..., 1] += self._pan[1]
         return screen
 
     def _focus_at(self, position):
@@ -811,21 +873,20 @@ class PartModelView(QWidget):
             if not mesh.wireframe:
                 if (self._selection_mode == "part" and mesh.key in self._selection_keys
                         and self._selection[1] in (None, mesh.region)):
-                    selected_faces.extend(range(offset, offset + len(item.triangles)))
-                elif topology and mesh.face_groups:
-                    groups = tuple(identity[3] for identity in topology
-                                   if identity[:3] == (mesh.key, mesh.region, "face"))
+                    selected_faces.append(np.arange(offset, offset + len(item.triangles), dtype=np.int32))
+                elif topology and mesh.face_groups.size:
+                    groups = tuple(mesh.group_names.index(identity[3]) for identity in topology
+                                   if identity[:3] == (mesh.key, mesh.region, "face") and identity[3] in mesh.surfaces)
                     if groups:
-                        selected_faces.extend(offset + np.flatnonzero(np.isin(item.groups, groups)))
+                        selected_faces.append(offset + np.flatnonzero(np.isin(item.groups, groups)))
             offset += len(item.triangles)
-        return selected_faces, topology
+        return (np.concatenate(selected_faces) if selected_faces else np.empty(0, dtype=np.int32)), topology
 
     def _render_gpu(self):
         renderer = self._gpu_renderer
         if self._gpu_geometry_dirty:
             material = [(item, offset) for mesh, item, offset in zip(
-                self._meshes, self._prepared,
-                np.cumsum([0] + [len(item.triangles) for item in self._prepared[:-1]]))
+                self._meshes, self._prepared, self._face_offsets)
                 if not mesh.wireframe and len(item.triangles)]
             if material:
                 triangles = np.concatenate([item.triangles for item, _ in material])
@@ -874,7 +935,7 @@ class PartModelView(QWidget):
         if len(self._render_mesh_ids):
             visible = face_ids >= 0
             ids[visible] = self._render_mesh_ids[face_ids[visible]]
-        if selected_faces:
+        if selected_faces.size:
             selected_pixels = np.isin(face_ids, selected_faces)
             interior = selected_pixels.copy()
             interior[1:] &= selected_pixels[:-1]
@@ -884,19 +945,10 @@ class PartModelView(QWidget):
             pixels[selected_pixels & ~interior, :3] = [255, 211, 116]
         screen_triangles = np.empty((0, 3, 3))
         if self._selection_mode == "edge" or any(item[2] == "edge" for item in topology):
-            projected = [self.project_points(triangles) for triangles in self._triangles]
-            screen_triangles = np.concatenate(projected) if projected else screen_triangles
-            for mesh_id, mesh in enumerate(self._meshes):
-                for edge in mesh.edges:
-                    selected = (mesh.key, mesh.region, "edge", edge["id"]) in topology
-                    if not selected and self._selection_mode != "edge":
-                        continue
-                    segments = self.project_points(_edge_segments(edge["vertices"], self._section,
-                        keep_positive_y=self._section_keep_positive_y))
-                    _draw_semantic_edge(segments, mesh_id, pixels, ids, face_ids, screen_triangles,
-                        max(1e-10, self._radius * 1e-9),
-                        np.array([255, 211, 116] if selected else [113, 136, 162], dtype=np.uint8),
-                        1 if selected else 0)
+            screen_triangles = np.empty((len(self._render_mesh_ids), 3, 3))
+            for triangles, offset in zip(self._triangles, self._face_offsets):
+                self.project_points(triangles, out=screen_triangles[offset:offset + len(triangles)])
+            self._draw_edges(topology, pixels, ids, face_ids, screen_triangles, 1.0, 1.0)
         self._image = QImage(pixels.data, width, height, pixels.strides[0], QImage.Format.Format_RGBA8888).copy()
         self._ids, self._face_ids = ids, face_ids
         self._screen_triangles = screen_triangles
@@ -929,21 +981,19 @@ class PartModelView(QWidget):
         depth = np.full((height, width), -np.inf, dtype=np.float64)
         ids = np.full((height, width), -1, dtype=np.int32)
         face_ids = np.full((height, width), -1, dtype=np.int32)
-        projected_meshes = []
-        for triangles in self._triangles:
-            projected = self.project_points(triangles)
-            projected[..., 0] *= sx
-            projected[..., 1] *= sy
-            projected_meshes.append(projected)
-        screen_triangles = np.concatenate(projected_meshes) if projected_meshes else np.empty((0, 3, 3))
+        screen_triangles = np.empty((len(self._render_mesh_ids), 3, 3))
         topology = {_topology_identity(item) for item in self._topology_selection}
-        selected_faces = []
+        selection_mask = None
         face_offset = 0
         light = np.array([-0.3, 0.45, 0.84])
         light /= np.linalg.norm(light)
-        for mesh_id, (mesh, item, projected) in enumerate(zip(
-                self._meshes, self._prepared, projected_meshes)):
+        tint = 0.65 * np.array([255, 196, 84])
+        for mesh_id, (mesh, item) in enumerate(zip(self._meshes, self._prepared)):
             triangles = item.triangles
+            projected = screen_triangles[face_offset:face_offset + len(triangles)]
+            self.project_points(triangles, out=projected)
+            projected[..., 0] *= sx
+            projected[..., 1] *= sy
             if mesh.wireframe:
                 # Context is not an opaque solid and cannot hide real material.
                 face_offset += len(triangles)
@@ -954,29 +1004,44 @@ class PartModelView(QWidget):
                         and self._selection[1] in (None, mesh.region))
             bases = item.bases
             chosen = None
-            if selected:
-                chosen = np.ones(len(triangles), dtype=bool)
-            elif topology and mesh.face_groups:
-                groups = tuple(identity[3] for identity in topology
-                               if identity[:3] == (mesh.key, mesh.region, "face"))
+            if not selected and topology and mesh.face_groups.size:
+                groups = tuple(mesh.group_names.index(identity[3]) for identity in topology
+                               if identity[:3] == (mesh.key, mesh.region, "face") and identity[3] in mesh.surfaces)
                 if groups:
                     chosen = np.isin(item.groups, groups)
-            if chosen is not None:
-                bases = bases.copy()
-                bases[chosen] = 0.35 * bases[chosen] + 0.65 * np.array([255, 196, 84])
-                selected_faces.extend(face_offset + np.flatnonzero(chosen))
+            if selected or chosen is not None:
+                if selection_mask is None:
+                    # -1 indexes the unused last slot for background pixels.
+                    selection_mask = np.zeros(len(self._render_mesh_ids) + 1, dtype=bool)
+                selection_mask[face_offset:face_offset + len(triangles)] = True if selected else chosen
+                if selected:
+                    # Most winding turns have one constant material colour.
+                    base = bases[0] if len(bases) and bases.strides[0] == 0 else bases
+                    bases = 0.35 * base + tint
+                else:
+                    bases = bases.copy()
+                    bases[chosen] = 0.35 * bases[chosen] + tint
             colors = np.clip(shades[:, None] * bases, 0, 255).astype(np.uint8)
             _rasterize(projected, colors, mesh_id, face_offset, pixels, depth, ids, face_ids,
                        max(1e-12, self._radius * 1e-10))
             face_offset += len(triangles)
-        if selected_faces:
-            selected_pixels = np.isin(face_ids, selected_faces)
+        if selection_mask is not None:
+            selected_pixels = selection_mask[face_ids]
             interior = selected_pixels.copy()
             interior[1:] &= selected_pixels[:-1]
             interior[:-1] &= selected_pixels[1:]
             interior[:, 1:] &= selected_pixels[:, :-1]
             interior[:, :-1] &= selected_pixels[:, 1:]
             pixels[selected_pixels & ~interior, :3] = [255, 211, 116]
+        if self._selection_mode == "edge" or any(item[2] == "edge" for item in topology):
+            self._draw_edges(topology, pixels, ids, face_ids, screen_triangles, sx, sy)
+        self._image = QImage(pixels.data, width, height, pixels.strides[0], QImage.Format.Format_RGBA8888).copy()
+        self._depth, self._ids = depth, ids
+        self._face_ids, self._screen_triangles = face_ids, screen_triangles
+        self._dirty = False
+        self._pick_dirty = False
+
+    def _draw_edges(self, topology, pixels, ids, face_ids, screen_triangles, sx, sy):
         for mesh_id, mesh in enumerate(self._meshes):
             for edge in mesh.edges:
                 selected = (mesh.key, mesh.region, "edge", edge["id"]) in topology
@@ -992,11 +1057,6 @@ class PartModelView(QWidget):
                                     max(1e-10, self._radius * 1e-9),
                                     np.array([255, 211, 116] if selected else [113, 136, 162], dtype=np.uint8),
                                     1 if selected else 0)
-        self._image = QImage(pixels.data, width, height, pixels.strides[0], QImage.Format.Format_RGBA8888).copy()
-        self._depth, self._ids = depth, ids
-        self._face_ids, self._screen_triangles = face_ids, screen_triangles
-        self._dirty = False
-        self._pick_dirty = False
 
     def pick_at(self, position):
         """Return the frontmost visible (part key, region), or None."""
@@ -1040,11 +1100,12 @@ class PartModelView(QWidget):
         rendered_face = self._face_ids[y, x]
         if rendered_face < 0:
             return None
-        mesh_id, source = self._render_sources[rendered_face]
+        mesh_id = self._render_mesh_ids[rendered_face]
+        source = self._triangle_sources[mesh_id][rendered_face - self._face_offsets[mesh_id]]
         mesh = self._meshes[mesh_id]
-        if not mesh.face_groups:
+        if not mesh.face_groups.size:
             return None
-        group = mesh.face_groups[source]
+        group = mesh.group_names[mesh.face_groups[source]]
         metadata = mesh.surfaces[group]
         camera = np.array([((x + 0.5) / sx - self.width() / 2 - self._pan[0]) / self._scale(),
                            -((y + 0.5) / sy - self.height() / 2 - self._pan[1]) / self._scale(),

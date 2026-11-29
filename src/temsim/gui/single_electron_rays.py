@@ -1,0 +1,163 @@
+"""Longitudinal projections of the electron emitted in the FEM field view."""
+
+import pyqtgraph as pg
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
+
+from temsim.gui.compact_status_label import CompactStatusLabel
+from temsim.gui.projection_angle_controls import ProjectionAngleControls
+from temsim.gui.transverse_projection import project_transverse_values, projection_axis_name
+
+
+def _ray_plot(object_name):
+    plot = pg.PlotWidget(background="#050816")
+    plot.setObjectName(object_name)
+    plot.setLabel("bottom", "Axial distance from emitting tip, Z", units="mm")
+    plot.setLabel("left", "X", units="mm")
+    for axis in ("left", "bottom"):
+        plot.getAxis(axis).enableAutoSIPrefix(False)
+    plot.showGrid(x=True, y=True, alpha=.18)
+    plot.addLegend(offset=(8, -8))
+    return plot
+
+
+class SingleElectronRays(QWidget):
+    request_emission = Signal()
+    request_lens_scan = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._trace = None
+        self.projection_controls = ProjectionAngleControls()
+        self.fit = QPushButton("Fit trajectory")
+        self.emission_settings = QPushButton("Emission settings")
+        self.lens_scan = QPushButton("Lens current scan")
+        controls = QHBoxLayout()
+        controls.addWidget(self.projection_controls)
+        controls.addWidget(self.fit)
+        controls.addStretch()
+        controls.addWidget(self.emission_settings)
+        controls.addWidget(self.lens_scan)
+
+        self.plot = _ray_plot("singleElectronRayPlot")
+        self.trajectory = self.plot.plot(pen=pg.mkPen("#7dd3fc", width=1.5))
+        self.origin = self.plot.plot(pen=None, symbol="o", symbolSize=7, symbolBrush="#4ade80",
+                                     name="Emission point")
+        self.endpoint = self.plot.plot(pen=None, symbol="d", symbolSize=9, symbolBrush="#fbbf24",
+                                       name="End point")
+        self.status = CompactStatusLabel()
+        layout = QVBoxLayout(self)
+        layout.addLayout(controls)
+        layout.addWidget(self.status)
+        layout.addWidget(self.plot, 1)
+
+        self.fit.clicked.connect(self._fit_trajectory)
+        self.emission_settings.clicked.connect(self.request_emission)
+        self.lens_scan.clicked.connect(self.request_lens_scan)
+        self.projection_controls.angle_changed.connect(self._project)
+        self.display_trace(None)
+
+    def display_trace(self, trace):
+        self._trace = trace
+        self.fit.setEnabled(trace is not None)
+        self.projection_controls.setEnabled(trace is not None)
+        if trace is None:
+            for item in (self.trajectory, self.origin, self.endpoint):
+                item.clear()
+            self.status.setText("Open Emission settings to launch a single electron from the gun.")
+            return
+        self.status.setText(trace.summary)
+        self._project(self.projection_controls.angle_deg)
+        self._fit_trajectory()
+
+    def _project(self, angle):
+        self.plot.setLabel("left", projection_axis_name(angle), units="mm")
+        if self._trace is None:
+            return
+        trace = self._trace
+        transverse = project_transverse_values(trace.x_mm, trace.y_mm, angle)
+        self.trajectory.setData(trace.z_mm, transverse)
+        self.origin.setData(trace.z_mm[:1], transverse[:1])
+        self.endpoint.setData(trace.z_mm[-1:], transverse[-1:])
+        self.plot.getViewBox().enableAutoRange(axis=pg.ViewBox.YAxis)
+
+    def _fit_trajectory(self):
+        if self._trace is not None:
+            self.plot.getViewBox().autoRange(items=[self.trajectory], padding=.04)
+
+
+class LensScanRays(QWidget):
+    """Project the same physical emission in all three scanned magnetic fields."""
+
+    request_scan = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("lensScanRays")
+        self.data = ()
+        self.ray_id = ""
+        self.trajectories = []
+        self.endpoints = []
+        self.projection_controls = ProjectionAngleControls()
+        self.fit = QPushButton("Fit trajectories")
+        self.back = QPushButton("Back to lens current scan")
+        controls = QHBoxLayout()
+        controls.addWidget(self.projection_controls)
+        controls.addWidget(self.fit)
+        controls.addStretch()
+        controls.addWidget(self.back)
+        self.plot = _ray_plot("lensScanRayPlot")
+        self.status = CompactStatusLabel()
+        self.end_status = CompactStatusLabel()
+        layout = QVBoxLayout(self)
+        layout.addLayout(controls)
+        layout.addWidget(self.status)
+        layout.addWidget(self.plot, 1)
+        layout.addWidget(self.end_status)
+        self.fit.clicked.connect(self._fit)
+        self.back.clicked.connect(self.request_scan)
+        self.projection_controls.angle_changed.connect(self._project)
+
+    def display_traces(self, data, currents, ray_id):
+        from temsim.gui.lens_tuning_scan import COLORS
+
+        if len(data) != 3 or len(currents) != 3:
+            raise ValueError("Select one emission at all three scan currents")
+        self.data = data
+        self.ray_id = ray_id
+        self.plot.clear()
+        self.trajectories.clear()
+        self.endpoints.clear()
+        emission = data[0][1]["emission"]
+        self.status.setText(
+            f"{ray_id}   ·   Tip X {emission['x_nm']:.6g} nm, Y {emission['y_nm']:.6g} nm"
+            f"   ·   {emission['energy_ev']:.6g} eV"
+            f"   ·   Local polar {emission['polar_deg']:.6g}°, azimuth {emission['azimuth_deg']:.6g}°"
+        )
+        styles = (Qt.PenStyle.SolidLine, Qt.PenStyle.DashLine, Qt.PenStyle.DotLine)
+        summaries = []
+        for i, ((xyz, meta), current) in enumerate(zip(data, currents, strict=True)):
+            name = f"{current:+.10g} A"
+            pen = pg.mkPen(COLORS[i], width=1.6, style=styles[i])
+            self.trajectories.append(self.plot.plot(pen=pen, name=name))
+            marker = self.plot.plot(pen=None, symbol=("o", "d", "t")[i],
+                                    symbolSize=8, symbolBrush=COLORS[i], symbolPen=COLORS[i])
+            self.endpoints.append(marker)
+            x, y, z = xyz[-1]
+            component = meta["component"].replace("_", " ")
+            summaries.append(f"{name}  {component} ({x:.5g}, {y:.5g}, {z:.7g})")
+        self.end_status.setText("End X, Y, Z (mm)   ·   " + "   ·   ".join(summaries))
+        self._project(self.projection_controls.angle_deg)
+        self._fit()
+
+    def _project(self, angle):
+        self.plot.setLabel("left", projection_axis_name(angle), units="mm")
+        for (xyz, _), curve, endpoint in zip(self.data, self.trajectories, self.endpoints, strict=True):
+            transverse = project_transverse_values(xyz[:, 0], xyz[:, 1], angle)
+            curve.setData(xyz[:, 2], transverse)
+            endpoint.setData(xyz[-1:, 2], transverse[-1:])
+        self.plot.getViewBox().enableAutoRange(axis=pg.ViewBox.YAxis)
+
+    def _fit(self):
+        if self.trajectories:
+            self.plot.getViewBox().autoRange(items=self.trajectories, padding=.04)

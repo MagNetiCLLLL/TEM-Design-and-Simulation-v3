@@ -20,6 +20,7 @@ EVIDENCE = ('https://www.jeol.com/words/semterms/20201020.111014.php',
 
 def multipole_winding_solids(part,by_key=None):
     """Return all closed turns/insulation, or retained bulk packs for unknown A."""
+    from temsim.cad_winding_display import winding_pack_solid, winding_packs_enabled
     definition=multipole_winding_definition(part,by_key)
     if definition is None:
         return None
@@ -39,9 +40,17 @@ def multipole_winding_solids(part,by_key=None):
                 NOTE+' Conductor size is unknown; the known N still defines the electrical source.',
                 {**common,'winding_turn_count':definition['turn_count_per_coil']}))
             continue
+        positions = definition['turn_positions'][index]
+        allocation={**common,'winding_turn_count':len(positions),
+                    'display_complexity_factor':1,'winding_geometry':definition['packing'][index]}
+        bulk = transverse_bulk_shape(coil)
+        if winding_packs_enabled():
+            result.append(winding_pack_solid(str(part['key']), f"winding_pack_multipole_coil_{coil['coil_index']}",
+                                             bulk, EVIDENCE, allocation))
+            continue
         wires=[]
         radius=definition['wire_diameter_mm']/2
-        for radial,delta in definition['turn_positions'][index]:
+        for radial,delta in positions:
             wires.append(_radial_display_loop(coil['radial_start_mm']+radial,
                 coil['window_width_mm'],coil['window_height_mm'],delta,radius,
                 coil['center_z_mm'],coil['azimuth_deg']))
@@ -50,12 +59,11 @@ def multipole_winding_solids(part,by_key=None):
                 f'winding_turn_multipole_coil_{coil["coil_index"]}_{turn:06d}',
                 'copper_winding',wire,EVIDENCE,'configured_geometry',NOTE,
                 {**common,'winding_turn_index':turn}))
-        insulation={**difference(transverse_bulk_shape(coil),*wires),'batch_tools':True}
+        insulation={**difference(bulk,*wires),'batch_tools':True}
         result.append(SolidSpec(str(part['key']),
             f'winding_insulation_multipole_coil_{coil["coil_index"]}',
             'insulator',insulation,EVIDENCE,'configured_geometry',NOTE,
-            {**common,'winding_turn_count':definition['turn_count_per_coil'],
-                'display_complexity_factor':1,'winding_geometry':definition['packing'][index]}))
+            allocation))
     return tuple(result)
 
 

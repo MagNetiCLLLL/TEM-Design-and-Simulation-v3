@@ -9,6 +9,7 @@ from temsim.joint_fem import TIP_PAIR_SCHEMA, gun_inputs, paired_tip_population
 from temsim.gun_module_length import installed_gun_exit_mm
 from temsim.physics.fei_tip_transport import transport, REST_EV
 from temsim.physics.joint_fem_column import propagate
+from temsim.physics.fem_column_geometry import column_grid, column_landmarks, column_stops, foil_intervals
 
 
 def source(base=OUT, *, paired=False):
@@ -50,7 +51,7 @@ def electric(base=OUT):
     return table
 
 
-def gun(name, destination=OUT, base=OUT):
+def gun(name, destination=OUT, base=OUT, *, source_ids=None):
     profile, data = source(base, paired=True)
     source_sha = profile["source_phase_current_sha256"]
     profile_stops = profile["gun_stops"]
@@ -106,6 +107,14 @@ def gun(name, destination=OUT, base=OUT):
                 "Gun interception geometry differs from electrodes: " + stop["key"]
             )
     phase = data["phase"]
+    # A display-only replay uses a private directory and retains the original
+    # emission IDs. Full production checkpoints keep their original indexing.
+    selected = {}
+    if source_ids is not None:
+        if any(destination.iterdir()):
+            raise ValueError("A sampled replay requires a fresh destination")
+        phase = phase[source_ids]
+        selected["source_ids"] = source_ids
     field_sha = read(base / (name + ".json"))["solution_sha256"]
     gun_sha = sha(base / (name + "-gun.npz"))
     with electric(base) as el, np.load(base / (name + "-gun.npz")) as gh:
@@ -174,82 +183,8 @@ def gun(name, destination=OUT, base=OUT):
             source_sampling=TIP_PAIR_SCHEMA,
             seed_archive_sha256=profile["source_file_sha256"],
             gun_sha=gun_sha,
+            **selected,
         )
-
-
-def foil_intervals(grid, ring):
-    mid = .5 * (grid[:-1] + grid[1:])
-    spans = np.flatnonzero((mid >= ring["start_m"]) & (mid <= ring["stop_m"]))
-    if (not len(spans) or not np.allclose([grid[spans[0]], grid[spans[-1]+1]],
-            [ring["start_m"], ring["stop_m"]], atol=1e-12, rtol=0)):
-        raise ValueError(f"The tracking grid must resolve both faces of {ring['key']}.")
-    return spans
-
-
-def mechanical(data, base=OUT):
-    from temsim.assembly_catalog import AssemblyCatalog, AssemblySelection
-    from pathlib import Path
-    from temsim.optics.column import default_state
-    from temsim.physics.potential_geometry import capture_potential_geometry
-    from temsim.physics.unified_particle_contacts import compile_contact_geometry
-
-    state = default_state()
-    catalog = AssemblyCatalog()
-
-    def selected(options, filename):
-        return next(item.name for item in options if Path(item.file).name == filename)
-
-    installed = AssemblySelection(
-        selected(catalog.guns, "FEG.toml"),
-        selected(catalog.columns, "C3_ProbeCorrector.toml"),
-        selected(catalog.recording_systems, "NoEnergyFilter.toml"),
-    )
-    catalog.apply(state, installed)
-    from temsim.column.state_layout import apply_physical_layout_to_state
-
-    apply_physical_layout_to_state(state)
-    z = data["z"]
-    mech = compile_contact_geometry(capture_potential_geometry(state, z[0], z[-1]))
-    mid = (z[:-1] + z[1:]) / 2
-    radius = np.full(len(mid), np.inf)
-    owner = np.full(len(mid), "", dtype="U100")
-    request = read(base / "electrostatic.json")["request"]
-    foils = {row["key"]: row for row in request["rings"]
-             if row["key"] in ("condenser_aperture_2", "condenser_aperture_3")}
-    for i, (key, piece) in enumerate(mech.rows):
-        if not mech.native[i] or np.any(mech.origins_mm[i, :2]):
-            raise ValueError("Tilted or displaced mechanical stop: " + key)
-        rr = mech.radii_mm[i] * 0.001
-        if key in foils and mech.aperture[i]:
-            # The actual inserted plate is captured by the solved electrode.
-            # Its independent housing is included in the other mechanical rows.
-            continue
-        use = (
-            (mid >= mech.axial_lower_m[i])
-            & (mid <= mech.axial_upper_m[i])
-            & (rr < radius)
-        )
-        radius[use] = rr
-        owner[use] = key
-    # The electrically grounded liner is also an absorbing surface.
-    for ring in request["grounded_liner"]:
-        # For coincident bores attribute impact to the explicit conducting liner.
-        use = (
-            (mid >= ring["start_m"])
-            & (mid <= ring["stop_m"])
-            & (ring["inner_m"] <= radius)
-        )
-        owner[use] = ring["key"]
-        radius[use] = ring["inner_m"]
-    for ring in foils.values():
-        spans = foil_intervals(z, ring)
-        spans = spans[ring["inner_m"] <= radius[spans]]
-        radius[spans] = ring["inner_m"]
-        owner[spans] = ring["key"]
-    if np.max(radius) > 0.0028800001:
-        raise ValueError("The installed bore exceeds the magnetic sampling volume")
-    keys, owners = np.unique(owner, return_inverse=True)
-    return radius, keys, owners
 
 
 def column(name, destination=OUT, base=OUT):
@@ -258,7 +193,11 @@ def column(name, destination=OUT, base=OUT):
     col = base / (name + "-column.npz")
     if sha(col) != receipt["column_table_sha256"]:
         raise ValueError("Magnetic force table changed")
-    inp = np.load(destination / (name + "-tip.npz"))
+    with np.load(destination / (name + "-tip.npz")) as tip:
+        # Column transport needs the gun endpoints, not its recorded XY display arrays.
+        fields = ("gun_sha", "source_sha", "source_sampling", "field_sha", "electric_sha",
+                  "events", "ends", "z", "source_ids")
+        inp = {key: tip[key] for key in fields if key in tip}
     if (
         str(inp["gun_sha"]) != receipt["gun_table_sha256"]
         or str(inp["source_sha"]) != profile["source_phase_current_sha256"]
@@ -276,17 +215,15 @@ def column(name, destination=OUT, base=OUT):
         raise ValueError("The tracked gun exit does not meet the installed column entrance")
     # The immutable tip-seed archive also carries the reference column step grid.
     # Keep its relative positions and all step sizes when the whole column moves.
-    reference = data["z"]
-    translated = reference + (gun_exit_m - reference[0])
-    landmarks = np.array([0.8385, 0.915, 1.0882, 1.1445, 1.14454]) + shift
-    z = np.unique(np.r_[translated, landmarks])
-    data["z"] = z
-    radius, keys, owner = mechanical(data, base)
+    landmarks = column_landmarks(gun_exit_m)
+    z = column_grid(data["z"], gun_exit_m)
+    request = read(base / "electrostatic.json")["request"]
+    radius, keys, owner = column_stops(z, request)
     sample = z[-1]
     nodes = np.empty(2 * len(z) - 1)
     nodes[::2] = z
     nodes[1::2] = (z[1:] + z[:-1]) / 2
-    c2, = (ring for ring in read(base / "electrostatic.json")["request"]["rings"]
+    c2, = (ring for ring in request["rings"]
            if ring["key"] == "condenser_aperture_2")
     foil = foil_intervals(z, c2)
     last = int(foil[-1])
@@ -340,7 +277,7 @@ def column(name, destination=OUT, base=OUT):
         keys=keys,
         grid=z,
         last_foil=last,
-        weights=data["weight_uA"],
+        weights=data["weight_uA"][inp["source_ids"]] if "source_ids" in inp else data["weight_uA"],
         sample_z_m=sample,
         radius=radius,
     )

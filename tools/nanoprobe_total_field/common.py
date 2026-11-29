@@ -36,6 +36,8 @@ if os.name == "nt":
         "magnetic.py": 22,
         "gun_refinement.py": 32,
         "gun_shield_field.py": 38,
+        "pole_piece_field.py": 38,
+        "lens_scan_field.py": 38,
         "electric.py": 12,
         "mesh.py": 6,
         "trial.py": 12,

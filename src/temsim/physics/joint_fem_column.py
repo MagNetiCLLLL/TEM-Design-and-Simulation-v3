@@ -102,7 +102,8 @@ def advance(p, k, h):
 
 @njit(parallel=True, nogil=True, cache=True)
 def trace_column(
-    initial, energies, z, aperture, observations, fields, scales, ep, r2, factor, polar=False
+    initial, energies, z, aperture, observations, fields, scales, ep, r2, factor, polar=False,
+    contacts=None,
 ):
     paths = np.full((len(initial), len(observations), 2), np.nan, np.float32)
     endpoint = initial.copy()
@@ -147,6 +148,21 @@ def trace_column(
                 break
             if ends > aperture[i] ** 2 and aperture[i] <= scales[-1]:
                 loss[ray] = i
+                if contacts is not None:
+                    # Terminate at the entry face if already outside its bore, otherwise
+                    # at the first cylinder crossing along this accepted RK step's chord.
+                    px, py = p[:2]
+                    dx, dy = nxt[0] - px, nxt[1] - py
+                    fraction = 0.
+                    c0 = px*px + py*py - aperture[i]**2
+                    if c0 < 0.:
+                        dot = px*dx + py*dy
+                        norm2 = dx*dx + dy*dy
+                        root = sqrt(dot*dot - norm2*c0)
+                        fraction = -c0/(dot+root) if dot >= 0. else (root-dot)/norm2
+                    contacts[ray, 0] = px + fraction*dx
+                    contacts[ray, 1] = py + fraction*dy
+                    contacts[ray, 2] = z[i] + fraction*h
                 break
             if swept > scales[-1] ** 2:
                 loss[ray] = -2
@@ -159,6 +175,23 @@ def trace_column(
             endpoint[ray] = p
             paths[ray, -1, 0], paths[ray, -1, 1] = p[0], p[1]
     return endpoint, loss, paths
+
+
+def electric_coefficients(voltage, r2, j, fraction, dz):
+    """Potential and SI field coefficients at each whole and half RK step."""
+    bottom = voltage[:, j].T
+    delta = voltage[:, j + 1].T - bottom
+    phi = bottom + delta * fraction[:, None]
+    ez = -delta / dz[:, None]
+    return np.stack(
+        (
+            phi[:, :-1],
+            np.diff(phi) / np.diff(r2),
+            ez[:, :-1],
+            np.diff(ez) / np.diff(r2),
+        ),
+        axis=-1,
+    )
 
 
 def propagate(mesh, table, gun_exit):
@@ -194,19 +227,7 @@ def propagate(mesh, table, gun_exit):
     r2 = r * r
     voltage = mesh["electric_v"][: len(r)] - 300000.0
     j = mesh["electric_index"]
-    bottom = voltage[:, j].T
-    delta = voltage[:, j + 1].T - bottom
-    phi = bottom + delta * mesh["electric_fraction"][:, None]
-    ez = -delta / mesh["electric_dz"][:, None]
-    ep = np.stack(
-        (
-            phi[:, :-1],
-            np.diff(phi) / np.diff(r2),
-            ez[:, :-1],
-            np.diff(ez) / np.diff(r2),
-        ),
-        axis=-1,
-    )
+    ep = electric_coefficients(voltage, r2, j, mesh["electric_fraction"], mesh["electric_dz"])
     u = gun_exit[:, 3:6]
     u2 = (u * u).sum(axis=1)
     energy = REST_EV * u2 / (np.sqrt(1.0 + u2) + 1.0)

@@ -154,12 +154,16 @@ def _optical_references(part) -> tuple[float, ...]:
 
 def physical_layout_records(result) -> tuple[PhysicalLayoutRecord, ...]:
     """Return physical drawing records from one resolved calculation."""
+    return assembly_layout_records(result.assembly, result.layout)
 
-    if result.assembly is None or result.layout is None:
+
+def assembly_layout_records(assembly, layout) -> tuple[PhysicalLayoutRecord, ...]:
+    """Project a resolved instrument assembly and its optical component layout."""
+    if assembly is None or layout is None:
         return ()
-    layout_by_key = {component.key: component for component in result.layout}
+    layout_by_key = {component.key: component for component in layout}
     records = []
-    for part in result.assembly.parts:
+    for part in assembly.parts:
         # Curvilinear branch internals have their own Energy Filter view.  A
         # zero-thickness marker at the main-column interface would duplicate
         # and visually flatten their TOML path geometry.

@@ -12,12 +12,13 @@ from types import SimpleNamespace
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import QSignalBlocker, Qt, QTimer, Signal
+from PySide6.QtCore import QSignalBlocker, Qt, QTimer, Signal, Slot
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
 )
 
 from temsim.assembly_section import assembly_section_from_model
+from temsim.assembly_model_3d import assembly_model_fingerprint
 from temsim.cell_geometry import CellPhysicalContext
 from temsim.component_representation import belongs_to_material_selection
 from temsim.gui.assembly_geometry_cache import AssemblyGeometryCache
@@ -33,7 +34,9 @@ class AssemblySectionPage(QWidget):
     def __init__(self, parent=None, *, geometry_cache=None):
         super().__init__(parent)
         self.setObjectName("assemblySectionPage")
-        self._geometry_cache = geometry_cache if geometry_cache is not None else AssemblyGeometryCache()
+        self._geometry_cache = geometry_cache if geometry_cache is not None else AssemblyGeometryCache(parent=self)
+        self._geometry_cache.ready.connect(self._geometry_ready)
+        self._requested_geometry = None
         self._assembly = None
         self._runtime_values = {}
         self._cell_context = CellPhysicalContext()
@@ -197,7 +200,18 @@ class AssemblySectionPage(QWidget):
 
     def hideEvent(self, event):
         self._refresh_timer.stop()
+        if self._geometry_pending:
+            self._geometry_cache.stop()
+            self._pending = True
         super().hideEvent(event)
+
+    @Slot(object, object)
+    def _geometry_ready(self, key, error):
+        if key == self._requested_geometry:
+            if error is not None and not self._pending:
+                self._clear_model(f"Assembly section unavailable: {error}")
+            else:
+                self._schedule()
 
     def _flush(self):
         if not self._pending or not self.isVisible():
@@ -208,7 +222,12 @@ class AssemblySectionPage(QWidget):
                 self._clear_model("No saved assembly available")
                 return
             if self._geometry_pending:
-                base = self._geometry_cache.model_for(self._assembly, self._runtime_values)
+                key = assembly_model_fingerprint(self._assembly, self._runtime_values)
+                self._requested_geometry = key
+                base = self._geometry_cache.request(key, self._assembly, self._runtime_values)
+                if base is None:
+                    self.status.setText("Building saved assembly geometry…")
+                    return
                 fingerprint = (id(base), self._cell_context.signature(), self._cell_error)
                 if fingerprint != self._fingerprint:
                     model = replace(base, meshes=base.meshes + self._cell_context.meshes(),

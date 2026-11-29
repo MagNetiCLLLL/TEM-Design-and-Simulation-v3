@@ -28,6 +28,7 @@ class WorkspaceLayouts(QObject):
         self.window, self.settings, self.menu = window, settings, menu
         self.active_id = "default"
         self.restoring = True
+        self._saved_startup_tabs = {}
         self.splitters = self._named_widgets(QSplitter)
         self.tabs = self._named_widgets(QTabWidget)
         workspace = window.workspace
@@ -56,8 +57,8 @@ class WorkspaceLayouts(QObject):
         for name, splitter in self.splitters.items():
             splitter.splitterMoved.connect(lambda *_, n=name: self._splitter_moved(n))
             splitter.installEventFilter(self)
-        for tabs in self.tabs.values():
-            tabs.currentChanged.connect(self.schedule_save)
+        for name, tabs in self.tabs.items():
+            tabs.currentChanged.connect(lambda _index, n=name: self._tab_changed(n))
         for toggle in self.toggles.values():
             toggle.toggled.connect(self.schedule_save)
         window.installEventFilter(self)
@@ -185,6 +186,11 @@ class WorkspaceLayouts(QObject):
         if not self.restoring:
             self.save_timer.start()
 
+    def _tab_changed(self, name):
+        if not self.restoring:
+            self._saved_startup_tabs.pop(name, None)
+            self.schedule_save()
+
     def _snapshot(self):
         for name in self.splitters:
             self._remember(name)
@@ -219,7 +225,8 @@ class WorkspaceLayouts(QObject):
         self.settings.endGroup()
         return {key: str(self.settings.value(self._key(key, "name"), key)) for key in keys}
 
-    def restore_active(self):
+    def restore_active(self, *, startup_tabs=None):
+        """Show startup pages without replacing a named layout's saved tab choices."""
         if "default" not in self.entries():
             self.settings.setValue(self._key("default", "name"), "Default")
         # Seed arrangements once; keep every existing named/active layout.
@@ -236,11 +243,19 @@ class WorkspaceLayouts(QObject):
         selected = str(self.settings.value(f"{self.ROOT}/active", "default"))
         self.active_id = selected if selected in self.entries() else "default"
         saved = self.settings.value(self._key(self.active_id, "data"))
+        self._saved_startup_tabs.clear()
         if isinstance(saved, dict) and saved.get("schema") == 1:
+            if startup_tabs:
+                titles = saved.get("tabs", {})
+                titles = titles if isinstance(titles, dict) else {}
+                self._saved_startup_tabs = {name: titles[name] for name, title in startup_tabs.items()
+                                            if name in titles and titles[name] != title}
+                saved = {**saved, "tabs": {**titles, **startup_tabs}}
             self._apply(saved)
         else:
             # Migration: keep the legacy main-window state and live splitter
             # on first use, instead of resetting existing user preferences.
+            self._restore_tabs(startup_tabs)
             self.restoring = False
         self.refresh_menu()
 
@@ -278,22 +293,7 @@ class WorkspaceLayouts(QObject):
             raw = data.get("splitters", {})
             self.splitter_states = self._migrate_splitter_states(raw, toggles)
             self.window._live_tuning_layout_initialized = bool(data.get("live_width_initialized", True))
-            # Restoring presentation tabs must not emit computation requests.
-            tab_states = data.get("tabs", {})
-            for name, title in (tab_states.items() if isinstance(tab_states, dict) else ()):
-                if name == "physicalLayoutTabs" and isinstance(title, str):
-                    title = {"2D section": "2D", "3D model editor": "3D Parts"}.get(title, title)
-                if name == "energyFilterOutputTabs" and title == "Physical + rays":
-                    # Structure and ray plots now live in their own workspaces.
-                    # Retain the outputs page with a deterministic default.
-                    title = "EELS spectrum"
-                tabs = self.tabs.get(name)
-                if tabs is not None:
-                    for index in range(tabs.count()):
-                        if tabs.tabText(index) == title:
-                            with QSignalBlocker(tabs):
-                                tabs.setCurrentIndex(index)
-                            break
+            self._restore_tabs(data.get("tabs"))
             self.pending = set(self.splitters)
         finally:
             self.restoring = False
@@ -306,26 +306,52 @@ class WorkspaceLayouts(QObject):
             self.window.workspace.tabs.currentIndex()
         )
 
+    def _restore_tabs(self, tab_states):
+        # Restoring presentation tabs must not emit computation requests.
+        if not isinstance(tab_states, dict):
+            return
+        for name, title in tab_states.items():
+            if name == "physicalLayoutTabs" and isinstance(title, str):
+                title = {"2D section": "2D", "3D model editor": "3D Parts"}.get(title, title)
+            if name == "energyFilterOutputTabs" and title == "Physical + rays":
+                title = "EELS spectrum"
+            tabs = self.tabs.get(name)
+            if tabs is not None:
+                for index in range(tabs.count()):
+                    if tabs.tabText(index) == title and tabs.isTabEnabled(index) and tabs.isTabVisible(index):
+                        if name == "magneticFieldTabs":
+                            # The field view starts/stops its display workers when its subtab changes.
+                            tabs.setCurrentIndex(index)
+                        else:
+                            with QSignalBlocker(tabs):
+                                tabs.setCurrentIndex(index)
+                        break
+        self.window.workspace._update_result_readout_visibility()
+        self.window._refresh_ray_toolbar_context()
+
     def save_current(self):
         if self.restoring:
             return
         self.save_timer.stop()
         self._restore_pending()
-        self.settings.setValue(self._key(self.active_id, "data"), self._snapshot())
+        data = self._snapshot()
+        data["tabs"].update(self._saved_startup_tabs)
+        self.settings.setValue(self._key(self.active_id, "data"), data)
         self.settings.setValue(f"{self.ROOT}/active", self.active_id)
         self.settings.sync()
         if self.settings.status() != self.settings.Status.NoError:
             self.window.status_label.setText("Could not save workspace layout settings")
 
     def select(self, layout_id):
-        if layout_id == self.active_id:
+        if layout_id == self.active_id and not self._saved_startup_tabs:
             return
         if layout_id not in self.entries():
             raise ValueError("Unknown workspace layout")
+        self.save_current()
         data = self.settings.value(self._key(layout_id, "data"))
         if not isinstance(data, dict) or data.get("schema") != 1:
             raise ValueError("This workspace layout is unavailable or incompatible")
-        self.save_current()
+        self._saved_startup_tabs.clear()
         self.active_id = layout_id
         self._apply(data)
         self.settings.setValue(f"{self.ROOT}/active", layout_id)
@@ -341,6 +367,7 @@ class WorkspaceLayouts(QObject):
         layout_id = uuid4().hex
         self.settings.setValue(self._key(layout_id, "name"), name)
         self.active_id = layout_id
+        self._saved_startup_tabs.clear()
         self.save_current()
         self.refresh_menu()
         return layout_id
@@ -375,6 +402,7 @@ class WorkspaceLayouts(QObject):
         self.menu.addAction("Save layout as...", self._ask_save_as)
 
     def reset_current(self):
+        self._saved_startup_tabs.clear()
         data = deepcopy(self.defaults)
         for name in self.TASK_PAGES:
             if self.active_id == "task_"+name.lower():

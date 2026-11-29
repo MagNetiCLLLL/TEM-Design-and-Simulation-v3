@@ -170,6 +170,10 @@ def checkpoint(name, comparison):
         "column_table_sha256"
     ] == sha(files["column_table"])
     result = read(files["result"])
+    if "ray_paths_sha256" in result:
+        files["ray_paths"] = OUT / (name + "-ray-paths.npz")
+        if sha(files["ray_paths"]) != result["ray_paths_sha256"]:
+            raise ValueError("Numerical ray paths differ from the completed trace")
     electrodes = read(files["electrodes"])
     from magnetic_coordinates import exit_from_tip_mm
 

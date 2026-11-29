@@ -226,6 +226,10 @@
       "sha256": "db09cd090b023b470c428d2a23a6dc4ab101dd1225968192e4e95a4ef0a448c1",
       "normalize_lf": true
     },
+    "ray_paths": {
+      "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2-ray-paths.npz",
+      "sha256": "c161ca5849a48aceefbc1e746a477e57e114233f040e54625f4d792ad3c19d4e"
+    },
     "rays": {
       "path": "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/magnetic2-p2-full-column.png",
       "sha256": "c8116edc24b69b872713c0fc831a306d6ee55f70528432d5fff02c14bb3bdfd7"

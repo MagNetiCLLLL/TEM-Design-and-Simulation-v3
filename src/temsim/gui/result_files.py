@@ -11,7 +11,7 @@ from zipfile import BadZipFile
 
 from PySide6.QtCore import QObject, QSignalBlocker
 from PySide6.QtGui import QAction, QActionGroup
-from PySide6.QtWidgets import QFileDialog, QInputDialog, QLabel, QPushButton
+from PySide6.QtWidgets import QFileDialog, QInputDialog, QLabel, QPushButton, QWidget
 from shiboken6 import isValid
 
 from temsim.branding import application_result_library_root
@@ -72,6 +72,8 @@ class ResultFiles(QObject):
         self._expected_entry = None
         self._saving = {}
         self._disabled_widgets = []
+        self._startup_model_tabs = []
+        self._model_signals_before_load = None
         self._closed = False
 
     def _prefer_startup_working_point(self):
@@ -120,16 +122,17 @@ class ResultFiles(QObject):
             self.loading = False
             self._error("Saved result library could not be read: " + self.startup_error)
         elif self.startup_entry is not None:
-            if self.automatic_startup:
-                self.load(self.startup_entry["path"], entry=self.startup_entry, automatic=True)
-            else:
-                self.load(self.startup_entry["path"], entry=self.startup_entry)
+            self.load(self.startup_entry["path"], entry=self.startup_entry,
+                      automatic=self.automatic_startup, startup=True)
         elif self.automatic_startup_error is not None:
             self._automatic_loading = True
             self._load_failed(self.automatic_startup_error)
 
     def _conflicting_work(self):
         w = self.window
+        if w._material_fields_active:
+            # These archives describe the editable column and its captured rays.
+            return True
         pair = getattr(w, "paired_beams", None)
         coherent = getattr(w.workspace, "coherent_beam", None)
         paired_work = bool(
@@ -152,7 +155,9 @@ class ResultFiles(QObject):
         result = self.window.workspace._last_result
         available = (result is not None and getattr(getattr(result, "simulation", None), "section_checkpoint", None)
                      is not None and getattr(result, "wave_imaging", None) is None)
-        self.export_action.setEnabled(available and not conflict and not self.loading and not self._saving)
+        self.export_action.setEnabled(available and not self.window.workspace.viewing_single_electron()
+                                      and not self.window.workspace.viewing_lens_current_scan()
+                                      and not conflict and not self.loading and not self._saving)
         self.named_action.setEnabled(self.export_action.isEnabled() and self.startup_error is None)
         self.saved_menu.setEnabled(not conflict and not self._saving)
         self.startup_menu.setEnabled(not self._skip_startup_result and not conflict and not self.loading and not self._saving)
@@ -264,6 +269,9 @@ class ResultFiles(QObject):
                 self._error(str(exc))
 
     def save(self, path, *, name=None):
+        if self.window.workspace.viewing_single_electron() or self.window.workspace.viewing_lens_current_scan():
+            self._error("Select a calculated beam result to export a beam archive.")
+            return
         if self.loading or self._saving or self._conflicting_work():
             self._error("Finish the current operation before exporting a result.")
             return
@@ -289,18 +297,36 @@ class ResultFiles(QObject):
         w._preview_deferred_for_sweep = False
         w.workspace.interactive_calculation.pause_live_tuning()
 
-    def _lock_inputs(self):
+    def _lock_inputs(self, *, startup=False):
         if self._disabled_widgets:
             return
         w = self.window
-        widgets = [w.instrument_editor, w.workspace, w.workspace.interactive_calculation,
-                   w.tuning_quality, w.high_rays,
-                   w.high_step, w.compute_backend, w.open_profile_action, w.reload_toml_action,
-                   w.simulation_menu]
-        widgets += [getattr(w, name, None) for name in (
-            "_part_geometry_dialog", "_df_geometry_dialog", "_configuration_dialog", "_cache_settings_dialog")]
-        widgets += [w.findChild(QPushButton, name) for name in
-                    ("previewButton", "highAccuracyButton", "calculateSetupButton")]
+        widgets = [w.open_profile_action, w.reload_toml_action]
+        if startup:
+            layout = w.workspace.physical_layout
+            # Keep camera and view controls local while an archived instrument is restored.
+            self._model_signals_before_load = layout.blockSignals(True)
+            widgets.append(layout.edit_cell)
+            for index in range(layout.tabs.count()):
+                page = layout.tabs.widget(index)
+                if page not in (layout.section_page, layout.assembly_3d) and layout.tabs.isTabEnabled(index):
+                    self._startup_model_tabs.append(page)
+                    layout.tabs.setTabEnabled(index, False)
+            # Disable siblings of the model browser as a group so restoring its
+            # instrument values can still update individual controls' enabled state.
+            branch = layout.tabs
+            while branch is not w:
+                parent = branch.parentWidget()
+                widgets.extend(child for child in parent.children()
+                               if isinstance(child, QWidget) and child is not branch)
+                branch = parent
+        else:
+            widgets.extend((w.instrument_editor, w.workspace, w.workspace.interactive_calculation,
+                            w.tuning_quality, w.high_rays, w.high_step, w.compute_backend, w.simulation_menu))
+            widgets += [getattr(w, name, None) for name in (
+                "_part_geometry_dialog", "_df_geometry_dialog", "_configuration_dialog", "_cache_settings_dialog")]
+            widgets += [w.findChild(QPushButton, name) for name in
+                        ("previewButton", "highAccuracyButton", "calculateSetupButton")]
         for widget in widgets:
             if widget is not None:
                 self._disabled_widgets.append((widget, widget.isEnabled()))
@@ -311,8 +337,15 @@ class ResultFiles(QObject):
             if isValid(widget):
                 widget.setEnabled(enabled)
         self._disabled_widgets.clear()
+        if self._model_signals_before_load is not None:
+            layout = self.window.workspace.physical_layout
+            for page in self._startup_model_tabs:
+                layout.tabs.setTabEnabled(layout.tabs.indexOf(page), True)
+            self._startup_model_tabs.clear()
+            layout.blockSignals(self._model_signals_before_load)
+            self._model_signals_before_load = None
 
-    def load(self, path, *, entry=None, automatic=False):
+    def load(self, path, *, entry=None, automatic=False, startup=False):
         if self._closed:
             return
         if self._saving or self._conflicting_work():
@@ -326,7 +359,7 @@ class ResultFiles(QObject):
         self._expected_entry = entry
         self._stop_automatic_updates()
         self.window.calculations.invalidate_pending(include_explicit=True)
-        self._lock_inputs()
+        self._lock_inputs(startup=startup)
         try:
             self._loading_token = self.window.calculations.load_section_archive(self._loading_path)
             self.refresh_actions()

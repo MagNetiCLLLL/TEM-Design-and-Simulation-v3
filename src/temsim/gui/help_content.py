@@ -17,11 +17,10 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         "Build an instrument, choose an operating preset and calculate your first beam.",
         ("start", "beginner", "workflow", "preview", "calculate", "offline"),
         """
-        <p>Explore electron optics and simulated microscopy signals in an offline instrument.
-        The application opens the saved Nanoprobe Normal finite-element working point.
-        Open <b>Column trajectories</b> and <b>Specimen landings</b> to inspect it.
-        Click <b>Trace particles</b> to propagate the source again. The calculation
-        mode selector also opens the two editable approximations.</p>
+        <p>The workbench opens on <b>Physical Layout → 2D</b>. You can inspect the
+        instrument while a particle preview runs or a saved result loads.
+        Choose <b>Simulation → Finite element (material fields)</b> to view electron
+        trajectories for the selected FEM working point in <b>Ray Diagram</b>.</p>
         <h3>Using the column editor in an approximation</h3>
         <ol>
           <li>In <b>Instrument configuration</b>, choose <b>Configure instrument…</b>,
@@ -128,10 +127,11 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         a two-dimensional beam waist.</p>
         <h3>Calculation model and numerical resolution</h3>
         <ul>
-          <li><b>Finite element (material fields)</b> opens the solved instrument with
-          its electrode potentials, windings, pole pieces, return paths and magnetic
-          materials. Select <b>Edit instrument geometry…</b> to edit the model.
-          Use <b>Rebuild fields…</b> after an excitation or geometry change.</li>
+          <li><b>Finite element (material fields)</b> displays trajectories in
+          <b>Ray Diagram</b> for a working point with solved electrode and magnetic
+          fields. Its geometry, electrode voltages and winding currents belong to
+          that working point. After changing these inputs, rebuild the fields and
+          retrace the particles to obtain trajectories for the new settings.</li>
           <li><b>Thin-lens approximation</b> applies the optical action at one axial
           position. Set the position in millimetres and the signed equivalent field
           of each round lens in tesla. The displayed field integral sets magnetic
@@ -147,16 +147,14 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         <b>Configure lens models…</b> and select a component to edit its active
         parameters. For job memory limits,
         cache limits and statistics, open <b>Simulation → Performance and cache...</b>.</p>
-        <p><b>High accuracy changes numerical resolution only.</b> On the calculation
-        toolbar, <b>High-accuracy rays</b> sets the particle count and <b>Step (mm)</b>
-        sets the requested maximum axial integration step. Both apply to the selected
-        physical model when you calculate classical rays with <b>Run high-accuracy once</b>.</p>
+        <p>When using either approximation, <b>High-accuracy rays</b> on the toolbar
+        sets the particle count and <b>Step (mm)</b> sets the requested maximum axial
+        integration step for <b>Run high-accuracy once</b>.</p>
         <p>The toolbar's <b>Coherent settings</b> button opens the mixed-wave settings
         on the <b>Electron beam</b> page. Set the grid, retained modes, propagation step
         and memory limits there. The accepted particles supply the energies.</p>
         <p>Coherent propagation requires a supported spatial potential and a usable
-        CUDA device. The particle results on the finite-element startup page show
-        current carried by the accepted rays at the selected plane.</p>
+        CUDA device.</p>
         <p>The status bar separates current-step counts from completed workflow
         stages. Unknown work is indeterminate; only accepted output completes a
         task. After automatic optical edits, an existing coherent result refreshes
@@ -182,6 +180,10 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         """
         <p><b>Where:</b> <b>Ray Diagram</b>, its transverse <b>Classical rays</b>
         view, and <b>Conjugate planes</b>.</p>
+        <p>For a material-field trace, select <b>Finite element (material fields)</b>
+        in the <b>Simulation</b> menu. Ray Diagram shows representative particle paths
+        through the selected working point, from the emitting tip to interception or
+        arrival at the specimen.</p>
         <ol>
           <li>Calculate rays, then select a component or axial Z to inspect its
           cross-section.</li>
@@ -231,14 +233,59 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         """,
     ),
     HelpTopic(
+        "lens_current_scan",
+        "Lens current scan and aberrations",
+        "Compare the same test electrons at three FEM lens currents.",
+        ("lens", "focus", "current", "FEM", "aberration", "chromatic", "pupil", "single electron"),
+        """
+        <p>Open <b>Simulation → Lens current scan and aberrations</b>, or choose
+        <b>Lens current scan</b> in the single-electron field view or Ray Diagram to carry over
+        its launch settings. Choose a round lens, a signed centre current and a
+        current step. The two physical objective windings change together.
+        The first scan at a new current solves the pole-piece field in the
+        background. Later scans at that current reuse the saved field.</p>
+        <p>The focus scan follows the central electron and two pairs launched in
+        opposite directions. For each of the three currents it uses the solved
+        magnetic field at that excitation, the same electrode field and the same
+        initial conditions. Compare the transmitted count, the spread at the
+        specimen and the axial position of the smallest measured spread. The
+        waist search initially covers the last 100 mm before the specimen.
+        Widen the window if the minimum occurs at its upstream edge. A minimum
+        at the specimen can also occur when the rays are still converging there.</p>
+        <p>Choose the multi-ring scan to test angular aberrations and add energy
+        offsets to examine chromatic response. Launch angles are defined at the gun.
+        The image-side analysis uses the directions of the rays that reach the
+        specimen. Check the angular coverage and the fit to independent rays before
+        interpreting coefficients. A clipped fan can narrow the surviving spots.</p>
+        <p>Choose <b>Reference scan</b> to inspect the saved Nanoprobe Normal
+        objective-lens comparison. In <b>Same electron</b>, select a launch to
+        see its trajectory at all three currents. The <b>Ray Diagram</b> button
+        opens those same trajectories with an adjustable projection angle.
+        To refine a current, use the
+        selected result as the next scan centre and reduce the step. Each
+        completed scan retains its own results.</p>
+        """,
+    ),
+    HelpTopic(
         "field_vectors",
         "Component magnetic and electric field vectors",
         "Inspect individual or combined captured fields, sections and electron force.",
         ("magnetic", "electric", "vectors", "Lorentz", "force", "stigmator",
          "hexapole", "deflector", "Wien", "section", "validity", "shared circuit"),
         """
-        <p><b>Where:</b> the <b>Magnetic field</b> tab immediately after
-        <b>Physical Layout</b>, then <b>Component field vectors</b>.</p>
+        <p>Open <b>Magnetic field → FEM pole-piece field</b> to inspect the saved
+        Nanoprobe Normal magnetostatic solution. The X–Z section at Y = 0 shows
+        magnetic flux density in tesla, including the field inside the pole pieces
+        and across their gaps. It opens independently of a particle calculation.</p>
+        <p><b>Simulation → Single-electron emission</b> opens the emission controls
+        on this field map. Set the transverse position on the gun tip, the initial
+        kinetic energy and the launch direction relative to the local surface normal.
+        Choose <b>Emit one electron</b> to trace it through the three-dimensional
+        magnetic field and the electrode field. The map shows the X–Z projection
+        up to interception or arrival at the specimen. Use <b>Fit trajectory</b> for
+        near-axis paths or <b>Ray Diagram</b> to inspect the same trajectory at another angle.</p>
+        <p>For individual sources in an editable instrument, open
+        <b>Magnetic field → Field diagnostics</b> and choose <b>Component field vectors</b>.</p>
         <ol>
           <li>Calculate rays to capture the instrument settings. Choose one source
           for its individual field, or check several sources for their sum.</li>

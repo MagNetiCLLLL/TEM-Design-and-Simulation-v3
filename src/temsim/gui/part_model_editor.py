@@ -6,7 +6,7 @@ from dataclasses import replace
 import math
 import tomllib
 
-from PySide6.QtCore import Qt, QSize, QTimer, Signal
+from PySide6.QtCore import Qt, QSize, QTimer, QSignalBlocker, QThreadPool, Signal, Slot
 from PySide6.QtGui import QBrush, QColor, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox, QFileDialog, QHBoxLayout, QHeaderView, QLabel, QPushButton,
@@ -58,6 +58,11 @@ class PartModelEditorPage(QWidget):
         self._loading = False
         self._saving = False
         self._mesh_records = ()
+        self._preview_token = None
+        self._fit_loaded_selection = False
+        self._fit_loaded_emission = False
+        self._resume_preview_camera = None
+        self._partial_camera = None
         self._runtime_values = {}
         self._runtime_refresh_pending = False
         self._runtime_parameters_pending = False
@@ -83,6 +88,7 @@ class PartModelEditorPage(QWidget):
         self._overlap_timer.setInterval(900)
         self._overlap_timer.timeout.connect(self._run_pending_overlap_check)
         self._region_models = {}
+        self._read_only_regions = set()
         self.open_button = QPushButton("Open TOML…")
         self.import_step_button = QPushButton("Import STEP…")
         self.import_step_button.setToolTip("Import exact STEP material as a mechanical component, or explicitly register it onto a selected material component. Optical settings are retained.")
@@ -118,6 +124,7 @@ class PartModelEditorPage(QWidget):
         for label, key in (("Active emitting surface", "emission"),
                            ("Reference body", "reference"), ("Surface + reference outline", "both")):
             self.tip_display.addItem(label, key)
+        self.tip_display.setCurrentIndex(self.tip_display.findData("reference"))
         self.tip_display.setVisible(False)
         self.tip_display.setToolTip("Display choice only. The saved solid and particle calculation are unchanged.")
         self.new_component_button.setToolTip("Add independent mechanical CAD geometry to this file's draft")
@@ -534,8 +541,7 @@ class PartModelEditorPage(QWidget):
                 self._removed_selection_key = None
                 self._load_tree()
                 self.select_part(selected, emit=False)
-                if not self.view.fit_selection():
-                    self.view.fit_all()
+                self._fit_selected_when_ready()
                 self._message("Component draft preview updated. Save writes " + str(self.session.path))
                 self._update_buttons()
                 self._queue_overlap_check()
@@ -762,8 +768,11 @@ class PartModelEditorPage(QWidget):
         parameters_pending = self._runtime_parameters_pending
         self._runtime_refresh_pending = self._runtime_parameters_pending = False
         if mesh_pending:
+            preserve_view, fit_selection, fit_emission = self._resume_preview_camera or (True, False, False)
             self._load_parameters()
-            self._render(preserve_view=True)
+            self._render(preserve_view=preserve_view)
+            self._fit_loaded_selection = fit_selection
+            self._fit_loaded_emission = fit_emission
         elif parameters_pending:
             # Operating annotations can change without changing any CAD mesh.
             self._load_all_parameters()
@@ -800,15 +809,17 @@ class PartModelEditorPage(QWidget):
         active = self._document_is_active()
         parts = dict(self._assembly_parts) if active else {}
         if self.session is not None:
+            installed_module = active and self.session.path in {
+                (self._project_root / path).resolve() for path in self._project_paths
+            }
             parts.update({part["key"]: part for part in self.session.document["parts"]
-                          if not active or part["key"] == self._selected_key or part["key"] not in parts
-                          or self.session.path in {(self._project_root / path).resolve() for path in self._project_paths}})
+                          if not active or installed_module or part["key"] == self._selected_key or part["key"] not in parts})
         return parts, self._simulation_mode if active else None, self._field_descriptors if active else {}
 
-    def _parameter_information(self, path, field=None):
+    def _parameter_information(self, path, field=None, *, context=None):
         from temsim.parameter_semantics import describe_parameter
         from temsim.parameter_impact import describe_parameter_impact
-        parts, mode, descriptors = self._meaning_context()
+        parts, mode, descriptors = self._meaning_context() if context is None else context
         part = (parts.get(path[1], {}) if len(path) > 1 and path[0] in {"parts", "runtime", "derived"}
                 else self.session.document if self.session is not None else {})
         meaning = describe_parameter(part, tuple(path), by_key=parts)
@@ -848,6 +859,7 @@ class PartModelEditorPage(QWidget):
         self.parameter_detail.setVisible(not simplified)
         if simplified:
             self.configure_winding_button.hide()
+        context = self._meaning_context()
         blocked = self.dimensions.blockSignals(True)
         try:
             for row in range(self.dimensions.rowCount()):
@@ -856,7 +868,7 @@ class PartModelEditorPage(QWidget):
                     continue
                 field = value.data(Qt.ItemDataRole.UserRole + 2)
                 path = value.data(Qt.ItemDataRole.UserRole)
-                meaning, impact, text = self._parameter_information(path, field)
+                meaning, impact, text = self._parameter_information(path, field, context=context)
                 short = {"active": "Active", "inactive": "Inactive", "unsupported": "Unsupported",
                          "configuration_required": "Setup", "unknown": "Check"}.get(impact.status, "Check")
                 if impact.label == "Reference tip definition":
@@ -1340,6 +1352,11 @@ class PartModelEditorPage(QWidget):
             self._overlap_timer.start()
 
     def hideEvent(self, event):
+        if self._preview_token is not None:
+            self._preview_token.set()
+            self._preview_token = None
+            self._resume_preview_camera = self._preserve_preview_camera(), self._fit_loaded_selection, self._fit_loaded_emission
+            self._runtime_refresh_pending = True
         self._overlap_timer.stop()
         super().hideEvent(event)
 
@@ -1357,8 +1374,14 @@ class PartModelEditorPage(QWidget):
             self._message("Save or Revert the current draft before switching source files.", error=True)
         if self._pending_part is None:
             self._pending_reveal = False
-            if reveal and not self.view.fit_selection():
-                self.view.fit_all()
+            if reveal:
+                self._fit_selected_when_ready()
+
+    def _fit_selected_when_ready(self):
+        if self._preview_token is not None:
+            self._fit_loaded_selection = True
+        elif not self.view.fit_selection():
+            self.view.fit_all()
 
     def open_file(self):
         path, _ = QFileDialog.getOpenFileName(self, "Open instrument model", "", "Instrument TOML (*.toml)")
@@ -1439,8 +1462,7 @@ class PartModelEditorPage(QWidget):
         self._selected_region = "body"
         self._aperture_index = 0
         self._load_tree()
-        self.select_part(self._selected_key, emit=False)
-        self.view.fit_all()
+        self.select_part(self._selected_key, emit=False, fit=True)
         self._message("File opened. Edit existing dimensions or assign materials, then Save.")
         self._update_buttons()
         return True
@@ -1485,19 +1507,26 @@ class PartModelEditorPage(QWidget):
             self.select_part(current.data(0, Qt.ItemDataRole.UserRole))
 
     def _surface_selected(self, key, region):
-        if key:
+        if key and key == self._selected_key:
+            # Face and turn selection only changes highlighting. Regenerating
+            # the same CAD model would interrupt picking on detailed windings.
+            if self._preview_token is None:
+                self.region.setCurrentIndex(max(0, self.region.findData(region or "body")))
+                self._sync_view_selection()
+            self._emit_project_selection()
+        elif key:
             self.select_part(key, region=region)
         else:
             self._sync_view_selection()
 
-    def select_part(self, key, *, region="body", emit=True):
+    def select_part(self, key, *, region="body", emit=True, fit=False):
         if self.session is None:
             return
         try:
             part = self.session.part(key)
         except StopIteration:
             return
-        preserve_view = self._selected_key == key or self.scope.currentData() == "module"
+        preserve_view = not fit and (self._selected_key == key or self.scope.currentData() == "module")
         if self._selected_key != key:
             self._aperture_index = 0
             self._topology_selection = ()
@@ -1527,8 +1556,11 @@ class PartModelEditorPage(QWidget):
             self.component_selected.emit(self._selected_key)
 
     def _fit_tip_emission(self):
-        if not self.tip_display.isHidden() and self.tip_display.currentData() == "reference":
+        if self.tip_display.currentData() == "reference":
             self.tip_display.setCurrentIndex(self.tip_display.findData("emission"))
+        if self._preview_token is not None:
+            self._fit_loaded_emission = True
+            return
         if not self.view.fit_region(self._selected_key, "emitting_cap"):
             self._message("No active curved emitting surface in this model. Use Tip model / emission to inspect the selected source.")
 
@@ -1549,7 +1581,7 @@ class PartModelEditorPage(QWidget):
     def _load_parameters(self):
         if self.session is None or self._selected_key is None:
             return
-        from temsim.part_model_3d import part_model_from_document, part_dimension_specs
+        from temsim.part_model_3d import part_dimension_specs
         runtime_values = self._model_runtime_values()
         fields = part_dimension_specs(self.session.document, self._selected_key, runtime_values=runtime_values)
         base = self.session.part(self._selected_key).get("model_3d", {}).get("base", {})
@@ -1559,15 +1591,6 @@ class PartModelEditorPage(QWidget):
             from temsim.lens_pose import PHYSICAL_POSE_FIELDS
             fields = tuple(field for field in fields if field.path[2] == "model_3d"
                            or field.path[2] in PHYSICAL_POSE_FIELDS)
-        try:
-            model = part_model_from_document(self.session.document, self._selected_key,
-                                             aperture_index=self._aperture_index, runtime_values=runtime_values)
-            notes = model.notes
-            self._region_models = {mesh.region: mesh for mesh in model.meshes if mesh.key == self._selected_key}
-            regions = sorted({mesh.region for mesh in model.meshes if mesh.key == self._selected_key})
-        except ValueError as exc:
-            self._region_models = {}
-            notes, regions = ("Preview needs valid dimensions: " + str(exc),), ()
         self._loading = True
         try:
             self.dimensions.setRowCount(len(fields))
@@ -1601,8 +1624,6 @@ class PartModelEditorPage(QWidget):
                 self.dimensions.setItem(row, 0, label)
                 self.dimensions.setItem(row, 1, value)
                 self.dimensions.setItem(row, 2, units)
-            self.model_note.setText("\n".join(notes[:2]))
-            self.model_note.setToolTip("\n".join(notes))
             selected_part = self.session.part(self._selected_key)
             hole_field = next((name for name in ("aperture_hole_diameters_mm", "aperture_hole_diameters_um",
                 "hole_diameters_mm", "hole_diameters_um") if name in selected_part), None)
@@ -1612,20 +1633,12 @@ class PartModelEditorPage(QWidget):
                     self.aperture.addItem(f"Hole {index + 1}: {value:g} {hole_field.rsplit('_', 1)[-1]}", index)
                 self.aperture.setCurrentIndex(min(self._aperture_index, self.aperture.count() - 1))
             self.aperture.setVisible(bool(hole_field))
-            self.region.clear()
-            self.region.addItem("Entire part (default)", "body")
-            for name in regions:
-                if name != "body":
-                    self.region.addItem(name.title(), name)
-            self.region.setCurrentIndex(max(0, self.region.findData(self._selected_region)))
-            self._selected_region = self.region.currentData()
             self._load_all_parameters()
             self._load_features()
         finally:
             self._loading = False
         self._refresh_parameter_annotations()
         self._refresh_calculation_status()
-        self._region_changed()
         self._highlight_parameter_paths({tuple(path) for item in self._topology_selection
                                          for path in item.get("parameter_paths", ())})
 
@@ -1783,77 +1796,98 @@ class PartModelEditorPage(QWidget):
 
     def _render(self, *, preserve_view=False):
         if self.session is None or self._selected_key is None:
-            return
-        self._runtime_refresh_pending = False
-        from temsim.part_model_3d import part_model_from_document, module_model_from_document
-        from temsim.part_materials import configured_region_colour
-        runtime_values = self._model_runtime_values()
-        try:
-            if self.scope.currentData() == "module":
-                model = module_model_from_document(self.session.document, angular_segments=16,
-                                                   runtime_values=runtime_values,
-                                                   aperture_indices={self._selected_key: self._aperture_index})
-                meshes = list(model.meshes)
-            else:
-                model = part_model_from_document(self.session.document, self._selected_key,
-                                                 aperture_index=self._aperture_index, runtime_values=runtime_values)
-                meshes = list(model.meshes)
-                if self.scope.currentData() == "context":
-                    parent = self.session.part(self._selected_key).get("parent_key")
-                    for part in self.session.document["parts"]:
-                        if parent and part.get("parent_key") == parent and part["key"] != self._selected_key:
-                            meshes.extend(part_model_from_document(self.session.document, part["key"],
-                                include_children=False, runtime_values=runtime_values).meshes)
-            records, seen = [], set()
-            from temsim.tip_emission_view import analytic_emission, emission_display_meshes
-            selected = self.session.part(self._selected_key)
-            analytic = analytic_emission(selected, runtime_values.get(self._selected_key)) is not None
-            self.tip_display.setVisible(analytic)
-            display = self.tip_display.currentData()
-            title = ({"emission": "Active emitting surface · equal XYZ scale",
-                      "reference": "Reference tip body", "both": "Emission + reference outline"}[display]
-                     if analytic else "3D model")
-            self.view.set_view_labels(title=title, empty_text=(
-                "Point emission: zero projected source size; no finite surface to display."
-                if analytic else representation_note(selected) if non_material_role(selected)
-                else "Select a part to view its 3D model"))
-            if analytic and display != "reference":
-                if display == "emission" and self.scope.currentData() == "part":
-                    meshes = [mesh for mesh in meshes if mesh.key != self._selected_key]
-                else:
-                    meshes = [replace(mesh, wireframe=True) if mesh.key == self._selected_key else mesh for mesh in meshes]
-                meshes.extend(emission_display_meshes(selected, runtime_values.get(self._selected_key)))
-            for mesh in meshes:
-                part = self.session.part(mesh.key)
-                if part.get("mechanical_profile") == "magnetic_lens_assembly" and not part.get("model_3d") and len(meshes) > 1:
-                    continue  # The parent envelope would hide its actual material children.
-                # A part/region may consist of several distinct surface meshes.
-                signature = (mesh.key, mesh.region, mesh.description)
-                if signature in seen:
-                    continue
-                seen.add(signature)
-                # Launch surfaces and normal guides are not assignable material.
-                imported_region = (part.get("model_3d", {}).get("base", {}).get("kind") == "step"
-                                   and str(mesh.region).startswith("step_"))
-                color = (mesh.color if imported_region or mesh.region in {"emitting_cap", "emission_normals"}
-                         else configured_region_colour(part, mesh.region, mesh.color))
-                records.append(dict(vertices=mesh.vertices, faces=mesh.faces, key=mesh.key,
-                                    region=mesh.region, color=color,
-                                    face_groups=mesh.face_groups, surfaces=mesh.surfaces, edges=mesh.edges,
-                                    wireframe=mesh.wireframe))
-            self._mesh_records = tuple(records)
-            selected_topology = self._topology_selection
-            self.view.set_meshes(records, preserve_view=preserve_view)
-            self._sync_view_selection()
-            self.view.set_topology_selection(selected_topology)
-            self._topology_changed(self.view.topology_selection, activate_parameters=False)
-            return True
-        except Exception as exc:
-            self._mesh_records = ()
-            self.view.set_meshes((), preserve_view=True)
-            self._topology_changed(())
-            self._message("Preview: " + str(exc), error=True)
             return False
+        from temsim.gui.part_preview import PartPreviewJob
+
+        self._runtime_refresh_pending = False
+        if self._preview_token is not None:
+            self._preview_token.set()
+        job = PartPreviewJob(deepcopy(self.session.document), self._selected_key,
+                             deepcopy(self._model_runtime_values()), self._aperture_index,
+                             self.scope.currentData(), self.tip_display.currentData(), self.section.isChecked())
+        self._preview_token = job.cancelled
+        self._preview_preserve_view = preserve_view
+        self._partial_camera = None
+        self._resume_preview_camera = None
+        self._fit_loaded_selection = False
+        self._fit_loaded_emission = False
+        self._mesh_records = ()
+        self._region_models = {}
+        self._read_only_regions = None
+        with QSignalBlocker(self.region):
+            self.region.clear()
+            self.region.addItem("Entire part (default)", "body")
+        self.material_current.setText("Preparing selected CAD geometry...")
+        self.model_note.setText("Preparing 3D CAD model...")
+        self.model_note.setToolTip("")
+        self.view.set_view_labels(title="3D CAD model", empty_text="Preparing selected CAD geometry...")
+        with QSignalBlocker(self.view):
+            self.view.set_meshes((), preserve_view=True)
+        self._update_buttons()
+        self.destroyed.connect(job.signals.cancel)
+        job.signals.partial.connect(self._partial_preview_ready, Qt.QueuedConnection)
+        job.signals.finished.connect(self._preview_ready, Qt.QueuedConnection)
+        QThreadPool.globalInstance().start(job)
+        return True
+
+    def _preserve_preview_camera(self):
+        return self._preview_preserve_view or (
+            self._partial_camera is not None and self.view.camera_state != self._partial_camera)
+
+    @Slot(object, object, str)
+    def _partial_preview_ready(self, token, pool, message):
+        if token is not self._preview_token:
+            return
+        self.view.set_prepared_mesh_pool(pool)
+        self.view.set_visible_mesh_indices(range(len(pool.meshes)), preserve_view=self._preview_preserve_view)
+        self._sync_view_selection()
+        self._partial_camera = self.view.camera_state
+        self.view.set_view_labels(title="3D CAD model", empty_text="")
+        self.model_note.setText(message)
+
+    @Slot(object, object, str)
+    def _preview_ready(self, token, preview, error):
+        if token is not self._preview_token:
+            return
+        self._preview_token = None
+        if preview is None:
+            self.view.set_view_labels(title="3D CAD model", empty_text="Preview unavailable.")
+            self.model_note.setText("Partial CAD model. " + error if self._partial_camera is not None else error)
+            self._region_changed()
+            self._topology_changed(())
+            self._message("Preview: " + error, error=True)
+            self._update_buttons()
+            return
+        records, pool, regions, read_only, notes, analytic, title, empty = preview
+        self._mesh_records = records
+        self._region_models = regions
+        self._read_only_regions = read_only
+        self.model_note.setText("\n".join(notes[:2]))
+        self.model_note.setToolTip("\n".join(notes))
+        self.tip_display.setVisible(analytic)
+        self.view.set_view_labels(title=title, empty_text=empty)
+        with QSignalBlocker(self.region):
+            self.region.clear()
+            self.region.addItem("Entire part (default)", "body")
+            for name in sorted(regions):
+                if name != "body":
+                    self.region.addItem(name.title(), name)
+            self.region.setCurrentIndex(max(0, self.region.findData(self._selected_region)))
+        selected_topology = self._topology_selection
+        navigated = self._partial_camera is not None and self.view.camera_state != self._partial_camera
+        preserve = self._preview_preserve_view or navigated
+        self.view.set_prepared_mesh_pool(pool)
+        self.view.set_visible_mesh_indices(range(len(pool.meshes)), preserve_view=preserve)
+        self._region_changed()
+        self.view.set_topology_selection(selected_topology)
+        self._topology_changed(self.view.topology_selection, activate_parameters=False)
+        if self._fit_loaded_selection and not navigated:
+            self._fit_selected_when_ready()
+        self._fit_loaded_selection = False
+        if self._fit_loaded_emission:
+            self._fit_tip_emission()
+            self._fit_loaded_emission = False
+        self._update_buttons()
 
     def import_step(self):
         """Import an exact source once; dimensions/features use existing controls."""
@@ -1961,8 +1995,7 @@ class PartModelEditorPage(QWidget):
                     self._pending_reveal = False
                     self._removed_selection_key = None
                     self._load_tree()
-                    self.select_part(selected_key, emit=False)
-                    self.view.fit_all()
+                    self.select_part(selected_key, emit=False, fit=True)
                     self._message("STEP imported into the draft. Use Dimensions and Features to edit; Save writes the TOML. Optical settings were not inferred from the imported shape.")
                 except Exception as exc:
                     self._message("STEP was not applied: " + str(exc), error=True)
@@ -2018,7 +2051,7 @@ class PartModelEditorPage(QWidget):
         if key in getattr(self, "_tree_nodes", {}):
             self.select_part(key, region=region)
             self.parameter_tabs.setCurrentWidget(self.dimensions)
-            self.view.fit_selection()
+            self._fit_selected_when_ready()
         else:
             self.component_selected.emit(key)
             self._message(f"{key} belongs to another assembly component. Save or Revert this draft before opening its dimensions.")
@@ -2346,13 +2379,12 @@ class PartModelEditorPage(QWidget):
                 and not non_material_role(self.session.part(self._selected_key)))
 
     def _region_material_editing_enabled(self):
-        if not self._material_editing_enabled():
+        if self._read_only_regions is None or not self._material_editing_enabled():
             return False
-        from temsim.cad_catalog import is_reconstruction_region
-        from temsim.part_materials import REGIONS, material_region_key
+        from temsim.part_materials import material_region_key
         part = self.session.part(self._selected_key)
         region = material_region_key(part, self._selected_region)
-        return region is not None and (region not in REGIONS or not is_reconstruction_region(part, self._selected_region))
+        return region is not None and region not in self._read_only_regions
 
     def _update_buttons(self):
         loaded = self.session is not None
@@ -2378,8 +2410,10 @@ class PartModelEditorPage(QWidget):
         for control in (self.assign_button, self.material, self.region, self.apply_shape_button,
                         self.base_shape, self.add_hole_button, self.add_slot_button):
             control.setEnabled(material)
-        self.assign_button.setEnabled(self._region_material_editing_enabled())
-        self.material.setEnabled(self._region_material_editing_enabled())
+        self.region.setEnabled(material and self._preview_token is None)
+        region_ready = self._preview_token is None and self._region_material_editing_enabled()
+        self.assign_button.setEnabled(region_ready)
+        self.material.setEnabled(region_ready)
         model = self.session.part(self._selected_key).get("model_3d", {}) if material else {}
         self.reset_model_button.setEnabled(material and bool(model))
         self.edit_feature_button.setEnabled(material and self.feature_tree.currentItem() is not None)

@@ -1,6 +1,7 @@
 """Reuse the symbolic factorization for successive 3-D FEM Newton matrices."""
 
 import ctypes as ct
+from ctypes.util import find_library
 import os
 from pathlib import Path
 import sys
@@ -11,9 +12,15 @@ from scipy.sparse import triu
 
 class SymmetricSolve:
     def __init__(self, reuse_factor=False):
-        directory = Path(sys.base_prefix) / "Library/bin"
+        library = Path(sys.base_prefix) / "Library/bin/mkl_rt.2.dll"
+        if not library.is_file():
+            found = find_library("mkl_rt.2")
+            if not found:
+                raise OSError("MKL runtime is unavailable")
+            library = Path(found).resolve()
+        directory = library.parent
         self.search = os.add_dll_directory(str(directory))
-        self.dll = ct.CDLL(str(directory / "mkl_rt.2.dll"))
+        self.dll = ct.CDLL(str(library))
         self.dll.MKL_Set_Num_Threads.argtypes = [ct.c_int]
         # PARDISO's internal partition count must agree with the OpenMP team.
         # Requesting more workers than OMP_THREAD_LIMIT permits can fail or

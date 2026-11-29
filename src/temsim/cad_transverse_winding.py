@@ -77,12 +77,27 @@ def transverse_bulk_shape(coil):
 
 def transverse_winding_solids(part,by_key=None):
     """All physical turns and complete residual insulation, or legacy bulk CAD."""
+    from temsim.cad_winding_display import winding_pack_solid, winding_packs_enabled
     definition=transverse_winding_definition(part,by_key)
     if definition is None or not definition['detailed_cad']:
         return None
     radius=definition['wire_diameter_mm']/2
     result=[]
     for coil,positions,pack in zip(definition['coils'],definition['turn_positions'],definition['packing']):
+        common=dict(coil_index=coil['coil_index'],station_index=coil['station_index'],
+            current_group=coil['group'],current_sign=coil['current_sign'],
+            coil_azimuth_deg=coil['azimuth_deg'],wire_cross_section_mm2=definition['wire_cross_section_mm2'],
+            wire_diameter_mm=definition['wire_diameter_mm'],
+            wire_insulation_radial_thickness_mm=definition['insulation_thickness_mm'],
+            fixed_pack_envelope=True,circuit_topology='closed_individual_turns_no_leads',
+            magnetic_material_response=False)
+        allocation={**common,'winding_turn_count':len(positions),
+                    'display_complexity_factor':1,'winding_geometry':pack}
+        bulk = transverse_bulk_shape(coil)
+        if winding_packs_enabled():
+            result.append(winding_pack_solid(str(part['key']), f"winding_pack_transverse_coil_{coil['coil_index']}",
+                                             bulk, EVIDENCE, allocation))
+            continue
         wires=[]
         for radial,delta in positions:
             if coil['family']=='radial_rectangle':
@@ -92,22 +107,14 @@ def transverse_winding_solids(part,by_key=None):
             else:
                 wire=_saddle_turn(coil,radial,delta,radius)
             wires.append(wire)
-        common=dict(coil_index=coil['coil_index'],station_index=coil['station_index'],
-            current_group=coil['group'],current_sign=coil['current_sign'],
-            coil_azimuth_deg=coil['azimuth_deg'],wire_cross_section_mm2=definition['wire_cross_section_mm2'],
-            wire_diameter_mm=definition['wire_diameter_mm'],
-            wire_insulation_radial_thickness_mm=definition['insulation_thickness_mm'],
-            fixed_pack_envelope=True,circuit_topology='closed_individual_turns_no_leads',
-            magnetic_material_response=False)
         for index,wire in enumerate(wires):
             result.append(SolidSpec(str(part['key']),
                 f"winding_turn_transverse_coil_{coil['coil_index']}_{index+1:06d}",
                 'copper_winding',wire,EVIDENCE,'configured_geometry',NOTE,
                 {**common,'winding_turn_index':index+1}))
-        insulation={**difference(transverse_bulk_shape(coil),*wires),'batch_tools':True}
+        insulation={**difference(bulk,*wires),'batch_tools':True}
         result.append(SolidSpec(str(part['key']),
             f"winding_insulation_transverse_coil_{coil['coil_index']}",
             'insulator',insulation,EVIDENCE,'configured_geometry',NOTE,
-            {**common,'winding_turn_count':definition['turn_count_per_coil'],
-             'display_complexity_factor':1,'winding_geometry':pack}))
+            allocation))
     return tuple(result)

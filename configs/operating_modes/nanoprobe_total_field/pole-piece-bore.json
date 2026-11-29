@@ -1,0 +1,50 @@
+{
+  "solution_sha256": "37118defce0f1be14fc2e3c82ec2b8ed7a8befc0619c8fb1c62dcd7672b9e8b5",
+  "gun_table_sha256": "3eb653f4b0fec9a2968e87e05b86587f4da40a69e3d15ac114df0826c7cb15b9",
+  "column_table_sha256": "59661ade0cc1b77e2ca01bbcebf54db25508673412c115b99abdc08a3379278c",
+  "gun_interpolation": "Periodic trilinear interpolation of the magnetic field table",
+  "column_dz_mm": 0.25,
+  "azimuth_nodes": 32,
+  "radius_mm": 2.8800001,
+  "inner_vacuum_continuation_radius_mm": 4.9,
+  "outer_table_field": "Native full nonlinear FEM B including sleeve material; vacuum-side interface endpoints",
+  "sleeve_inner_mesh_radius_mm": [
+    4.97059326171875,
+    5.000000000000001
+  ],
+  "sleeve_inner_nominal_mm": 5.0,
+  "sleeve_outer_nominal_mm": 9.000000000000002,
+  "sleeve_tetrahedra": 76514,
+  "sleeve_volume_m3": 5.7077504300036954e-05,
+  "sleeve_volume_weighted_centroid_sample_B_T": {
+    "p50": 0.13591128232808056,
+    "p95": 0.17927516275644897,
+    "max": 0.18176901025196066
+  },
+  "recipe_sha256": "8313005e2a9147f7cc7319f632700c4de4578dc3b57cced69c135699eca5b04e",
+  "column_vacuum_continuation_radius_mm": 2.736000095,
+  "column_outer_sample_radius_mm": 2.8800001,
+  "column_outer_sample_evaluation": "Native nonlinear B on the gas side, keeping the nominal beam aperture",
+  "column_adjusted_radial_wall_samples": 10720,
+  "column_minimum_sampled_vacuum_wall_radius_mm": 2.8579756949387365,
+  "column_axial_interface_samples": {
+    "1596.500000": {
+      "upstream_samples": 0,
+      "downstream_samples": 32
+    }
+  },
+  "column_gas_side_sampling_margin_nm": 10.0,
+  "mesh_sha256": "d1ccbac226fd9231d66c253ecdcb4cbcac7bbc7334b5c34e5d60844cedb5b371",
+  "tables": {
+    "gun": {
+      "base_sha256": "5d54bea24f6f7714f8265153d0dfd07fa71c2b3d92e23ae61c2c71de4acbe26e",
+      "delta_sha256": "c42e2a6a3fc3e2215b363c5a4a43f9fbfdc167409b2969aae64810eb166378b7",
+      "field_values_sha256": "43599692b016ce37face6d84062708db124706fd58b88838b31bbd8546c356fe"
+    },
+    "column": {
+      "base_sha256": "a8acf57f37d76a931c9a6be119c480e91d1598236a1c942d305a71a876533d19",
+      "delta_sha256": "84907be71069d6cbc7b08149b6bfa82e2f8a3205454af4e332c8b063c774e922",
+      "field_values_sha256": "2e68cd330fa5d0ee66d719e6512763589a7b8d820db2c43d284b7b4411cbba22"
+    }
+  }
+}

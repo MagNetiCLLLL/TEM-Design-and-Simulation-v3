@@ -714,6 +714,16 @@ def part_dimension_specs(document, part_key, *, runtime_values=None):
     return specs
 
 
+def material_selection_keys(by_key, part_key):
+    """Resolve a part's actual material descendants, including shared hardware."""
+    keys = {part_key}
+    while True:
+        more = {key for key, part in by_key.items() if belongs_to_material_selection(part, keys)}
+        if more <= keys:
+            return keys
+        keys.update(more)
+
+
 def part_model_from_document(document, part_key, *, angular_segments=32, include_children=True,
                              aperture_index=0, runtime_values=None):
     """Read one part and optionally its declared descendants/shared bodies.
@@ -725,13 +735,7 @@ def part_model_from_document(document, part_key, *, angular_segments=32, include
     count = _segments(angular_segments)
     if part_key not in by_key:
         raise ValueError(f"Unknown part: {part_key}")
-    keys = {part_key}
-    if include_children:
-        while True:
-            more = {key for key, part in by_key.items() if belongs_to_material_selection(part, keys)}
-            if more <= keys:
-                break
-            keys.update(more)
+    keys = material_selection_keys(by_key, part_key) if include_children else {part_key}
     meshes, notes = [], []
     for key, part in by_key.items():
         if key in keys:

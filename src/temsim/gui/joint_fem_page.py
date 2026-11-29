@@ -1,53 +1,92 @@
-"""Desktop presentation of the solved, fixed-excitation joint FEM instrument."""
+"""Interactive Ray Diagram for a fixed-excitation material-field FEM working point."""
 
 import json
 import sys
 from pathlib import Path
+from threading import Event
 from uuid import uuid4
 
-from PySide6.QtCore import QProcess, Qt, Signal, QUrl
-from PySide6.QtGui import QDesktopServices, QPixmap
+import numpy as np
+import pyqtgraph as pg
+from PySide6.QtCore import QObject, QProcess, QRunnable, Qt, QThreadPool, Signal, Slot, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QComboBox,
-    QGraphicsScene,
-    QGraphicsView,
     QHBoxLayout,
     QLabel,
-    QPlainTextEdit,
     QPushButton,
-    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from temsim.branding import application_cache_root
-from temsim.gui.simulation_menu import OPTICS_LABELS
+from temsim.gui.projection_angle_controls import ProjectionAngleControls
+from temsim.gui.transverse_projection import project_transverse_values, projection_axis_name
 from temsim.joint_fem import CURRENT_FIELD_STATUS, TIP_PAIR_SCHEMA, current_total_profile, input_file, load_profile, validate_gun_handoff
 from temsim.paths import OPERATING_MODE_CONFIG_ROOT, project_root
 
 
-class FigureView(QGraphicsView):
-    def __init__(self):
+class _LoadSignals(QObject):
+    profile_ready = Signal(object, object)
+    finished = Signal(object, object, str)
+
+
+class _TraceLoad(QRunnable):
+    """Read the selected working point and its numerical particle tracks off-thread."""
+
+    def __init__(self, manifest, output=None):
         super().__init__()
-        self.setScene(QGraphicsScene(self))
+        self.manifest, self.output = manifest, output
+        self.cancelled = Event()
+        self.signals = _LoadSignals()
 
-    def load(self, path):
-        pixmap = QPixmap(str(path))
-        if pixmap.isNull():
-            raise ValueError(f"Could not read {path.name}")
-        self.scene().clear()
-        self.scene().addPixmap(pixmap).setTransformationMode(Qt.SmoothTransformation)
-        self.scene().setSceneRect(self.scene().itemsBoundingRect())
-        self.fitInView(self.sceneRect(), Qt.KeepAspectRatio)
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        if not self.sceneRect().isEmpty():
-            self.fitInView(self.sceneRect(), Qt.KeepAspectRatio)
+    def run(self):
+        if self.cancelled.is_set():
+            return
+        try:
+            from temsim.fem_ray_paths import load_fem_ray_paths
+            profile = load_profile(self.manifest)
+            if profile.get("format") != "nanoprobe-total-field-v1":
+                raise ValueError("The selected working point requires a total-field FEM solution.")
+            validate_gun_handoff(profile)
+            if self.cancelled.is_set():
+                return
+            self.signals.profile_ready.emit(self.cancelled, profile)
+            if self.output is None:
+                result_path = input_file(profile, "result")
+            else:
+                result_path = self.output / f"{profile['case']}-result.json"
+            result = load_profile(result_path)
+            if (result["field_sha256"] != profile["solution_sha256"]
+                    or result["electrode_request_sha256"] != profile["electrode_request_sha256"]
+                    or result["emitted"] != profile["source_count"]):
+                raise ValueError("The trace and field identities differ.")
+            source_digest = result.get("source_phase_current_sha256", "")
+            if "source_sampling" in result and (
+                    result["source_sampling"] != TIP_PAIR_SCHEMA or len(source_digest) != 64
+                    or source_digest != profile.get("source_phase_current_sha256", source_digest)
+                    or result["seed_archive_sha256"] != profile["assets"]["original_source"]["sha256"]):
+                raise ValueError("The paired trace and archived tip seeds differ.")
+            if self.cancelled.is_set():
+                return
+            tracks = load_fem_ray_paths(profile, output=self.output)
+            payload = (result_path.parent, result, tracks, self.output is not None)
+            error = ""
+        except Exception as exc:
+            payload, error = None, str(exc)
+        if not self.cancelled.is_set():
+            self.signals.finished.emit(self.cancelled, payload, error)
 
 
 class JointFEMPage(QWidget):
-    open_editor = Signal(str)
+    status_changed = Signal(str)
+
+    _RAY_GROUPS = (
+        ("Intercepted in gun", "#94a3b8"),
+        ("Intercepted by C2 exit", "#fb923c"),
+        ("Intercepted after C2", "#facc15"),
+        ("Reached specimen", "#60a5fa"),
+    )
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -56,67 +95,126 @@ class JointFEMPage(QWidget):
         self.process.finished.connect(self._finished)
         self.process.errorOccurred.connect(self._error)
         self.geometry_editor = None
+        self.profile = None
+        self.result = None
+        self.ray_paths = None
+        self._replays = {}
+        self._outdated_profiles = set()
+        self._active = False
+        self._load_token = None
         self._rebuild_destination = None
         self._rebuild_log = ""
         self.process.readyReadStandardOutput.connect(self._read_rebuild_output)
         layout = QVBoxLayout(self)
         controls = QHBoxLayout()
         layout.addLayout(controls)
-        self.mode_selector = QComboBox()
-        self.mode_selector.setAccessibleName("Calculation mode")
-        for key, label in OPTICS_LABELS.items():
-            self.mode_selector.addItem(label, key)
-        self.mode_selector.activated.connect(self._choose_model)
-        controls.addWidget(self.mode_selector)
+        controls.addWidget(QLabel("FEM working point"))
         self.working_point = QComboBox()
         self.working_point.setAccessibleName("Joint FEM working point")
+        self.working_point.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.working_point.setMinimumContentsLength(12)
         self.working_point.addItem("Nanoprobe Normal  |  Current total-field FEM", None)
         c1_control = OPERATING_MODE_CONFIG_ROOT / "c1_aperture_control/working-point.json"
         if c1_control.is_file():
             self.working_point.addItem("Nanoprobe Normal  |  C1 aperture control", str(c1_control))
         for saved in sorted(application_cache_root("fem_rebuilds").glob("*/working-point.json")):
             self.working_point.addItem(f"Rebuilt fields  |  {saved.parent.name}", str(saved))
-        controls.addWidget(self.working_point)
-        controls.addStretch()
+        controls.addWidget(self.working_point, 1)
         self.retrace = QPushButton("Trace particles")
         self.retrace.clicked.connect(self._replay)
         controls.addWidget(self.retrace)
+        tools_row = QHBoxLayout()
+        layout.addLayout(tools_row)
         self.open_folder = QPushButton("Open result folder")
         self.open_folder.setEnabled(False)
         self.open_folder.clicked.connect(
             lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.output)))
         )
-        controls.addWidget(self.open_folder)
+        tools_row.addWidget(self.open_folder)
         self.edit_geometry = QPushButton("Model Inspector…")
         self.edit_geometry.setToolTip("Edit instrument geometry, assign magnetic materials and open their B–H sources.")
         self.edit_geometry.clicked.connect(self._edit_geometry)
-        controls.addWidget(self.edit_geometry)
+        tools_row.addWidget(self.edit_geometry)
         self.rebuild = QPushButton("Rebuild fields…")
         self.rebuild.clicked.connect(self._rebuild)
-        controls.addWidget(self.rebuild)
+        tools_row.addWidget(self.rebuild)
+        tools_row.addStretch()
         self.status = QLabel()
         self.status.setWordWrap(True)
         self.status.setTextInteractionFlags(Qt.TextSelectableByMouse)
         layout.addWidget(self.status)
-        tabs = QTabWidget()
-        self.result_tabs = tabs
-        layout.addWidget(tabs, 1)
-        self.column = FigureView()
-        self.condenser = FigureView()
-        self.sample = FigureView()
-        self.details = QPlainTextEdit()
-        self.details.setReadOnly(True)
-        tabs.addTab(self.column, "Column trajectories")
-        tabs.addTab(self.condenser, "C2 to HP2 centroid")
-        tabs.addTab(self.sample, "Specimen landings")
-        tabs.addTab(self.details, "Field and excitation")
+        view_controls = QHBoxLayout()
+        self.projection_controls = ProjectionAngleControls()
+        view_controls.addWidget(self.projection_controls)
+        self.fit = QPushButton("Fit rays")
+        view_controls.addWidget(self.fit)
+        view_controls.addStretch()
+        layout.addLayout(view_controls)
+        self.plot = pg.PlotWidget(background="#050816")
+        self.plot.setObjectName("femRayPlot")
+        self.plot.setLabel("bottom", "Axial distance from emitting tip", units="mm")
+        self.plot.setLabel("left", "X", units="mm")
+        for axis in ("left", "bottom"):
+            self.plot.getAxis(axis).enableAutoSIPrefix(False)
+        self.plot.showGrid(x=True, y=True, alpha=0.18)
+        self.plot.addLegend(offset=(8, -8))
+        self._curves = {}
+        layout.addWidget(self.plot, 1)
+        self.projection_controls.angle_changed.connect(self._project_rays)
+        self.fit.clicked.connect(self._fit_rays)
         self.working_point.currentIndexChanged.connect(self.start)
+        self._clear_rays()
+        self._set_job_controls(True)
 
-    def _choose_model(self, index):
-        key = self.mode_selector.itemData(index)
-        self.mode_selector.setCurrentIndex(0)
-        if key in {"thin", "coil"}:
-            self.open_editor.emit(key)
+    def _set_status(self, text):
+        self.status.setText(text)
+        self.status_changed.emit(text)
+
+    def _clear_rays(self):
+        self.result = self.ray_paths = None
+        self.plot.clear()
+        self._curves.clear()
+        self.fit.setEnabled(False)
+        self.projection_controls.setEnabled(False)
+
+    def _project_rays(self, angle):
+        self.plot.setLabel("left", projection_axis_name(angle), units="mm")
+        if self.ray_paths is None:
+            return
+        paths = self.ray_paths
+        for group, curve in self._curves.items():
+            xy = paths.xy_mm[paths.groups == group]
+            projected = project_transverse_values(xy[:, :, 0], xy[:, :, 1], angle)
+            # A NaN per row breaks the line between different source particles.
+            y = np.pad(projected, ((0, 0), (0, 1)), constant_values=np.nan).ravel()
+            z = np.tile(np.append(paths.z_mm, np.nan), len(xy))
+            curve.setData(z, y, connect="finite")
+
+    def _fit_rays(self):
+        if self._curves:
+            self.plot.getViewBox().autoRange(items=list(self._curves.values()), padding=0.03)
+
+    def _draw_rays(self):
+        self._curves = {}
+        for group, (label, colour) in enumerate(self._RAY_GROUPS):
+            if np.any(self.ray_paths.groups == group):
+                self._curves[group] = self.plot.plot(pen=pg.mkPen(colour, width=1), name=label)
+        self._project_rays(self.projection_controls.angle_deg)
+        markers = [(self.result["gun_exit_z_mm"], "Gun exit")]
+        labels = {"C2_exit": "C2 exit", "C3_mid": "C3", "ADL_mid": "ADL", "HP2_mid": "HP2"}
+        for key, plane in self.result.get("planes", {}).items():
+            if key in labels:
+                markers.append((plane[0], labels[key]))
+        markers.append((self.result["sample_z_mm"], "Specimen"))
+        for index, (z, label) in enumerate(markers):
+            marker = pg.InfiniteLine(pos=z, angle=90, movable=False, label=label,
+                                     pen=pg.mkPen("#64748b", style=Qt.PenStyle.DotLine),
+                                     labelOpts={"position": .96 if index % 2 == 0 else .89,
+                                                "color": "#cbd5e1", "anchors": [(1, 1), (1, 1)]})
+            self.plot.addItem(marker, ignoreBounds=True)
+        self.fit.setEnabled(True)
+        self.projection_controls.setEnabled(True)
+        self._fit_rays()
 
     def _edit_geometry(self):
         from temsim.gui.fem_geometry_editor import FEMGeometryEditor
@@ -127,7 +225,7 @@ class JointFEMPage(QWidget):
         try:
             editor = FEMGeometryEditor(self.profile, self)
         except (OSError, ValueError, TypeError, KeyError) as exc:
-            self.status.setText(f"Unable to open instrument geometry: {exc}")
+            self._set_status(f"Unable to open instrument geometry: {exc}")
             return
         self.geometry_editor = editor
         editor.setWindowModality(Qt.WindowModal)
@@ -137,8 +235,9 @@ class JointFEMPage(QWidget):
         editor.show()
 
     def _geometry_saved(self):
+        self._outdated_profiles.add(self.total_field_manifest)
         self.retrace.setEnabled(False)
-        self.status.setText("Instrument geometry saved. Displayed trajectories use the previous FEM solution. Rebuild the fields for the edited instrument.")
+        self._set_status("Instrument geometry saved. Displayed trajectories use the previous FEM solution. Rebuild the fields for the edited instrument.")
 
     def _rebuild(self):
         from datetime import datetime
@@ -156,12 +255,12 @@ class JointFEMPage(QWidget):
             settings_file = root / (key + "-settings.json")
             settings_file.write_text(json.dumps(dialog.settings, indent=2, allow_nan=False), encoding="utf-8")
         except (OSError, KeyError, TypeError, ValueError) as exc:
-            self.status.setText(f"Unable to prepare field inputs: {exc}")
+            self._set_status(f"Unable to prepare field inputs: {exc}")
             return
         self._rebuild_destination = destination
         self._rebuild_log = ""
         self._set_job_controls(False)
-        self.status.setText("Solving the installed instrument fields, then tracing the paired source…")
+        self._set_status("Solving the installed instrument fields, then tracing the paired source…")
         self.process.start(sys.executable, [str(project_root() / "tools/nanoprobe_total_field/rebuild.py"),
                            str(destination), "--profile", str(self.total_field_manifest), "--settings", str(settings_file)])
 
@@ -171,110 +270,110 @@ class JointFEMPage(QWidget):
             self._rebuild_log = (self._rebuild_log + chunk)[-4000:]
             lines = self._rebuild_log.rstrip().splitlines()
             if lines:
-                self.status.setText(f"Rebuilding FEM fields · {lines[-1][-400:]}")
+                self._set_status(f"Rebuilding FEM fields · {lines[-1][-400:]}")
 
     def _set_job_controls(self, enabled):
-        for widget in (self.retrace, self.rebuild, self.mode_selector, self.edit_geometry, self.working_point):
-            widget.setEnabled(enabled)
+        ready = enabled and self.profile is not None
+        self.retrace.setEnabled(ready and self.total_field_manifest not in self._outdated_profiles)
+        self.rebuild.setEnabled(ready)
+        self.edit_geometry.setEnabled(ready)
+        self.working_point.setEnabled(enabled)
 
     def start(self):
         if self.process.state() != QProcess.NotRunning:
             return
-        self.output = application_cache_root("joint_fem_runs") / uuid4().hex
+        self._active = True
+        self._cancel_load()
+        self._clear_rays()
         self.open_folder.setEnabled(False)
-        self.column.scene().clear()
-        self.condenser.scene().clear()
-        self.sample.scene().clear()
-        self.details.clear()
+        self.output = None
         selected = self.working_point.currentData()
-        manifest = current_total_profile() if selected is None else Path(selected)
+        self.total_field_manifest = current_total_profile() if selected is None else Path(selected)
         self.profile = None
-        self.rebuild.setEnabled(False)
-        self.retrace.setEnabled(False)
-        try:
-            if selected is None and not manifest.is_file():
-                self.retrace.setText("Current field unavailable")
-                self.status.setText(CURRENT_FIELD_STATUS)
-                return
-            self.profile = load_profile(manifest)
-            if self.profile.get("format") != "nanoprobe-total-field-v1":
-                raise ValueError("The current working point requires a total-field FEM solution.")
-        except (ValueError, KeyError, OSError) as exc:
-            self.status.setText(f"Unable to load working point: {exc}")
+        self.status.setToolTip("")
+        self.retrace.setText("Retrace particles")
+        self._set_job_controls(True)
+        if not self.total_field_manifest.is_file():
+            self._set_status(CURRENT_FIELD_STATUS if selected is None else "Saved FEM working point unavailable.")
             return
-        self.total_field_manifest = manifest
-        self.rebuild.setEnabled(True)
+        self._load_trace(self._replays.get(self.total_field_manifest))
+
+    def _cancel_load(self):
+        if self._load_token is not None:
+            self._load_token.set()
+            self._load_token = None
+
+    def _load_trace(self, output=None):
+        self._cancel_load()
+        job = _TraceLoad(self.total_field_manifest, output)
+        self._load_token = job.cancelled
+        job.signals.profile_ready.connect(self._profile_ready, Qt.QueuedConnection)
+        job.signals.finished.connect(self._trace_loaded, Qt.QueuedConnection)
+        self.retrace.setEnabled(False)
+        self.rebuild.setEnabled(False)
+        self.edit_geometry.setEnabled(False)
+        self._set_status("Loading FEM particle trajectories for the selected working point…")
+        QThreadPool.globalInstance().start(job)
+
+    @Slot(object, object)
+    def _profile_ready(self, token, profile):
+        if self._load_token is token:
+            self.profile = profile
+
+    @Slot(object, object, str)
+    def _trace_loaded(self, token, payload, error):
+        if self._load_token is not token:
+            return
+        self._load_token = None
+        self._set_job_controls(True)
+        if payload is None:
+            message = f"Unable to display FEM trajectories: {error}"
+            if self.ray_paths is not None:
+                message += " (Showing the previous completed trace.)"
+            self._set_status(message)
+            return
         try:
-            validate_gun_handoff(self.profile)
-            for key in self.profile["assets"]:
-                input_file(self.profile, key)
-            self.output = input_file(self.profile, "result").parent
-            self._show_total_field()
-        except (ValueError, KeyError, OSError) as exc:
-            self.status.setText(f"Unable to open the saved total-field trace: {exc}")
+            output, result, tracks, is_replay = payload
+            self._clear_rays()
+            self.result, self.ray_paths = result, tracks
+            self._draw_rays()
+            self.output = output
+            if is_replay:
+                self._replays[self.total_field_manifest] = output
+            source = "Retraced" if is_replay else "Saved trace"
+            self.status.setToolTip(self.profile.get("qualification", ""))
+            self._set_status(
+                f"{source} · {len(tracks.source_ids):,} representative rays shown · "
+                f"{result['emitted']:,} emitted · {result['C2_transmitted']:,} through C2 · "
+                f"{result['sample']:,} at specimen ({result['sample_nA']:.4g} nA)"
+            )
+            self.retrace.setText(f"Retrace {result['emitted']:,} particles")
+            self.open_folder.setEnabled(True)
+            if self.total_field_manifest in self._outdated_profiles:
+                self._geometry_saved()
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
+            self._clear_rays()
+            self._set_status(f"Unable to display FEM trajectories: {exc}")
 
     def _replay(self):
-        self.output = application_cache_root("joint_fem_runs") / uuid4().hex
-        self.open_folder.setEnabled(False)
+        if not self.retrace.isEnabled() or self.process.state() != QProcess.NotRunning:
+            return
+        self._run_destination = application_cache_root("joint_fem_runs") / uuid4().hex
         self._set_job_controls(False)
-        self.status.setText("Tracing 50,000 equal-current diametric pairs from the tip in the saved total fields…")
+        self._set_status(f"Retracing {self.profile['source_count']:,} particles in the selected FEM fields…")
         script = project_root() / "tools/nanoprobe_total_field/replay.py"
-        self.process.start(sys.executable, [str(script), str(self.output), "--profile", str(self.total_field_manifest)])
-
-    def _show_total_field(self):
-        case = self.profile["case"]
-        result = load_profile(self.output / f"{case}-result.json")
-        if (result["field_sha256"] != self.profile["solution_sha256"]
-                or result["electrode_request_sha256"] != self.profile["electrode_request_sha256"]
-                or result["emitted"] != self.profile["source_count"]):
-            raise ValueError("The trace and field identities differ.")
-        if "source_sampling" in result:
-            if (result["source_sampling"] != TIP_PAIR_SCHEMA
-                    or len(result["source_phase_current_sha256"]) != 64
-                    or result["seed_archive_sha256"] != self.profile["assets"]["original_source"]["sha256"]):
-                raise ValueError("The paired trace and archived tip seeds differ.")
-            source_label = "Diametric equal-current pairs"
-        else:
-            source_label = "Saved original emission"
-        self.column.load(self.output / f"{case}-full-column.png")
-        self.condenser.load(self.output / f"{case}-centroid.png")
-        self.sample.load(self.output / f"{case}-specimen.png")
-        self.result_tabs.setTabText(1,"C2 to HP2 centroid")
-        # Older verified archives contain a pass/fail flag for post-C2 halo
-        # current. Present their measured values without modifying the archive.
-        if "post_c2_acceptance" in result:
-            old = result.pop("post_c2_acceptance")
-            result.setdefault("post_c2_excursions", {k: v for k, v in old.items()
-                if k not in ("max_outside_fraction", "passed", "status", "criterion")})
-        self.details.setPlainText(json.dumps({"working_point":self.profile,"trace":result},indent=2))
-        labels = [source_label, f"{result['emitted']:,} emitted",
-                  f"{result['C2_transmitted']:,} through C2", f"{result['sample']:,} at specimen",
-                  f"{result['sample_nA']:.4g} nA"]
-        if "cells" in self.profile and "finite_element_order" in self.profile:
-            labels.append(f"{self.profile['cells']:,} tetrahedra (P{self.profile['finite_element_order']})")
-        for key, label in (("c1_aperture_um", "C1"), ("c2_aperture_um", "C2"), ("c3_aperture_um", "C3")):
-            if key in self.profile:
-                labels.append(f"{label} opening {self.profile[key]:g} µm")
-        halo = result.get("post_c2_excursions")
-        if halo and halo["outside_fraction"] is not None:
-            labels.append(f"{halo['outside_fraction']:.2%} of C2 current exceeded r = {halo['radius_um']:g} µm")
-        crossovers = result.get("relative_crossovers")
-        labels.append(f"Relative crossover positions: {crossovers['status']}"
-                      if crossovers else "Relative crossover positions: not evaluated in this trace")
-        self.status.setText("  ·  ".join(labels) + ".  " + self.profile["qualification"])
-        self.retrace.setText("Retrace 100,000 paired particles")
-        self.retrace.setEnabled(True)
-        self.open_folder.setEnabled(True)
+        self.process.start(sys.executable, [str(script), str(self._run_destination), "--profile", str(self.total_field_manifest)])
 
     def _finished(self, code, exit_status):
+        if not self._active:
+            return
         self._set_job_controls(True)
         if self._rebuild_destination is not None:
             self._read_rebuild_output()
             manifest = self._rebuild_destination / "working-point.json"
             self._rebuild_destination = None
             if code or exit_status != QProcess.NormalExit or not manifest.is_file():
-                self.retrace.setEnabled(False)
-                self.status.setText(f"Field rebuild failed. {self._rebuild_log[-1400:]}")
+                self._set_status(f"Field rebuild failed. {self._rebuild_log[-1400:]}")
                 return
             self.working_point.addItem(f"Rebuilt fields  |  {manifest.parent.name}", str(manifest))
             self.working_point.setCurrentIndex(self.working_point.count() - 1)
@@ -283,24 +382,21 @@ class JointFEMPage(QWidget):
             message = bytes(self.process.readAllStandardOutput()).decode(
                 errors="replace"
             )
-            self.status.setText(f"Trace failed. {message[-1500:]}")
+            self._set_status(f"Trace failed. {message[-1500:]}")
             return
-        try:
-            self._show_total_field()
-        except (OSError, KeyError, ValueError) as exc:
-            self.status.setText(f"Unable to present this trace: {exc}")
+        self._load_trace(self._run_destination)
 
     def _error(self, error):
         if error == QProcess.FailedToStart:
             self._set_job_controls(True)
             self._rebuild_destination = None
-            self.status.setText(
+            self._set_status(
                 f"Could not start particle transport: {self.process.errorString()}"
             )
 
-    def shutdown(self):
+    def _stop_process(self):
         if self.process.state() != QProcess.NotRunning:
-            if self._rebuild_destination is not None and self.process.processId():
+            if self.process.processId():
                 import psutil
                 try:
                     children = psutil.Process(self.process.processId()).children(recursive=True)
@@ -314,3 +410,23 @@ class JointFEMPage(QWidget):
             self.process.kill()
             self.process.waitForFinished(3000)
         return self.process.state() == QProcess.NotRunning
+
+    def cancel_run(self):
+        if self.process.state() == QProcess.NotRunning:
+            return
+        self._active = False
+        stopped = self._stop_process()
+        self._active = True
+        if stopped:
+            self._rebuild_destination = None
+            self._set_job_controls(True)
+            self._set_status("FEM calculation cancelled. The selected working point is ready.")
+
+    def shutdown(self):
+        self._active = False
+        self._cancel_load()
+        if not self._stop_process():
+            self._active = True
+            return False
+        self._rebuild_destination = None
+        return True

@@ -13,7 +13,7 @@ intersected an inserted detector.
 
 from __future__ import annotations
 
-from temsim.specimen.vector_field_transport import SpecimenFieldTransport
+from temsim.specimen.vector_field_transport import SpecimenFieldTransport, UnsupportedThinActionFlight
 
 from dataclasses import dataclass
 import math
@@ -997,6 +997,8 @@ class SampleInteractions3DPage(QWidget):
         self._sample_region_result = None
         self._scene: SampleInteractionScene | None = None
         self._rendered_interactions = None
+        self._scene_pending = False
+        self._result_stale = False
         self._items = []
         self._fit_scope = "material"
         self._signal_filter_guard = False
@@ -1398,6 +1400,11 @@ class SampleInteractions3DPage(QWidget):
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
+        if self._scene_pending:
+            self._refresh_scene()
+            if self._result_stale and self._scene is not None:
+                self.mark_result_stale()
+            return
         if (
             self._scene is not None
             and self._hidden_scene is self._scene
@@ -1447,6 +1454,7 @@ class SampleInteractions3DPage(QWidget):
         self._calculation_result = calculation_result
         if not changed and not interactions_changed:
             return
+        self._result_stale = False
         self._refresh_scene()
 
     def mark_result_stale(self) -> None:
@@ -1454,6 +1462,7 @@ class SampleInteractions3DPage(QWidget):
 
         if self._calculation_result is None:
             return
+        self._result_stale = True
         self.calculate_paths.setEnabled(False)
         self.summary.setText(
             "Previous sample-interaction scene retained | inputs changed"
@@ -1470,6 +1479,9 @@ class SampleInteractions3DPage(QWidget):
         self._refresh_scene()
 
     def _refresh_scene(self) -> None:
+        self._scene_pending = self._calculation_result is not None and not self.isVisible()
+        if self._scene_pending:
+            return
         if self._calculation_result is None:
             self._scene = None
             self._rendered_interactions = None
@@ -1477,11 +1489,20 @@ class SampleInteractions3DPage(QWidget):
             self.summary.setText(
                 "Run High accuracy to populate cached specimen trajectories."
             )
+            self.summary.setToolTip("")
             return
-        self._scene = build_sample_interaction_scene(
-            self._calculation_result,
-            self._sample_region_result,
-        )
+        try:
+            self._scene = build_sample_interaction_scene(
+                self._calculation_result, self._sample_region_result,
+            )
+        except UnsupportedThinActionFlight as exc:
+            self._scene = None
+            self._rendered_interactions = None
+            self._clear_items()
+            self.calculate_paths.setEnabled(False)
+            self.summary.setText(f"Local specimen trajectories unavailable. {exc}")
+            self.summary.setToolTip(str(exc))
+            return
         self._rendered_interactions = getattr(
             self._calculation_result, "specimen_interactions", None
         )

@@ -21,11 +21,11 @@ class GpuRenderingUnavailable(RuntimeError):
 
 
 _VERTEX_SHADER = """#version 410 core
-layout(location = 0) in dvec3 position;
-layout(location = 1) in dvec3 normal;
-layout(location = 2) in vec3 base;
-layout(location = 3) in int face_id;
-layout(location = 4) in int selected;
+layout(location = 0) in dmat3 positions;
+layout(location = 3) in dvec3 normal;
+layout(location = 4) in vec3 base;
+layout(location = 5) in int face_id;
+layout(location = 6) in int selected;
 uniform dmat3 rotation;
 uniform dvec3 centre;
 uniform dvec2 scale;
@@ -37,7 +37,7 @@ flat out int triangle_id;
 flat out dvec3 plane_normal;
 flat out double plane_offset;
 void main() {
-    dvec3 camera = rotation * (position - centre);
+    dvec3 camera = rotation * (positions[gl_VertexID] - centre);
     dvec2 screen = dvec2(camera.x * scale.x, -camera.y * scale.y) + offset;
     gl_Position = vec4(float(2.0lf * screen.x / double(viewport.x) - 1.0lf),
                        float(1.0lf - 2.0lf * screen.y / double(viewport.y)),
@@ -97,7 +97,7 @@ class CadGpuRenderer:
         self._fbo = 0
         self._textures = []
         self._frame_size = (0, 0)
-        self._vertex_count = 0
+        self._triangle_count = 0
         self._face_ids = np.empty(0, dtype=np.int32)
         self._selected_faces = None
         self._closed = False
@@ -198,32 +198,41 @@ class CadGpuRenderer:
             raise ValueError("CAD GPU geometry must contain finite triangles, face normals, colours and IDs")
         GL = self._gl
         arrays = (
-            np.ascontiguousarray(triangles.reshape(-1, 3)),
-            np.ascontiguousarray(np.repeat(normals, 3, axis=0)),
-            np.ascontiguousarray(np.repeat(bases, 3, axis=0)),
-            np.ascontiguousarray(np.repeat(face_ids, 3)),
-            np.zeros(count * 3, dtype=np.uint8),
+            np.ascontiguousarray(triangles), np.ascontiguousarray(normals),
+            np.ascontiguousarray(bases), np.ascontiguousarray(face_ids),
+            np.zeros(count, dtype=np.uint8),
         )
         with self._current():
             GL.glBindVertexArray(self._vao)
             try:
-                for location, (buffer, array) in enumerate(zip(self._buffers, arrays)):
+                for index, (buffer, array) in enumerate(zip(self._buffers, arrays)):
                     GL.glBindBuffer(GL.GL_ARRAY_BUFFER, buffer)
                     GL.glBufferData(GL.GL_ARRAY_BUFFER, array.nbytes, array,
-                                    GL.GL_DYNAMIC_DRAW if location == 4 else GL.GL_STATIC_DRAW)
+                                    GL.GL_DYNAMIC_DRAW if index == 4 else GL.GL_STATIC_DRAW)
+                    if index == 0:
+                        # One draw instance per triangle. Its three matrix columns
+                        # are the original double-precision vertex positions.
+                        for column in range(3):
+                            GL.glEnableVertexAttribArray(column)
+                            GL.glVertexAttribDivisor(column, 1)
+                            GL.glVertexAttribLPointer(column, 3, GL.GL_DOUBLE, 9 * array.itemsize,
+                                                      ctypes.c_void_p(column * 3 * array.itemsize))
+                        continue
+                    location = index + 2
                     GL.glEnableVertexAttribArray(location)
-                    if location <= 1:
+                    GL.glVertexAttribDivisor(location, 1)
+                    if index == 1:
                         GL.glVertexAttribLPointer(location, 3, GL.GL_DOUBLE, 0, ctypes.c_void_p(0))
-                    elif location < 3:
+                    elif index == 2:
                         GL.glVertexAttribPointer(location, 3, GL.GL_FLOAT, GL.GL_FALSE, 0, ctypes.c_void_p(0))
                     else:
                         GL.glVertexAttribIPointer(location, 1,
-                                                  GL.GL_INT if location == 3 else GL.GL_UNSIGNED_BYTE,
+                                                  GL.GL_INT if index == 3 else GL.GL_UNSIGNED_BYTE,
                                                   0, ctypes.c_void_p(0))
             finally:
                 GL.glBindBuffer(GL.GL_ARRAY_BUFFER, 0)
                 GL.glBindVertexArray(0)
-        self._vertex_count = count * 3
+        self._triangle_count = count
         self._face_ids = np.array(face_ids, copy=True)
         self._selected_faces = np.empty(0, dtype=np.int32)
         self.geometry_uploads += 1
@@ -301,13 +310,13 @@ class CadGpuRenderer:
                 GL.glUniform2i(uniforms["viewport"], width, height)
                 GL.glUniform1d(uniforms["depth_extent"], float(depth_extent))
                 if self._selected_faces is None or not np.array_equal(selected, self._selected_faces):
-                    mask = np.repeat(np.isin(self._face_ids, selected).astype(np.uint8), 3)
+                    mask = np.isin(self._face_ids, selected).astype(np.uint8)
                     GL.glBindBuffer(GL.GL_ARRAY_BUFFER, self._buffers[4])
                     GL.glBufferSubData(GL.GL_ARRAY_BUFFER, 0, mask.nbytes, mask)
                     GL.glBindBuffer(GL.GL_ARRAY_BUFFER, 0)
                     self._selected_faces = selected.copy()
                 GL.glBindVertexArray(self._vao)
-                GL.glDrawArrays(GL.GL_TRIANGLES, 0, self._vertex_count)
+                GL.glDrawArraysInstanced(GL.GL_TRIANGLES, 0, 3, self._triangle_count)
                 GL.glPixelStorei(GL.GL_PACK_ALIGNMENT, 1)
                 GL.glReadBuffer(GL.GL_COLOR_ATTACHMENT0)
                 GL.glReadPixels(0, 0, width, height, GL.GL_RGBA, GL.GL_UNSIGNED_BYTE, pixels)

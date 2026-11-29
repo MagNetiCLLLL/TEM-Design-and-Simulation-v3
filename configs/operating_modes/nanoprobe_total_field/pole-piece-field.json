@@ -1,0 +1,39 @@
+{
+  "mesh_sha256": "d1ccbac226fd9231d66c253ecdcb4cbcac7bbc7334b5c34e5d60844cedb5b371",
+  "solution_sha256": "37118defce0f1be14fc2e3c82ec2b8ed7a8befc0619c8fb1c62dcd7672b9e8b5",
+  "order": 2,
+  "dofs": 3120189,
+  "relative_residual": 7.360537164153313e-12,
+  "iterations": [
+    [
+      0,
+      1.024426955703254e-08,
+      1.0,
+      61680537.795545764
+    ]
+  ],
+  "linear_solves": [
+    {
+      "iteration": 0,
+      "method": "direct",
+      "forcing_tolerance": 1e-07,
+      "true_relative_residual": 5.256325541408587e-16
+    }
+  ],
+  "constitutive_range": {
+    "armco_pure_iron": {
+      "volume_m3": 0.012840943480590181,
+      "outside_table_fraction": 0.0
+    },
+    "permenorm_5000_h2": {
+      "volume_m3": 8.98642372963305e-05,
+      "outside_table_fraction": 0.0
+    }
+  },
+  "formulation": "3-D full H; volumetric winding curl(T)=J",
+  "section_sha256": "9dece87cfdf5012859840d6fe17b739c1098a98b722fbaa3c39aa2dac2c5ea42",
+  "initial_solution_sha256": "ed9c1dc12e82f5a89d675f4e28c90251d95fb521c6310457ac38808dddafb64f",
+  "initial_relative_residual": 1.024426955703254e-08,
+  "geometry_sha256": "d4df7ac6fb058a7283200b6bd530de7e1070c47f476bc76588621082b21cab74",
+  "excitation_sha256": "ad44b1314c7de2894d7ed35a970e94a289d74436448ae869a6d17d15a62e1cd7"
+}

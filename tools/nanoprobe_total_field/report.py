@@ -1,6 +1,6 @@
 """Weighted, uncensored accounting and full-column plots for a matched FEM trace."""
 
-from common import OUT, read
+from common import OUT, read, sha
 from temsim.physics.post_c2_acceptance import assess_post_c2
 import csv
 import sys
@@ -352,6 +352,11 @@ def summarize(name, destination=OUT, base=OUT):
         gun_exit_mm=gun_exit_m * 1000, surface_mm=data["sample_z_mm"])
     import json
 
+    if source_metadata:
+        from temsim.fem_ray_paths import write_fem_ray_paths
+        ray_path = destination / (name + "-ray-paths.npz")
+        write_fem_ray_paths(ray_path, tip, d)
+        data["ray_paths_sha256"] = sha(ray_path)
     (destination / (name + "-result.json")).write_text(
         json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )

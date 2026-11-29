@@ -8,18 +8,25 @@ from copy import deepcopy
 from dataclasses import replace
 from types import SimpleNamespace
 
-from PySide6.QtCore import QSignalBlocker, Qt, QTimer, Signal
+from PySide6.QtCore import QSignalBlocker, QThreadPool, Qt, QTimer, Signal, Slot
 from PySide6.QtWidgets import (
     QCheckBox, QHBoxLayout, QLabel, QPushButton, QSplitter, QTreeWidget,
     QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
-from temsim.assembly_model_3d import (
-    assembly_model_fingerprint, assembly_model_from_assembly,
-)
+from temsim.assembly_model_3d import assembly_model_fingerprint
 from temsim.assembly_optical_visibility import OPTICAL_VISIBILITY_HELP, optical_mesh_visible
 from temsim.component_representation import belongs_to_material_selection
+from temsim.gui.assembly_geometry_cache import AssemblyGeometryCache, GeometryTask
 from temsim.gui.part_model_view import PartModelView
+
+
+def _prepare_assembly(base, cell, error, section, stop):
+    from temsim.gui.part_model_view import prepare_mesh_pool
+    model = replace(base, meshes=base.meshes + cell.meshes(),
+                    errors=base.errors + ((error,) if error else ()))
+    if not stop.is_set():
+        return model, prepare_mesh_pool(model.meshes, section=section, keep_positive_y=False)
 
 
 class AssemblyModelPage(QWidget):
@@ -28,7 +35,11 @@ class AssemblyModelPage(QWidget):
 
     def __init__(self, parent=None, *, geometry_cache=None):
         super().__init__(parent)
-        self._geometry_cache = geometry_cache
+        self._geometry_cache = geometry_cache.assembly_display() if geometry_cache is not None else AssemblyGeometryCache(
+            angular_segments=16, winding_packs=True, parent=self)
+        self._geometry_cache.ready.connect(self._geometry_ready)
+        self._geometry_cache.preview_ready.connect(self._show_overview)
+        self._geometry_cache.progress.connect(self._show_progress)
         self.setObjectName("assemblyModelPage")
         self._assembly = None
         self._runtime_values = {}
@@ -38,8 +49,11 @@ class AssemblyModelPage(QWidget):
         from temsim.cell_geometry import CellPhysicalContext
         self._cell_context = CellPhysicalContext()
         self._cell_error = None
-        self._assembly_fingerprint = None
-        self._assembly_model = None
+        self._requested_geometry = None
+        self._preparing = None
+        self._prepared_result = None
+        self._prepare_task = None
+        self._overview_key = None
         self._parts = {}
         self._editable_keys = set()
         self._tree_items = {}
@@ -66,15 +80,15 @@ class AssemblyModelPage(QWidget):
         self.cell_only.setEnabled(False)
         self.cell_only.setToolTip("Hide surrounding assembly solids for a close-up of the windows and Sample reference. Display only.")
         self.section.setToolTip("Hide the y > 0 half to expose internal surfaces from the default view. Display only.")
-        self.envelopes = QCheckBox("Schematic envelopes")
+        self.envelopes = QCheckBox("Reconstructed / schematic surfaces")
         self.envelopes.setChecked(True)
         self.envelopes.setToolTip(
-            "Show labelled envelopes for parts without a configured solid model. "
-            "These are not verified OEM structures."
+            "Include CAD surfaces with inferred dimensions and schematic envelopes. "
+            "Inspect the component notes for the source of each shape."
         )
         self.view = PartModelView()
         self.view.setObjectName("assemblyModelView")
-        self.view.set_view_labels(title="3D assembly", empty_text="No visible assembly surfaces")
+        self.view.set_view_labels(title="3D CAD assembly", empty_text="No visible assembly surfaces")
         self.view.set_column_view()
         self.tree = QTreeWidget()
         self.tree.setObjectName("assemblyModelTree")
@@ -83,7 +97,7 @@ class AssemblyModelPage(QWidget):
         self.tree.setIndentation(12)
         self.tree.setToolTip("Select a component; uncheck it to hide its surfaces. Display only.")
         self.selection_label = QLabel("Select a component")
-        self.status = QLabel("Current saved assembly | no calculation required")
+        self.status = QLabel("Current saved CAD assembly")
         for label in (self.selection_label, self.status):
             label.setWordWrap(True)
             label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -165,34 +179,101 @@ class AssemblyModelPage(QWidget):
         self._pending = False
         try:
             assembly_fingerprint = assembly_model_fingerprint(self._assembly, self._runtime_values)
-            fingerprint = (assembly_fingerprint, self._cell_context.signature(), self._cell_error)
+            previous_request = self._requested_geometry
+            self._requested_geometry = assembly_fingerprint
+            fingerprint = (self._geometry_cache.angular_segments, assembly_fingerprint,
+                           self._cell_context.signature(), self._cell_error)
+            if self._prepare_task is not None and self._preparing != fingerprint:
+                self._prepare_task.stop.set()
             if fingerprint == self._fingerprint:
+                self._prepared_result = None
+                if assembly_fingerprint != previous_request:
+                    self._geometry_cache.stop()
+                    self._display_meshes()
                 return
-            if assembly_fingerprint != self._assembly_fingerprint:
-                if self._geometry_cache is None:
-                    self._assembly_model = assembly_model_from_assembly(
-                        self._assembly, runtime_values=self._runtime_values, angular_segments=16)
-                else:
-                    self._assembly_model = self._geometry_cache.model_for(
-                        self._assembly, self._runtime_values)
-                self._assembly_fingerprint = assembly_fingerprint
-            model = replace(self._assembly_model,
-                meshes=self._assembly_model.meshes + self._cell_context.meshes(),
-                errors=self._assembly_model.errors + ((self._cell_error,) if self._cell_error else ()))
+            if self._prepared_result is not None:
+                key, result, error = self._prepared_result
+                self._prepared_result = None
+                if key == fingerprint:
+                    if error is not None:
+                        self._show_error(error)
+                    else:
+                        self._publish(fingerprint, *result)
+                    return
+            base = self._geometry_cache.request(assembly_fingerprint, self._assembly, self._runtime_values)
+            if base is None:
+                self.status.setText("Building saved CAD assembly…" if self._model is None
+                                    else "Previous assembly shown | building updated CAD geometry…")
+                if self._geometry_cache.preview is not None:
+                    self._show_overview(*self._geometry_cache.preview)
+            elif self._prepare_task is None:
+                self.status.setText("Preparing complete CAD assembly surfaces…")
+                self._preparing = fingerprint
+                cell, error = self._cell_context, self._cell_error
+                section = self.section.isChecked()
+                self._prepare_task = GeometryTask(lambda stop, signals: _prepare_assembly(base, cell, error, section, stop),
+                                                  self._prepared)
+                self.destroyed.connect(self._prepare_task.stop.set)
+                QThreadPool.globalInstance().start(self._prepare_task)
         except Exception as exc:
-            # Never label an old assembly as the new input after a build error.
-            self._fingerprint = None
-            self._model = None
-            self._parts = {}
-            self._editable_keys = set()
-            self._tree_items = {}
-            self._optical_mesh_indices = frozenset()
-            self.tree.clear()
-            self.view.set_meshes((), preserve_view=True)
-            self.status.setText(f"Assembly view unavailable: {exc}")
-            self.selection_label.setText("Select a component")
-            self.edit_part.setEnabled(False)
+            self._show_error(str(exc))
+
+    @Slot(object, object)
+    def _show_overview(self, key, meshes):
+        if (self.isVisible() and self._model is None and key == self._requested_geometry
+                and self._overview_key != key):
+            self.view.set_meshes(meshes, preserve_view=self._has_fitted)
+            self._overview_key = key
+            self._has_fitted = True
+            self.status.setText("Vacuum liners shown | building the remaining components…")
+
+    @Slot(object, int, int, str)
+    def _show_progress(self, key, number, total, name):
+        if key == self._requested_geometry and self.isVisible():
+            if self._model is not None:
+                status = "Previous assembly shown"
+            elif self._overview_key == key:
+                status = "Vacuum liners shown"
+            else:
+                status = "Building CAD assembly"
+            self.status.setText(f"{status} | component {number}/{total}: {name}")
+
+    def _show_error(self, error):
+        # Never label an old assembly as the new input after a build error.
+        self._fingerprint = self._model = None
+        self._overview_key = None
+        self._parts = {}
+        self._editable_keys.clear()
+        self._tree_items.clear()
+        self._optical_mesh_indices = frozenset()
+        self.tree.clear()
+        self.view.set_meshes((), preserve_view=True)
+        self.status.setText(f"Assembly view unavailable: {error}")
+        self.selection_label.setText("Select a component")
+        self.edit_part.setEnabled(False)
+
+    @Slot(object, object)
+    def _geometry_ready(self, key, error):
+        if key != self._requested_geometry:
             return
+        if error is not None and not self._pending:
+            self._show_error(error)
+            return
+        self._pending = True
+        if self.isVisible():
+            self._refresh_timer.start(0)
+
+    @Slot(object, object)
+    def _prepared(self, result, error):
+        task, self._prepare_task = self._prepare_task, None
+        self.destroyed.disconnect(task.stop.set)
+        if not task.stop.is_set():
+            self._prepared_result = self._preparing, result, error
+        self._pending = True
+        if self.isVisible():
+            self._refresh_timer.start(0)
+
+    def _publish(self, fingerprint, model, pool):
         self._fingerprint, self._model = fingerprint, model
         self.mesh_builds += 1
         self._parts = {part.key: part for part in self._assembly.parts}
@@ -212,7 +293,7 @@ class AssemblyModelPage(QWidget):
         )
         # One detached renderer snapshot per changed assembly. Visibility
         # changes reuse it rather than revalidating/copying every CAD surface.
-        self.view.set_mesh_pool(model.meshes)
+        self.view.set_prepared_mesh_pool(pool)
         with QSignalBlocker(self.tree):
             self.tree.clear()
             self._tree_items = {}
@@ -224,7 +305,7 @@ class AssemblyModelPage(QWidget):
                 if part.key in modeled:
                     item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
                     item.setCheckState(0, Qt.CheckState.Unchecked if part.key in self._hidden_keys else Qt.CheckState.Checked)
-                kind = "Schematic envelope" if part.key in approximate else "Configured geometry"
+                kind = "Includes reconstructed or schematic surfaces" if part.key in approximate else "Configured geometry"
                 if model.insertion_states.get(part.key) is False:
                     kind = "Retracted from the beam. Parking position unspecified."
                 elif part.key not in modeled:
@@ -264,11 +345,13 @@ class AssemblyModelPage(QWidget):
         approximation_count = len({mesh.key for mesh in meshes if not mesh.is_exact})
         error_text = f" | {len(self._model.errors)} unavailable" if self._model.errors else ""
         self.status.setText(
-            f"Saved assembly | {len({mesh.key for mesh in meshes})} visible parts | "
-            f"{approximation_count} schematic | "
+            f"Saved CAD assembly | {len({mesh.key for mesh in meshes})} visible parts | winding packs | "
+            f"{approximation_count} with reconstructed / schematic surfaces | "
             f"{'Optical parts only | ' if optical_only else ''}mm | +Z downstream{error_text}"
         )
         details = ["Configured geometry is not a claim of OEM CAD accuracy.",
+                   "At column scale, copper and internal insulation are shown as a winding pack. "
+                   "Open a component in 3D Parts to inspect individual turns.",
                    "Unsaved 3D Parts drafts are excluded. Display changes do not alter calculations.",
                    *self._model.notes, *self._model.errors]
         self.status.setToolTip("\n".join(details))

@@ -58,10 +58,19 @@ class SimulationMenu(QMenu):
             self.mode_group.addAction(action)
             self.mode_actions[key] = action
         self.addSeparator()
+        self.single_electron_action = self.addAction("Single-electron emission…")
+        self.single_electron_action.setObjectName("singleElectronEmission")
+        self.single_electron_action.setCheckable(True)
+        self.single_electron_action.setToolTip("Set the emission conditions and follow one electron in the Nanoprobe Normal FEM fields.")
+        self.lens_scan_action = self.addAction("Lens current scan and aberrations…")
+        self.lens_scan_action.setObjectName("lensCurrentScan")
+        self.lens_scan_action.setCheckable(True)
         self.addAction("Configure lens models…", self.configure_requested.emit)
         self.cache_settings_action = self.addAction("Performance and cache…")
 
-    def set_state(self, state):
-        current = editor_optics_mode(state)
+    def set_state(self, state, *, material_fields=False, single_electron=False, lens_scan=False):
+        current = "fem" if material_fields else editor_optics_mode(state)
         for key, action in self.mode_actions.items():
-            action.setChecked(key == current)
+            action.setChecked(not (single_electron or lens_scan) and key == current)
+        self.single_electron_action.setChecked(single_electron)
+        self.lens_scan_action.setChecked(lens_scan)

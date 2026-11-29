@@ -13,6 +13,7 @@ import math
 from numbers import Integral, Real
 
 import numpy as np
+from temsim.cad_mesh import check_mesh_cancelled
 from temsim.pole_geometry import RECESSED_AXIAL_FIELDS, RECESSED_OUTER_DIAMETERS
 
 
@@ -246,7 +247,11 @@ def annotate_objective_winding_mesh(mesh, part, by_key):
             paths += _paths(parent, ("upper_yoke_start_local_z_mm", "upper_yoke_end_local_z_mm",
                                      "mechanical_coil_axial_inset_mm"))
         surfaces = {key: {**value, "parameter_paths": paths} for key, value in mesh.surfaces.items()}
-    return _decorate(mesh, mesh.face_groups, surfaces)
+    # Only the editable dimensions changed. Keep the same planes and edge chains.
+    edges = tuple({**edge, "parameter_paths": tuple(dict.fromkeys(
+        path for surface in edge["surface_ids"] for path in surfaces[surface]["parameter_paths"]
+    ))} for edge in mesh.edges)
+    return replace(mesh, surfaces=surfaces, edges=edges)
 
 
 def _legacy_array_specs(part):
@@ -257,32 +262,40 @@ def _legacy_array_specs(part):
 
 
 def _decorate(mesh, groups, metadata, *, normals=None):
+    check_mesh_cancelled()
     groups = np.array(groups, dtype=str)
     if len(groups) != len(mesh.faces):
         raise ValueError("Surface provenance must have one ID per triangle")
     if normals is None:
         _, normals = _normal_data(mesh.vertices, mesh.faces)
+    # Compare each triangle's normal to the first triangle of its group in one
+    # pass. Supporting-plane meshes can have nearly as many groups as faces.
+    names, first, owners = np.unique(groups, return_index=True, return_inverse=True)
+    parallel = np.linalg.norm(normals - normals[first[owners]], axis=1) < 1e-7
+    has_normal = np.ones(len(names), dtype=bool)
+    has_normal[owners[~parallel]] = False
     surfaces = {}
-    for group in sorted(set(groups)):
+    for index, group in enumerate(names):
+        if index % 1024 == 0:
+            check_mesh_cancelled()
         if group not in metadata:
             raise ValueError(f"Missing surface provenance: {group}")
         info = dict(metadata[group])
         info.pop("normal", None)
-        subset = normals[groups == group]
-        if np.all(np.linalg.norm(subset - subset[0], axis=1) < 1e-7):
-            info["normal"] = tuple(subset[0])
+        if has_normal[index]:
+            info["normal"] = tuple(normals[first[index]])
         surfaces[group] = info
     groups.setflags(write=False)
     return replace(mesh, face_groups=groups, surfaces=surfaces,
-                   edges=_semantic_edges(mesh.vertices, mesh.faces, groups, surfaces))
+                   edges=_semantic_edges(mesh.vertices, mesh.faces, names.tolist(), owners, surfaces))
 
 
-def _semantic_edges(vertices, faces, groups, surfaces):
+def _semantic_edges(vertices, faces, names, group_indices, surfaces):
     # Sort vertex-pair / surface triples in bulk. Interior tessellation edges
     # have only one distinct surface owner and need no Python graph objects.
     # The remaining boundary chains use the original ordering and IDs below.
+    check_mesh_cancelled()
     pairs = np.sort(faces[:, ((0, 1), (1, 2), (2, 0))].reshape(-1, 2), axis=1)
-    names, group_indices = np.unique(groups, return_inverse=True)
     owner = np.repeat(group_indices, 3)
     order = np.lexsort((owner, pairs[:, 1], pairs[:, 0]))
     pairs, owner = pairs[order], owner[order]
@@ -292,36 +305,24 @@ def _semantic_edges(vertices, faces, groups, surfaces):
     starts = np.flatnonzero(np.r_[True, np.any(pairs[1:] != pairs[:-1], axis=1)])
     counts = np.diff(np.r_[starts, len(pairs)])
     shared = counts > 1
-    names = names.tolist()
     boundaries = defaultdict(set)
-    for start, count in zip(starts[shared], counts[shared]):
+    for index, (start, count) in enumerate(zip(starts[shared], counts[shared])):
+        if index % 1024 == 0:
+            check_mesh_cancelled()
         owners = tuple(names[index] for index in owner[start:start + count])
         boundaries[owners].add(tuple(map(int, pairs[start])))
     records = []
-    for pair, segments in sorted(boundaries.items()):
-        neighbours = defaultdict(set)
-        for a, b in segments:
-            neighbours[a].add(b)
-            neighbours[b].add(a)
-        chains = []
-        unused = set(segments)
-        while unused:
-            candidates = {v for edge in unused for v in edge}
-            ends = [v for v in candidates if len(neighbours[v]) != 2]
-            first = min(ends or candidates, key=lambda v: tuple(vertices[v]))
-            chain, current = [first], first
-            while True:
-                available = [v for v in neighbours[current] if tuple(sorted((current, v))) in unused]
-                if not available:
-                    break
-                following = min(available, key=lambda v: tuple(vertices[v]))
-                unused.remove(tuple(sorted((current, following))))
-                chain.append(following)
-                current = following
-                if current == first or len(neighbours[current]) != 2:
-                    break
-            chains.append(vertices[chain])
-        chains.sort(key=lambda points: tuple(points.mean(axis=0)))
+    for index, (pair, segments) in enumerate(sorted(boundaries.items())):
+        if index % 1024 == 0:
+            check_mesh_cancelled()
+        if len(segments) == 1:
+            # A pair of neighbouring CAD facets usually shares just one edge.
+            a, b = next(iter(segments))
+            if tuple(vertices[b]) < tuple(vertices[a]):
+                a, b = b, a
+            chains = [vertices[[a, b]]]
+        else:
+            chains = _edge_chains(vertices, segments)
         paths = tuple(dict.fromkeys(path for surface in pair for path in surfaces[surface]["parameter_paths"]))
         label = " / ".join(surfaces[surface]["label"] for surface in pair)
         for index, points in enumerate(chains):
@@ -329,6 +330,61 @@ def _semantic_edges(vertices, faces, groups, surfaces):
             records.append({"id": "|".join(pair) + f":{index}", "label": label,
                             "vertices": points, "surface_ids": pair, "parameter_paths": paths})
     return tuple(records)
+
+
+def _edge_chains(vertices, segments):
+    neighbours = defaultdict(set)
+    for a, b in segments:
+        neighbours[a].add(b)
+        neighbours[b].add(a)
+    xyz = {v: tuple(vertices[v]) for v in neighbours}
+    # A branch or end has precedence over a loop vertex, using the original
+    # degrees even after edges have been consumed. This priority never changes.
+    remaining = {v: len(links) for v, links in neighbours.items()}
+    priority = {v: (degree == 2, xyz[v]) for v, degree in remaining.items()}
+    starts = sorted(neighbours, key=priority.__getitem__)
+    tied_starts = set()
+    for a, b in zip(starts, starts[1:]):
+        if priority[a] == priority[b]:
+            tied_starts.update((a, b))
+    # Stable sort retains the original neighbour-set order for coincident
+    # coordinates. Each adjacency entry is considered at most once.
+    following = {v: iter(sorted(links, key=xyz.__getitem__)) for v, links in neighbours.items()}
+    chains = []
+    unused = set(segments)
+    cursor = 0
+    while unused:
+        check_mesh_cancelled()
+        while not remaining[starts[cursor]]:
+            cursor += 1
+        first = starts[cursor]
+        if first in tied_starts:
+            # Preserve historical IDs for distinct CAD indices at identical
+            # coordinates. The previous min() broke ties in this set's order.
+            candidates = {v for edge in unused for v in edge}
+            tied_priority = priority[first]
+            first = next(v for v in candidates if priority[v] == tied_priority)
+        chain, current = [first], first
+        while True:
+            for other in following[current]:
+                edge = (current, other) if current < other else (other, current)
+                if edge in unused:
+                    break
+            else:
+                break
+            unused.remove(edge)
+            remaining[current] -= 1
+            remaining[other] -= 1
+            current = other
+            chain.append(current)
+            if current == first or len(neighbours[current]) != 2:
+                break
+            if len(chain) % 1024 == 0:
+                check_mesh_cancelled()
+        chains.append(vertices[chain])
+    if len(chains) > 1:
+        chains.sort(key=lambda points: tuple(points.mean(axis=0)))
+    return chains
 
 
 def _manifold_module():
@@ -342,9 +398,9 @@ def _manifold_module():
 def _input_solid(mesh, provenance):
     m = _manifold_module()
     groups = mesh.face_groups
-    ordered = sorted(set(groups))
-    indices = np.concatenate([np.flatnonzero(groups == group) for group in ordered])
-    counts = [int(np.count_nonzero(groups == group)) for group in ordered]
+    # Stable ordering keeps the original triangle sequence within each run.
+    indices = np.argsort(groups, kind="stable")
+    ordered, counts = np.unique(groups[indices], return_counts=True)
     start_id = m.Manifold.reserve_ids(len(ordered))
     ids = np.arange(start_id, start_id + len(ordered), dtype=np.uint32)
     for identity, group in zip(ids, ordered):

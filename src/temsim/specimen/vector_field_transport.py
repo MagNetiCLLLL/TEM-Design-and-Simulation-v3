@@ -21,6 +21,10 @@ from temsim.physics.relativistic_lorentz import (
 from temsim.simulation_modes import is_thin
 
 
+class UnsupportedThinActionFlight(ValueError):
+    """A local material or reference flight crosses an unresolved thin action."""
+
+
 class SpecimenFieldTransport:
     """One resolved field context per immutable calculation, never per collision.
 
@@ -91,7 +95,7 @@ class SpecimenFieldTransport:
 
     @staticmethod
     def _unsupported(action, context):
-        raise ValueError(
+        raise UnsupportedThinActionFlight(
             f"Ideal Optics cannot separate thin action {action.key!r} from {context}. "
             "Finite material flights and reference matching across a nonzero thin plane "
             "require inverse and scattered-ray action replay, which are not implemented. "

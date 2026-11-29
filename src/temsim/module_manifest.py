@@ -3239,19 +3239,14 @@ def _validate_column_mechanical_overlaps(parts):
                 f"Incomplete mechanical overlap declaration for {part['key']}"
             )
     physical = [
-        part for part in parts
+        (part, axial_envelope(part)) for part in parts
         if float(part["length_mm"]) > tolerance and not non_material_role(part)
     ]
-    for index, first in enumerate(physical):
-        first_start, first_end = axial_envelope(first)
-        for second in physical[index + 1:]:
-            second_start, second_end = axial_envelope(second)
-            overlap = (
-                min(first_end, second_end)
-                - max(first_start, second_start)
-            )
+    for index, (first, (first_start, first_end)) in enumerate(physical):
+        for second, (second_start, second_end) in physical[index + 1:]:
             overlap_start = max(first_start, second_start)
             overlap_end = min(first_end, second_end)
+            overlap = overlap_end - overlap_start
             if overlap <= tolerance:
                 continue
             first_is_coil = (

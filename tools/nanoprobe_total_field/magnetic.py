@@ -131,7 +131,10 @@ def setup(level, order):
     )
 
 
-def solve(level, order, *, reuse_factor=False, inexact_newton=False):
+def solve(level, order, *, reuse_factor=False, inexact_newton=False, relative_tolerance=None):
+    target = DEFAULTS["magnetic"]["relative_residual"] if relative_tolerance is None else relative_tolerance
+    if not 0 < target < 1:
+        raise ValueError("Expected a relative nonlinear residual target between zero and one")
     mesh, space, u, H, h, mu, diff, W, meta = setup(level, order)
     print("dofs", space.ndof, "elements", mesh.ne, flush=True)
     v = space.TestFunction()
@@ -236,7 +239,7 @@ def solve(level, order, *, reuse_factor=False, inexact_newton=False):
                 or linear_history[-1]["true_relative_residual"] <= 1e-7
                 or linear_history[-1]["method"] == "direct"
             )
-            if err < DEFAULTS["magnetic"]["relative_residual"] and terminal_linear_ok:
+            if err < target and terminal_linear_ok:
                 break
             # Limit large Newton updates at the knee of a B-H curve. Only the
             # search direction is regularised; the tested residual always uses

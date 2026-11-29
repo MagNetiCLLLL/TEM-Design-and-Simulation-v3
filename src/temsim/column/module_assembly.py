@@ -397,7 +397,7 @@ def _read(path):
     return module_manifest.read_document(path, capture_navigation=True)
 
 
-def _load_module(path, source_file=None):
+def load_module_definition(path, source_file=None):
     if source_file is None:
         source_file = Path(path).name
     data = module_manifest.validate_document(_read(path))
@@ -541,7 +541,11 @@ def resolve_module_assembly(configuration, root=None):
         if root is not None
         else module_manifest.MODULE_ROOT
     )
-    catalog = _read(root / "catalog.toml")
+    return resolve_catalog_assembly(configuration, root, _read(root / "catalog.toml"), load_module_definition)
+
+
+def resolve_catalog_assembly(configuration, root, catalog, load_module):
+    """Assemble one selection, allowing a catalog audit to reuse immutable definitions."""
     entries = _selected_entries(configuration, catalog)
     selected_paths = tuple(
         (
@@ -551,7 +555,7 @@ def resolve_module_assembly(configuration, root=None):
         for module_type, entry in entries
     )
     modules = tuple(
-        _load_module(root / entry["file"], entry["file"])
+        load_module(root / entry["file"], entry["file"])
         for _module_type, entry in entries
     )
     parts = []

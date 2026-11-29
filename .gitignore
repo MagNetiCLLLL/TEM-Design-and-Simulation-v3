@@ -1,4 +1,5 @@
 .venv/
+/environment/cad/
 __pycache__/
 *.py[cod]
 *.nbc

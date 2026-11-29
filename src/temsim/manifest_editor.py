@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from functools import cache
 import math
 from numbers import Real
 from pathlib import Path
-from temsim import input_io
 from types import SimpleNamespace
 import tomllib
 
 from temsim import module_manifest
-from temsim.column.module_assembly import resolve_module_assembly
+from temsim.column.module_assembly import (
+    load_module_definition, resolve_catalog_assembly, resolve_module_assembly,
+)
 from temsim.component_representation import shared_deflector_field_owner
 from temsim.optics.field_hardware_binding import bound_field_owner
 
@@ -439,13 +441,17 @@ class ManifestEditor:
         return originals
 
     def validate_catalog(self) -> CatalogAudit:
+        _, audit = self.load_audited_catalog()
+        return audit
+
+    def load_audited_catalog(self):
+        """Return the validated catalog and the audit of its instrument combinations."""
         from temsim.assembly_catalog import AssemblyCatalog
 
         # Validate catalog names, selection signatures, module paths/types,
         # and the one-to-one catalog/disk file set before enumerating builds.
-        AssemblyCatalog(self.root)
-        with input_io.open_input(self.root / "catalog.toml") as stream:
-            catalog = tomllib.load(stream)
+        validated_catalog = AssemblyCatalog(self.root)
+        catalog = module_manifest.read_document(self.root / "catalog.toml", capture_navigation=True)
         module_paths = {
             str(entry["file"])
             for group in (
@@ -458,14 +464,12 @@ class ManifestEditor:
         }
         part_count = 0
         logical_part_keys = set()
+        # Every audit gets a fresh view of the editable modules and their linked files.
+        load_module = cache(load_module_definition)
         for module_path in module_paths:
-            document = module_manifest.read_document(self.root / module_path)
-            module_manifest.validate_document(document)
-            part_count += len(document.get("parts", ()))
-            logical_part_keys.update(
-                str(part["key"])
-                for part in document.get("parts", ())
-            )
+            module = load_module(self.root / module_path, module_path)
+            part_count += len(module.parts)
+            logical_part_keys.update(part.key for part in module.parts)
 
         assembly_count = 0
         resolved_part_authority_count = 0
@@ -506,8 +510,8 @@ class ManifestEditor:
                     )
                     for installed in blanker_states:
                         configuration.nanopulser_installed = installed
-                        assembly = resolve_module_assembly(
-                            configuration, root=self.root
+                        assembly = resolve_catalog_assembly(
+                            configuration, self.root, catalog, load_module
                         )
                         authorities = assembly.part_authorities
                         if len(authorities) != len(assembly.parts):
@@ -520,7 +524,7 @@ class ManifestEditor:
                             )
                         resolved_part_authority_count += len(assembly.parts)
                         assembly_count += 1
-        return CatalogAudit(
+        return validated_catalog, CatalogAudit(
             module_count=len(module_paths),
             part_definition_count=part_count,
             logical_part_key_count=len(logical_part_keys),

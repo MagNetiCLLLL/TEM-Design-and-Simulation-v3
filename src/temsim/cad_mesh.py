@@ -1,8 +1,42 @@
 """Tessellate analytic CAD construction for the native, OCC-free viewer."""
+from contextlib import contextmanager
+from contextvars import ContextVar
+from concurrent.futures import CancelledError
 from dataclasses import replace
 import math
 from numbers import Integral
+from time import monotonic
 import numpy as np
+
+from temsim.cad_winding_display import display_winding_solids
+
+
+_gui_mesh_build = ContextVar("gui_mesh_build", default=None)
+
+
+@contextmanager
+def isolate_winding_meshes(stop):
+    """Let a background GUI build interrupt native winding Booleans."""
+    token = _gui_mesh_build.set((stop, monotonic() + .030))
+    try:
+        yield
+    finally:
+        _gui_mesh_build.reset(token)
+
+
+def check_mesh_cancelled():
+    build = _gui_mesh_build.get()
+    if build is None:
+        return
+    stop, next_yield = build
+    if stop.is_set():
+        raise CancelledError()
+    if monotonic() >= next_yield:
+        # Dense picking metadata mixes short NumPy operations and Python loops.
+        # Give Qt an opportunity to acquire the GIL even under sustained load.
+        if stop.wait(.001):
+            raise CancelledError()
+        _gui_mesh_build.set((stop, monotonic() + .030))
 
 
 def _winding_profile_segments(angular_segments):
@@ -213,9 +247,13 @@ def _closed_wire_manifold(shape,count):
 
 def meshes_from_solids(solids, angular_segments=32):
     """Bound complete CAD display detail, with explicit transverse-wire LOD."""
-    solids=tuple(solids)
+    solids=display_winding_solids(tuple(solids))
     transverse=any(s.region.startswith(('winding_insulation_transverse_',
                                        'winding_insulation_multipole_')) for s in solids)
+    gui_build = _gui_mesh_build.get()
+    if transverse and gui_build is not None:
+        from temsim.cad_mesh_worker import build_winding_meshes
+        return build_winding_meshes(solids, angular_segments, gui_build[0])
     candidates=tuple(dict.fromkeys((angular_segments,min(angular_segments,8),min(angular_segments,6)))) if transverse else (angular_segments,)
     last=None
     for resolution in candidates:
@@ -283,18 +321,24 @@ def _check_winding_mesh_budget(solids, angular_segments):
 def annotate_material_faces(mesh, part, runtime=None):
     """Keep selectable plane normals and actual source paths after CAD builds."""
     from temsim.part_model_features import _decorate, _normal_data
+    check_mesh_cancelled()
     centers,normals=_normal_data(mesh.vertices,mesh.faces)
     # Split by supporting plane: opposite faces and disconnected planar facets
     # must never share a normal or masquerade as the old zero-thickness guide.
     rows=np.column_stack((normals,np.einsum("ij,ij->i",centers,normals)))
     rounded=np.round(rows,10)
     planes,inverse=np.unique(rounded,axis=0,return_inverse=True)
-    groups=np.array([f"material_face_{i}" for i in inverse],dtype=object)
+    names = [f"material_face_{i}" for i in range(len(planes))]
+    groups = np.asarray(names)[inverse]
     excluded={"length_mm","local_start_z_mm","local_center_z_mm","local_end_z_mm"} if part.get("branch_path_only") else set()
     fields=tuple(("parts",part["key"],key) for key in part
                  if key.endswith(("_mm", "_deg")) and key not in excluded)
     if runtime:
         fields+=tuple(("runtime",part["key"],key) for key in ("gap_m","centre_m") if key in runtime)
-    metadata={f"material_face_{i}":{"label":f"{mesh.region} material face {i+1}","kind":"cad_material",
-               "normal":plane[:3],"parameter_paths":fields} for i,plane in enumerate(planes)}
-    return _decorate(mesh,groups,metadata)
+    metadata = {}
+    for i, name in enumerate(names):
+        if i % 1024 == 0:
+            check_mesh_cancelled()
+        metadata[name] = {"label": f"{mesh.region} material face {i+1}", "kind": "cad_material",
+                          "parameter_paths": fields}
+    return _decorate(mesh, groups, metadata, normals=normals)

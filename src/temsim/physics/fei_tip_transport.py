@@ -209,7 +209,8 @@ def advance(x, y, z, ux, uy, uz, dt, phi, e0, ef, bf):
 
 
 @njit(cache=True, parallel=True, nogil=True)
-def transport(phase, ef, bf, parts, z_plot, n_plot, step_scale, energy_audit=None, gun_exit_m=0.45):
+def transport(phase, ef, bf, parts, z_plot, n_plot, step_scale, energy_audit=None, gun_exit_m=0.45,
+              step_positions=None):
     """Optionally record kinetic and potential-balance minima through each first contact.
 
     Audit columns are min kinetic eV, min potential-balance eV at accepted
@@ -218,6 +219,8 @@ def transport(phase, ef, bf, parts, z_plot, n_plot, step_scale, energy_audit=Non
     segment, including steps truncated by a material surface.
     """
     n = len(phase)
+    if step_positions is not None and (n != 1 or step_positions.shape != (100001, 3)):
+        raise ValueError("Single-electron step history requires room for the initial position and all accepted steps")
     if energy_audit is not None and energy_audit.shape != (n, 5):
         raise ValueError("Expected one five-column energy audit row per primary")
     state = np.zeros((n, 10))
@@ -225,6 +228,8 @@ def transport(phase, ef, bf, parts, z_plot, n_plot, step_scale, energy_audit=Non
     paths = np.full((n_plot, len(z_plot), 2), np.nan, np.float32)
     for k in prange(n):
         x, y, z, ux, uy, uz = phase[k]
+        if step_positions is not None:
+            step_positions[0] = (x, y, z)
         phi = field_at(x, y, z, ef)[0]
         ref = momentum_energy(ux, uy, uz) - phi
         if energy_audit is not None:
@@ -307,6 +312,8 @@ def transport(phase, ef, bf, parts, z_plot, n_plot, step_scale, energy_audit=Non
             x += frac * dx
             y += frac * dy
             z += frac * dz
+            if step_positions is not None:
+                step_positions[it + 1] = (x, y, z)
             clock += frac * dt
             ux += frac * (ax - ux)
             uy += frac * (ay - uy)

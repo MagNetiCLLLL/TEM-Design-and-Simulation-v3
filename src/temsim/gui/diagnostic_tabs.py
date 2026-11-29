@@ -56,7 +56,7 @@ from temsim.component_names import (
 from temsim.diagnostics import (
     image_plane_rotation_records,
     lens_field_records,
-    physical_layout_records,
+    assembly_layout_records,
     vacuum_bore_plot_points,
 )
 from temsim.detector.plane_image import detector_response_image
@@ -561,6 +561,14 @@ class EnergyFilterView(QWidget):
 
     def display_result(self, result) -> None:
         self._result = result
+        self._draw_filter(getattr(result, "state_snapshot", None), getattr(result, "energy_filter", None))
+        self.result_displayed.emit(result)
+
+    def display_geometry(self, state) -> None:
+        self._result = None
+        self._draw_filter(state, None)
+
+    def _draw_filter(self, state, branch_result) -> None:
         self.plot.clear()
         self._selection_item = None
         self._ray_items = []
@@ -572,7 +580,6 @@ class EnergyFilterView(QWidget):
         self._device_centres = None
         self._label_callouts = {}
         self._selectable_item_keys = {}
-        state = getattr(result, "state_snapshot", None)
         energy_filter = getattr(state, "energy_filter", None)
         if energy_filter is None or not energy_filter.enabled:
             self._label(
@@ -583,7 +590,6 @@ class EnergyFilterView(QWidget):
                 anchor=(0.5, 0.5),
             )
             self.summary.setText("Energy Filter branch is not installed.")
-            self.result_displayed.emit(result)
             return
         from temsim.optics.energy_filter_sector import (
             multipole_housing_bank_polygons_xz_mm,
@@ -953,7 +959,6 @@ class EnergyFilterView(QWidget):
         self.plot.addItem(device_scatter)
         self._device_centres = device_scatter
 
-        branch_result = getattr(result, "energy_filter", None)
         mode = str(energy_filter.operating_mode).upper()
         if self._show_rays and branch_result is not None and branch_result.paths_u_mm:
             path_count = len(branch_result.paths_u_mm)
@@ -1020,7 +1025,6 @@ class EnergyFilterView(QWidget):
         self.plot.autoRange()
         self._layout_labels()
         self.focus_component(self._selected_key)
-        self.result_displayed.emit(result)
 
     def focus_component(self, part) -> bool:
         """Highlight a shared part key in branch coordinates without navigation."""
@@ -1152,6 +1156,8 @@ class PhysicalLayoutView(QWidget):
         super().__init__(parent)
         self._result = None
         self._defer_filter_structure = not include_editor
+        self._section_assembly = None
+        self._section_state = None
         self._assembly_from_result = False
         self._filter_structure_pending = False
         self._label_layout_paused = False
@@ -1371,7 +1377,10 @@ class PhysicalLayoutView(QWidget):
     def _display_pending_filter_structure(self, *_args):
         if (self._filter_structure_pending
                 and self.tabs.currentWidget() is self.energy_filter_structure):
-            self.energy_filter_structure.display_result(self._result)
+            if self._result is None:
+                self.energy_filter_structure.display_geometry(self._section_state)
+            else:
+                self.energy_filter_structure.display_result(self._result)
             self._filter_structure_pending = False
 
     def _lens_pose_global_transform(self, key):
@@ -1385,7 +1394,7 @@ class PhysicalLayoutView(QWidget):
         part = self._part_by_key.get(key)
         if part is None:
             return np.eye(3), np.zeros(3)
-        assembly = getattr(getattr(self, "_result", None), "assembly", None)
+        assembly = self._section_assembly
         by_key = {item.key: item.data for module in getattr(assembly, "modules", ())
                   if module.key == part.module_key for item in module.parts}
         by_key.update({name: item.data for name, item in self._part_by_key.items()
@@ -1523,11 +1532,11 @@ class PhysicalLayoutView(QWidget):
         event.accept()
 
     def _fit_column_bore(self) -> None:
-        if self._result is None or not self._records:
+        if self._section_assembly is None or not self._records:
             return
         diameter = max(
             float(segment.inner_diameter_mm)
-            for segment in self._result.assembly.vacuum_bore_segments
+            for segment in self._section_assembly.vacuum_bore_segments
         )
         start = min(item.start_z_mm for item in self._records)
         end = max(item.end_z_mm for item in self._records)
@@ -1955,7 +1964,7 @@ class PhysicalLayoutView(QWidget):
                 _register_selectable_graphics_item(self._selectable_item_keys, curve, key)
         sample = self._record_by_key.get("sample")
         if sample is not None:
-            inserted = bool(getattr(getattr(getattr(self._result, "state_snapshot", None), "sample", None), "inserted", True))
+            inserted = bool(getattr(getattr(self._section_state, "sample", None), "inserted", True))
             radius = max(.5*float(sample.outer_diameter_mm), 1.5)
             z = float(sample.center_z_mm)
             colour = "#fb7185" if inserted else "#94a3b8"
@@ -1986,8 +1995,7 @@ class PhysicalLayoutView(QWidget):
         gap_start, gap_end = gap
         gap_width = gap_end - gap_start
         sample_z = float(sample.center_z_mm)
-        state_snapshot = getattr(self._result, "state_snapshot", None)
-        sample_state = getattr(state_snapshot, "sample", None)
+        sample_state = getattr(self._section_state, "sample", None)
         inserted = bool(getattr(sample_state, "inserted", True))
         sample_status = "INSERTED" if inserted else "RETRACTED"
         outer_radius = 0.5 * float(objective.outer_diameter_mm)
@@ -2972,8 +2980,7 @@ class PhysicalLayoutView(QWidget):
         self._remember_aperture_item(record.key, "screw", screw)
 
     def _recording_plane_component(self, key: str):
-        state = getattr(self._result, "state_snapshot", None)
-        for component in getattr(state, "recording_planes", ()):
+        for component in getattr(self._section_state, "recording_planes", ()):
             if component.key == key:
                 return component
         return None
@@ -3133,28 +3140,27 @@ class PhysicalLayoutView(QWidget):
         vacuum_radius = 0.5 * float(record.vacuum_inner_diameter_mm)
         housing_start = max(vacuum_radius + 8.0, screen_radius + 5.0)
         housing_end = housing_start + 22.0
-        tilt = min(8.0, max(2.0, 0.2 * screen_radius))
-        half_thickness = 0.65
         status = "INSERTED" if inserted else "RETRACTED"
         rgb = pg.mkColor(colour)
         tooltip = (
-            f"{record.name} / hinged viewing screen ({status.lower()})\n"
-            f"Active detection plane Z = {signal_z:.6g} mm\n"
+            f"{record.name} / retractable viewing screen ({status.lower()})\n"
+            f"Inserted detection surface: Z = {signal_z:.6g} mm, perpendicular to the beam\n"
             f"screen diameter {record.outer_diameter_mm:.6g} mm\n"
-            "The hinge, arm and parked position are schematic and remain "
+            "The arm, housing and parked position are schematic and remain "
             "outside the axial mechanical model."
         )
         if inserted:
             points = QPolygonF([
-                QPointF(signal_z - tilt - half_thickness, -screen_radius),
-                QPointF(signal_z - tilt + half_thickness, -screen_radius),
-                QPointF(signal_z + tilt + half_thickness, screen_radius),
-                QPointF(signal_z + tilt - half_thickness, screen_radius),
+                QPointF(record.start_z_mm, -screen_radius),
+                QPointF(record.end_z_mm, -screen_radius),
+                QPointF(record.end_z_mm, screen_radius),
+                QPointF(record.start_z_mm, screen_radius),
             ])
-            pivot_z = signal_z + tilt
+            pivot_z = record.center_z_mm
             pivot_y = screen_radius
         else:
             parked_center_y = housing_start + 0.5 * screen_radius
+            half_thickness = 0.65
             points = QPolygonF([
                 QPointF(signal_z - half_thickness, parked_center_y - screen_radius),
                 QPointF(signal_z + half_thickness, parked_center_y - screen_radius),
@@ -3699,10 +3705,30 @@ class PhysicalLayoutView(QWidget):
             self.set_assembly(assembly, runtime)
         elif self.rotating_section._assembly is None:
             self.rotating_section.set_assembly(assembly, self.assembly_3d._runtime_values)
-        self._records = physical_layout_records(result)
+        self._draw_section(result.assembly, result.layout, snapshot)
+
+    def display_geometry(self, assembly, layout, state) -> None:
+        """Draw installed components without publishing a calculated result."""
+        if self.assembly_3d._assembly is not assembly:
+            from temsim.assembly_model_3d import assembly_render_values
+            self.set_assembly(assembly, assembly_render_values(state))
+        self._result = None
+        self._draw_section(assembly, layout, state)
+        self._filter_structure_pending = True
+        self._display_pending_filter_structure()
+
+    def clear_calculated_result(self) -> None:
+        self._result = None
+        self._section_state = self._cell_state
+        self._section_assembly = self.assembly_3d._assembly
+
+    def _draw_section(self, assembly, layout, state) -> None:
+        self._section_assembly = assembly
+        self._section_state = state
+        self._records = assembly_layout_records(assembly, layout)
         self._record_by_key = {item.key: item for item in self._records}
         self._part_by_key = {
-            part.key: part for part in getattr(result.assembly, "parts", ())
+            part.key: part for part in getattr(assembly, "parts", ())
         }
         self._lens_pose_transforms = {}
         self.plot.clear()
@@ -3737,13 +3763,13 @@ class PhysicalLayoutView(QWidget):
         if not self._records:
             return
 
-        segments = result.assembly.vacuum_bore_segments
+        segments = assembly.vacuum_bore_segments
         minimum_diameter = min(float(item.inner_diameter_mm) for item in segments)
         maximum_diameter = max(float(item.inner_diameter_mm) for item in segments)
         start = min(item.start_z_mm for item in self._records)
         end = max(item.end_z_mm for item in self._records)
         vacuum_z, vacuum_upper, vacuum_lower = vacuum_bore_plot_points(
-            result.assembly
+            assembly
         )
         spots = []
         placed_material_cuts = []
@@ -3892,7 +3918,7 @@ class PhysicalLayoutView(QWidget):
         from temsim.cad_stage_holder import physical_liner_rows
         from temsim.part_model_3d import part_model_from_document
         from temsim.assembly_section import mesh_section
-        for row in physical_liner_rows(result.assembly, runtime_values=self.assembly_3d._runtime_values):
+        for row in physical_liner_rows(assembly, runtime_values=self.assembly_3d._runtime_values):
             model = part_model_from_document({"parts": [row]}, row["key"], angular_segments=16,
                                              include_children=False)
             for mesh in model.meshes:
@@ -4021,8 +4047,8 @@ class PhysicalLayoutView(QWidget):
         self._semantic_selected_summary = None
         if self._cell_state is not None:
             self.set_cell_state(self._cell_state)
-        elif hasattr(result, "state_snapshot") and getattr(result.state_snapshot, "vacuum_map", None) is not None:
-            self.set_cell_state(result.state_snapshot)
+        elif getattr(state, "vacuum_map", None) is not None:
+            self.set_cell_state(state)
 
     def set_parameter_semantics_context(self, mode=None, descriptors=None, by_key=None, *, round_lens_settings=None):
         """Update selected-parameter explanations without changing the plot."""
@@ -5590,6 +5616,7 @@ class MagneticFieldView(QWidget):
     field_map_import_requested = Signal(str, str, str, float, int)
     field_map_clear_requested = Signal(str)
     diagnostics_updated = Signal()
+    diagnostics_activated = Signal()
 
     def __init__(self, parent=None) -> None:
         from collections import OrderedDict
@@ -5632,6 +5659,8 @@ class MagneticFieldView(QWidget):
         self._alignment_timer.setSingleShot(True)
         self._alignment_timer.timeout.connect(self._sync_plot_pixel_edges)
         self._z_limits_mm = None
+        self._material_fields_only = False
+        self._previous_field_tab = 0
 
         self.heading = QLabel("Magnetic field")
         self.heading.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -5749,12 +5778,26 @@ class MagneticFieldView(QWidget):
         row.addWidget(self.field_lines.electron.controls_button)
         row.addWidget(self.field_lines.fit_button)
         row.addWidget(self.advanced_button)
-        layout = QVBoxLayout(self)
+        working_page = QWidget()
+        layout = QVBoxLayout(working_page)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(3)
         layout.addLayout(row)
         layout.addWidget(self.view_stack, 1)
         layout.addWidget(self.status)
+        from temsim.gui.pole_piece_field import PolePieceFieldPage
+        from temsim.gui.lens_tuning_scan import LensTuningScanPage
+        self.fem_field = PolePieceFieldPage()
+        self.lens_scan = LensTuningScanPage()
+        self.field_tabs = QTabWidget()
+        self.field_tabs.setObjectName("magneticFieldTabs")
+        self.field_tabs.addTab(working_page, "Field diagnostics")
+        self.field_tabs.addTab(self.fem_field, "FEM pole-piece field")
+        self.field_tabs.addTab(self.lens_scan, "Lens current scan")
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(self.field_tabs)
+        self.field_tabs.currentChanged.connect(self._field_tab_changed)
         self.field_lines.fit_button.clicked.connect(self._fit_visible_profile)
         self.advanced_button.clicked.connect(self._show_advanced)
         self.plot.scene().sigMouseClicked.connect(self._plot_position_clicked)
@@ -5779,6 +5822,38 @@ class MagneticFieldView(QWidget):
         self.field_lines.reference.show()
         self.field_lines.match_reference.show()
 
+    def is_fem_field_visible(self):
+        return self.field_tabs.currentWidget() in (self.fem_field, self.lens_scan)
+
+    def show_working_diagnostics(self):
+        if not self._material_fields_only:
+            self.field_tabs.setCurrentIndex(0)
+
+    def set_material_fields_active(self, active: bool):
+        if active == self._material_fields_only:
+            return
+        self._material_fields_only = active
+        if active:
+            self._previous_field_tab = self.field_tabs.currentIndex()
+            self.field_tabs.setCurrentWidget(self.fem_field)
+            self.field_tabs.setTabEnabled(0, False)
+        else:
+            self.field_tabs.setTabEnabled(0, True)
+            self.field_tabs.setCurrentIndex(self._previous_field_tab)
+
+    def _field_tab_changed(self, _index):
+        if self.is_fem_field_visible() and self._profile_worker is not None:
+            # Suspend the editable model's profile until its own view is requested again.
+            self._profile_worker.cancelled.set()
+            self._profile_generation += 1
+            if self._profile_request is not None:
+                _, state, limits = self._profile_request
+                self._profile_request = (self._profile_generation, state, limits)
+        self._display_mode_changed()
+        if not self.is_fem_field_visible():
+            self.diagnostics_activated.emit()
+            self._start_profile_worker()
+
     def _display_mode_changed(self, *_args):
         three_d = self.display_mode.currentData() == "3d"
         electron = self.display_mode.currentData() == "electron"
@@ -5795,9 +5870,10 @@ class MagneticFieldView(QWidget):
         self.advanced_button.setVisible(not vectors)
         self.auto_detail.setVisible(not spatial and not vectors)
         self.field_lines.fit_button.setText("Fit")
-        self.field_lines.set_active(spatial and self.isVisible())
-        self.field_vectors.set_active(vectors and self.isVisible())
-        if spatial and self.field_lines.link_view.isChecked():
+        working = self.isVisible() and not self.is_fem_field_visible()
+        self.field_lines.set_active(spatial and working)
+        self.field_vectors.set_active(vectors and working)
+        if working and spatial and self.field_lines.link_view.isChecked():
             self._spatial_link_changed(True)
         self._schedule_plot_alignment()
         self._schedule_profile_detail()
@@ -5824,8 +5900,9 @@ class MagneticFieldView(QWidget):
 
     def showEvent(self, event):
         super().showEvent(event)
-        self.field_lines.set_active(self.display_mode.currentData() in {"3d", "electron"})
-        self.field_vectors.set_active(self.display_mode.currentData() == "vectors")
+        working = not self.is_fem_field_visible()
+        self.field_lines.set_active(working and self.display_mode.currentData() in {"3d", "electron"})
+        self.field_vectors.set_active(working and self.display_mode.currentData() == "vectors")
         self._schedule_plot_alignment()
         self._schedule_profile_detail()
 
@@ -5838,7 +5915,7 @@ class MagneticFieldView(QWidget):
 
     def _detail_enabled(self):
         return (
-            self.auto_detail.isChecked() and self.isVisible()
+            self.auto_detail.isChecked() and self.isVisible() and not self.is_fem_field_visible()
             and self.display_mode.currentData() == "2d"
             and self._scene is not None and self._profile is not None
             and not self._inputs_stale and not self._presentation_pending
@@ -6369,7 +6446,7 @@ class MagneticFieldView(QWidget):
         self._start_profile_worker()
 
     def _start_profile_worker(self):
-        if self._profile_worker is not None or self._profile_request is None:
+        if self._profile_worker is not None or self._profile_request is None or self.is_fem_field_visible():
             return
         from PySide6.QtCore import QObject, QRunnable, QThreadPool
         from threading import Event

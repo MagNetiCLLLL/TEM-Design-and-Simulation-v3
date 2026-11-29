@@ -9,7 +9,13 @@ class CurrentPageHeightTabs(QTabWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._width_references = ()
         self.currentChanged.connect(lambda _index: self.updateGeometry())
+
+    def set_width_references(self, *widgets):
+        """Fit a visible field or ray plot independently of the hidden editors."""
+        self._width_references = tuple(widget for widget in widgets if widget is not None)
+        self.updateGeometry()
 
     def _with_tab_frame(self, height):
         option = QStyleOptionTabWidgetFrame()
@@ -27,6 +33,11 @@ class CurrentPageHeightTabs(QTabWidget):
             hint.setHeight(self._with_tab_frame(max(
                 page.minimumHeight(), page.minimumSizeHint().height(),
             )))
+        for ref in self._width_references:
+            if ref.isVisibleTo(self):
+                hint.setWidth(max(ref.minimumWidth(), ref.minimumSizeHint().width())
+                              + 2 * self.style().pixelMetric(QStyle.PixelMetric.PM_DefaultFrameWidth))
+                break
         return hint
 
     def hasHeightForWidth(self):

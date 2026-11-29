@@ -6,6 +6,7 @@ Axial parts use their resolved module-local to global Z translation. Energy
 Filter parts additionally share a proper rigid mount of the existing bent path.
 """
 from collections.abc import Mapping
+from contextlib import nullcontext
 from dataclasses import dataclass, field, replace
 from hashlib import sha256
 import json
@@ -15,8 +16,9 @@ from types import MappingProxyType
 import numpy as np
 
 from temsim.component_keys import FIXED_APERTURE_KEYS
+from temsim.cad_winding_display import can_display_winding_pack, winding_pack_display
 from temsim.component_representation import is_reference_without_material, representation_note
-from temsim.part_model_3d import TriangleMesh, _extent, _segments, part_model_from_document
+from temsim.part_model_3d import TriangleMesh, _extent, _part_index, _part_meshes, _segments
 from temsim.part_model_apertures import _opening, is_strip_aperture
 from temsim.part_materials import configured_region_colour
 from temsim.energy_filter_model_3d import (
@@ -245,7 +247,7 @@ def _omission_reason(part, physical_parent_keys):
 
 
 def assembly_model_from_assembly(assembly, *, runtime_values=None, angular_segments=16,
-                                 include_retracted=False) -> AssemblyModel3D:
+                                 include_retracted=False, cancel=None, overview=None, progress=None) -> AssemblyModel3D:
     """Build each active physical part once, preserving partial-model errors.
 
     Supported runtime strip apertures use their current opening and XY offset.
@@ -254,9 +256,29 @@ def assembly_model_from_assembly(assembly, *, runtime_values=None, angular_segme
     """
     count = _segments(angular_segments)
     parts, documents = _contexts(assembly)
+    part_indices = {key: _part_index(document) for key, document in documents.items()}
     meshes, notes, omitted, errors = [], [], [], []
     insertion_states = {}
     values = runtime_values or {}
+    # Generate the actual full-resolution liner tubes first. They span the
+    # column, so the interactive page can show an orientable view immediately.
+    # Append these same meshes at their original positions in the final model.
+    liner_meshes, liner_notes, liner_omitted, liner_errors = [], [], [], []
+    active_keys = {part.key for part in parts}
+    for row in _liner_rows(assembly, runtime_values):
+        if cancel is not None and cancel.is_set():
+            raise InterruptedError("Assembly build superseded")
+        if row["key"] in active_keys:
+            continue
+        try:
+            surfaces, part_notes = _part_meshes(row, {row["key"]: row}, count, 0, None)
+            liner_meshes.extend(_global_mesh(mesh, 0.0) for mesh in surfaces)
+            liner_notes.extend(part_notes)
+        except (ValueError, TypeError, KeyError, OverflowError, RuntimeError) as exc:
+            liner_omitted.append(row["key"])
+            liner_errors.append(f"{row['key']}: {exc}")
+    if overview is not None and liner_meshes:
+        overview(tuple(liner_meshes))
     physical_parent_keys = set()
     for part in parts:
         if (part.data.get("mechanical_profile") and not part.data.get("branch_path_only")
@@ -265,7 +287,11 @@ def assembly_model_from_assembly(assembly, *, runtime_values=None, angular_segme
             if part.parent_key:
                 physical_parent_keys.add(part.parent_key)
             physical_parent_keys.update(part.data.get("magnetic_lens_keys", ()))
-    for part in parts:
+    for index, part in enumerate(parts):
+        if cancel is not None and cancel.is_set():
+            raise InterruptedError("Assembly build superseded")
+        if progress is not None:
+            progress(index + 1, len(parts), part.name)
         try:
             inserted = _insertion_state(part.data, values.get(part.key, {}))
             if inserted is not None:
@@ -288,15 +314,23 @@ def assembly_model_from_assembly(assembly, *, runtime_values=None, angular_segme
                 if not math.isclose(float(endpoint), float(part.data[field]) + shift,
                                     rel_tol=0, abs_tol=1e-8):
                     raise ValueError("Resolved axial span differs from source geometry; translation alone is insufficient")
-            model = part_model_from_document(
-                documents[part.module_key], part.key, angular_segments=count,
-                include_children=False, runtime_values=runtime_values,
-            )
-            source = next(row for row in documents[part.module_key]["parts"] if row["key"] == part.key)
-            coloured = tuple(replace(mesh, color=configured_region_colour(source, mesh.region, mesh.color))
-                             for mesh in model.meshes)
+            by_key = part_indices[part.module_key]
+            source = by_key[part.key]
+            # Use the same placed surfaces as the part editor. The whole-column
+            # view does not use its editable parameter controls or descendants.
+            detail = nullcontext() if can_display_winding_pack(source) else winding_pack_display(False)
+            with detail:
+                surfaces, part_notes = _part_meshes(source, by_key, count, 0, values.get(part.key))
+            # A packed winding has its own composite copper/insulation palette.
+            # Only saved material assignments require a region lookup.
+            coloured = surfaces
+            if source.get("material_regions"):
+                coloured = tuple(
+                    mesh if mesh.region.startswith("winding_pack_") else
+                    replace(mesh, color=configured_region_colour(source, mesh.region, mesh.color))
+                    for mesh in surfaces
+                )
             if supports_energy_filter_part(source):
-                by_key = {row["key"]: row for row in documents[part.module_key]["parts"]}
                 entrance_z = shift + energy_filter_origin_mm(by_key)
                 # Freeze the rotated coordinates and semantic edges through the
                 # same snapshot boundary as ordinary translated column parts.
@@ -305,7 +339,7 @@ def assembly_model_from_assembly(assembly, *, runtime_values=None, angular_segme
             else:
                 global_meshes = tuple(_global_mesh(mesh, shift) for mesh in coloured)
             meshes.extend(global_meshes)
-            notes.extend(model.notes)
+            notes.extend(part_notes)
             if not global_meshes:
                 omitted.append(part.key)
             for mesh in global_meshes:
@@ -314,20 +348,10 @@ def assembly_model_from_assembly(assembly, *, runtime_values=None, angular_segme
         except (ValueError, TypeError, KeyError, OverflowError, RuntimeError) as exc:
             omitted.append(part.key)
             errors.append(f"{part.key}: {exc}")
-    # These material tubes are resolved assembly members but are synthesized
-    # from module geometry, not repeated in each module's parts array.
-    active_keys = {part.key for part in parts}
-    for row in _liner_rows(assembly, runtime_values):
-        if row["key"] in active_keys:
-            continue
-        try:
-            model = part_model_from_document({"parts": [row]}, row["key"],
-                                             angular_segments=count, include_children=False)
-            meshes.extend(_global_mesh(mesh, 0.0) for mesh in model.meshes)
-            notes.extend(model.notes)
-        except (ValueError, TypeError, KeyError, OverflowError, RuntimeError) as exc:
-            omitted.append(row["key"])
-            errors.append(f"{row['key']}: {exc}")
+    meshes.extend(liner_meshes)
+    notes.extend(liner_notes)
+    omitted.extend(liner_omitted)
+    errors.extend(liner_errors)
     notes.insert(0, "Configured mechanical positions in global column mm; lens translations and rotations follow "
                     "the same rigid pose as their magnetic fields. Physical children follow their declared parent; "
                     "shared bodies are drawn once under that ownership. Runtime aperture/slit openings and offsets. "

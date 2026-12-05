@@ -310,11 +310,16 @@ class WorkspaceLayouts(QObject):
         # Restoring presentation tabs must not emit computation requests.
         if not isinstance(tab_states, dict):
             return
+        if (tab_states.get("visualizationTabs") == "Magnetic field"
+                and tab_states.get("magneticFieldTabs") == "Lens current scan"):
+            tab_states = {**tab_states, "visualizationTabs": "Ray Diagram", "rayResultTabs": "Lens current scan"}
         for name, title in tab_states.items():
             if name == "physicalLayoutTabs" and isinstance(title, str):
                 title = {"2D section": "2D", "3D model editor": "3D Parts"}.get(title, title)
             if name == "energyFilterOutputTabs" and title == "Physical + rays":
                 title = "EELS spectrum"
+            if name == "rayResultTabs" and title == "Rays":
+                title = "Column Rays"
             tabs = self.tabs.get(name)
             if tabs is not None:
                 for index in range(tabs.count()):

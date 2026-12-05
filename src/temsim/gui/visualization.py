@@ -1158,24 +1158,31 @@ class VisualizationWorkspace(QWidget):
         self.ray_result_tabs.setObjectName("rayResultTabs")
         self.ray_models = QStackedWidget()
         self.ray_models.addWidget(self.ray_workspace_splitter)
-        self.ray_result_tabs.addTab(self.ray_models, "Rays")
-        self.ray_result_tabs.addTab(self.interactive_calculation.readout_panel, "Cached signals")
-        self.ray_result_tabs.setTabToolTip(1, "Current pixel detector counts and separate Advanced-bank readout")
+        self.ray_result_tabs.addTab(self.ray_models, "Column Rays")
+        from temsim.gui.lens_tuning_scan import LensTuningScanPage
+        from temsim.gui.single_electron_rays import LensScanRays, SingleElectronRays
+        self.single_electron_rays = SingleElectronRays()
+        self.ray_result_tabs.addTab(self.single_electron_rays, "Single electron")
+        self.lens_scan = LensTuningScanPage()
+        self.lens_scan_rays = LensScanRays()
+        self.lens_scan_stack = QStackedWidget()
+        self.lens_scan_stack.addWidget(self.lens_scan)
+        self.lens_scan_stack.addWidget(self.lens_scan_rays)
+        self.ray_result_tabs.addTab(self.lens_scan_stack, "Lens current scan")
+        cached_index = self.ray_result_tabs.addTab(self.interactive_calculation.readout_panel, "Cached signals")
+        self.ray_result_tabs.setTabToolTip(cached_index, "Editable instrument: current pixel detector counts and Advanced-bank readout")
         self.energy_filter_rays = EnergyFilterView(show_rays=True)
         self.energy_filter_rays.setObjectName("energyFilterRayView")
-        self.ray_result_tabs.addTab(self.energy_filter_rays, "Energy Filter rays")
-        self.ray_result_tabs.setTabToolTip(2, "Internal branch rays from the existing Energy Filter calculation")
-        from temsim.gui.single_electron_rays import SingleElectronRays
-        self.single_electron_rays = SingleElectronRays()
-        self.lens_scan_rays = None
-        self.ray_result_tabs.addTab(self.single_electron_rays, "Single electron")
+        filter_index = self.ray_result_tabs.addTab(self.energy_filter_rays, "Energy Filter rays")
+        self.ray_result_tabs.setTabToolTip(filter_index, "Editable instrument: internal rays from the Energy Filter calculation")
         field_page = self.magnetic_field.fem_field
-        field_page.trajectory_changed.connect(self.single_electron_rays.display_trace)
+        self.single_electron_rays.emission.result_changed.connect(field_page.set_trajectory)
         field_page.single_ray_requested.connect(self.show_single_electron_ray)
         field_page.lens_scan_requested.connect(self.show_lens_current_scan)
-        self.single_electron_rays.request_emission.connect(self.show_single_electron_emission)
+        self.single_electron_rays.request_field_map.connect(self.show_single_electron_field)
         self.single_electron_rays.request_lens_scan.connect(self.show_lens_current_scan)
-        self.magnetic_field.lens_scan.request_ray_diagram.connect(self.show_lens_scan_rays)
+        self.lens_scan.request_ray_diagram.connect(self.show_lens_scan_rays)
+        self.lens_scan_rays.request_scan.connect(self.show_lens_current_scan)
         # Publish the same accepted result to its ray and output views.
         # Opening either tab never creates another calculation request.
         self.energy_filter.result_displayed.connect(self.energy_filter_rays.display_result)
@@ -2589,7 +2596,7 @@ class VisualizationWorkspace(QWidget):
         self.ray_result_tabs.setCurrentWidget(self.ray_models)
         self._refresh_visible_ray_panels()
 
-    def show_single_electron_emission(self) -> None:
+    def show_single_electron_field(self) -> None:
         field = self.magnetic_field
         field.field_tabs.setCurrentWidget(field.fem_field)
         field.fem_field.set_single_electron_mode(True)
@@ -2600,29 +2607,22 @@ class VisualizationWorkspace(QWidget):
         self.tabs.setCurrentWidget(self.ray_page)
 
     def show_lens_scan_rays(self, data, currents, ray_id) -> None:
-        if self.lens_scan_rays is None:
-            from temsim.gui.single_electron_rays import LensScanRays
-            self.lens_scan_rays = LensScanRays()
-            self.lens_scan_rays.request_scan.connect(self.show_lens_current_scan)
-            self.ray_result_tabs.addTab(self.lens_scan_rays, "Lens current scan")
-            self._set_ray_width_references()
         self.lens_scan_rays.display_traces(data, currents, ray_id)
-        self.ray_result_tabs.setCurrentWidget(self.lens_scan_rays)
+        self.lens_scan_stack.setCurrentWidget(self.lens_scan_rays)
+        self.ray_result_tabs.setCurrentWidget(self.lens_scan_stack)
         self.tabs.setCurrentWidget(self.ray_page)
 
     def show_lens_current_scan(self) -> None:
-        field = self.magnetic_field
         if self.viewing_single_electron():
-            inputs = field.fem_field.single_electron_panel.inputs
-            field.lens_scan.set_emission({key: control.value() for key, control in inputs.items()})
-        field.field_tabs.setCurrentWidget(field.lens_scan)
-        self.tabs.setCurrentWidget(field)
+            inputs = self.single_electron_rays.emission.inputs
+            self.lens_scan.set_emission({key: control.value() for key, control in inputs.items()})
+        self.lens_scan_stack.setCurrentWidget(self.lens_scan)
+        self.ray_result_tabs.setCurrentWidget(self.lens_scan_stack)
+        self.tabs.setCurrentWidget(self.ray_page)
 
     def viewing_lens_current_scan(self) -> bool:
-        field = self.magnetic_field
-        if self.tabs.currentWidget() is self.ray_page:
-            return self.ray_result_tabs.currentWidget() is self.lens_scan_rays
-        return self.tabs.currentWidget() is field and field.field_tabs.currentWidget() is field.lens_scan
+        return (self.tabs.currentWidget() is self.ray_page
+                and self.ray_result_tabs.currentWidget() is self.lens_scan_stack)
 
     def viewing_single_electron(self) -> bool:
         if self.tabs.currentWidget() is self.ray_page:
@@ -2634,18 +2634,18 @@ class VisualizationWorkspace(QWidget):
     def _update_result_readout_visibility(self, *_args):
         editing = self.ray_models.currentWidget() is self.ray_workspace_splitter
         field_reference = self.tabs.currentWidget() is self.magnetic_field and self.magnetic_field.is_fem_field_visible()
-        dedicated_rays = self.ray_result_tabs.currentWidget() in (self.single_electron_rays, self.lens_scan_rays)
+        dedicated_rays = self.ray_result_tabs.currentWidget() in (self.single_electron_rays, self.lens_scan_stack)
         self.ray_source_status.setVisible(editing and not dedicated_rays)
         self.result_readout.setVisible(editing and not field_reference and not (self.tabs.currentWidget() is self.ray_page and dedicated_rays))
 
     def _set_ray_width_references(self):
         model = self.ray_models.currentWidget()
-        self.tabs.set_width_references(self.magnetic_field.fem_field, self.magnetic_field.lens_scan,
+        self.tabs.set_width_references(self.magnetic_field.fem_field, self.lens_scan,
                                        self.single_electron_rays, self.lens_scan_rays,
                                        model if model is not self.ray_workspace_splitter else None)
 
     def show_ray_model(self, material_fields=None):
-        """Display the selected executor's numerical rays in the workbench Rays tab."""
+        """Display the selected executor's numerical rays in Column Rays."""
         if material_fields is not None and self.ray_models.indexOf(material_fields) < 0:
             self.ray_models.addWidget(material_fields)
         self.ray_models.setCurrentWidget(material_fields or self.ray_workspace_splitter)
@@ -2653,7 +2653,7 @@ class VisualizationWorkspace(QWidget):
         self._update_result_readout_visibility()
         # Detector readouts and energy-filter rays belong to the editable instrument result.
         for page in (self.interactive_calculation.readout_panel, self.energy_filter_rays):
-            self.ray_result_tabs.setTabVisible(self.ray_result_tabs.indexOf(page), material_fields is None)
+            self.ray_result_tabs.setTabEnabled(self.ray_result_tabs.indexOf(page), material_fields is None)
         self.show_ray_diagram()
 
     def reveal_component(self, part, *, preferred_view: str = "ray",

@@ -1,4 +1,4 @@
-"""Longitudinal projections of the electron emitted in the FEM field view."""
+"""Single-electron emission and projected trajectories in the Ray Diagram."""
 
 import pyqtgraph as pg
 from PySide6.QtCore import Qt, Signal
@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
 from temsim.gui.compact_status_label import CompactStatusLabel
 from temsim.gui.projection_angle_controls import ProjectionAngleControls
+from temsim.gui.single_electron_panel import SingleElectronPanel
 from temsim.gui.transverse_projection import project_transverse_values, projection_axis_name
 
 
@@ -22,21 +23,22 @@ def _ray_plot(object_name):
 
 
 class SingleElectronRays(QWidget):
-    request_emission = Signal()
+    request_field_map = Signal()
     request_lens_scan = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._trace = None
+        self.emission = SingleElectronPanel()
         self.projection_controls = ProjectionAngleControls()
         self.fit = QPushButton("Fit trajectory")
-        self.emission_settings = QPushButton("Emission settings")
+        self.field_map = QPushButton("Show field map")
         self.lens_scan = QPushButton("Lens current scan")
         controls = QHBoxLayout()
         controls.addWidget(self.projection_controls)
         controls.addWidget(self.fit)
         controls.addStretch()
-        controls.addWidget(self.emission_settings)
+        controls.addWidget(self.field_map)
         controls.addWidget(self.lens_scan)
 
         self.plot = _ray_plot("singleElectronRayPlot")
@@ -47,12 +49,14 @@ class SingleElectronRays(QWidget):
                                        name="End point")
         self.status = CompactStatusLabel()
         layout = QVBoxLayout(self)
+        layout.addWidget(self.emission)
         layout.addLayout(controls)
         layout.addWidget(self.status)
         layout.addWidget(self.plot, 1)
 
         self.fit.clicked.connect(self._fit_trajectory)
-        self.emission_settings.clicked.connect(self.request_emission)
+        self.field_map.clicked.connect(self.request_field_map)
+        self.emission.result_changed.connect(self.display_trace)
         self.lens_scan.clicked.connect(self.request_lens_scan)
         self.projection_controls.angle_changed.connect(self._project)
         self.display_trace(None)
@@ -64,7 +68,7 @@ class SingleElectronRays(QWidget):
         if trace is None:
             for item in (self.trajectory, self.origin, self.endpoint):
                 item.clear()
-            self.status.setText("Open Emission settings to launch a single electron from the gun.")
+            self.status.setText("Choose Emit one electron to display its trajectory.")
             return
         self.status.setText(trace.summary)
         self._project(self.projection_controls.angle_deg)

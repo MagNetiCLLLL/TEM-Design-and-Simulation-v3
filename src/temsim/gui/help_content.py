@@ -178,7 +178,7 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
          "source angle", "colour", "conjugate", "magnetic", "virtual electrons",
          "particles", "spot", "intensity", "grid", "smoothing", "fixed colour scale"),
         """
-        <p><b>Where:</b> <b>Ray Diagram</b>, its transverse <b>Classical rays</b>
+        <p><b>Where:</b> <b>Ray Diagram → Column Rays</b>, its transverse <b>Classical rays</b>
         view, and <b>Conjugate planes</b>.</p>
         <p>For a material-field trace, select <b>Finite element (material fields)</b>
         in the <b>Simulation</b> menu. Ray Diagram shows representative particle paths
@@ -238,9 +238,9 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         "Compare the same test electrons at three FEM lens currents.",
         ("lens", "focus", "current", "FEM", "aberration", "chromatic", "pupil", "single electron"),
         """
-        <p>Open <b>Simulation → Lens current scan and aberrations</b>, or choose
-        <b>Lens current scan</b> in the single-electron field view or Ray Diagram to carry over
-        its launch settings. Choose a round lens, a signed centre current and a
+        <p>Open <b>Ray Diagram → Lens current scan</b>. To carry over launch settings
+        from <b>Single electron</b>, use the <b>Lens current scan</b> button on that page.
+        Choose a round lens, a signed centre current and a
         current step. The two physical objective windings change together.
         The first scan at a new current solves the pole-piece field in the
         background. Later scans at that current reuse the saved field.</p>
@@ -277,13 +277,12 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         Nanoprobe Normal magnetostatic solution. The X–Z section at Y = 0 shows
         magnetic flux density in tesla, including the field inside the pole pieces
         and across their gaps. It opens independently of a particle calculation.</p>
-        <p><b>Simulation → Single-electron emission</b> opens the emission controls
-        on this field map. Set the transverse position on the gun tip, the initial
+        <p>Open <b>Ray Diagram → Single electron</b>. Set the transverse position on the gun tip, the initial
         kinetic energy and the launch direction relative to the local surface normal.
         Choose <b>Emit one electron</b> to trace it through the three-dimensional
-        magnetic field and the electrode field. The map shows the X–Z projection
-        up to interception or arrival at the specimen. Use <b>Fit trajectory</b> for
-        near-axis paths or <b>Ray Diagram</b> to inspect the same trajectory at another angle.</p>
+        magnetic field and the electrode field. Rotate the projection to inspect the trajectory
+        up to interception or arrival at the specimen. <b>Show field map</b> overlays the same
+        trajectory on the X–Z field section. Use <b>Fit trajectory</b> to inspect near-axis paths.</p>
         <p>For individual sources in an editable instrument, open
         <b>Magnetic field → Field diagnostics</b> and choose <b>Component field vectors</b>.</p>
         <ol>

@@ -789,8 +789,6 @@ class MainWindow(QMainWindow):
         self.simulation_menu = SimulationMenu(self)
         self.menuBar().addMenu(self.simulation_menu)
         self.simulation_menu.mode_requested.connect(self.set_simulation_mode)
-        self.simulation_menu.single_electron_action.triggered.connect(self._open_single_electron_emission)
-        self.simulation_menu.lens_scan_action.triggered.connect(self.workspace.show_lens_current_scan)
         self.simulation_menu.configure_requested.connect(self._configure_lens_models)
         self.simulation_menu.aboutToShow.connect(self._refresh_simulation_mode)
         self.simulation_menu.set_state(self.state, material_fields=self._material_fields_active)
@@ -868,17 +866,13 @@ class MainWindow(QMainWindow):
         self._cache_settings_dialog.raise_()
         self._cache_settings_dialog.activateWindow()
 
-    def _open_single_electron_emission(self):
-        self.workspace.show_single_electron_emission()
-        self._refresh_ray_toolbar_context()
-
     def _refresh_ray_toolbar_context(self, *_args):
         single = self.workspace.viewing_single_electron()
         scanning = self.workspace.viewing_lens_current_scan()
-        self.simulation_menu.set_state(self.state, material_fields=self._material_fields_active,
-                                       single_electron=single, lens_scan=scanning)
+        self.simulation_menu.set_state(self.state, material_fields=self._material_fields_active)
         self._toolbar_preview.setText("Run lens scan" if scanning else "Emit one electron" if single else "Update rays")
-        self._toolbar_setup.setVisible(not scanning)
+        emission_controls_visible = single and self.workspace.tabs.currentWidget() is self.workspace.ray_page
+        self._toolbar_setup.setVisible(not scanning and not emission_controls_visible)
         self._toolbar_setup.setText("Emission settings" if single else "Calculate setup")
         for action in self._editable_ray_toolbar_actions:
             action.setVisible(not (self._material_fields_active or single or scanning))
@@ -1133,13 +1127,9 @@ class MainWindow(QMainWindow):
     def _request_toolbar_rays(self, editor_calculation):
         if self.workspace.viewing_lens_current_scan():
             self.workspace.show_lens_current_scan()
-            self.workspace.magnetic_field.lens_scan.run_button.click()
+            self.workspace.lens_scan.run_button.click()
         elif self.workspace.viewing_single_electron():
-            field = self.workspace.magnetic_field.fem_field
-            if not field.single_electron_panel.emit_button.isEnabled():
-                self._open_single_electron_emission()
-            else:
-                field.single_electron_panel.emit_button.click()
+            self.workspace.single_electron_rays.emission.emit_button.click()
         elif self._material_fields_active:
             self.fem_page.retrace.click()
         else:
@@ -1147,9 +1137,9 @@ class MainWindow(QMainWindow):
 
     def _cancel_toolbar_calculations(self):
         if self.workspace.viewing_lens_current_scan():
-            self.workspace.magnetic_field.lens_scan.cancel()
+            self.workspace.lens_scan.cancel()
         elif self.workspace.viewing_single_electron():
-            self.workspace.magnetic_field.fem_field.single_electron_panel.cancel()
+            self.workspace.single_electron_rays.emission.cancel()
         else:
             self._cancel_calculations()
 
@@ -1175,7 +1165,7 @@ class MainWindow(QMainWindow):
 
     def _open_calculate_setup(self):
         if self.workspace.viewing_single_electron():
-            self._open_single_electron_emission()
+            self.workspace.show_single_electron_ray()
             return
         if self._material_fields_active:
             self.fem_page.rebuild.click()
@@ -3711,7 +3701,7 @@ class MainWindow(QMainWindow):
         self.resize(1500, 920)
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
-        self.workspace.magnetic_field.lens_scan.cancel()
+        self.workspace.lens_scan.cancel()
         if self.fem_page is not None and self.fem_page.shutdown() is False:
             event.ignore()
             return
@@ -3763,10 +3753,10 @@ class MainWindow(QMainWindow):
         self.result_files.close()
         if getattr(self, "_help_dialog", None) is not None:
             self._help_dialog.close()
-        if not self.workspace.magnetic_field.fem_field.single_electron_panel.shutdown():
+        if not self.workspace.single_electron_rays.emission.shutdown():
             event.ignore()
             return
-        if not self.workspace.magnetic_field.lens_scan.shutdown():
+        if not self.workspace.lens_scan.shutdown():
             event.ignore()
             return
         super().closeEvent(event)

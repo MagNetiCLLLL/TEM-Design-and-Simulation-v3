@@ -12,7 +12,6 @@ from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPushButton, QVBox
 
 from temsim.gui.compact_status_label import CompactStatusLabel
 from temsim.gui.input_policy import WheelSafeComboBox as QComboBox
-from temsim.gui.single_electron_panel import SingleElectronPanel
 from temsim.paths import OPERATING_MODE_CONFIG_ROOT
 
 
@@ -115,7 +114,6 @@ class PolePieceFieldPage(QWidget):
 
     single_ray_requested = Signal()
     lens_scan_requested = Signal()
-    trajectory_changed = Signal(object)
     _TRAJECTORY_KEY = "X–Z projection  ·  ○ emission  ·  × endpoint"
 
     def __init__(self, parent=None):
@@ -144,15 +142,13 @@ class PolePieceFieldPage(QWidget):
         controls.addWidget(self.boundaries)
         controls.addWidget(self.fit)
 
-        self.single_electron_button = QPushButton("Single electron")
+        self.single_electron_button = QPushButton("Show electron trajectory")
         self.single_electron_button.setCheckable(True)
-        self.single_electron_button.setToolTip("Set the gun emission conditions and trace one electron in this reference field.")
-        self.single_electron_panel = SingleElectronPanel()
-        self.single_electron_panel.setEnabled(False)
+        self.single_electron_button.setToolTip("Overlay the single-electron trajectory on the reference field.")
         self.trajectory_fit = QPushButton("Fit trajectory")
         self.trajectory_fit.setToolTip("Fit both axes to the emitted electron, including narrow near-axis paths.")
-        self.single_ray = QPushButton("Ray Diagram")
-        self.single_ray.setToolTip("View this electron's trajectory in Ray Diagram.")
+        self.single_ray = QPushButton("Single electron")
+        self.single_ray.setToolTip("Open emission settings and the trajectory in Ray Diagram.")
         self.lens_scan = QPushButton("Lens current scan")
         self.lens_scan.setToolTip("Compare lens currents using these gun settings.")
         self.trajectory_key = CompactStatusLabel(self._TRAJECTORY_KEY)
@@ -192,7 +188,6 @@ class PolePieceFieldPage(QWidget):
         layout.addWidget(self.status)
         layout.addLayout(controls)
         layout.addLayout(actions)
-        layout.addWidget(self.single_electron_panel)
         layout.addWidget(self.plot, 1)
         layout.addWidget(self.readout)
         self.component.setEnabled(False)
@@ -205,7 +200,6 @@ class PolePieceFieldPage(QWidget):
         self.fit.clicked.connect(self._fit)
         self.plot.scene().sigMouseMoved.connect(self._position_changed)
         self.single_electron_button.toggled.connect(self._show_single_electron)
-        self.single_electron_panel.result_changed.connect(self._set_trajectory)
         self.trajectory_fit.clicked.connect(self._fit_trajectory)
         self.single_ray.clicked.connect(self.single_ray_requested)
         self.lens_scan.clicked.connect(self.lens_scan_requested)
@@ -215,36 +209,29 @@ class PolePieceFieldPage(QWidget):
         self.single_electron_button.setChecked(active)
 
     def _show_single_electron(self, active):
-        self.single_electron_panel.setVisible(active)
         self.trajectory_key.setVisible(active)
         self.trajectory_fit.setVisible(active)
-        self.single_ray.setVisible(active)
         self.lens_scan.setVisible(active)
         self.trajectory.setVisible(active)
         self.trajectory_markers.setVisible(active)
-        self.single_ray.setEnabled(self._trajectory_result is not None)
-        self.trajectory_fit.setEnabled(self._trajectory_result is not None)
+        self.trajectory_fit.setEnabled(self._section is not None and self._trajectory_result is not None)
 
     @Slot(object)
-    def _set_trajectory(self, result):
-        self._trajectory_result = None
+    def set_trajectory(self, result):
+        self._trajectory_result = result
         self.trajectory.clear()
         self.trajectory_markers.clear()
-        self.single_ray.setEnabled(False)
         self.trajectory_fit.setEnabled(False)
         self.trajectory_key.setText(self._TRAJECTORY_KEY)
-        if result is None:
-            self.trajectory_changed.emit(None)
+        if result is None or self._section is None:
             return
-        if self._section is None or result.metadata.get("field_sha256") != self._section.metadata["solution_sha256"]:
+        if result.metadata.get("field_sha256") != self._section.metadata["solution_sha256"]:
+            self._trajectory_result = None
             self.trajectory_key.setText("This trajectory belongs to a different magnetic field.")
-            self.trajectory_changed.emit(None)
             return
-        self._trajectory_result = result
         z, x = result.z_mm, result.x_mm
         self.trajectory.setData(z, x)
         self.trajectory_markers.setData(x=[z[0], z[-1]], y=[x[0], x[-1]], symbol=["o", "x"])
-        self.single_ray.setEnabled(True)
         self.trajectory_fit.setEnabled(True)
         if self.single_electron_button.isChecked():
             region = self.region.currentData()
@@ -253,7 +240,6 @@ class PolePieceFieldPage(QWidget):
                 self.region.setCurrentIndex(0)
             if self.region.currentData() is None:
                 self._fit_trajectory()
-        self.trajectory_changed.emit(result)
 
     def _fit_trajectory(self):
         if self._trajectory_result is None:
@@ -304,9 +290,9 @@ class PolePieceFieldPage(QWidget):
         self.region.setEnabled(self.region.count() > 1)
         self.fit.setEnabled(True)
         self.boundaries.setEnabled(True)
-        self.single_electron_panel.setEnabled(True)
         self.colourbar.show()
         self._fit()
+        self.set_trajectory(self._trajectory_result)
 
     def _draw_component(self, component):
         if self._section is None:

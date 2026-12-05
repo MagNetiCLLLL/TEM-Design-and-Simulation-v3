@@ -5786,14 +5786,11 @@ class MagneticFieldView(QWidget):
         layout.addWidget(self.view_stack, 1)
         layout.addWidget(self.status)
         from temsim.gui.pole_piece_field import PolePieceFieldPage
-        from temsim.gui.lens_tuning_scan import LensTuningScanPage
         self.fem_field = PolePieceFieldPage()
-        self.lens_scan = LensTuningScanPage()
         self.field_tabs = QTabWidget()
         self.field_tabs.setObjectName("magneticFieldTabs")
         self.field_tabs.addTab(working_page, "Field diagnostics")
         self.field_tabs.addTab(self.fem_field, "FEM pole-piece field")
-        self.field_tabs.addTab(self.lens_scan, "Lens current scan")
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(self.field_tabs)
@@ -5823,7 +5820,7 @@ class MagneticFieldView(QWidget):
         self.field_lines.match_reference.show()
 
     def is_fem_field_visible(self):
-        return self.field_tabs.currentWidget() in (self.fem_field, self.lens_scan)
+        return self.field_tabs.currentWidget() is self.fem_field
 
     def show_working_diagnostics(self):
         if not self._material_fields_only:

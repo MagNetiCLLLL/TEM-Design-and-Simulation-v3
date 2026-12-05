@@ -44,6 +44,10 @@ def initialize_thin_stations(state):
             math.erf((upper-field.center_z_m)/denominator)-math.erf((lower-field.center_z_m)/denominator))
         bx = sum(v*REFERENCE_RADIUS_M**i for i, j, v in entries if j == 1)
         by = -sum(i*v*REFERENCE_RADIUS_M**(i-1) for i, j, v in entries if j == 0 and i)
+        if order == 3:
+            # Thin-lens round lenses have no spherical aberration to correct, so
+            # hexapoles start switched off instead of inheriting finite-field strengths.
+            bx = by = 0.
         rows[field.key] = dict(owner=field.component_key, z_mm=float(components[field.component_key].z_mm),
                                order=order, x=bx*integral_mm, y=by*integral_mm)
     charge, momentum, _ = electron(state)

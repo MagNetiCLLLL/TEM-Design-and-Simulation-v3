@@ -32,6 +32,7 @@ Use the project interpreter `.venv/Scripts/python.exe` (Python 3.12). `temsim` r
   - `plan --default-nanoprobe --rays N --step-mm S --axes axes.json --output new.temexp` captures a Nanoprobe working point with ideal coils.
   - Outputs are never overwritten; pass a new `--output` path.
 - Corrector field solve/sample: `.venv/Scripts/python.exe -m temsim.corrector_field_cli {solve,sample} ...`
+- Probe-corrector conjugacy check (FEM): `PYTHONPATH=src .venv/Scripts/python.exe tools/nanoprobe_total_field/conjugacy.py <new report.json>`. Relations and tolerances are in `configs/operating_modes/corrector_conjugacy.toml`; the method-independent math is `physics/corrector_conjugacy.py`. Crossover counts per interval are in `configs/operating_modes/topology_references.toml` and appear as `relative_crossovers` in a FEM replay result.
 - FEM total-field scripts: run from `tools/nanoprobe_total_field/` (they import siblings such as `common`, `trial`, `report`), with `PYTHONPATH=src`. Example: `replay.py <destination> --profile <working point>`.
 
 Long runs (FEM solves, particle traces) should run in the background.

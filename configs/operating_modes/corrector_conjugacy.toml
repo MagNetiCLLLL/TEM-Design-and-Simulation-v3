@@ -1,0 +1,30 @@
+schema = "probe-corrector-conjugacy-v1"
+
+# First-order conjugate-plane relations of the C3 + Probe Corrector column.
+# Each relation is measured with paraxial principal rays launched at the source
+# plane and traced through the method's own fields (nominal, zero-loss rays;
+# not a particle-bundle crossover). Planes are installed optical reference
+# planes of the named components (column origin + optical_reference_local_z_mm).
+# Tolerances are working values set on 2026-12-05 and may be tightened.
+
+[feg_c3_probe_corrector.hp2_to_hp1]
+description = "HP2 is imaged onto HP1 through TL22/TL21 with unit first-order magnification. One intermediate crossover between TL22 and TL21 makes the relay inverting."
+source_component = "probe_hp2_hexapole"
+target_component = "probe_hp1_hexapole"
+# Allowed axial distance between the HP2 image and the HP1 plane (mm).
+plane_tolerance_mm = 0.5
+# Required |magnification| = sqrt(|det A|) at the HP2 image, and its tolerance.
+magnification_magnitude = 1.0
+magnification_tolerance = 0.02
+
+[feg_c3_probe_corrector.hp1_to_coma_free]
+description = "HP1 is imaged onto the radial coma-free plane of the probe-forming lenses (Mini Condenser and objective), so scanning about that plane adds no radial coma."
+source_component = "probe_hp1_hexapole"
+# The coma-free plane is searched between these components' reference planes and the specimen surface.
+search_from_component = "ac_deflector"
+search_to_specimen_offset_mm = -1.0
+# Allowed axial distance between the HP1 image and the coma-free plane (mm).
+plane_tolerance_mm = 0.5
+# Specimen semi-angle of the aperture rays and beam tilt used to measure coma.
+probe_semi_angle_mrad = 20.0
+tilt_mrad = 1.0

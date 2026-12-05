@@ -69,7 +69,7 @@ bdist_wheel = "temsim._build.FreshWheel"
 "temsim.gui" = ["assets/*.svg"]
 
 [tool.setuptools.data-files]
-"share/tem-design-simulation-v3" = ["requirements-cad.txt"]
+"share/tem-design-simulation-v3" = ["setup.py"]
 "share/tem-design-simulation-v3/configs/detectors/eds" = ["configs/detectors/eds/*.toml"]
 "share/tem-design-simulation-v3/configs/environments" = ["configs/environments/*.toml"]
 "share/tem-design-simulation-v3/configs/instruments" = ["configs/instruments/*.toml"]

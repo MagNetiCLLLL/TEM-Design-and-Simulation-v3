@@ -2,7 +2,6 @@
 
 import os
 from pathlib import Path
-import sys
 
 
 def cad_process_root() -> Path:
@@ -32,13 +31,9 @@ def cad_interpreter(root: Path, override=None) -> Path:
 def setup_instructions(root=None, interpreter=None):
     root = Path(root or cad_process_root()).resolve()
     executable = cad_interpreter(root, interpreter)
-    invoke = "& " if os.name == "nt" else ""
     return (
-        "Install the optional STEP geometry engine in a separate environment:\n"
-        f'python -m venv "{root / "environment" / "cad"}"\n'
-        f'{invoke}"{_default_interpreter(root)}" '
-        f'-m pip install -r "{root / "requirements-cad.txt"}"\n'
+        "Install or repair the STEP CAD environment with the project installer:\n"
+        f'python "{root / "setup.py"}" --cad-only\n'
         "Set TEMSIM_CAD_PYTHON to another CAD environment's Python executable if needed.\n"
-        f"Selected CAD interpreter: {executable}\n"
-        "The simulator's Python environment is unchanged."
+        f"Selected CAD interpreter: {executable}"
     )

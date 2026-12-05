@@ -662,6 +662,11 @@ def _apply_operating_mode_pair(
         )
 
     state.sync_objective()
+    from temsim.simulation_modes import is_thin
+    if is_thin(state):
+        # Thin planes ignore percent presets; apply the thin model's own point.
+        from temsim.thin_working_points import apply_thin_working_point
+        apply_thin_working_point(state, condenser.key, column_name=column_name)
     image_projection = None
     return AppliedOperatingModes(condenser, projector, changed, image_projection)
 
@@ -708,6 +713,8 @@ def apply_operating_mode_pair(
         for field in ("inserted", "readout_enabled"):
             if hasattr(device, field):
                 saved.append((device, field, getattr(device, field)))
+    from copy import deepcopy
+    saved_thin_planes = deepcopy(getattr(state, "thin_lens_planes", {}))
     try:
         return _apply_operating_mode_pair(
             state, condenser_key, projector_key, **arguments
@@ -715,6 +722,8 @@ def apply_operating_mode_pair(
     except Exception:
         for obj, field, value in reversed(saved):
             setattr(obj, field, value)
+        if hasattr(state, "thin_lens_planes"):
+            state.thin_lens_planes = saved_thin_planes
         state.sync_objective()
         raise
 

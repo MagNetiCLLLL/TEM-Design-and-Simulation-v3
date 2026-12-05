@@ -46,6 +46,8 @@ The GUI exposes three calculation methods. Each is a separately excited instrume
 | Ideal coil | `"unified"` + `round_lens_field_model = "copper_coil"` | `state.ideal_coil_inputs` |
 | FEM (material fields) | Separate executor: `tools/nanoprobe_total_field/replay.py`, `physics/joint_fem_column.py` | Saved working point (`working-point.json`, `excitation.json`, `.sol`) |
 
+Thin-lens working points live in `configs/operating_modes/catalog.toml` under `thin_lens_working_points` and are applied by `thin_working_points.py` (on first thin entry and when a preset is applied in thin mode). In thin mode the objective acts as its pre-field, one plane above the specimen (`specimen_offset_mm`), and the probe-corrector hexapoles are zero because thin-lens Cs is zero.
+
 The legacy Gaussian-field modes (`custom`, `ideal`, `unified` with Gaussian round lenses) are not one of the three methods in use.
 
 ### Methods must not interfere or be mixed

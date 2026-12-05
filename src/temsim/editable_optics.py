@@ -108,6 +108,7 @@ def select_optics_mode(state, mode, *, fem_profile=None):
         # Resolve these before switching, including currently disabled lenses.
         defaults = {lens.key: _initial_plane(lens, _lens(state, lens.key)[1]) for lens in state.lenses
                     if lens.key not in state.thin_lens_planes}
+        first_entry = not any(lens.key in state.thin_lens_planes for lens in state.lenses)
         if state.simulation_mode == "unified":
             set_gaussian_geometry_coupling(state, "fixed_calibration")
             set_round_lens_field_model(state, "gaussian")
@@ -115,6 +116,11 @@ def select_optics_mode(state, mode, *, fem_profile=None):
         state.thin_lens_planes.update(defaults)
         from temsim.editable_auxiliary import initialize_thin_stations
         initialize_thin_stations(state)
+        if first_entry:
+            # A stored thin working point replaces the percent-derived planes,
+            # so the thin model does not start from another model's calibration.
+            from temsim.thin_working_points import apply_current_thin_working_point
+            apply_current_thin_working_point(state)
     else:
         switch_mode(state, "unified")
         set_gaussian_geometry_coupling(state, "fixed_calibration")

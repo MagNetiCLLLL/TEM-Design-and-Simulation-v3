@@ -131,8 +131,12 @@ if __name__ == "__main__":
     edits = {key: getattr(args, key) for key in APERTURE_ELECTRODES if getattr(args, key) is not None}
     if args.prepare_only:
         import sys
+        import common
         from gun_shield_electric import installed_axes_and_request
-        request, r, z, _ = installed_axes_and_request(sys.modules[__name__], opening_edits=edits)
+        from temsim.joint_fem import fem_gun_lens_voltage_kv
+        lens_kv = fem_gun_lens_voltage_kv(excitation=common.read(common.excitation_file()))
+        request, r, z, _ = installed_axes_and_request(sys.modules[__name__], opening_edits=edits,
+                                                      gun_lens_voltage_kv=lens_kv)
         print(f"Electrode grid {len(r)} x {len(z)} nodes, {len(request['rings'])} electrode annuli.")
     else:
         run(opening_edits=edits)

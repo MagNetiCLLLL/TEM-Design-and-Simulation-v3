@@ -18,6 +18,16 @@ relative_residual = 2e-7
 # constant permeability (each material's maximum secant B/(mu0 H) on its curve).
 material_model = "linear"
 
+# Linear-model relative permeability. Material names are labels for the user; values are
+# adjustable. A label not listed uses the maximum secant B/(mu0 H) of its own B-H curve
+# (armco_pure_iron about 18303, permenorm_5000_h2 about 96156).
+[magnetic.relative_permeability]
+# armco_pure_iron = 18302.8
+
+# Optional permeability of individual named field regions (currently only the gun sleeve is named).
+[magnetic.region_relative_permeability]
+# "feg_accelerator/magnetic_sleeve_1" = 1.0
+
 [bore]
 column_axial_pitch_mm = 0.25
 column_radial_nodes = 21
@@ -30,8 +40,48 @@ gun_azimuth_nodes = 40
 round_lens_symmetry = true
 multipole_window_margin_mm = 20.0
 
+[hard_edge]
+# Hard-Edge Lens FEM (user decision 2026-12-06). The FEM solves the complete magnetic
+# circuits; the exported bore field is then zero outside the union of the excited
+# lenses' axial windows and never crosses a shield plane.
+# Window = working gap (round lens) or winding extent (multipole) extended on each side by
+# L = ln(1 / residual_fraction) * R / j01, with R the bore radius and j01 = 2.405 the first
+# zero of J0: the slowest on-axis decay exp(-j01 z / R) of a field-free bore with
+# high-permeability walls (Laplace equation in cylindrical coordinates; J. D. Jackson,
+# Classical Electrodynamics, 3rd ed., Sec. 3.7-3.8). residual_fraction = 1e-3 gives L = 2.87 R.
+# Gaps and bores come from the shared column manifest (src/temsim/physics/hard_edge_lens.py).
+enabled = true
+residual_fraction = 1.0e-3
+# 0 = pure hard edge. A positive length adds a raised-cosine ramp outside each window edge.
+# Shield planes are always hard.
+edge_smoothing_mm = 0.0
+# z from the emitting tip. 450 mm is the gun exit: no lens field enters the gun.
+shield_planes_from_tip_mm = [450.0]
+
 [electrostatic]
+# Accelerator field model (user decision 2026-12-06):
+#   "uniform": pure acceleration. The gun-lens region (tip to the exit-anode face) keeps
+#              its non-uniform FEM field, solved with the accelerator held at the anode
+#              potential. From the anode face to the grounded outlet the potential rises
+#              linearly with z at every radius (E_r = 0, no lens action); after it the
+#              column is field-free. See src/temsim/physics/uniform_accelerator.py.
+#   "fem":     the solved field of the rings and sleeve segments (non-uniform, reserved
+#              for the future non-uniform mode).
+accelerator_field = "uniform"
 exit_mm = 1650.0
 downstream_max_pitch_mm = 2.0
 relative_residual = 1e-9
 maximum_vertices = 2000000
+
+[excitation]
+# FEM-own default excitation of the electrostatic gun lens, kV relative to the tip.
+# Not read by the thin-lens or ideal-coil methods, and not taken from the shared
+# FEG.toml default_voltage_kv. A rebuild setting "gun_lens_voltage_kv" overrides it.
+# The gun lens sets the total beam current available to the column (user decision 2026-12-06).
+# 2026-12-06 full-rebuild scan with the uniform (pure-acceleration) accelerator: every value
+# from 0.05 to 0.8 kV gives one gun crossover. Its median position and the gun-exit current:
+# 0.05 kV 27 mm 2.1 nA; 0.3 kV 35 mm 5.7 nA; 0.5 kV 50 mm 21 nA; 0.6 kV 74 mm 54 nA;
+# 0.7 kV 143 mm 188 nA; 0.8 kV 304 mm 682 nA, but 7 % of the current no longer crosses.
+# An early crossover lets the beam diverge onto the sleeve across the field-free-lens accelerator.
+# 0.7 kV is the user-chosen default: the largest current with a single, compact crossover.
+gun_lens_voltage_kv = 0.7

@@ -16,12 +16,20 @@ from temsim.physics.continuous_gun_field import _boundary_arrays
 from temsim.physics.planar_gun_field import request_digest
 
 
-def install_current_electrodes(request, gun=None):
-    """Reuse only the stored curvature and numerical grid, with the live gun circuits."""
+def install_current_electrodes(request, gun=None, gun_lens_voltage_kv=None):
+    """Reuse only the stored curvature and numerical grid, with the live gun circuits.
+
+    ``gun_lens_voltage_kv`` is the FEM-own gun-lens excitation (kV from the tip). It
+    replaces the shared manifest default so the methods keep independent excitations.
+    """
     if gun is None:
         gun = FieldEmissionGun()
         foil, = [row for row in request["rings"] if row["key"] == "C1_aperture"]
         gun.c1_aperture.radius_mm = foil["inner_m"] * 1000.
+    if gun_lens_voltage_kv is not None:
+        if gun.electrostatic_lens.voltage_reference != "tip":
+            raise ValueError("The FEM gun-lens excitation is defined relative to the tip")
+        gun.electrostatic_lens.voltage_kv = float(gun_lens_voltage_kv)
     gun.c1_aperture.validate()
     source_exit = request["domain"]["gun_exit_m"]
     gun_exit = gun.exit_plane_z_mm * .001
@@ -64,7 +72,9 @@ def install_current_electrodes(request, gun=None):
     request["limitations"] = [line for line in request["limitations"] if "dielectric polarization" not in line]
     request["limitations"] += [
         "The seven external rings use a nominal equal divider; the OEM connections are unmeasured.",
-        "The floating sleeve has zero initial net charge. Accumulated intercepted current and surface charging are omitted.",
+        "The floating sleeve has zero initial net charge. Accumulated intercepted current and surface charging are omitted."
+        if current["floating_conductors"] else
+        "Each sleeve segment is held at its ring's divider potential. Intercepted current and surface charging are omitted.",
         "The spacer permittivity is nominal. Space charge, tip image forces and tunnelling are omitted.",
     ]
     request["reference_case"].update(lens_bias_V=next(row["potential_rise_v"] for row in current["rings"]
@@ -118,11 +128,11 @@ def installed_unpowered_stops(request, gun):
     return stops
 
 
-def installed_axes_and_request(electric, gun=None, *, opening_edits=None):
+def installed_axes_and_request(electric, gun=None, *, opening_edits=None, gun_lens_voltage_kv=None):
     """Fit the numerical seed grid to the installed stack and retain column-local pitch."""
     request, r, z = electric.base_request_and_axes(opening_edits)
     seed_exit = request["domain"]["gun_exit_m"]
-    geometry = install_current_electrodes(request, gun)
+    geometry = install_current_electrodes(request, gun, gun_lens_voltage_kv)
     shift = request["domain"]["gun_exit_m"] - seed_exit
     if shift:
         # Tip and first external electrode stay in place. Beyond the old exit
@@ -140,7 +150,23 @@ def run(common, electric, c1_aperture_diameter_um=None, *, opening_edits=None):
 
     if c1_aperture_diameter_um is not None:
         opening_edits = dict(opening_edits or {}, c1_aperture_um=c1_aperture_diameter_um)
-    request, r, z, geometry = installed_axes_and_request(electric, opening_edits=opening_edits)
+    from temsim.joint_fem import fem_gun_lens_voltage_kv
+    lens_kv = fem_gun_lens_voltage_kv(excitation=common.read(common.excitation_file()))
+    request, r, z, geometry = installed_axes_and_request(electric, opening_edits=opening_edits,
+                                                         gun_lens_voltage_kv=lens_kv)
+    request["gun_lens_voltage_kv"] = lens_kv
+    from temsim.physics.uniform_accelerator import (accelerator_mode, apply_uniform_accelerator,
+                                                    hold_accelerator_at_anode, uniform_window)
+    mode = accelerator_mode(common.DEFAULTS["electrostatic"])
+    window = None
+    if mode == "uniform":
+        # Pure acceleration: solve the gun-lens region with a field-free accelerator, then
+        # replace everything downstream of the exit anode by the linear potential.
+        held = hold_accelerator_at_anode(request)
+        window = uniform_window(request)
+        request["accelerator_field_model"] = dict(mode="uniform", held_at_exit_anode_potential=held, **window)
+    else:
+        request["accelerator_field_model"] = dict(mode="fem")
     filenames = list(request["implementation_sha256"])
     package = Path(temsim.__file__).resolve().parent
     files = {p.name:p for p in package.rglob("*.py") if p.name in filenames}
@@ -167,13 +193,25 @@ def run(common, electric, c1_aperture_diameter_um=None, *, opening_edits=None):
                                tolerance=common.DEFAULTS["electrostatic"]["relative_residual"])
     if fem.vertex_count > maximum:
         raise ValueError("Complete electrode mesh including curved-tip cut vertices exceeds its budget")
+    dirichlet_error = float(abs(fem.nodal_voltage[fixed]-values[fixed]).max())
+    gun_exit = request["domain"]["gun_exit_m"]
+    axial = np.linspace(0, gun_exit, 1 + round(gun_exit / .0005))
+    phi, field = fem.interpolate(np.column_stack((np.zeros(len(axial)), np.zeros(len(axial)), axial)))
+    if window is not None:
+        if np.any(fem.cut_cells[:, fem.z[:-1] >= window["start_m"] - 1e-12]):
+            raise ValueError("The uniform accelerator would overwrite curved-conductor cut cells")
+        fem.nodal_voltage = apply_uniform_accelerator(fem.z, fem.nodal_voltage.reshape(len(fem.r), len(fem.z)),
+                                                      window).reshape(fem.nodal_voltage.shape)
+        downstream = axial >= window["start_m"] - 1e-12
+        from temsim.physics.uniform_accelerator import uniform_potential
+        phi = np.where(downstream, uniform_potential(axial, window), phi)
+        field = np.array(field, copy=True)
+        field[downstream] = 0.0
+        field[downstream & (axial <= window["stop_m"]), 2] = -window["gradient_v_per_m"]
     out = common.OUT / "electrostatic.npz"
     temp = out.with_suffix(".tmp.npz")
     electric.save_transport_field(temp, request, fem)
     temp.replace(out)
-    gun_exit = request["domain"]["gun_exit_m"]
-    axial = np.linspace(0, gun_exit, 1 + round(gun_exit / .0005))
-    phi, field = fem.interpolate(np.column_stack((np.zeros(len(axial)), np.zeros(len(axial)), axial)))
     np.savetxt(common.OUT / "electrostatic-axis.csv", np.column_stack((axial*1000,phi,field[:,2])),
                header="z_from_tip_mm,potential_relative_to_tip_V,Ez_V_per_m",delimiter=",",comments="")
     conductors = []
@@ -187,7 +225,7 @@ def run(common, electric, c1_aperture_diameter_um=None, *, opening_edits=None):
                                net_free_charge_C=net, sum_absolute_nodal_charges_C=absolute, voltage_spread_V=spread))
     receipt = dict(request=request,request_sha256=request_digest(request),file_sha256=common.sha(out),
                    vertices=fem.vertex_count,elements=fem.element_count,residual=fem.residual,
-                   dirichlet_error_V=float(abs(fem.nodal_voltage[fixed]-values[fixed]).max()),
+                   dirichlet_error_V=dirichlet_error,
                    isolated_conductors=conductors,axis_csv_sha256=common.sha(common.OUT / "electrostatic-axis.csv"))
     common.write("electrostatic.json",receipt)
     save_profile(common, request, receipt)

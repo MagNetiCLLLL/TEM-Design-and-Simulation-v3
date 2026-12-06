@@ -303,6 +303,85 @@ def branch_relative_crossover_report(state, branch):
         return _unresolved(str(exc))
 
 
+@lru_cache(maxsize=1)
+def gun_rules():
+    path = OPERATING_MODE_CONFIG_ROOT / "topology_references.toml"
+    with path.open("rb") as stream:
+        return tuple(tuple(row) for row in tomllib.load(stream)["feg_gun"]["rules"])
+
+
+def axis_crossings(relative, hysteresis=0.02):
+    """Planes after which each particle has crossed the beam axis.
+
+    ``relative`` is (particles, planes, 2), measured from the beam centroid. Each
+    particle is projected on its own direction at the last plane; a crossing is a sign
+    change of that projection. Stretches where the particle is closer than
+    ``hysteresis`` of its own largest excursion are ignored, so a particle that only
+    grazes the axis is not counted twice.
+    """
+    end = relative[:, -1]
+    norm = np.linalg.norm(end, axis=1)
+    unit = np.divide(end, norm[:, None], out=np.zeros_like(end), where=norm[:, None] > 0)
+    s = np.einsum("ijk,ik->ij", relative, unit)
+    size = np.abs(s)
+    sign = np.where(size > hysteresis * size.max(axis=1, keepdims=True), np.sign(s), 0.0)
+    crossings, last = [[] for _ in range(len(s))], np.zeros(len(s))
+    for j in range(s.shape[1]):
+        flip = np.flatnonzero((sign[:, j] != 0) & (last != 0) & (sign[:, j] != last))
+        for i in flip:
+            crossings[i].append(j)
+        last = np.where(sign[:, j] != 0, sign[:, j], last)
+    return crossings
+
+
+def gun_crossover_report(z_mm, xy_m, weights, *, gun_exit_mm):
+    """Count axis crossings of the gun-exit beam from the emitting tip to the gun exit.
+
+    Only particles alive on every plane (the gun-exit survivors) are used. Each particle's
+    crossings are counted (see ``axis_crossings``); the beam's crossover count is the
+    current-weighted median. The current share of every count is reported, so marginal
+    rays that cross more often (aberrations) stay visible.
+    """
+    try:
+        rules = gun_rules()
+        if len(rules) != 1 or tuple(rules[0][1:3]) != ("tip", "gun_exit"):
+            raise ValueError("The gun rule must span the tip to the gun exit")
+        key, _, _, expected = rules[0]
+    except (KeyError, ValueError, TypeError) as exc:
+        return _unresolved(f"Could not resolve the gun crossover interval: {exc}")
+    z, xy, w = np.asarray(z_mm, float), np.asarray(xy_m, float), np.asarray(weights, float)
+    inside = (z > 0) & (z <= float(gun_exit_mm) + 1e-9)
+    z, xy = z[inside], xy[:, inside]
+    if xy.shape[:2] != (len(w), len(z)) or len(z) < 3:
+        return _unresolved("The gun particle history does not match its weights and planes.")
+    live = np.isfinite(xy).all(axis=(1, 2)) & (w > 0)
+    if np.count_nonzero(live) < 3:
+        return _unresolved("Fewer than three weighted particles reach the gun exit.")
+    xy, w = xy[live], w[live] / w[live].sum()
+    crossings = axis_crossings(xy - np.einsum("i,ijk->jk", w, xy)[None])
+    counts = np.array([len(c) for c in crossings])
+    order = np.argsort(counts, kind="stable")
+    median = int(counts[order][np.searchsorted(np.cumsum(w[order]), 0.5)])
+    shares = {str(int(n)): float(w[counts == n].sum()) for n in np.unique(counts)}
+    positions = []
+    for k in range(int(counts.max())):
+        rows = np.flatnonzero(counts > k)
+        at = np.array([0.5 * (z[crossings[i][k] - 1] + z[crossings[i][k]]) for i in rows])
+        rank = np.argsort(at)
+        cum = np.cumsum(w[rows][rank]) / w[rows].sum()
+        positions.append(dict(current_share=float(w[rows].sum()),
+                              z_mm_p10_p50_p90=[float(at[rank][np.searchsorted(cum, q)]) for q in (0.1, 0.5, 0.9)]))
+    status = "PASS" if median == expected else "FAIL"
+    row = dict(between=["tip", "gun_exit"], bounds_mm=[0.0, float(gun_exit_mm)], expected_count=expected,
+               median_crossings=median, current_share_by_crossings=shares, crossings=positions,
+               particles=int(live.sum()), maximum_sample_spacing_mm=float(np.diff(z).max()), status=status)
+    return dict(schema="gun-axis-crossings-v1", status=status, intervals={key: row},
+                message=f"{status}: the current-weighted median electron crosses the axis {median} time(s) "
+                        f"between the tip and the gun exit.",
+                method="Per gun-exit survivor, sign changes of its centroid-relative position projected on its "
+                       "own exit direction, with 2 % hysteresis; current-weighted median over the beam.")
+
+
 def fem_relative_crossover_report(z_mm, xy_m, weights, *, geometry, gun_exit_mm, surface_mm):
     try:
         regions = fem_regions(geometry, gun_exit_mm, surface_mm)

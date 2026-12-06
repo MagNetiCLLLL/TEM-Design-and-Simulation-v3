@@ -105,7 +105,8 @@ def _validate_snapshot(snapshot):
 
 def hardware_regions(row):
     """Independent material domains of the installed native hardware."""
-    if row.get("accelerator_guard_geometry") == "outer_divider_floating_sleeve_v1":
+    from temsim.gun_accelerator_geometry import SLEEVE_PROFILES
+    if row.get("accelerator_guard_geometry") in SLEEVE_PROFILES:
         return ("magnetic_sleeve",)
     if row.get("geometry_template_key", row.get("key")) in HEXAPOLE_STAGES:
         if row.get("model_3d", {}).get("base", {}).get("kind", "existing") == "existing":
@@ -113,6 +114,10 @@ def hardware_regions(row):
                     else ("pole_pins", "return_yoke"))
     if row.get("key") in {"objective_upper_pole", "@vacuum_liner:c1_c2_to_upper_objective"} and "terminal_tube_length_mm" in row:
         return ("terminal_tube",)
+    if (row.get("mechanical_profile") == "c1_c2_pole_piece_cartridge"
+            and row.get("material_class") == "soft_magnetic"):
+        # Resolved permeable carriers each carry a labelled material; the separator stays nonmagnetic.
+        return ("c1_carrier", "c2_carrier")
     return ()
 
 
@@ -187,6 +192,11 @@ def material_application_scope(part) -> str:
                 "Stored material metadata does not create a solid or change its calibrated field.")
     profile = part_data(part).get("mechanical_profile")
     if "magnetic_sleeve" in hardware_regions(part_data(part)):
+        from temsim.gun_accelerator_geometry import SEGMENTED_SLEEVE
+        if part_data(part).get("accelerator_guard_geometry") == SEGMENTED_SLEEVE:
+            return ("The 3D total-field solve uses the segmented accelerator sleeve and its "
+                    "selected magnetic material. Rebuild the field after a material edit. "
+                    "The electrostatic solve holds each sleeve segment at its ring's divider potential.")
         return ("The 3D total-field solve uses the continuous accelerator sleeve and its "
                 "selected magnetic material. Rebuild the field after a material edit. "
                 "The electrostatic solve treats the isolated sleeve as one floating conductor.")

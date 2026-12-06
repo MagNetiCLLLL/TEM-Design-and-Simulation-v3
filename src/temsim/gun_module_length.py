@@ -2,10 +2,12 @@
 import math
 from numbers import Real
 
+from temsim.gun_accelerator_geometry import SLEEVE_PROFILES
+
 
 def is_linked_accelerator(part):
     return (part.get("key") == "feg_accelerator"
-            and part.get("accelerator_guard_geometry") == "outer_divider_floating_sleeve_v1"
+            and part.get("accelerator_guard_geometry") in SLEEVE_PROFILES
             and part.get("model_3d", {}).get("base", {}).get("kind", "existing") == "existing")
 
 

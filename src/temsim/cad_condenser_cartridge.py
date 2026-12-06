@@ -1,8 +1,10 @@
 """Explicit mechanical partition of the shared C1/C2 carrier.
 
 The saved separator is an engineering adaptation of a generic nonmagnetic
-pole support. It is not another optical gap or a measured OEM material map.
-Existing pole pieces, windings and yokes retain their own material ownership.
+pole support. Its carriers are either unresolved mixed material (display only,
+not a magnetic-solver input) or, once resolved, soft magnetic: the carriers then
+join the C1 and C2 poles to the outer yokes and the nonmagnetic separator is
+the shared C1/C2 working gap.
 """
 
 from copy import deepcopy
@@ -18,6 +20,9 @@ PREFIX = "mechanical_cartridge_"
 STRUCTURE = "carrier_separator_carrier"
 STATUS = "engineering_reconstruction_not_oem"
 LEDGER = "docs/references/cad-round-lenses.md"
+UNRESOLVED = "mixed_material_cartridge_user_photo_unresolved"
+# User decision 2026-12-06: the carriers are permeable and close the shared-pole circuit.
+RESOLVED = "soft_magnetic"
 FIELDS = frozenset(PREFIX + suffix for suffix in (
     "structure", "geometry_status", "geometry_source", "geometry_source_urls",
     "spacer_material", "spacer_start_local_z_mm", "spacer_end_local_z_mm", "pole_keys",
@@ -58,8 +63,8 @@ def validate_cartridge_geometry(row, by_key=None):
         raise ValueError(f"{row['key']}: cartridge geometry_source_urls are required")
     if row.get(PREFIX + "spacer_material") != "non_magnetic_structural":
         raise ValueError(f"{row['key']}: cartridge spacer material must remain non_magnetic_structural")
-    if row.get("material_class") != "mixed_material_cartridge_user_photo_unresolved":
-        raise ValueError(f"{row['key']}: cartridge carriers must retain unresolved mixed material")
+    if row.get("material_class") not in (UNRESOLVED, RESOLVED):
+        raise ValueError(f"{row['key']}: cartridge carriers must be unresolved mixed material or soft magnetic")
     start = _number(row, "local_start_z_mm")
     end = _number(row, "local_end_z_mm")
     a = _number(row, PREFIX + "spacer_start_local_z_mm")
@@ -113,16 +118,23 @@ def cartridge_solids(part, by_key=None):
                       "mechanical_outer_diameter_mm", "vacuum_inner_diameter_mm",
                       "magnetic_lens_keys", "material_class"}}
     evidence = (LEDGER, *row[PREFIX + "geometry_source_urls"])
+    resolved = row["material_class"] == RESOLVED
+    suffix = "" if resolved else "_unresolved"
     sections = (
-        ("c1_carrier_unresolved", start, a, row["material_class"]),
+        ("c1_carrier" + suffix, start, a, row["material_class"]),
         ("nonmagnetic_separator_assumed", a, b, "nonmagnetic_housing"),
-        ("c2_carrier_unresolved", b, end, row["material_class"]),
+        ("c2_carrier" + suffix, b, end, row["material_class"]),
     )
-    note = ("Three sections partition the existing shared carrier envelope. The nonmagnetic "
-            "separator is a generic construction-family engineering assumption, not a known OEM "
-            "material or an optical gap. Carrier material subdivision remains unresolved. "
-            "Existing poles, yokes, windings and analytic lens fields are separate and unchanged; "
-            "these display/CAD sections are not an added magnetic-material solver input.")
+    if resolved:
+        note = ("Three sections partition the shared carrier envelope. The soft-magnetic carriers "
+                "join the C1 and C2 poles to the end plates and outer yokes; the nonmagnetic "
+                "separator is the shared C1/C2 working gap (user decision 2026-12-06).")
+    else:
+        note = ("Three sections partition the existing shared carrier envelope. The nonmagnetic "
+                "separator is a generic construction-family engineering assumption, not a known OEM "
+                "material or an optical gap. Carrier material subdivision remains unresolved. "
+                "Existing poles, yokes, windings and analytic lens fields are separate and unchanged; "
+                "these display/CAD sections are not an added magnetic-material solver input.")
     return tuple(SolidSpec(str(row["key"]), region, material,
                            annulus(lo, hi, inner, outer), evidence, STATUS, note,
                            deepcopy(parameters))

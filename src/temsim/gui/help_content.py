@@ -19,7 +19,7 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         """
         <p>The workbench opens on <b>Physical Layout → 2D</b>. You can inspect the
         instrument while a particle preview runs or a saved result loads.
-        Choose <b>Simulation → Finite element (material fields)</b> to view electron
+        Choose <b>Simulation → Hard-Edge Lens FEM</b> to view electron
         trajectories for the selected FEM working point in <b>Ray Diagram</b>.</p>
         <h3>Using the column editor in an approximation</h3>
         <ol>
@@ -81,7 +81,7 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         "Apply illumination and projection presets, choose accuracy and manage calculation scope.",
         ("Microprobe", "Nanoprobe", "Normal", "Large angle", "Image", "Diffraction",
          "CPU", "GPU", "live tuning", "cutoff", "cancel", "cache", "Simulation",
-         "finite element", "material fields", "thin lens", "ideal electromagnetic coils", "ampere-turns", "numerical settings",
+         "finite element", "hard-edge lens FEM", "material fields", "thin lens", "ideal electromagnetic coils", "ampere-turns", "numerical settings",
          "crossover", "strong excitation", "weak excitation", "Gun Lens", "C1", "spot size",
          "C2", "C3", "ADL", "Mini Condenser", "Objective", "probe current"),
         """
@@ -127,10 +127,12 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         a two-dimensional beam waist.</p>
         <h3>Calculation model and numerical resolution</h3>
         <ul>
-          <li><b>Finite element (material fields)</b> displays trajectories in
+          <li><b>Hard-Edge Lens FEM</b> displays trajectories in
           <b>Ray Diagram</b> for a working point with solved electrode and magnetic
-          fields. Its geometry, electrode voltages and winding currents belong to
-          that working point. After changing these inputs, rebuild the fields and
+          fields. The finite-element solve includes the complete magnetic circuits; each
+          lens field is then set to zero outside an axial window around its working gap,
+          and no lens field crosses a shield plane such as the gun exit. Its geometry,
+          electrode voltages and winding currents belong to that working point. After changing these inputs, rebuild the fields and
           retrace the particles to obtain trajectories for the new settings.</li>
           <li><b>Thin-lens approximation</b> applies the optical action at one axial
           position. Set the position in millimetres and the signed equivalent field
@@ -180,7 +182,7 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         """
         <p><b>Where:</b> <b>Ray Diagram → Column Rays</b>, its transverse <b>Classical rays</b>
         view, and <b>Conjugate planes</b>.</p>
-        <p>For a material-field trace, select <b>Finite element (material fields)</b>
+        <p>For a material-field trace, select <b>Hard-Edge Lens FEM</b>
         in the <b>Simulation</b> menu. Ray Diagram shows representative particle paths
         through the selected working point, from the emitting tip to interception or
         arrival at the specimen.</p>

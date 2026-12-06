@@ -101,7 +101,7 @@ def setup(level, order):
     for name, curve in curves.items():
         if linear:
             # No saturation: the material only supplies a constant permeability.
-            mu_r = linear_relative_permeability(curve)
+            mu_r = material_relative_permeability(name, curve)
             rel[name] = ng.CoefficientFunction(mu_r)
             tangent[name] = ng.CoefficientFunction(mu_r)
             energy[name] = 0.5 * mu_r * h * h
@@ -121,10 +121,24 @@ def setup(level, order):
         tangent[name] = fun.Differentiate()(h)
         energy[name] = fun.Integrate()(h)
 
-    def material(data):
-        return mesh.MaterialCF(
-            {k: data[mat] for k, (mat, _) in meta["materials"].items()}
-        )
+    # Optional permeability per named field region (linear model only).
+    region_mu = {}
+    if linear:
+        for region, mu_r in region_relative_permeability().items():
+            labels = meta.get("named_regions", {}).get(region)
+            if not labels:
+                raise ValueError(f"No named mesh region {region!r} for a permeability override")
+            region_mu.update({label: mu_r for label in labels})
+
+    def material(data, kind):
+        out = {}
+        for k, (mat, _) in meta["materials"].items():
+            if k in region_mu:
+                mu_r = region_mu[k]
+                out[k] = 0.5 * mu_r * h * h if kind == "energy" else ng.CoefficientFunction(mu_r)
+            else:
+                out[k] = data[mat]
+        return mesh.MaterialCF(out)
 
     return (
         mesh,
@@ -132,9 +146,9 @@ def setup(level, order):
         u,
         H,
         h,
-        material(rel),
-        material(tangent),
-        material(energy),
+        material(rel, "rel"),
+        material(tangent, "tangent"),
+        material(energy, "energy"),
         meta,
     )
 
@@ -147,11 +161,35 @@ def material_model():
 
 
 def linear_relative_permeability(curve):
-    """Constant relative permeability: the maximum secant B/(mu0 H) of the material's own curve."""
+    """Default constant relative permeability: the maximum secant B/(mu0 H) of the material's own curve."""
     h = np.asarray(curve["h_a_per_m"], float)
     b = np.asarray(curve["b_t"], float)
     keep = h > 0
     return float(np.max(b[keep] / (mu_0 * h[keep])))
+
+
+def _permeability(value, label):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not np.isfinite(value) or value < 1:
+        raise ValueError(f"Relative permeability for {label} must be a finite number >= 1")
+    return float(value)
+
+
+def material_relative_permeability(name, curve):
+    """Linear-model permeability of a material label; material names are only labels for the user.
+
+    [magnetic.relative_permeability] in the FEM config overrides a label; otherwise
+    the maximum secant of the label's B-H curve is used.
+    """
+    overrides = DEFAULTS["magnetic"].get("relative_permeability", {})
+    if name in overrides:
+        return _permeability(overrides[name], name)
+    return linear_relative_permeability(curve)
+
+
+def region_relative_permeability():
+    """Linear-model permeability for named field regions, e.g. the gun's accelerator sleeve."""
+    return {region: _permeability(value, region)
+            for region, value in DEFAULTS["magnetic"].get("region_relative_permeability", {}).items()}
 
 
 def solve(level, order, *, reuse_factor=False, inexact_newton=False, relative_tolerance=None):
@@ -358,9 +396,10 @@ def solve(level, order, *, reuse_factor=False, inexact_newton=False, relative_to
             constitutive_range=peaks,
             formulation="3-D full H; volumetric winding curl(T)=J",
             material_model=material_model(),
-            linear_relative_permeability=({solid["material"]: linear_relative_permeability(solid["curve"])
+            linear_relative_permeability=({solid["material"]: material_relative_permeability(solid["material"], solid["curve"])
                                            for solid in inputs()[0]["solids"]}
                                           if material_model() == "linear" else None),
+            region_relative_permeability=(region_relative_permeability() if material_model() == "linear" else None),
         ),
     )
 

@@ -161,7 +161,8 @@ def accelerator_solids(part):
     if annuli:
         from temsim.part_materials import material_for_region
         sleeve = material_for_region(part, "magnetic_sleeve")
-        materials = {"floating_tube": "soft_magnetic" if sleeve["magnetic_response"] == "bh" else "nonmagnetic_housing",
+        sleeve_class = "soft_magnetic" if sleeve["magnetic_response"] == "bh" else "nonmagnetic_housing"
+        materials = {"floating_tube": sleeve_class, "divider_tube": sleeve_class,
                      "dielectric": "insulator",
                      "exit_anode": "electrode", "voltage_ring": "electrode"}
         return tuple(SolidSpec(

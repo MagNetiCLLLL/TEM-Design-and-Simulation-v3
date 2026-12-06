@@ -6,7 +6,8 @@ from PySide6.QtWidgets import QMenu
 
 
 OPTICS_LABELS = {
-    "fem": "Finite element (material fields)",
+    # Complete magnetic circuits by FEM; each lens field is cut hard outside its axial window.
+    "hard_edge_lens_fem": "Hard-Edge Lens FEM",
     "thin": "Thin-lens approximation",
     "coil": "Ideal electromagnetic coils",
 }
@@ -62,6 +63,6 @@ class SimulationMenu(QMenu):
         self.cache_settings_action = self.addAction("Performance and cache…")
 
     def set_state(self, state, *, material_fields=False):
-        current = "fem" if material_fields else editor_optics_mode(state)
+        current = "hard_edge_lens_fem" if material_fields else editor_optics_mode(state)
         for key, action in self.mode_actions.items():
             action.setChecked(key == current)

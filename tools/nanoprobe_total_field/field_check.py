@@ -34,6 +34,14 @@ def inspect(level, order):
     with np.load(OUT / (name + "-column.npz")) as f:
         z, r, b = f["z_m"], f["radii_m"], f["polar_field_T"]
     table_receipt = read(OUT / (name + "-bore.json"))
+    edge = table_receipt.get("hard_edge_lens")
+
+    def hard_edge(z_m):
+        """The exported tables carry the hard-edge windows; compare like with like."""
+        if not edge:
+            return np.ones(np.shape(z_m))
+        from temsim.physics.hard_edge_lens import window_mask
+        return window_mask(z_m, edge["windows"], edge["shield_planes_from_tip_mm"], edge["edge_smoothing_mm"])
     if "column_vacuum_continuation_radius_mm" in table_receipt:
         from bore import column_wall_points
 
@@ -59,6 +67,7 @@ def inspect(level, order):
             from temsim.physics.bore_symmetry import symmetrize
             windows = [tuple(w) for w in symmetry["multipole_windows_m"]]
             exact = symmetrize(z[pages], angles, exact[:, None], windows, axis_at_index0=False)[:, 0]
+        exact = exact * hard_edge(z[pages])[:, None, None]
         field_error = np.linalg.norm(b[pages, -1] - exact, axis=-1)
         if not np.allclose(b[pages, -1], exact, rtol=1e-9, atol=1e-12):
             raise ValueError(
@@ -138,25 +147,15 @@ def inspect(level, order):
     errors = []
     native_outer_errors = []
     unregistered_outer = []
-    shield_data = next(
-        (
-            s
-            for s in recipe["solids"]
-            if s.get("field_region") == "feg_accelerator/magnetic_sleeve"
-        ),
-        None,
-    )
+    from bore import sleeve_intervals, sleeve_solids, within
+
+    shield_data = sleeve_solids(recipe)
     if shield_data:
         iron = mesh.MaterialCF(
-            {k: 1 for k in metadata["named_regions"][shield_data["field_region"]]},
+            {k: 1 for s in shield_data for k in metadata["named_regions"][s["field_region"]]},
             default=0,
         )
-        section = np.asarray(shield_data["shape"]["section_zr_mm"]) * 1e-3
-        sleeve_start, sleeve_stop = (
-            section[:, 0].min() + exit_m,
-            section[:, 0].max() + exit_m,
-        )
-        sleeve_inner, sleeve_outer = section[:, 1].min(), section[:, 1].max()
+        sleeve_inner, sleeve_outer, sleeve_parts = sleeve_intervals(shield_data, exit_m)
     exterior_rows = []
     max_error_location = {}
     for j, plane in enumerate(obs):
@@ -202,7 +201,7 @@ def inspect(level, order):
             axial_native = plane
             if shield_data:
                 initial_iron = iron(initial).ravel() > 0
-                if sleeve_start + 1e-13 < plane < sleeve_stop - 1e-13:
+                if within(plane, sleeve_parts, 1e-13):
                     nominal_iron = (ro > sleeve_inner + 1e-12) & (
                         ro < sleeve_outer - 1e-12
                     )
@@ -234,9 +233,9 @@ def inspect(level, order):
                         registered_r[wall] = radius + fraction * (
                             lower[wall] - 1e-8 - radius
                         )
-                elif np.isclose(plane, sleeve_start, atol=1e-13, rtol=0):
+                elif any(np.isclose(plane, lo, atol=1e-13, rtol=0) for lo, _ in sleeve_parts):
                     axial_native = plane - 1e-8
-                elif np.isclose(plane, sleeve_stop, atol=1e-13, rtol=0):
+                elif any(np.isclose(plane, hi, atol=1e-13, rtol=0) for _, hi in sleeve_parts):
                     axial_native = plane + 1e-8
             registered = points(registered_r, axial_native)
             if shield_data and np.any((iron(registered).ravel() > 0) != nominal_iron):
@@ -244,6 +243,7 @@ def inspect(level, order):
                     "Gun verification found inconsistent reference material sides"
                 )
             desired[~inside] = raw(registered)
+        desired = desired * hard_edge(plane)
         tracked = flown_fields(xy, plane, gun_table)
         difference = np.linalg.norm(desired - tracked, axis=1)
 

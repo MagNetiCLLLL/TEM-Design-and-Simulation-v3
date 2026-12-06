@@ -111,15 +111,42 @@ def gun_radii_for_sleeve(inner_m, outer_m):
     return np.sort(np.r_[base, extra]) if extra else base
 
 
+SLEEVE_REGION = "feg_accelerator/magnetic_sleeve"
+
+
+def sleeve_solids(recipe):
+    """The accelerator sleeve: one continuous solid or its divider segments, in axial order."""
+    rows = [s for s in recipe["solids"]
+            if s.get("field_region") == SLEEVE_REGION or s.get("field_region", "").startswith(SLEEVE_REGION + "_")]
+    return sorted(rows, key=lambda s: min(p[0] for p in s["shape"]["section_zr_mm"]))
+
+
+def sleeve_intervals(shields, gun_exit_m):
+    """Common inner/outer radii (m) and axial intervals (m from the tip) of the sleeve parts."""
+    sections = [np.asarray(s["shape"]["section_zr_mm"]) * 1e-3 for s in shields]
+    inner = {round(float(x[:, 1].min()), 12) for x in sections}
+    outer = {round(float(x[:, 1].max()), 12) for x in sections}
+    if len(inner) != 1 or len(outer) != 1:
+        raise ValueError("All accelerator sleeve segments must share one bore and one outer radius")
+    intervals = [(x[:, 0].min() + gun_exit_m, x[:, 0].max() + gun_exit_m) for x in sections]
+    return inner.pop(), outer.pop(), intervals
+
+
+def within(values, intervals, margin=0.0):
+    """True where a position lies strictly inside one of the axial intervals."""
+    inside = np.zeros(np.shape(values), dtype=bool)
+    for lo, hi in intervals:
+        inside |= (values > lo + margin) & (values < hi - margin)
+    return inside
+
+
 def shield_gun_table(
-    mesh, native_b, metadata, shield, z, r, a, field, gun_z, gun_exit_m=0.45
+    mesh, native_b, metadata, shields, z, r, a, field, gun_z, gun_exit_m=0.45
 ):
     """Retain the complete native B outside a material-free inner cylinder."""
-    names = metadata["named_regions"][shield["field_region"]]
+    names = [k for shield in shields for k in metadata["named_regions"][shield["field_region"]]]
     iron = mesh.MaterialCF({k: 1 for k in names}, default=0)
-    section = np.asarray(shield["shape"]["section_zr_mm"]) * 1e-3
-    ri, ro = section[:, 1].min(), section[:, 1].max()
-    lo, hi = section[:, 0].min() + gun_exit_m, section[:, 0].max() + gun_exit_m
+    ri, ro, intervals = sleeve_intervals(shields, gun_exit_m)
     radii = gun_radii_for_sleeve(ri, ro)
     inner_mask = radii <= r[-1]
     radial = RegularGridInterpolator(
@@ -132,10 +159,11 @@ def shield_gun_table(
     # Exact axial end-plane samples take the vacuum trace, so the last exterior
     # interpolation cell on each end is not contaminated with high-mu material.
     z_eval = gun_z_ext.copy()
-    at_lo = np.isclose(z_eval, lo, rtol=0, atol=1e-13)
-    at_hi = np.isclose(z_eval, hi, rtol=0, atol=1e-13)
-    z_eval[at_lo] -= 1e-8
-    z_eval[at_hi] += 1e-8
+    for lo, hi in intervals:
+        at_lo = np.isclose(z_eval, lo, rtol=0, atol=1e-13)
+        at_hi = np.isclose(z_eval, hi, rtol=0, atol=1e-13)
+        z_eval[at_lo] -= 1e-8
+        z_eval[at_hi] += 1e-8
 
     def points(rad, az, axial):
         return mesh(
@@ -160,11 +188,9 @@ def shield_gun_table(
 
     # At the cylindrical inner face use the vacuum trace of the actual meshed
     # interface along each azimuth, for the endpoint of the last live bore cell.
-    face = np.isclose(radius, ri, rtol=0, atol=1e-13) & (z_eval > lo) & (z_eval < hi)
+    face = np.isclose(radius, ri, rtol=0, atol=1e-13) & within(z_eval, intervals)
     wall_axial, wall_angle = np.meshgrid(gun_z, a, indexing="ij")
-    live_wall = (
-        (wall_axial > lo + 1e-13) & (wall_axial < hi - 1e-13) & bool(radius.size)
-    )
+    live_wall = within(wall_axial, intervals, 1e-13) & bool(radius.size)
     angle, axial = wall_angle[live_wall], wall_axial[live_wall]
     lower = np.full_like(angle, r[-1])
     upper = np.full_like(angle, ri + min(0.1e-3, 0.5 * (ro - ri)))
@@ -184,9 +210,7 @@ def shield_gun_table(
         wall_range = [1000 * float(lower.min()), 1000 * float(upper.max())]
         wall_radius = np.full((len(gun_z), len(a)), np.nan)
         wall_radius[live_wall] = lower - 1e-8
-        collar = (
-            (radius > r[-1]) & (radius < ri - 1e-13) & (z_eval > lo) & (z_eval < hi)
-        )
+        collar = (radius > r[-1]) & (radius < ri - 1e-13) & within(z_eval, intervals)
         if np.any(collar):
             # An edited dimension can place an extra nominal vacuum node
             # between the safe cylinder and the faceted inner material face.
@@ -199,9 +223,7 @@ def shield_gun_table(
         gas = face | collar
         if np.any(iron(points(radius[gas], phi[gas], z_eval[gas]))):
             raise ValueError("Incorrect material trace at the cylindrical bore")
-    outer_face = (
-        np.isclose(radius, ro, rtol=0, atol=1e-13) & (z_eval > lo) & (z_eval < hi)
-    )
+    outer_face = np.isclose(radius, ro, rtol=0, atol=1e-13) & within(z_eval, intervals)
     if np.any(outer_face):
         outer = radius[outer_face]
         outside_angle, outside_axial = phi[outer_face], z_eval[outer_face]
@@ -242,6 +264,7 @@ def shield_gun_table(
             outer_table_field="Native full nonlinear FEM B including sleeve material; vacuum-side interface endpoints",
             sleeve_inner_mesh_radius_mm=wall_range,
             sleeve_inner_nominal_mm=1000 * ri,
+            sleeve_intervals_from_tip_mm=[[1000 * lo, 1000 * hi] for lo, hi in intervals],
             sleeve_outer_nominal_mm=1000 * ro,
             sleeve_tetrahedra=len(nodes),
             sleeve_volume_m3=float(volumes.sum()),
@@ -351,6 +374,44 @@ def round_lens_symmetry(recipe, drives, cfg):
     return apply
 
 
+def hard_edge_lens(recipe, drives, cfg):
+    """Hard-Edge Lens FEM: zero the bore field outside the excited lenses' windows.
+
+    Returns ``None`` when ``[hard_edge]`` is disabled. Windows and their source are
+    defined in ``temsim.physics.hard_edge_lens``.
+    """
+    from temsim.physics.hard_edge_lens import (hard_edge_settings, installed_column_parts,
+                                               lens_windows, window_mask)
+    settings = hard_edge_settings(cfg)
+    if settings is None:
+        return None
+    from native_paths import ROOT
+    from temsim.module_manifest import read_document
+    config = ROOT / "configs/instruments"
+    parts = installed_column_parts(read_document(config / "column/C3_ProbeCorrector.toml"),
+                                   read_document(config / "project_and_recording_system/NoEnergyFilter.toml"))
+    sources = {k: dict(v, current_A=drives[k]) for k, v in recipe["sources"].items()}
+    windows = lens_windows(parts, sources, exit_from_tip_mm(recipe), settings["residual_fraction"])
+
+    def mask(z_m):
+        return window_mask(z_m, windows, settings["shield_planes_from_tip_mm"], settings["edge_smoothing_mm"])
+
+    def apply(z_m, table):
+        return table * mask(z_m).reshape((-1,) + (1,) * (table.ndim - 1))
+
+    apply.mask = mask
+    apply.record = dict(method="Hard-Edge Lens FEM", **settings, windows=windows,
+                        decay_length="ln(1/residual_fraction) * R / j01, j01 = 2.405 (Jackson, Sec. 3.7-3.8)")
+    return apply
+
+
+def axial_energy_kept(z_m, table, mask):
+    """Fraction of the on-axis integral of |B|^2 kept by the hard-edge mask."""
+    b2 = np.sum(np.asarray(table)[:, 0, 0, :] ** 2, axis=-1)
+    total = np.trapezoid(b2, z_m)
+    return float(np.trapezoid(b2 * mask, z_m) / total) if total > 0 else 1.0
+
+
 def build(level, order):
     name = f"magnetic{level}-p{order}"
     receipt = read(OUT / (name + ".json"))
@@ -362,14 +423,11 @@ def build(level, order):
     cfg = DEFAULTS["bore"]
     recipe, drives = inputs()
     symmetry = round_lens_symmetry(recipe, drives, cfg)
+    hard_edge = hard_edge_lens(recipe, drives, DEFAULTS.get("hard_edge"))
     gun_exit_m = exit_from_tip_mm(recipe) * 0.001
     column_shift = gun_exit_m - 0.45
     frame = {"gun_exit_m": gun_exit_m} if column_shift else {}
-    shields = [
-        s
-        for s in recipe["solids"]
-        if s.get("field_region") == "feg_accelerator/magnetic_sleeve"
-    ]
+    shields = sleeve_solids(recipe)
     gun_radius = (
         0.012
         if not shields
@@ -396,7 +454,7 @@ def build(level, order):
             mesh,
             mu_0 * relative_mu * H,
             metadata,
-            shields[0],
+            shields,
             zg,
             rg,
             ag,
@@ -408,6 +466,12 @@ def build(level, order):
         radii, gun_values, shield_info = rg, bg[gun_indices], {}
     if symmetry is not None:
         gun_values = symmetry(gunz, ag, gun_values)
+    if hard_edge is not None:
+        # Keep the complete-circuit field for analysis; transport reads the hard-edge table.
+        np.savez_compressed(OUT / (name + "-gun-native.npz"), z_m=gunz, radii_m=radii,
+                            polar_field_T=gun_values, field_sha=receipt["solution_sha256"], **frame)
+        gun_kept = axial_energy_kept(gunz, gun_values, hard_edge.mask(gunz))
+        gun_values = hard_edge(gunz, gun_values)
     np.savez_compressed(
         OUT / (name + "-gun.npz"),
         z_m=gunz,
@@ -453,6 +517,14 @@ def build(level, order):
     if symmetry is not None:
         b = b.copy()
         b[keep] = symmetry(z[keep], a, b[keep])
+    edge_record = None
+    if hard_edge is not None:
+        np.savez_compressed(OUT / (name + "-column-native.npz"), z_m=z[keep], radii_m=r,
+                            polar_field_T=b[keep], field_sha=receipt["solution_sha256"], **frame)
+        edge_record = dict(hard_edge.record, axial_B2_kept_gun=gun_kept,
+                           axial_B2_kept_column=axial_energy_kept(z[keep], b[keep], hard_edge.mask(z[keep])))
+        b = b.copy()
+        b[keep] = hard_edge(z[keep], b[keep])
     np.savez_compressed(
         OUT / (name + "-column.npz"),
         z_m=z[keep],
@@ -471,6 +543,7 @@ def build(level, order):
             column_dz_mm=cfg["column_axial_pitch_mm"],
             azimuth_nodes=len(a),
             round_lens_symmetry=None if symmetry is None else symmetry.record,
+            hard_edge_lens=edge_record,
             radius_mm=float(r[-1] * 1000),
             **shield_info,
             **column_info,

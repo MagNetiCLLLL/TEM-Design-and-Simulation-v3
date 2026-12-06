@@ -50,6 +50,7 @@ def accelerator_profile(destination, request, electric_field):
         "voltage_ring": ("#69798a", "Grading electrodes"),
         "dielectric": ("#dcc7aa", "Ceramic"),
         "floating_tube": ("#286560", "Floating Ni–Fe sleeve"),
+        "divider_tube": ("#286560", "Ni–Fe sleeve segments on the divider"),
         "exit_anode": ("#b17d43", "Independent anode"),
     }
     fig, (section, axis) = plt.subplots(2, 1, sharex=True, figsize=(9.6, 6.0), layout="constrained")
@@ -302,7 +303,7 @@ def summarize(name, destination=OUT, base=OUT):
     with np.load(base / "electrostatic.npz") as field:
         if not np.isclose(gun_exit_m, electrode_request["domain"]["gun_exit_m"], rtol=0, atol=1e-12):
             raise ValueError("The gun trace does not end at the solved electrode handoff")
-        if electrode_request.get("floating_conductors"):
+        if electrode_request.get("accelerator_stack"):
             accelerator_profile(destination, electrode_request, field)
     # Use the final relativistic momenta of actual gun survivors at the handoff.
     # The requested cathode-to-column voltage alone cannot verify acceleration.
@@ -346,7 +347,9 @@ def summarize(name, destination=OUT, base=OUT):
         intercepts=hits,
         max_column_step_um=float(np.diff(grid).max() * 1e6),
     )
-    from temsim.optics.relative_crossovers import fem_relative_crossover_report
+    from temsim.optics.relative_crossovers import fem_relative_crossover_report, gun_crossover_report
+    data["gun_crossovers"] = gun_crossover_report(
+        tip["z"] * 1000, tip["paths"], weight * (tip["events"] == -1), gun_exit_mm=gun_exit_m * 1000)
     data["relative_crossovers"] = fem_relative_crossover_report(
         z * 1000, paths, weight[ids], geometry=read(base / "magnetic-input.json"),
         gun_exit_mm=gun_exit_m * 1000, surface_mm=data["sample_z_mm"])

@@ -19,6 +19,23 @@ APERTURE_ELECTRODES = {
 }
 
 
+def fem_gun_lens_voltage_kv(settings=None, excitation=None):
+    """FEM gun-lens voltage (kV from the tip): rebuild setting, else the run's excitation, else the FEM default."""
+    import math
+    import tomllib
+
+    for source in (settings or {}, excitation or {}):
+        if "gun_lens_voltage_kv" in source:
+            value = source["gun_lens_voltage_kv"]
+            break
+    else:
+        with (project_root() / "configs/physics/nanoprobe_total_field.toml").open("rb") as stream:
+            value = tomllib.load(stream)["excitation"]["gun_lens_voltage_kv"]
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+        raise ValueError("The FEM gun-lens voltage must be a finite, non-negative number of kV.")
+    return float(value)
+
+
 def fem_aperture_openings(request, settings=None):
     """Return foil diameters in µm, applying edits within the installed apertures."""
     from temsim.module_manifest import part_data

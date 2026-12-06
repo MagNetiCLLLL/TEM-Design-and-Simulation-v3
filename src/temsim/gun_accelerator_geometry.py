@@ -2,6 +2,11 @@
 from dataclasses import dataclass, replace
 import math
 
+FLOATING_SLEEVE = "outer_divider_floating_sleeve_v1"
+SEGMENTED_SLEEVE = "outer_divider_segmented_sleeve_v1"
+SLEEVE_PROFILES = frozenset({FLOATING_SLEEVE, SEGMENTED_SLEEVE})
+SLEEVE_ROLES = frozenset({"floating_tube", "divider_tube"})
+
 
 @dataclass(frozen=True)
 class GunAnnulus:
@@ -24,12 +29,18 @@ def accelerator_outer_annuli(part):
     """Return the full new stack, or an empty tuple for a saved legacy layout.
 
     The outside electrodes replace the former inner plates. Each axial gap
-    has vacuum through the bore, one floating sleeve and peripheral ceramic.
+    has vacuum through the bore, the inner sleeve and peripheral ceramic.
+
+    ``outer_divider_floating_sleeve_v1`` keeps one continuous, isolated sleeve.
+    ``outer_divider_segmented_sleeve_v1`` cuts the sleeve at the midpoints
+    between neighbouring rings, leaving ``sleeve_segment_gap_mm`` of vacuum at
+    each cut. Each segment is wired to its own ring's divider potential, so the
+    acceleration is spread over all stages instead of concentrating in two gaps.
     """
     profile = part.get("accelerator_guard_geometry")
     if profile is None:
         return ()
-    if profile != "outer_divider_floating_sleeve_v1":
+    if profile not in SLEEVE_PROFILES:
         raise ValueError(f"Unknown accelerator guard geometry {profile!r}")
     def length(key):
         value = float(part[key])
@@ -58,9 +69,21 @@ def accelerator_outer_annuli(part):
     potential = length("exit_anode_potential_kv") * 1000
     if part.get("voltage_start_reference") != "exit_anode" or not 0 <= potential < length("default_high_tension_kv") * 1000:
         raise ValueError("Connect the seven-ring divider to its separate entrance anode")
-    annuli = [
-        GunAnnulus("magnetic_sleeve", "floating_tube", length("sleeve_start_local_z_mm"),
-                   length("sleeve_stop_local_z_mm"), inner, sleeve_outer, assignment["material_key"]),
+    sleeve_start, sleeve_stop = length("sleeve_start_local_z_mm"), length("sleeve_stop_local_z_mm")
+    if profile == FLOATING_SLEEVE:
+        annuli = [GunAnnulus("magnetic_sleeve", "floating_tube", sleeve_start, sleeve_stop,
+                             inner, sleeve_outer, assignment["material_key"])]
+    else:
+        gap = length("sleeve_segment_gap_mm")
+        cuts = [(a + b) / 2 for a, b in zip(centers, centers[1:])]
+        if gap <= 0 or not sleeve_start < cuts[0] - gap / 2 or not cuts[-1] + gap / 2 < sleeve_stop:
+            raise ValueError("Each sleeve segment needs a positive length and a positive insulating gap")
+        edges = [sleeve_start] + [x for c in cuts for x in (c - gap / 2, c + gap / 2)] + [sleeve_stop]
+        annuli = [GunAnnulus(f"magnetic_sleeve_{i + 1}", "divider_tube", edges[2 * i], edges[2 * i + 1],
+                             inner, sleeve_outer, assignment["material_key"],
+                             divider_fraction=i / (len(centers) - 1))
+                  for i in range(len(centers))]
+    annuli += [
         GunAnnulus("exit_anode", "exit_anode", length("exit_anode_start_local_z_mm"),
                    length("exit_anode_stop_local_z_mm"), length("exit_anode_inner_radius_mm"),
                    length("exit_anode_outer_radius_mm"), "electrode", potential_rise_v=potential),
@@ -80,6 +103,7 @@ def accelerator_outer_annuli(part):
             axial_contact = min(a.stop_mm, b.stop_mm) - max(a.start_mm, b.start_mm)
             if radial_contact > 0 and axial_contact > 0:
                 raise ValueError(f"Accelerator regions overlap: {a.region} and {b.region}")
-            if radial_contact >= 0 and axial_contact >= 0 and "floating_tube" in (a.role, b.role) and "dielectric" not in (a.role, b.role):
-                raise ValueError("The floating sleeve must be insulated from driven electrodes")
+            if (radial_contact >= 0 and axial_contact >= 0 and SLEEVE_ROLES & {a.role, b.role}
+                    and "dielectric" not in (a.role, b.role)):
+                raise ValueError("Each sleeve part must be insulated from the other electrodes")
     return tuple(annuli)

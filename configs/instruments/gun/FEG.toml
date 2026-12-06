@@ -138,18 +138,23 @@ bore_diameter_mm = 10.0
 stage_centers_z_mm = [42.0, 95.33333333333333, 148.66666666666666, 202.0, 255.33333333333334, 308.6666666666667, 362.0]
 accelerator_electrode_stack_form = "repeated_annular_electrode_stages"
 accelerator_electrode_stack_evidence_status = "user_supplied_side_view_topology_not_dimensionally_calibrated"
-accelerator_electrode_stack_evidence_source = "User-defined seven exterior rings and one continuous interior sleeve, without an OEM scale or cross section. Ring and sleeve sizes, insulation and wiring are engineering assumptions."
+accelerator_electrode_stack_evidence_source = "User-defined seven exterior rings and an interior sleeve, without an OEM scale or cross section. Ring and sleeve sizes, insulation and wiring are engineering assumptions."
 default_high_tension_kv = 300.0
 electrode_thickness_mm = 12.0
-accelerator_guard_geometry = "outer_divider_floating_sleeve_v1"
+# User decision 2026-12-06: the sleeve is cut into one segment per ring and each
+# segment is wired to its ring's divider potential. A continuous floating sleeve
+# concentrated the acceleration in two short gaps and formed a second gun crossover.
+accelerator_guard_geometry = "outer_divider_segmented_sleeve_v1"
 outer_ring_inner_radius_mm = 55.0
 insulator_inner_radius_mm = 134.8
 insulator_relative_permittivity = 9.4
 sleeve_start_local_z_mm = 39.0
 sleeve_stop_local_z_mm = 365.0
 sleeve_outer_radius_mm = 9.0
-# The sleeve bore is the retained accelerator bore. The isolated conductor
-# has one unknown constant potential and zero prescribed net free charge.
+# Vacuum gap at each cut, centred on the midpoint between neighbouring rings (user decision 2026-12-06).
+sleeve_segment_gap_mm = 1.0
+# The sleeve bore is the retained accelerator bore. All segments share the
+# magnetic_sleeve material assignment.
 material_regions = { magnetic_sleeve = { library_key = "permenorm_5000_h2", library_sha256 = "db09cd090b023b470c428d2a23a6dc4ab101dd1225968192e4e95a4ef0a448c1" } }
 exit_anode_start_local_z_mm = 31.5
 exit_anode_stop_local_z_mm = 36.5

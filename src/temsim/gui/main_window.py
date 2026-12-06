@@ -884,8 +884,9 @@ class MainWindow(QMainWindow):
             self.simulation_mode_label.setText("Single electron · FEM")
             self.simulation_mode_label.setToolTip("Nanoprobe Normal · fixed pole-piece and electrode fields")
         elif self._material_fields_active:
-            self.simulation_mode_label.setText(OPTICS_LABELS["fem"])
-            self.simulation_mode_label.setToolTip("Ray Diagram uses the selected solved material-field working point.")
+            self.simulation_mode_label.setText(OPTICS_LABELS["hard_edge_lens_fem"])
+            self.simulation_mode_label.setToolTip("Ray Diagram uses the selected Hard-Edge Lens FEM working point: "
+                                                  "complete FEM circuits, each lens field cut outside its axial window.")
         else:
             selected = MODE_BY_KEY[mode_key(self.state)]
             self.simulation_mode_label.setText(OPTICS_LABELS.get(editor_optics_mode(self.state), mode_display_label(self.state)))
@@ -942,7 +943,7 @@ class MainWindow(QMainWindow):
         return layout.model_editor.show_dimension_audit()
 
     def set_simulation_mode(self, key: str) -> None:
-        if key == "fem":
+        if key == "hard_edge_lens_fem":
             self._open_joint_fem()
             return
         from temsim.editable_optics import select_optics_mode

@@ -45,15 +45,21 @@ The GUI exposes three calculation methods. Each is a separately excited instrume
 | --- | --- | --- |
 | Thin lens | `simulation_mode = "ideal_thin"` | `state.thin_lens_planes` |
 | Ideal coil | `"unified"` + `round_lens_field_model = "copper_coil"` | `state.ideal_coil_inputs` |
-| FEM (material fields) | Separate executor: `tools/nanoprobe_total_field/replay.py`, `physics/joint_fem_column.py` | Saved working point (`working-point.json`, `excitation.json`, `.sol`) |
+| Hard-Edge Lens FEM (GUI key `hard_edge_lens_fem`) | Separate executor: `tools/nanoprobe_total_field/replay.py`, `physics/joint_fem_column.py` | Saved working point (`working-point.json`, `excitation.json`, `.sol`) |
 
 Thin-lens working points live in `configs/operating_modes/catalog.toml` under `thin_lens_working_points` and are applied by `thin_working_points.py` (on first thin entry and when a preset is applied in thin mode). In thin mode the objective acts as its pre-field, one plane above the specimen (`specimen_offset_mm`), and the probe-corrector hexapoles are zero because thin-lens Cs is zero.
+
+Hard-Edge Lens FEM solves the complete magnetic circuits (linear iron, rotationally symmetric round lenses), then zeroes the exported bore field outside each excited lens's axial window and across shield planes (`[hard_edge]` in `configs/physics/nanoprobe_total_field.toml`, math in `physics/hard_edge_lens.py`). A window is the working gap or multipole winding extent plus `ln(1/eps) R / 2.405` on each side; the default shield plane is the gun exit. The bore tables `*-gun.npz` / `*-column.npz` are hard-edged; `*-native.npz` keep the complete-circuit field.
+
+The FEM accelerator is uniform by default (`[electrostatic] accelerator_field = "uniform"`, `physics/uniform_accelerator.py`): the gun lens keeps its non-uniform FEM field, the accelerator only accelerates (linear potential, `E_r = 0`, no lens action), and `"fem"` is reserved for the future non-uniform mode. The gun-lens voltage is a FEM-own excitation (`[excitation] gun_lens_voltage_kv`), and the gun must form exactly one crossover (`[feg_gun]` in `topology_references.toml`). Full description: `docs/hard_edge_lens_fem.md`.
 
 The legacy Gaussian-field modes (`custom`, `ideal`, `unified` with Gaussian round lenses) are not one of the three methods in use.
 
 ### Methods must not interfere or be mixed
 
 The three methods must stay fully isolated. One method must never read, initialise from, or write to another method's excitations, presets, overrides, working points or results. Do not combine methods within one calculation or comparison step.
+
+Physical geometry is shared: coils, pole pieces, yokes and other parts live in the column manifest, and a change to them applies to every method. The manifest may also hold parameters that only one method reads. Excitations are not shared: each method keeps its own, adjusts them independently and saves its own defaults (for example, without pole pieces the ideal-coil method may need a much larger excitation to focus than FEM does). Method-only physics parameters, such as FEM permeability, stay in that method's own config.
 
 - When changing any of these code paths, confirm the isolation still holds and say how it was checked.
 - Known couplings to check and remove (from the analysis, not yet verified by a run):

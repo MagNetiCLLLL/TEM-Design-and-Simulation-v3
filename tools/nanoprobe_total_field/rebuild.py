@@ -11,14 +11,15 @@ import sys
 import psutil
 
 from native_paths import ROOT
-from temsim.joint_fem import APERTURE_ELECTRODES, fem_aperture_openings, input_file, load_profile
+from temsim.joint_fem import (APERTURE_ELECTRODES, fem_aperture_openings, fem_gun_lens_voltage_kv,
+                              input_file, load_profile)
 
 
 def prepare_drives(point, settings):
     if point.get("format") != "nanoprobe-total-field-v1":
         raise ValueError("Choose a native total-field working point.")
-    if not isinstance(settings, dict) or set(settings) - {"current_A", *APERTURE_ELECTRODES}:
-        raise ValueError("Use winding currents and C1/C2/C3 aperture diameters in rebuild settings.")
+    if not isinstance(settings, dict) or set(settings) - {"current_A", "gun_lens_voltage_kv", *APERTURE_ELECTRODES}:
+        raise ValueError("Use winding currents, the gun-lens voltage and C1/C2/C3 aperture diameters in rebuild settings.")
     excitation = load_profile(input_file(point, "excitation"))
     drives = excitation["static_currents_A"]
     if drives != point["current_A"] or excitation["source_count"] != 100000:
@@ -36,6 +37,8 @@ def prepare_drives(point, settings):
     openings = fem_aperture_openings(electrode, settings)
     for key, value in openings.items():
         excitation[key.replace("_um", "_diameter_um")] = value
+    # FEM-own electrode excitation; the electrostatic solve reads it from this run's excitation.json.
+    excitation["gun_lens_voltage_kv"] = fem_gun_lens_voltage_kv(settings, excitation)
     return excitation, openings
 
 

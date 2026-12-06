@@ -16,3 +16,13 @@ rules = [
   ["downstream_output", "lower_scan_exit", "mini_entrance", 1, 1],
   ["mini_to_specimen", "mini_entrance", "specimen_surface", 0, 0],
 ]
+
+# Beam waists inside the FEG, from the emitting tip to the gun exit. Only methods that
+# trace the gun (Hard-Edge Lens FEM) evaluate it; the others start at the gun exit.
+# User requirement 2026-12-06: the gun forms exactly one crossover.
+[feg_gun]
+interpretation = "Axis crossings of the current-weighted median gun-exit electron between the emitting tip and the gun exit."
+# name, upstream face, downstream face, count
+rules = [
+  ["tip_to_gun_exit", "tip", "gun_exit", 1],
+]

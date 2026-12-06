@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
     QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout,
 )
 
-from temsim.joint_fem import fem_aperture_openings, input_file, load_profile
+from temsim.joint_fem import fem_aperture_openings, fem_gun_lens_voltage_kv, input_file, load_profile
 
 
 class FEMExcitationDialog(QDialog):
@@ -26,6 +26,11 @@ class FEMExcitationDialog(QDialog):
             self.openings[key] = edit
             form.addRow(f"{key[:2].upper()} aperture diameter (µm)", edit)
         self.aperture = self.openings["c1_aperture_um"]
+        excitation = load_profile(input_file(profile, "excitation"))
+        self.gun_lens = QLineEdit(repr(fem_gun_lens_voltage_kv(excitation=excitation)))
+        self.gun_lens.setToolTip("Electrostatic gun-lens voltage relative to the tip. FEM-own excitation; "
+                                 "the thin-lens and ideal-coil methods keep their own.")
+        form.addRow("Gun lens voltage (kV, from tip)", self.gun_lens)
         layout.addLayout(form)
         self.currents = QTableWidget(len(profile["current_A"]), 2)
         self.currents.setHorizontalHeaderLabels(["Winding", "Signed current (A)"])
@@ -60,7 +65,8 @@ class FEMExcitationDialog(QDialog):
                         for i in range(self.currents.rowCount())}
             if not all(math.isfinite(value) for value in currents.values()):
                 raise ValueError("Each winding current must be finite.")
-            self.settings = {"current_A": currents, **openings}
+            gun_lens = fem_gun_lens_voltage_kv({"gun_lens_voltage_kv": float(self.gun_lens.text())})
+            self.settings = {"current_A": currents, "gun_lens_voltage_kv": gun_lens, **openings}
         except ValueError as exc:
             self.error.setText(str(exc))
             return

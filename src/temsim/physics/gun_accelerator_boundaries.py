@@ -22,7 +22,7 @@ def install_boundaries(request, stack):
         row = dict(key=part["region"], start_m=part["start_mm"]*1e-3, stop_m=part["stop_mm"]*1e-3,
                    inner_m=part["inner_radius_mm"]*1e-3, outer_m=part["outer_radius_mm"]*1e-3,
                    role=part["role"], material_key=part["material_key"])
-        if part["role"] == "voltage_ring":
+        if part["role"] in ("voltage_ring", "divider_tube"):
             fraction = part["divider_fraction"]
             if not 0 <= fraction <= 1:
                 raise ValueError("The divider fraction must be between zero and one")
@@ -49,8 +49,10 @@ def install_boundaries(request, stack):
             axial = min(target["stop_m"], other["stop_m"]) - max(target["start_m"], other["start_m"])
             if radial > 1e-13 and axial > 1e-13:
                 raise ValueError(f"Overlapping physical regions: {target['key']}, {other['key']}")
-    request.update(rings=rows, floating_conductors=isolated, dielectrics=insulators,
-                   accelerator_stack=stack, accelerator_field="installed_seven_external_rings_and_sleeve")
+    segmented = any(part["role"] == "divider_tube" for part in stack)
+    request.update(rings=rows, floating_conductors=isolated, dielectrics=insulators, accelerator_stack=stack,
+                   accelerator_field="installed_seven_external_rings_and_divider_sleeve_segments" if segmented
+                   else "installed_seven_external_rings_and_sleeve")
     request["accelerator_voltage_start_reference"] = "exit_anode"
     request.setdefault("boundary_conditions", {}).update(floating="independent equipotential with zero net free charge",
                                             dielectric="continuous potential and normal electric displacement")
@@ -58,6 +60,8 @@ def install_boundaries(request, stack):
            "No space charge, image charge, insulator or tunnelling-current calculation."}
     request["limitations"] = [line for line in request.get("limitations", []) if line not in old] + [
         "Seven external ring potentials use a nominal equal voltage divider; internal ring connections are unmeasured.",
+        "Each sleeve segment is held at its ring's divider potential; the segment wiring is a simulator choice."
+        if segmented else
         "The continuous isolated conducting sleeve has zero initial net free charge. Particle interception does not recharge it during this static trial.",
         "The spacer relative permittivity is nominal. Surface charge, emission space charge, tip image forces and tunnelling are omitted.",
     ]
@@ -72,6 +76,11 @@ def apply_installed_stack(request, accelerator, aperture=None):
         voltage_rings = [row for row in records if row["role"] == "voltage_ring"]
         for row, stage in zip(voltage_rings, accelerator.stages, strict=True):
             row["divider_fraction"] = float(stage.voltage_fraction)
+        segments = [row for row in records if row["role"] == "divider_tube"]
+        if segments:
+            # Segment i is wired to ring i, so it follows that stage's divider fraction.
+            for row, stage in zip(segments, accelerator.stages, strict=True):
+                row["divider_fraction"] = float(stage.voltage_fraction)
         install_boundaries(request, records)
         if aperture is not None and aperture.enabled:
             if aperture.offset_x_mm != 0 or aperture.offset_y_mm != 0:

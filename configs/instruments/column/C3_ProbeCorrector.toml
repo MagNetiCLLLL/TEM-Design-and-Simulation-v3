@@ -2159,7 +2159,11 @@ mechanical_outer_diameter_mm = 90.75
 mechanical_profile = "c1_c2_pole_piece_cartridge"
 magnetic_lens_keys = ["condenser_lens_1", "condenser_lens_2"]
 mechanical_part_role = "pole_piece_cartridge"
-material_class = "mixed_material_cartridge_user_photo_unresolved"
+material_class = "soft_magnetic"
+# User decision 2026-12-06 (option A): permeable carriers close the shared-pole circuit;
+# the nonmagnetic separator is the single shared C1/C2 working gap. Material names are labels;
+# the FEM permeability is set in configs/physics/nanoprobe_total_field.toml.
+material_regions = { c1_carrier = { library_key = "armco_pure_iron", library_sha256 = "fee3024d0028bde2e32ad7bf19c06f7da06fc8d52b3f7ee9386ee46619c96185" }, c2_carrier = { library_key = "armco_pure_iron", library_sha256 = "fee3024d0028bde2e32ad7bf19c06f7da06fc8d52b3f7ee9386ee46619c96185" } }
 mechanical_cartridge_structure = "carrier_separator_carrier"
 # This saved mechanical split reuses the existing C1 pole end (90 mm) and
 # C2 pole start (110 mm); it is NOT a new C1/C2 optical gap or an OEM section.
@@ -3177,3 +3181,105 @@ mechanical_overlap_role = "member"
 mechanical_overlap_reason = "Joins the upper and lower outer yokes around the pole gap."
 mechanical_geometry_status = "engineering_reconstruction_not_oem"
 mechanical_geometry_source = "User-directed objective circuit change on 2026-12-05: positions fixed; coil size and the iron connections to the pole pieces may change; no openings; round lenses rotationally symmetric. Upper and lower windings share one current; the pole gap lies in the closed iron loop around both windings."
+
+[[parts]]
+order = 8204
+key = "condenser_lens_1_end_plate"
+name = "C1 Upstream End Plate"
+branch = "common"
+local_start_z_mm = 0.0000
+local_center_z_mm = 2.5000
+local_end_z_mm = 5.0000
+length_mm = 5.0000
+vacuum_inner_diameter_mm = 5.76
+mechanical_inner_diameter_mm = 90.750
+mechanical_outer_diameter_mm = 162.000
+material_regions = { body = { library_key = "armco_pure_iron", library_sha256 = "fee3024d0028bde2e32ad7bf19c06f7da06fc8d52b3f7ee9386ee46619c96185" } }
+mechanical_profile = "magnetic_lens_yoke"
+mechanical_part_role = "condenser_lens_1_end_plate"
+material_class = "soft_magnetic"
+parent_key = "condenser_lens_1_yoke"
+mechanical_only = true
+axial_vacuum_context_only = true
+mechanical_overlap_group = "condenser_lens_1_assembly"
+mechanical_overlap_role = "member"
+mechanical_overlap_reason = "Joins the C1 carrier to the C1 outer yoke at the upstream end."
+mechanical_geometry_status = "engineering_reconstruction_not_oem"
+mechanical_geometry_source = "User-directed circuit closure on 2026-12-06: part positions fixed; permeable material joins the pole pieces to the outer yoke so the working gap lies in a closed iron loop around the winding. Closed yoke-and-pole circuits follow common magnetic-lens practice (for example US2976457A, US5563415); no TFS/FEI/Philips drawing of this lens is available, so dimensions are engineering choices."
+
+[[parts]]
+order = 8205
+key = "condenser_lens_2_end_plate"
+name = "C2 Downstream End Plate"
+branch = "common"
+local_start_z_mm = 295.0000
+local_center_z_mm = 297.5000
+local_end_z_mm = 300.0000
+length_mm = 5.0000
+vacuum_inner_diameter_mm = 5.76
+mechanical_inner_diameter_mm = 90.750
+mechanical_outer_diameter_mm = 162.000
+material_regions = { body = { library_key = "armco_pure_iron", library_sha256 = "fee3024d0028bde2e32ad7bf19c06f7da06fc8d52b3f7ee9386ee46619c96185" } }
+mechanical_profile = "magnetic_lens_yoke"
+mechanical_part_role = "condenser_lens_2_end_plate"
+material_class = "soft_magnetic"
+parent_key = "condenser_lens_2_yoke"
+mechanical_only = true
+axial_vacuum_context_only = true
+mechanical_overlap_group = "condenser_lens_2_assembly"
+mechanical_overlap_role = "member"
+mechanical_overlap_reason = "Joins the C2 carrier to the C2 outer yoke at the downstream end."
+mechanical_geometry_status = "engineering_reconstruction_not_oem"
+mechanical_geometry_source = "User-directed circuit closure on 2026-12-06: part positions fixed; permeable material joins the pole pieces to the outer yoke so the working gap lies in a closed iron loop around the winding. Closed yoke-and-pole circuits follow common magnetic-lens practice (for example US2976457A, US5563415); no TFS/FEI/Philips drawing of this lens is available, so dimensions are engineering choices."
+
+[[parts]]
+order = 8206
+key = "condenser_lens_3_end_plates"
+name = "C3 End Plates"
+branch = "common"
+local_start_z_mm = 380.0000
+local_center_z_mm = 465.0000
+local_end_z_mm = 550.0000
+length_mm = 170.0000
+vacuum_inner_diameter_mm = 5.76
+mechanical_inner_diameter_mm = 92.000
+mechanical_outer_diameter_mm = 162.000
+material_intervals_mm = [[380.0000, 388.5000], [541.5000, 550.0000]]
+material_regions = { upper = { library_key = "armco_pure_iron", library_sha256 = "fee3024d0028bde2e32ad7bf19c06f7da06fc8d52b3f7ee9386ee46619c96185" }, lower = { library_key = "armco_pure_iron", library_sha256 = "fee3024d0028bde2e32ad7bf19c06f7da06fc8d52b3f7ee9386ee46619c96185" } }
+mechanical_profile = "magnetic_lens_yoke"
+mechanical_part_role = "condenser_lens_3_end_plates"
+material_class = "soft_magnetic"
+parent_key = "condenser_lens_3_yoke"
+mechanical_only = true
+axial_vacuum_context_only = true
+mechanical_overlap_group = "condenser_lens_3_assembly"
+mechanical_overlap_role = "member"
+mechanical_overlap_reason = "Joins both C3 poles to the C3 outer yoke."
+mechanical_geometry_status = "engineering_reconstruction_not_oem"
+mechanical_geometry_source = "User-directed circuit closure on 2026-12-06: part positions fixed; permeable material joins the pole pieces to the outer yoke so the working gap lies in a closed iron loop around the winding. Closed yoke-and-pole circuits follow common magnetic-lens practice (for example US2976457A, US5563415); no TFS/FEI/Philips drawing of this lens is available, so dimensions are engineering choices."
+
+[[parts]]
+order = 8207
+key = "mini_condenser_end_plates"
+name = "Mini Condenser End Plates"
+branch = "common"
+local_start_z_mm = 1062.5000
+local_center_z_mm = 1072.5000
+local_end_z_mm = 1082.5000
+length_mm = 20.0000
+vacuum_inner_diameter_mm = 5.76
+mechanical_inner_diameter_mm = 32.000
+mechanical_outer_diameter_mm = 54.000
+material_intervals_mm = [[1062.5000, 1063.5000], [1081.5000, 1082.5000]]
+material_regions = { upper = { library_key = "armco_pure_iron", library_sha256 = "fee3024d0028bde2e32ad7bf19c06f7da06fc8d52b3f7ee9386ee46619c96185" }, lower = { library_key = "armco_pure_iron", library_sha256 = "fee3024d0028bde2e32ad7bf19c06f7da06fc8d52b3f7ee9386ee46619c96185" } }
+mechanical_profile = "magnetic_lens_yoke"
+mechanical_part_role = "mini_condenser_end_plates"
+material_class = "soft_magnetic"
+parent_key = "mini_condenser_yoke"
+mechanical_only = true
+axial_vacuum_context_only = true
+mechanical_overlap_group = "objective_assembly"
+mechanical_overlap_role = "member"
+mechanical_overlap_reason = "Joins both Mini poles to the Mini yoke."
+mechanical_geometry_status = "engineering_reconstruction_not_oem"
+mechanical_geometry_source = "User-directed circuit closure on 2026-12-06: part positions fixed; permeable material joins the pole pieces to the outer yoke so the working gap lies in a closed iron loop around the winding. Closed yoke-and-pole circuits follow common magnetic-lens practice (for example US2976457A, US5563415); no TFS/FEI/Philips drawing of this lens is available, so dimensions are engineering choices."

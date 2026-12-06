@@ -14,6 +14,9 @@ curvature_elements = 32
 minimum_circle_nodes = 36
 exterior_max_size_mm = 65.0
 relative_residual = 2e-7
+# 2026-12-05 assumption: no saturation or material limits; iron only supplies a
+# constant permeability (each material's maximum secant B/(mu0 H) on its curve).
+material_model = "linear"
 
 [bore]
 column_axial_pitch_mm = 0.25
@@ -22,6 +25,10 @@ column_azimuth_nodes = 32
 gun_axial_pitch_mm = 0.5
 gun_radial_nodes = 31
 gun_azimuth_nodes = 40
+# Round lenses are continuous and rotationally symmetric (2026-12-05 assumption):
+# keep m = 0, plus each excited multipole order within this margin of its winding.
+round_lens_symmetry = true
+multipole_window_margin_mm = 20.0
 
 [electrostatic]
 exit_mm = 1650.0

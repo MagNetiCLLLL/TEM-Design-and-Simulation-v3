@@ -25,7 +25,7 @@ from scipy.constants import mu_0
 
 
 def setup(level, order):
-    ng.SetNumThreads(min(10, len(psutil.Process().cpu_affinity())))
+    ng.SetNumThreads(len(psutil.Process().cpu_affinity()))
     meta = read(OUT / f"mesh{level}.json")
     if "input_sha256" in meta and (
         meta["input_sha256"] != sha(OUT / "magnetic-input.json")
@@ -97,7 +97,15 @@ def setup(level, order):
     rel = {"air": 1.0}
     tangent = {"air": 1.0}
     energy = {"air": 0.5 * h * h}
+    linear = material_model() == "linear"
     for name, curve in curves.items():
+        if linear:
+            # No saturation: the material only supplies a constant permeability.
+            mu_r = linear_relative_permeability(curve)
+            rel[name] = ng.CoefficientFunction(mu_r)
+            tangent[name] = ng.CoefficientFunction(mu_r)
+            energy[name] = 0.5 * mu_r * h * h
+            continue
         hx = curve["h_a_per_m"]
         by = curve["b_t"]
         # A vacuum-slope continuation is used by the Newton line search.
@@ -129,6 +137,21 @@ def setup(level, order):
         material(energy),
         meta,
     )
+
+
+def material_model():
+    model = DEFAULTS["magnetic"].get("material_model", "nonlinear_bh")
+    if model not in ("nonlinear_bh", "linear"):
+        raise ValueError(f"Unknown magnetic material model {model!r}")
+    return model
+
+
+def linear_relative_permeability(curve):
+    """Constant relative permeability: the maximum secant B/(mu0 H) of the material's own curve."""
+    h = np.asarray(curve["h_a_per_m"], float)
+    b = np.asarray(curve["b_t"], float)
+    keep = h > 0
+    return float(np.max(b[keep] / (mu_0 * h[keep])))
 
 
 def solve(level, order, *, reuse_factor=False, inexact_newton=False, relative_tolerance=None):
@@ -334,6 +357,10 @@ def solve(level, order, *, reuse_factor=False, inexact_newton=False, relative_to
             linear_solves=linear_history,
             constitutive_range=peaks,
             formulation="3-D full H; volumetric winding curl(T)=J",
+            material_model=material_model(),
+            linear_relative_permeability=({solid["material"]: linear_relative_permeability(solid["curve"])
+                                           for solid in inputs()[0]["solids"]}
+                                          if material_model() == "linear" else None),
         ),
     )
 

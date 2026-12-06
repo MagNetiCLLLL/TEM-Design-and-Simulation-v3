@@ -332,6 +332,25 @@ def column_wall_points(mesh, metadata, recipe, z, a, safe_r, outer_r):
     )
 
 
+def round_lens_symmetry(recipe, drives, cfg):
+    """Optional m = 0 round-lens filter that keeps excited multipole orders near their windings."""
+    if not cfg.get("round_lens_symmetry", False):
+        return None
+    from temsim.physics.bore_symmetry import multipole_windows_m, symmetrize
+    margin = float(cfg.get("multipole_window_margin_mm", 20.0))
+    sources = {k: dict(v, current_A=drives[k]) for k, v in recipe["sources"].items()}
+    windows = multipole_windows_m(sources, exit_from_tip_mm(recipe), margin)
+
+    def apply(z, a, table):
+        return symmetrize(z, a, table, windows)
+
+    apply.record = dict(assumption="Round lenses are continuous and rotationally symmetric; azimuthal harmonics "
+                        "other than m = 0 are removed except each excited multipole order near its winding.",
+                        multipole_window_margin_mm=margin,
+                        multipole_windows_m=[list(w) for w in windows])
+    return apply
+
+
 def build(level, order):
     name = f"magnetic{level}-p{order}"
     receipt = read(OUT / (name + ".json"))
@@ -341,7 +360,8 @@ def build(level, order):
     mesh, _, u, H, _, relative_mu, _, _, metadata = setup(level, order)
     u.Load(str(field_file))
     cfg = DEFAULTS["bore"]
-    recipe, _ = inputs()
+    recipe, drives = inputs()
+    symmetry = round_lens_symmetry(recipe, drives, cfg)
     gun_exit_m = exit_from_tip_mm(recipe) * 0.001
     column_shift = gun_exit_m - 0.45
     frame = {"gun_exit_m": gun_exit_m} if column_shift else {}
@@ -386,6 +406,8 @@ def build(level, order):
         )
     else:
         radii, gun_values, shield_info = rg, bg[gun_indices], {}
+    if symmetry is not None:
+        gun_values = symmetry(gunz, ag, gun_values)
     np.savez_compressed(
         OUT / (name + "-gun.npz"),
         z_m=gunz,
@@ -428,6 +450,9 @@ def build(level, order):
     keep = (z >= 0.449 + column_shift - (1e-14 if column_shift else 0)) & (
         z <= 1.601 + column_shift + (1e-14 if column_shift else 0)
     )
+    if symmetry is not None:
+        b = b.copy()
+        b[keep] = symmetry(z[keep], a, b[keep])
     np.savez_compressed(
         OUT / (name + "-column.npz"),
         z_m=z[keep],
@@ -445,6 +470,7 @@ def build(level, order):
             gun_interpolation="Periodic trilinear interpolation of the magnetic field table",
             column_dz_mm=cfg["column_axial_pitch_mm"],
             azimuth_nodes=len(a),
+            round_lens_symmetry=None if symmetry is None else symmetry.record,
             radius_mm=float(r[-1] * 1000),
             **shield_info,
             **column_info,

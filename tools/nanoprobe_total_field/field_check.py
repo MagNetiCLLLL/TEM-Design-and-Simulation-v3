@@ -53,6 +53,12 @@ def inspect(level, order):
             mesh, metadata, recipe, z[pages], angles, rr, r[-1]
         )
         exact = raw(positions).reshape(len(pages), len(angles), 3)
+        symmetry = table_receipt.get("round_lens_symmetry")
+        if symmetry:
+            # The exported table carries the round-lens symmetry; compare like with like.
+            from temsim.physics.bore_symmetry import symmetrize
+            windows = [tuple(w) for w in symmetry["multipole_windows_m"]]
+            exact = symmetrize(z[pages], angles, exact[:, None], windows, axis_at_index0=False)[:, 0]
         field_error = np.linalg.norm(b[pages, -1] - exact, axis=-1)
         if not np.allclose(b[pages, -1], exact, rtol=1e-9, atol=1e-12):
             raise ValueError(

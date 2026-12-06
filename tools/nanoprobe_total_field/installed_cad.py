@@ -158,6 +158,10 @@ def installed_cad(recipe, region_names, *, refresh=False):
             if stored["turns"] != winding["turn_count_per_coil"] or digest(paths) != digest(stored["coils"]):
                 raise ValueError(f"Different winding geometry or turns for {channel}")
             checked.add(channel)
+    if refresh:
+        # A refreshed recipe follows the installed CAD: drop solids of removed parts.
+        for stale in sorted(set(meshes) - solids):
+            recipe["solids"].remove(meshes.pop(stale))
     if set(meshes) != solids or set(windings) != checked:
         raise ValueError("Unmatched CAD regions or winding channels")
     return dict(matched_windings=len(checked), matched_solids=len(solids),

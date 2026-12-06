@@ -24,11 +24,12 @@
     "mini_condenser_lower_pole",
     "mini_condenser_upper_pole",
     "mini_condenser_yoke",
+    "objective_end_plates",
+    "objective_inner_tubes",
     "objective_lens_yoke",
     "objective_lower_pole",
-    "objective_pole_sleeves",
-    "objective_return_plates",
     "objective_upper_pole",
+    "objective_yoke_bridge",
     "p1_p2_return_yoke",
     "p2_exit_return_yoke",
     "probe_hp1_hexapole",
@@ -104,7 +105,7 @@
     "column/C3_ProbeCorrector.toml/probe_dp11_deflector": "cfb0e8529a9ff0682a8595b10b9db8e9ceb83285531fb78063d94c30b465e4f3",
     "column/C3_ProbeCorrector.toml/probe_tl12_lens": "6578b6ddb60501573499564f4626cf3fade6e77df8eaa7534c49bafbac8c48b3",
     "column/C3_ProbeCorrector.toml/probe_dp12_scan_deflector": "15918724c908869b77985d340db1394d7164e2f1a611769004d6c5469706bca4",
-    "column/C3_ProbeCorrector.toml/objective_lens": "e07c84f6ad79a918df043af872694aef649afd09bff67a0324898546890812e6",
+    "column/C3_ProbeCorrector.toml/objective_lens": "1c6242bbbdca33e40851836954f5b2f8af7af5d53ca0c1e6d6cfe41d6bc20861",
     "column/C3_ProbeCorrector.toml/condenser_stigmator": "d57107138051103fe3781a6feb27ca822beb8b0d85e37821dff09af6f7d1f2f3",
     "column/C3_ProbeCorrector.toml/ac_deflector": "7f09d6f47138a69f2ed50fac9430ba8b44eb508d530220952e97f4d050413901",
     "column/C3_ProbeCorrector.toml/mini_condenser": "fcbac218c48c81c82f9d934081d15b6c3ba5be0a1e705806f2993722d25eee69",
@@ -175,8 +176,6 @@
     "column/C3_ProbeCorrector.toml/probe_qph1_quadrupole_return_sleeve": "e8ac308bef6d8ccc13cb562bf2e2c64167f85a0b7b27b707937748763d026f3a",
     "column/C3_ProbeCorrector.toml/probe_hpol_hexapole_return_sleeve": "cf0c958db4c9e755dfedd06e36e734e9a76bb07c4fabab311679de95173bec60",
     "column/C3_ProbeCorrector.toml/probe_qpol_quadrupole_return_sleeve": "2f016aa0029233ebf6b67217b1a20a2043381c3b247de61975a579b10d998fb8",
-    "column/C3_ProbeCorrector.toml/objective_pole_sleeves": "6385ebbe0a484368bb6052f0480e0d868f6d9057b99e2ffb5d3d31dc511f35c0",
-    "column/C3_ProbeCorrector.toml/objective_return_plates": "3a5fe5e44186c04d6fa802946b8bca25899ddd159dda5d102f6acb69ca0fd53c",
     "column/C3_ProbeCorrector.toml/sample_stage": "a8d139f44b7e640a0e70381aadbd3cf63edbc0cc475eb67da58cc66d4d53c0d0",
     "column/C3_ProbeCorrector.toml/sample_holder": "17c0b45e08ab241b70c21409a56e5e81ca84b76b7a2645dbf4437b1743dad954",
     "project_and_recording_system/NoEnergyFilter.toml": "265022d2ab087718c56328092910794e42fa2a14e308e8d320ef31cc50c806e9",
@@ -217,6 +216,9 @@
     "project_and_recording_system/NoEnergyFilter.toml/dl_il_return_yoke": "7fe4a5613f5b815ad5e9bb79a83ca309c3085b766cc7c80c53ca8403a51596fa",
     "project_and_recording_system/NoEnergyFilter.toml/il_p1_return_yoke": "e40350f461842249a296d4544d7c5f65e62b9edab614d38b9fb953cf8be3d4eb",
     "project_and_recording_system/NoEnergyFilter.toml/p1_p2_return_yoke": "3e7aec35f0d076cd3a63743a7fa6600537ba9fa1f3e9f288be654424c6d53105",
-    "project_and_recording_system/NoEnergyFilter.toml/p2_exit_return_yoke": "7b66624f7865c9b032cad0a24820b688dce502265fe9c1fb7c5bf84ef6300f23"
+    "project_and_recording_system/NoEnergyFilter.toml/p2_exit_return_yoke": "7b66624f7865c9b032cad0a24820b688dce502265fe9c1fb7c5bf84ef6300f23",
+    "column/C3_ProbeCorrector.toml/objective_end_plates": "06de044a7282bdc8fafaa808324c27cd6430c2c756e3e87632c86b36acad5925",
+    "column/C3_ProbeCorrector.toml/objective_inner_tubes": "b01b901aa037a0490ed9739f44f2ffa2d4e090cfa0f9d418b588a1e082c65d1d",
+    "column/C3_ProbeCorrector.toml/objective_yoke_bridge": "6a12fe2d0cefa140ca5051fbe30706eececdf62e9dca9675e04f537ffd7861cf"
   }
 }

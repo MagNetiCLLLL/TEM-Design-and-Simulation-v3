@@ -16,7 +16,7 @@ from native_paths import ROOT
 def startup(directory, requested_cpus=None):
     process = psutil.Process()
     allowed = sorted(process.cpu_affinity())
-    count = min(8, len(allowed), max(1, (os.cpu_count() or 2) // 2))
+    count = min(len(allowed), max(1, (os.cpu_count() or 2) // 2))
     # The installed CAD admission imports the GUI's numerical policy. Initialize
     # it on the host allowance before pinning this worker to its already divided
     # slice so it cannot divide the assigned processors a second time.
@@ -46,7 +46,7 @@ def startup(directory, requested_cpus=None):
         "OpenMP team limit",
         os.environ["OMP_THREAD_LIMIT"],
         "process private-memory limit GiB",
-        min(38.0, psutil.virtual_memory().total / 2**31),
+        psutil.virtual_memory().total / 2**31,
         flush=True,
     )
     return common

@@ -14,7 +14,7 @@ from native_paths import ROOT
 from temsim.branding import application_cache_root
 
 process = psutil.Process()
-cpus = sorted(process.cpu_affinity())[: min(12, (os.cpu_count() or 2) // 2)]
+cpus = sorted(process.cpu_affinity())[: max(1, (os.cpu_count() or 2) // 2)]
 process.cpu_affinity(cpus)
 for name in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "BLIS_NUM_THREADS"):
     os.environ[name] = "1"
@@ -33,11 +33,12 @@ if os.name == "nt":
     # Independent launchers already have separate parent jobs on Windows.
     # Allocate at most one solver, one transport and one report concurrently.
     allowance = {
-        "magnetic.py": 22,
-        "gun_refinement.py": 32,
-        "gun_shield_field.py": 38,
-        "pole_piece_field.py": 38,
-        "lens_scan_field.py": 38,
+        "magnetic.py": 10**6,
+        "gun_refinement.py": 10**6,
+        "gun_shield_field.py": 10**6,
+        "pole_piece_field.py": 10**6,
+        "lens_scan_field.py": 10**6,
+        "excitation_field.py": 10**6,
         "electric.py": 12,
         "mesh.py": 6,
         "trial.py": 12,

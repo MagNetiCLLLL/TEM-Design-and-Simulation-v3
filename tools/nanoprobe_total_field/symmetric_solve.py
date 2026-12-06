@@ -29,7 +29,7 @@ class SymmetricSolve:
         omp_limit = int(
             os.environ.get("OMP_THREAD_LIMIT", str(allocated)).split(",")[0]
         )
-        self.threads = max(1, min(allocated, omp_limit, 8))
+        self.threads = max(1, min(allocated, omp_limit))
         self.dll.MKL_Set_Num_Threads(self.threads)
         self.handle = (ct.c_void_p * 64)()
         self.opts = (ct.c_int * 64)()

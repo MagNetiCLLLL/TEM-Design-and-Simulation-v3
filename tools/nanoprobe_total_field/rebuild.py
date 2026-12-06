@@ -83,7 +83,7 @@ def main():
     parser.add_argument("--prepare-only", action="store_true", help="Check geometry, excitation, source and electrode grid without solving.")
     args = parser.parse_args()
     process = psutil.Process()
-    process.cpu_affinity(sorted(process.cpu_affinity())[:max(1, min(8, (os.cpu_count() or 2)//2))])
+    process.cpu_affinity(sorted(process.cpu_affinity())[:max(1, (os.cpu_count() or 2)//2)])
     if os.name == "nt":
         import win32api
         import win32job
@@ -92,7 +92,7 @@ def main():
         job = win32job.CreateJobObject(None, f"NanoprobeRebuild{os.getpid()}")
         policy = win32job.QueryInformationJobObject(job, win32job.JobObjectExtendedLimitInformation)
         policy["BasicLimitInformation"]["LimitFlags"] |= win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | win32job.JOB_OBJECT_LIMIT_JOB_MEMORY
-        policy["JobMemoryLimit"] = min(psutil.virtual_memory().total // 2, 38 * 2**30)
+        policy["JobMemoryLimit"] = psutil.virtual_memory().total // 2
         win32job.SetInformationJobObject(job, win32job.JobObjectExtendedLimitInformation, policy)
         win32job.AssignProcessToJobObject(job, win32api.GetCurrentProcess())
         global _worker_job

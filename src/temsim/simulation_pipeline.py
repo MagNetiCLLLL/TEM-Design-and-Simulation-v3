@@ -1169,7 +1169,6 @@ def calculate_particle_section(state, target_z_mm=None, component_keys=(), *,
     """
     import hashlib
     import math
-    import numpy as np
     from temsim.physics.particle_sections import (
         run_particle_section, section_limits, _digest_arrays,
         MaterialSectionCache, MATERIAL_SECTION_SCHEMA,

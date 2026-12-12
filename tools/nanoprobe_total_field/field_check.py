@@ -5,7 +5,8 @@ from magnetic import setup
 from magnetic_coordinates import exit_from_tip_mm, gun_continuation_end
 from scipy.constants import mu_0
 from scipy.interpolate import CubicSpline, RegularGridInterpolator
-from temsim.physics.joint_fem_column import polar_field
+from temsim.physics.bore_interpolation import column_samples, identify_column, inner_coefficients
+from temsim.physics.joint_fem_column import RoundFlux, axis_slopes, polar_field
 from temsim.physics.fei_tip_transport import bfield
 from numba import njit
 import numpy as np
@@ -20,6 +21,82 @@ def flown_fields(xy, plane, table):
     return values
 
 
+def transport_handoff(gun_path, column_path, exit_m, exits):
+    """Compare the two tracking interpolators on the same surviving electrons."""
+    from temsim.fem.profiles import gun_polar_input
+
+    with np.load(gun_path) as gun, np.load(column_path) as column:
+        if str(gun["field_sha"]) != str(column["field_sha"]):
+            raise ValueError("The transport tables use different magnetic solutions")
+        gun_table = gun_polar_input(gun)
+        z_col = column["z_m"]
+        j = int(np.argmin(abs(z_col - exit_m)))
+        if abs(z_col[j] - exit_m) > 1e-14:
+            raise ValueError("Missing gun exit plane in the column-local grid")
+        radii = column["radii_m"]
+        samples = column_samples(identify_column(column, sha(column_path)))
+        ring = samples[j:j+1].copy()
+        RoundFlux(z_col, radii, samples).apply(z_col[j:j+1], ring)
+    slopes = axis_slopes(ring)
+    inner = inner_coefficients(ring)
+    join = [
+        np.linalg.norm(np.array(bfield(x, y, exit_m, gun_table))
+                       - polar_field(x, y, np.hypot(x, y), 0, ring, radii, slopes, inner))
+        for x, y in exits
+    ]
+    return dict(handoff_count=len(join), max_gun_column_handoff_difference_T=float(max(join, default=0.)),
+                handoff_gun_table_sha256=sha(gun_path), handoff_column_table_sha256=sha(column_path))
+
+
+def verify_winding_tables(name, receipt):
+    """Check archived component support and reconstruct both tracking tables."""
+    from temsim.physics.hard_edge_lens import window_mask, window_support
+
+    edge = receipt["hard_edge_lens"]
+    divergence_free = edge.get("windowing") == "divergence-free-vector-potential-v1"
+    path = OUT / (name + "-windings.npz")
+    if sha(path) != edge["basis_sha256"]:
+        raise ValueError("Winding basis checksum mismatch")
+    windows = {row["source"]: row for row in edge["windows"]}
+    if windows.keys() != edge["contributions"].keys():
+        raise ValueError("The independent windings and hard-edge windows differ")
+    with np.load(path, allow_pickle=False) as basis:
+        for kind in ("gun", "column"):
+            with np.load(OUT / f"{name}-{kind}.npz", allow_pickle=False) as table:
+                field = table["polar_field_T"]
+                z = table["z_m"]
+            reconstructed = np.zeros_like(field)
+            for source, metadata in edge["contributions"].items():
+                mask = window_mask(z, [windows[source]], edge["shield_planes_from_tip_mm"],
+                                   edge["edge_smoothing_mm"])
+                item = metadata.get(kind)
+                if divergence_free:
+                    # The windowed vector potential adds a radial edge field where the
+                    # window changes, including the nodes just outside a hard edge.
+                    support = window_support(mask, z) if np.any(mask) else None
+                    if support is None:
+                        if item is not None:
+                            raise ValueError(f"Unexpected {kind} contribution outside the window of {source}")
+                        continue
+                    lo, hi, slope = support
+                    allowed = (mask[lo:hi] != 0) | (slope[lo:hi] != 0)
+                else:
+                    indices = np.flatnonzero(mask)
+                    if not len(indices):
+                        if item is not None:
+                            raise ValueError(f"Unexpected {kind} contribution outside the window of {source}")
+                        continue
+                    lo, hi = int(indices[0]), int(indices[-1]) + 1
+                    allowed = mask[lo:hi] != 0
+                if item is None or (item["start"], item["stop"]) != (lo, hi):
+                    raise ValueError(f"Incorrect {kind} contribution bounds for {source}")
+                values = basis[item["key"]]
+                if np.any(values[~allowed]):
+                    raise ValueError(f"{kind} winding {source} leaks past a shield plane")
+                reconstructed[lo:hi] += values
+            np.testing.assert_array_equal(reconstructed, field)
+
+
 def inspect(level, order):
     name = f"magnetic{level}-p{order}"
     mesh, _, u, H, _, mu, _, _, metadata = setup(level, order)
@@ -31,10 +108,17 @@ def inspect(level, order):
     recipe, _ = inputs()
     exit_m = exit_from_tip_mm(recipe) * 0.001
     shift = exit_m - 0.45
-    with np.load(OUT / (name + "-column.npz")) as f:
-        z, r, b = f["z_m"], f["radii_m"], f["polar_field_T"]
     table_receipt = read(OUT / (name + "-bore.json"))
     edge = table_receipt.get("hard_edge_lens")
+    suffix = ""
+    if edge and edge.get("decomposition") == "linear-winding-superposition-v1":
+        verify_winding_tables(name, table_receipt)
+        # The direct full-field probes verify the native tables. The clipped
+        # tracking tables were independently reconstructed from the basis above.
+        suffix, edge = "-native", None
+    column_path = OUT / (name + "-column" + suffix + ".npz")
+    with np.load(column_path) as f:
+        z, r, b = f["z_m"], f["radii_m"], column_samples(identify_column(f, sha(column_path)))
 
     def hard_edge(z_m):
         """The exported tables carry the hard-edge windows; compare like with like."""
@@ -93,10 +177,12 @@ def inspect(level, order):
     xyz[:, :, 2] = planes[:, None]
     # Use the same interpolation as the actual column Lorentz force, including
     # off-grid planes and periodic interpolation of signed field components.
-    rings = CubicSpline(z, b, axis=0)(planes)
+    rings = RoundFlux(z, r, b).apply(planes, CubicSpline(z, b, axis=0)(planes))
+    inner = inner_coefficients(rings)
+    slopes = axis_slopes(rings)
     interp = np.array(
         [
-            polar_field(x, y, np.hypot(x, y), i, rings, r)
+            polar_field(x, y, np.hypot(x, y), i, rings, r, slopes, inner)
             for i in range(len(planes))
             for x, y in offsets
         ]
@@ -113,7 +199,7 @@ def inspect(level, order):
     # Re-evaluate the gun interpolation on actual flown positions, including survivors
     # and intercepted primaries, without launching any extra particles.
     from bore import cylinder
-    from temsim.joint_fem import gun_polar_input
+    from temsim.fem.profiles import gun_polar_input
 
     cfg = DEFAULTS["bore"]
     radius = table_receipt.get("inner_vacuum_continuation_radius_mm", 12.0) * 0.001
@@ -130,7 +216,7 @@ def inspect(level, order):
     reference = RegularGridInterpolator(
         (zg, rg, np.r_[ag, 2 * np.pi]), np.concatenate([bg, bg[:, :, :1]], axis=2)
     )
-    with np.load(OUT / (name + "-gun.npz")) as gun:
+    with np.load(OUT / (name + "-gun" + suffix + ".npz")) as gun:
         gun_table = gun_polar_input(gun)
     with np.load(OUT / (name + "-tip.npz")) as traced:
         gun_paths = traced["paths"]
@@ -301,22 +387,9 @@ def inspect(level, order):
                         difference[~inside][slot],
                     ]
                 )
-    with np.load(OUT / (name + "-column.npz")) as f:
-        z_col = f["z_m"]
-        j = int(np.argmin(abs(z_col - exit_m)))
-        if abs(z_col[j] - exit_m) > 1e-14:
-            raise ValueError("Missing gun exit plane in the column-local grid")
-        ring = np.ascontiguousarray(f["polar_field_T"][j : j + 1])
-        radii = f["radii_m"]
-    join = np.array(
-        [
-            np.linalg.norm(
-                np.array(bfield(x, y, exit_m, gun_table))
-                - polar_field(x, y, np.hypot(x, y), 0, ring, radii)
-            )
-            for x, y in exits
-        ]
-    )
+    # The native gun table above checks interpolation against the full FEM.
+    # A particle crosses from the clipped gun table into the clipped column.
+    handoff = transport_handoff(OUT / (name + "-gun.npz"), OUT / (name + "-column.npz"), exit_m, exits)
     write(
         name + "-gun-interpolation-check.json",
         dict(
@@ -345,8 +418,7 @@ def inspect(level, order):
                 )
                 for key, ids in survivors.items()
             },
-            handoff_count=len(join),
-            max_gun_column_handoff_difference_T=float(max(join, default=0.0)),
+            **handoff,
         ),
     )
     np.savetxt(

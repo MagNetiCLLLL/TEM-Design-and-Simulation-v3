@@ -47,10 +47,6 @@ from temsim.optics.probe_corrector import (
     create_tl21_lens,
     create_tl22_lens,
 )
-from temsim.component_keys import (
-    OBJECTIVE_APERTURE,
-    SELECTED_AREA_APERTURE,
-)
 
 
 def image_corrector_lenses():

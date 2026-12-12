@@ -37,7 +37,6 @@ from temsim.physics.corrector_crossovers import detect_corrector_crossovers
 
 from temsim.physics.recording_stop import (
     tem_projection_reference_plane_z,
-    determine_tem_stop_z,
 )
 from temsim.physics.recording_clipping import clip_recording_planes
 from temsim.component_keys import CONDENSER_LENS_2, CONDENSER_LENS_3

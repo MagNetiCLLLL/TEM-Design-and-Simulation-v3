@@ -1,0 +1,574 @@
+{
+  "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+  "gun_table_sha256": "3d02c40bd80b843a5b2df0cc8f44d8115e2fbbca44dcc5f7acc0f15d543f392d",
+  "column_table_sha256": "7e51df03cbb13e53ba6b4ac06f7543f929056651b8d4b43641aca592720a989f",
+  "gun_interpolation": "Periodic trilinear interpolation of the magnetic field table",
+  "column_dz_mm": 0.25,
+  "azimuth_nodes": 32,
+  "round_lens_symmetry": {
+    "assumption": "Round lenses are continuous and rotationally symmetric; azimuthal harmonics other than m = 0 are removed except each excited multipole order near its winding.",
+    "multipole_window_margin_mm": 20.0,
+    "multipole_windows_m": [
+      [
+        1.11813,
+        1.1708699999999999,
+        3
+      ],
+      [
+        1.2745149999999998,
+        1.327185,
+        3
+      ],
+      [
+        1.2920900000000002,
+        1.34231,
+        3
+      ],
+      [
+        1.2920900000000002,
+        1.34231,
+        3
+      ],
+      [
+        1.175775,
+        1.2259250000000002,
+        3
+      ],
+      [
+        1.175775,
+        1.2259250000000002,
+        3
+      ],
+      [
+        1.306675,
+        1.3568250000000002,
+        2
+      ],
+      [
+        1.306675,
+        1.3568250000000002,
+        2
+      ]
+    ]
+  },
+  "hard_edge_lens": {
+    "method": "Hard-Edge Lens FEM",
+    "decomposition": "linear-winding-superposition-v1",
+    "windowing": "divergence-free-vector-potential-v1",
+    "residual_fraction": 0.001,
+    "edge_smoothing_mm": 0.0,
+    "shield_planes_from_tip_mm": [
+      450.0
+    ],
+    "windows": [
+      {
+        "source": "probe_hp2_hexapole",
+        "basis": "hexapole winding extent",
+        "gap_from_tip_mm": [
+          1138.13,
+          1150.87
+        ],
+        "bore_radius_mm": 4.0,
+        "decay_length_mm": 11.489823462456757,
+        "window_from_tip_mm": [
+          1126.6401765375433,
+          1162.3598234624567
+        ]
+      },
+      {
+        "source": "probe_hp1_hexapole",
+        "basis": "hexapole winding extent",
+        "gap_from_tip_mm": [
+          1294.5149999999999,
+          1307.185
+        ],
+        "bore_radius_mm": 4.0,
+        "decay_length_mm": 11.489823462456757,
+        "window_from_tip_mm": [
+          1283.025176537543,
+          1318.6748234624567
+        ]
+      },
+      {
+        "source": "probe_tl22_lens",
+        "basis": "pole pieces",
+        "gap_from_tip_mm": [
+          1160.35,
+          1172.35
+        ],
+        "bore_radius_mm": 10.0,
+        "decay_length_mm": 28.724558656141895,
+        "window_from_tip_mm": [
+          1131.625441343858,
+          1201.0745586561418
+        ]
+      },
+      {
+        "source": "probe_tl21_lens",
+        "basis": "pole pieces",
+        "gap_from_tip_mm": [
+          1243.95,
+          1255.95
+        ],
+        "bore_radius_mm": 10.0,
+        "decay_length_mm": 28.724558656141895,
+        "window_from_tip_mm": [
+          1215.2254413438582,
+          1284.674558656142
+        ]
+      },
+      {
+        "source": "adapter_lens",
+        "basis": "pole pieces",
+        "gap_from_tip_mm": [
+          1081.2,
+          1095.2
+        ],
+        "bore_radius_mm": 10.0,
+        "decay_length_mm": 28.724558656141895,
+        "window_from_tip_mm": [
+          1052.4754413438582,
+          1123.924558656142
+        ]
+      },
+      {
+        "source": "probe_tl12_lens",
+        "basis": "pole pieces",
+        "gap_from_tip_mm": [
+          1359.3,
+          1373.3
+        ],
+        "bore_radius_mm": 10.0,
+        "decay_length_mm": 28.724558656141895,
+        "window_from_tip_mm": [
+          1330.575441343858,
+          1402.0245586561418
+        ]
+      },
+      {
+        "source": "probe_hpol_hexapole_x",
+        "basis": "hexapole winding extent",
+        "gap_from_tip_mm": [
+          1312.0900000000001,
+          1322.31
+        ],
+        "bore_radius_mm": 10.0,
+        "decay_length_mm": 28.724558656141895,
+        "window_from_tip_mm": [
+          1283.3654413438583,
+          1351.0345586561418
+        ]
+      },
+      {
+        "source": "probe_hpol_hexapole_y",
+        "basis": "hexapole winding extent",
+        "gap_from_tip_mm": [
+          1312.0900000000001,
+          1322.31
+        ],
+        "bore_radius_mm": 10.0,
+        "decay_length_mm": 28.724558656141895,
+        "window_from_tip_mm": [
+          1283.3654413438583,
+          1351.0345586561418
+        ]
+      },
+      {
+        "source": "condenser_lens_1/physical-pack-0",
+        "basis": "shared cartridge separator",
+        "gap_from_tip_mm": [
+          540.0,
+          560.0
+        ],
+        "bore_radius_mm": 9.6,
+        "decay_length_mm": 27.575576309896217,
+        "window_from_tip_mm": [
+          512.4244236901038,
+          587.5755763098962
+        ]
+      },
+      {
+        "source": "condenser_lens_3/physical-pack-2",
+        "basis": "pole pieces",
+        "gap_from_tip_mm": [
+          906.0,
+          924.0
+        ],
+        "bore_radius_mm": 9.0,
+        "decay_length_mm": 25.852102790527702,
+        "window_from_tip_mm": [
+          880.1478972094723,
+          949.8521027905277
+        ]
+      },
+      {
+        "source": "mini_condenser/physical-pack-3",
+        "basis": "pole pieces",
+        "gap_from_tip_mm": [
+          1516.5,
+          1528.5
+        ],
+        "bore_radius_mm": 10.0,
+        "decay_length_mm": 28.724558656141895,
+        "window_from_tip_mm": [
+          1487.7754413438581,
+          1557.2245586561419
+        ]
+      },
+      {
+        "source": "objective_lens/physical-pack-4",
+        "basis": "pole pieces",
+        "gap_from_tip_mm": [
+          1596.5,
+          1601.9
+        ],
+        "bore_radius_mm": 2.88,
+        "decay_length_mm": 8.272672892968865,
+        "window_from_tip_mm": [
+          1588.2273271070312,
+          1610.1726728929689
+        ]
+      },
+      {
+        "source": "objective_lens/physical-pack-5",
+        "basis": "pole pieces",
+        "gap_from_tip_mm": [
+          1596.5,
+          1601.9
+        ],
+        "bore_radius_mm": 2.88,
+        "decay_length_mm": 8.272672892968865,
+        "window_from_tip_mm": [
+          1588.2273271070312,
+          1610.1726728929689
+        ]
+      },
+      {
+        "source": "diffraction_lens/physical-pack-6",
+        "basis": "pole pieces",
+        "gap_from_tip_mm": [
+          1850.9,
+          1874.4
+        ],
+        "bore_radius_mm": 33.0,
+        "decay_length_mm": 94.79104356526824,
+        "window_from_tip_mm": [
+          1756.108956434732,
+          1969.1910435652683
+        ]
+      },
+      {
+        "source": "intermediate_lens/physical-pack-7",
+        "basis": "pole pieces",
+        "gap_from_tip_mm": [
+          2103.9,
+          2109.9
+        ],
+        "bore_radius_mm": 10.75,
+        "decay_length_mm": 30.878900555352537,
+        "window_from_tip_mm": [
+          2073.0210994446475,
+          2140.7789005553527
+        ]
+      },
+      {
+        "source": "projector_lens_1/physical-pack-8",
+        "basis": "pole pieces",
+        "gap_from_tip_mm": [
+          2232.9,
+          2272.9
+        ],
+        "bore_radius_mm": 20.0,
+        "decay_length_mm": 57.44911731228379,
+        "window_from_tip_mm": [
+          2175.4508826877163,
+          2330.349117312284
+        ]
+      },
+      {
+        "source": "projector_lens_2/physical-pack-9",
+        "basis": "pole pieces",
+        "gap_from_tip_mm": [
+          2373.4,
+          2380.4
+        ],
+        "bore_radius_mm": 10.75,
+        "decay_length_mm": 30.878900555352537,
+        "window_from_tip_mm": [
+          2342.5210994446475,
+          2411.2789005553527
+        ]
+      },
+      {
+        "source": "probe_hpc_hexapole_x",
+        "basis": "hexapole winding extent",
+        "gap_from_tip_mm": [
+          1195.775,
+          1205.9250000000002
+        ],
+        "bore_radius_mm": 10.0,
+        "decay_length_mm": 28.724558656141895,
+        "window_from_tip_mm": [
+          1167.0504413438582,
+          1234.649558656142
+        ]
+      },
+      {
+        "source": "probe_hpc_hexapole_y",
+        "basis": "hexapole winding extent",
+        "gap_from_tip_mm": [
+          1195.775,
+          1205.9250000000002
+        ],
+        "bore_radius_mm": 10.0,
+        "decay_length_mm": 28.724558656141895,
+        "window_from_tip_mm": [
+          1167.0504413438582,
+          1234.649558656142
+        ]
+      },
+      {
+        "source": "qpolx",
+        "basis": "quadrupole winding extent",
+        "gap_from_tip_mm": [
+          1326.675,
+          1336.825
+        ],
+        "bore_radius_mm": 10.0,
+        "decay_length_mm": 28.724558656141895,
+        "window_from_tip_mm": [
+          1297.950441343858,
+          1365.549558656142
+        ]
+      },
+      {
+        "source": "qpoly",
+        "basis": "quadrupole winding extent",
+        "gap_from_tip_mm": [
+          1326.675,
+          1336.825
+        ],
+        "bore_radius_mm": 10.0,
+        "decay_length_mm": 28.724558656141895,
+        "window_from_tip_mm": [
+          1297.950441343858,
+          1365.549558656142
+        ]
+      }
+    ],
+    "decay_length": "ln(1/residual_fraction) * R / j01, j01 = 2.405 (Jackson, Sec. 3.7-3.8)",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "contributions": {
+      "probe_hp2_hexapole": {
+        "current_a": 4.398006518171174,
+        "column": {
+          "key": "0_column",
+          "start": 2710,
+          "stop": 2855
+        }
+      },
+      "probe_hp1_hexapole": {
+        "current_a": 3.444977438197877,
+        "column": {
+          "key": "1_column",
+          "start": 3336,
+          "stop": 3480
+        }
+      },
+      "probe_tl22_lens": {
+        "current_a": -149.56421280485023,
+        "column": {
+          "key": "2_column",
+          "start": 2730,
+          "stop": 3010
+        }
+      },
+      "probe_tl21_lens": {
+        "current_a": 155.74801988053602,
+        "column": {
+          "key": "3_column",
+          "start": 3064,
+          "stop": 3344
+        }
+      },
+      "adapter_lens": {
+        "current_a": -40.346205096048145,
+        "column": {
+          "key": "4_column",
+          "start": 2413,
+          "stop": 2701
+        }
+      },
+      "probe_tl12_lens": {
+        "current_a": -87.3595074327568,
+        "column": {
+          "key": "5_column",
+          "start": 3526,
+          "stop": 3814
+        }
+      },
+      "probe_hpol_hexapole_x": {
+        "current_a": -24.859626291997095,
+        "column": {
+          "key": "6_column",
+          "start": 3337,
+          "stop": 3610
+        }
+      },
+      "probe_hpol_hexapole_y": {
+        "current_a": 48.79416933733138,
+        "column": {
+          "key": "7_column",
+          "start": 3337,
+          "stop": 3610
+        }
+      },
+      "condenser_lens_1/physical-pack-0": {
+        "current_a": -10.0,
+        "column": {
+          "key": "8_column",
+          "start": 253,
+          "stop": 556
+        }
+      },
+      "condenser_lens_3/physical-pack-2": {
+        "current_a": -4.268727209361366,
+        "column": {
+          "key": "9_column",
+          "start": 1724,
+          "stop": 2005
+        }
+      },
+      "mini_condenser/physical-pack-3": {
+        "current_a": 137.23766013721362,
+        "column": {
+          "key": "10_column",
+          "start": 4155,
+          "stop": 4434
+        }
+      },
+      "objective_lens/physical-pack-4": {
+        "current_a": -11.714,
+        "column": {
+          "key": "11_column",
+          "start": 4556,
+          "stop": 4609
+        }
+      },
+      "objective_lens/physical-pack-5": {
+        "current_a": -11.714,
+        "column": {
+          "key": "12_column",
+          "start": 4556,
+          "stop": 4609
+        }
+      },
+      "diffraction_lens/physical-pack-6": {
+        "current_a": 28.96289606194065
+      },
+      "intermediate_lens/physical-pack-7": {
+        "current_a": 0.06188894277520134
+      },
+      "projector_lens_1/physical-pack-8": {
+        "current_a": 32.8252695494996
+      },
+      "projector_lens_2/physical-pack-9": {
+        "current_a": 7.514137300316783
+      },
+      "probe_hpc_hexapole_x": {
+        "current_a": -9.048042058244105,
+        "column": {
+          "key": "17_column",
+          "start": 2872,
+          "stop": 3144
+        }
+      },
+      "probe_hpc_hexapole_y": {
+        "current_a": -138.17178255425145,
+        "column": {
+          "key": "18_column",
+          "start": 2872,
+          "stop": 3144
+        }
+      },
+      "qpolx": {
+        "current_a": 9.004216413614675e-05,
+        "column": {
+          "key": "19_column",
+          "start": 3395,
+          "stop": 3668
+        }
+      },
+      "qpoly": {
+        "current_a": 0.00019573775588477635,
+        "column": {
+          "key": "20_column",
+          "start": 3395,
+          "stop": 3668
+        }
+      }
+    },
+    "potential_superposition_relative_error": 8.43120695978422e-13,
+    "gun_native_sha256": "107396ff3a51a4b2c93ed8705c94c2a3e4ed3e2f11724b2b660d197ee6052875",
+    "column_native_sha256": "de933f0d4ed78bc9e588f675b429a92cd25d68d7e8ee2541d6109c288ed8bfb2"
+  },
+  "radius_mm": 2.8800001,
+  "inner_vacuum_continuation_radius_mm": 4.9,
+  "outer_table_field": "Native full nonlinear FEM B including sleeve material; vacuum-side interface endpoints",
+  "sleeve_inner_mesh_radius_mm": [
+    4.972436523437501,
+    5.000000000000001
+  ],
+  "sleeve_inner_nominal_mm": 5.0,
+  "sleeve_intervals_from_tip_mm": [
+    [
+      38.99999999999998,
+      68.16666666666666
+    ],
+    [
+      69.16666666666666,
+      121.5
+    ],
+    [
+      122.5,
+      174.83333333333334
+    ],
+    [
+      175.83333333333334,
+      228.16666666666669
+    ],
+    [
+      229.16666666666669,
+      281.5
+    ],
+    [
+      282.5,
+      334.83333333333337
+    ],
+    [
+      335.83333333333337,
+      365.0
+    ]
+  ],
+  "sleeve_outer_nominal_mm": 9.0,
+  "sleeve_tetrahedra": 76887,
+  "sleeve_volume_m3": 5.603352725466285e-05,
+  "sleeve_volume_weighted_centroid_sample_B_T": {
+    "p50": 0.0006648595503554077,
+    "p95": 0.0011045390813104457,
+    "max": 0.001508636572157824
+  },
+  "recipe_sha256": "3a939935c6bca5f2aa05a5459f5d6f14c576caaf9f69ac2adacfbb157bdbb755",
+  "column_vacuum_continuation_radius_mm": 2.736000095,
+  "column_outer_sample_radius_mm": 2.8800001,
+  "column_outer_sample_evaluation": "Native nonlinear B on the gas side, keeping the nominal beam aperture",
+  "column_adjusted_radial_wall_samples": 10720,
+  "column_minimum_sampled_vacuum_wall_radius_mm": 2.864697130718995,
+  "column_axial_interface_samples": {
+    "1596.500000": {
+      "upstream_samples": 0,
+      "downstream_samples": 32
+    }
+  },
+  "column_gas_side_sampling_margin_nm": 10.0
+}

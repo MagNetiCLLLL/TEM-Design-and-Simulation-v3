@@ -166,12 +166,6 @@ class FieldVectorCanvas(QWidget):
             text += " | Full XYZ magnitude; denser = stronger; saturation at 2x ref"
         return text
 
-    @property
-    def symbol_legend(self):
-        normal = "Z" if self._section == "XY" else "V"
-        return (f"□ unavailable · ○ zero · ◇ below scale · ⊙ +{normal} / ⊗ -{normal} "
-                "· arrow limit 4× ref")
-
     def clear(self, message="No current field samples."):
         # Qt keeps a shown tooltip independently of the canvas sample. Clear
         # it before invalidating data so stale physical values cannot linger.
@@ -769,7 +763,7 @@ class FieldVectorCanvas(QWidget):
             key = ("UZ", self._projection_angle_deg)
             if self._section_cache is not None and self._section_cache[0] == key:
                 return self._section_cache[1]
-            from temsim.assembly_section import mesh_section
+            from temsim.assembly.section import mesh_section
             from temsim.field_density_texture import from_longitudinal
             cuts = []
             for mesh in self._physical_meshes:
@@ -786,7 +780,7 @@ class FieldVectorCanvas(QWidget):
         key = (self._section, plane)
         if self._section_cache is not None and self._section_cache[0] == key:
             return self._section_cache[1]
-        from temsim.assembly_section import mesh_section
+        from temsim.assembly.section import mesh_section
         cuts = []
         for mesh in self._physical_meshes:
             # mesh_section is unit-neutral: permute the selected plane into

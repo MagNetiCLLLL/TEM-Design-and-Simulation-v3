@@ -17,22 +17,21 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from copy import deepcopy
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
 import math
 from numbers import Real
-from types import MappingProxyType
 
 import numpy as np
 from scipy.constants import c, e, h, m_e
 
-from temsim.immutable_json import freeze_json, json_digest
+from temsim.immutable_json import json_digest
 from temsim.optics.electron_gun.tip_coherence import (
     TIP_REFERENCE, TipWaveNumerics, generate_tip_boundary_emission, generate_tip_emission, wavelength_m,
 )
 from temsim.physics.canonical_action import CanonicalPath
 from temsim.physics.multiplane_wave import propagate_plane_wave
-from temsim.physics.wave_flux import BeamState, WaveMode
+from temsim.physics.wave_flux import BeamState
 
 
 @dataclass(frozen=True)

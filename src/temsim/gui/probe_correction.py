@@ -214,11 +214,6 @@ class ProbeCorrectionPanel(QWidget):
             else "Ready to measure at the specimen upper surface.")
         self._buttons()
 
-    def set_current_trace(self, folder):
-        self.current_folder = folder
-        if self.mode.currentData() == "current":
-            self.invalidate("Selected field changed. Run a new measurement." if folder else "Waiting for the selected FEM trace.")
-
     def invalidate(self, message):
         self.cancel()
         self.previous.clear()

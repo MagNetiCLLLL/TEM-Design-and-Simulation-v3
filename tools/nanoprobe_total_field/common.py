@@ -8,19 +8,11 @@ import sys
 import tomllib
 from pathlib import Path
 
-import psutil
-
 from native_paths import ROOT
 from temsim.branding import application_cache_root
+from temsim.fem.resources import limit_worker
 
-process = psutil.Process()
-cpus = sorted(process.cpu_affinity())[: max(1, (os.cpu_count() or 2) // 2)]
-process.cpu_affinity(cpus)
-for name in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "BLIS_NUM_THREADS"):
-    os.environ[name] = "1"
-os.environ["OMP_NUM_THREADS"] = str(len(cpus))
-os.environ["NUMBA_NUM_THREADS"] = str(len(cpus))
-os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
+cpus, memory_budget = limit_worker()
 # A solver cannot page tens of additional GB onto the user's desktop.
 if os.name == "nt":
     import win32job
@@ -51,7 +43,7 @@ if os.name == "nt":
         "LimitFlags"
     ] |= win32job.JOB_OBJECT_LIMIT_PROCESS_MEMORY
     limits["ProcessMemoryLimit"] = min(
-        allowance * 2**30, psutil.virtual_memory().total // 2
+        allowance * 2**30, memory_budget
     )
     win32job.SetInformationJobObject(
         memory_job, win32job.JobObjectExtendedLimitInformation, limits
@@ -75,7 +67,7 @@ def excitation_file():
     local = OUT / "excitation.json"
     if local.is_file():
         return local
-    from temsim.joint_fem import input_file
+    from temsim.fem.profiles import input_file
     return input_file(read(BASE_PROFILE), "excitation")
 
 

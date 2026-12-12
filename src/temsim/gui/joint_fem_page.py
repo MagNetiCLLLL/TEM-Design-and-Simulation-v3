@@ -22,8 +22,40 @@ from PySide6.QtWidgets import (
 from temsim.branding import application_cache_root
 from temsim.gui.projection_angle_controls import ProjectionAngleControls
 from temsim.gui.transverse_projection import project_transverse_values, projection_axis_name
-from temsim.joint_fem import CURRENT_FIELD_STATUS, TIP_PAIR_SCHEMA, current_total_profile, input_file, load_profile, validate_gun_handoff
-from temsim.paths import OPERATING_MODE_CONFIG_ROOT, project_root
+from temsim.fem.profiles import (CURRENT_FIELD_STATUS, TIP_PAIR_SCHEMA, default_c1_fem_profile, default_fem_profile, input_file,
+                              load_profile, validate_active_fem_profile, validate_gun_handoff)
+from temsim.paths import bundled_root
+
+
+def _probe_summary(result, shared_gap=False):
+    """Keep static geometric diagnostics distinct from calibration and wave resolution."""
+    metrics = result.get("geometric_probe")
+    if not metrics:
+        return "Archived trace. Retrace for current interpolation and sampling diagnostics."
+    if not metrics["sample"]:
+        return "No particles reached the specimen."
+    lines = [
+        f"Specimen geometry   RMS radius {metrics['rms_radius_nm']:.4g} nm   "
+        f"D95 {metrics['d95_nm']:.4g} nm   α95 {metrics['alpha95_mrad']:.4g} mrad   "
+        f"Effective rays {metrics['effective_rays']:.2f} of {metrics['sample']:,}   "
+        "Sampling convergence unverified."
+    ]
+    focus = metrics.get("linear_focus")
+    if focus:
+        lines.append(f"Tangent estimates from specimen (+ downstream)   "
+                     f"RMS minimum {focus['rms_offset_nm']:+.4g} nm   "
+                     f"D95 minimum {focus['d95_offset_nm']:+.4g} nm")
+    report = result.get("relative_crossovers", {})
+    diagnostics = report.get("relay_diagnostics", {}).get("positions", {})
+    offsets = diagnostics.get("downstream_output", {}).get("waist_offset_mm", [])
+    notes = []
+    if len(offsets) == 1:
+        notes.append(f"Output waist relative to virtual DP12 {offsets[0]:+.2f} mm.")
+    if shared_gap:
+        notes.append("C1 and C2 share a magnetic gap. Independent zoom is unverified.")
+    if notes:
+        lines.append("  ".join(notes))
+    return "\n".join(lines)
 
 
 class _LoadSignals(QObject):
@@ -44,7 +76,7 @@ class _TraceLoad(QRunnable):
         if self.cancelled.is_set():
             return
         try:
-            from temsim.fem_ray_paths import load_fem_ray_paths
+            from temsim.fem.ray_paths import load_fem_ray_paths
             profile = load_profile(self.manifest)
             if profile.get("format") != "nanoprobe-total-field-v1":
                 raise ValueError("The selected working point requires a total-field FEM solution.")
@@ -52,6 +84,10 @@ class _TraceLoad(QRunnable):
             if self.cancelled.is_set():
                 return
             self.signals.profile_ready.emit(self.cancelled, profile)
+            receipt = validate_active_fem_profile(profile)
+            shared_gap = any(w["source"].split("/")[0] in ("condenser_lens_1", "condenser_lens_2")
+                             and w["basis"] == "shared cartridge separator"
+                             for w in receipt["hard_edge_lens"]["windows"])
             if self.output is None:
                 result_path = input_file(profile, "result")
             else:
@@ -70,7 +106,8 @@ class _TraceLoad(QRunnable):
             if self.cancelled.is_set():
                 return
             tracks = load_fem_ray_paths(profile, output=self.output)
-            payload = (result_path.parent, result, tracks, self.output is not None)
+            payload = (result_path.parent, result, tracks, self.output is not None,
+                       _probe_summary(result, shared_gap))
             error = ""
         except Exception as exc:
             payload, error = None, str(exc)
@@ -80,6 +117,7 @@ class _TraceLoad(QRunnable):
 
 class JointFEMPage(QWidget):
     status_changed = Signal(str)
+    profile_changed = Signal(object)
 
     _RAY_GROUPS = (
         ("Intercepted in gun", "#94a3b8"),
@@ -95,6 +133,7 @@ class JointFEMPage(QWidget):
         self.process.finished.connect(self._finished)
         self.process.errorOccurred.connect(self._error)
         self.geometry_editor = None
+        self.probe_viewer = None
         self.profile = None
         self.result = None
         self.ray_paths = None
@@ -113,8 +152,8 @@ class JointFEMPage(QWidget):
         self.working_point.setAccessibleName("Joint FEM working point")
         self.working_point.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.working_point.setMinimumContentsLength(12)
-        self.working_point.addItem("Nanoprobe Normal  |  Current total-field FEM", None)
-        c1_control = OPERATING_MODE_CONFIG_ROOT / "c1_aperture_control/working-point.json"
+        self.working_point.addItem("Nanoprobe Normal", None)
+        c1_control = default_c1_fem_profile()
         if c1_control.is_file():
             self.working_point.addItem("Nanoprobe Normal  |  C1 aperture control", str(c1_control))
         for saved in sorted(application_cache_root("fem_rebuilds").glob("*/working-point.json")):
@@ -138,11 +177,19 @@ class JointFEMPage(QWidget):
         self.rebuild = QPushButton("Rebuild fields…")
         self.rebuild.clicked.connect(self._rebuild)
         tools_row.addWidget(self.rebuild)
+        self.view_probe = QPushButton("Diffraction probe…")
+        self.view_probe.setToolTip("Inspect a saved specimen probe and diffraction pattern for this FEM reference.")
+        self.view_probe.clicked.connect(self._view_probe)
+        tools_row.addWidget(self.view_probe)
         tools_row.addStretch()
         self.status = QLabel()
         self.status.setWordWrap(True)
         self.status.setTextInteractionFlags(Qt.TextSelectableByMouse)
         layout.addWidget(self.status)
+        self.probe_details = QLabel()
+        self.probe_details.setWordWrap(True)
+        self.probe_details.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        layout.addWidget(self.probe_details)
         view_controls = QHBoxLayout()
         self.projection_controls = ProjectionAngleControls()
         view_controls.addWidget(self.projection_controls)
@@ -171,7 +218,9 @@ class JointFEMPage(QWidget):
         self.status_changed.emit(text)
 
     def _clear_rays(self):
+        self._close_probe()
         self.result = self.ray_paths = None
+        self.probe_details.clear()
         self.plot.clear()
         self._curves.clear()
         self.fit.setEnabled(False)
@@ -216,6 +265,24 @@ class JointFEMPage(QWidget):
         self.projection_controls.setEnabled(True)
         self._fit_rays()
 
+    def _view_probe(self):
+        from temsim.gui.fem_probe_view import FEMProbeView
+
+        if self.probe_viewer is None:
+            viewer = FEMProbeView(self.profile, self.total_field_manifest.with_name("probe.npz"), self)
+            self.probe_viewer = viewer
+            viewer.setAttribute(Qt.WA_DeleteOnClose)
+            viewer.finished.connect(lambda _: setattr(self, "probe_viewer", None))
+            viewer.show()
+        else:
+            self.probe_viewer.raise_()
+            self.probe_viewer.activateWindow()
+
+    def _close_probe(self):
+        if self.probe_viewer is not None:
+            self.probe_viewer.close()
+        self.view_probe.setEnabled(False)
+
     def _edit_geometry(self):
         from temsim.gui.fem_geometry_editor import FEMGeometryEditor
         if self.geometry_editor is not None:
@@ -235,6 +302,7 @@ class JointFEMPage(QWidget):
         editor.show()
 
     def _geometry_saved(self):
+        self._close_probe()
         self._outdated_profiles.add(self.total_field_manifest)
         self.retrace.setEnabled(False)
         self._set_status("Instrument geometry saved. Displayed trajectories use the previous FEM solution. Rebuild the fields for the edited instrument.")
@@ -245,7 +313,7 @@ class JointFEMPage(QWidget):
         if self.profile is None or self.process.state() != QProcess.NotRunning:
             return
         try:
-            dialog = FEMExcitationDialog(self.profile, self)
+            dialog = FEMExcitationDialog(self.profile, self, profile_path=self.total_field_manifest)
             if not dialog.exec():
                 return
             root = application_cache_root("fem_rebuilds")
@@ -261,7 +329,7 @@ class JointFEMPage(QWidget):
         self._rebuild_log = ""
         self._set_job_controls(False)
         self._set_status("Solving the installed instrument fields, then tracing the paired source…")
-        self.process.start(sys.executable, [str(project_root() / "tools/nanoprobe_total_field/rebuild.py"),
+        self.process.start(sys.executable, [str(bundled_root() / "tools/nanoprobe_total_field/rebuild.py"),
                            str(destination), "--profile", str(self.total_field_manifest), "--settings", str(settings_file)])
 
     def _read_rebuild_output(self):
@@ -274,7 +342,9 @@ class JointFEMPage(QWidget):
 
     def _set_job_controls(self, enabled):
         ready = enabled and self.profile is not None
-        self.retrace.setEnabled(ready and self.total_field_manifest not in self._outdated_profiles)
+        self.retrace.setEnabled(ready and self.result is not None
+                                and self.total_field_manifest not in self._outdated_profiles)
+        self.view_probe.setEnabled(self.retrace.isEnabled())
         self.rebuild.setEnabled(ready)
         self.edit_geometry.setEnabled(ready)
         self.working_point.setEnabled(enabled)
@@ -288,7 +358,8 @@ class JointFEMPage(QWidget):
         self.open_folder.setEnabled(False)
         self.output = None
         selected = self.working_point.currentData()
-        self.total_field_manifest = current_total_profile() if selected is None else Path(selected)
+        self.total_field_manifest = default_fem_profile() if selected is None else Path(selected)
+        self.profile_changed.emit(self.total_field_manifest)
         self.profile = None
         self.status.setToolTip("")
         self.retrace.setText("Retrace particles")
@@ -310,6 +381,7 @@ class JointFEMPage(QWidget):
         job.signals.profile_ready.connect(self._profile_ready, Qt.QueuedConnection)
         job.signals.finished.connect(self._trace_loaded, Qt.QueuedConnection)
         self.retrace.setEnabled(False)
+        self.view_probe.setEnabled(False)
         self.rebuild.setEnabled(False)
         self.edit_geometry.setEnabled(False)
         self._set_status("Loading FEM particle trajectories for the selected working point…")
@@ -333,10 +405,11 @@ class JointFEMPage(QWidget):
             self._set_status(message)
             return
         try:
-            output, result, tracks, is_replay = payload
+            output, result, tracks, is_replay, probe_details = payload
             self._clear_rays()
             self.result, self.ray_paths = result, tracks
             self._draw_rays()
+            self.probe_details.setText(probe_details)
             self.output = output
             if is_replay:
                 self._replays[self.total_field_manifest] = output
@@ -348,6 +421,7 @@ class JointFEMPage(QWidget):
                 f"{result['sample']:,} at specimen ({result['sample_nA']:.4g} nA)"
             )
             self.retrace.setText(f"Retrace {result['emitted']:,} particles")
+            self._set_job_controls(True)
             self.open_folder.setEnabled(True)
             if self.total_field_manifest in self._outdated_profiles:
                 self._geometry_saved()
@@ -361,7 +435,7 @@ class JointFEMPage(QWidget):
         self._run_destination = application_cache_root("joint_fem_runs") / uuid4().hex
         self._set_job_controls(False)
         self._set_status(f"Retracing {self.profile['source_count']:,} particles in the selected FEM fields…")
-        script = project_root() / "tools/nanoprobe_total_field/replay.py"
+        script = bundled_root() / "tools/nanoprobe_total_field/replay.py"
         self.process.start(sys.executable, [str(script), str(self._run_destination), "--profile", str(self.total_field_manifest)])
 
     def _finished(self, code, exit_status):
@@ -423,6 +497,7 @@ class JointFEMPage(QWidget):
             self._set_status("FEM calculation cancelled. The selected working point is ready.")
 
     def shutdown(self):
+        self._close_probe()
         self._active = False
         self._cancel_load()
         if not self._stop_process():

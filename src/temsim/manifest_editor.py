@@ -126,7 +126,7 @@ def _complete_material_dimension_updates(document, updates, explicit):
                 parts[path[1]].pop(path[2], None)
             else:
                 parts[path[1]][path[2]] = deepcopy(value)
-    from temsim.part_model_features import validate_model_3d
+    from temsim.assembly.part_model_features import validate_model_3d
     for path, value in explicit.items():
         if len(path) == 3 and path[0] == "parts" and path[2] == "model_3d" and path[1] in parts and value is not None:
             validate_model_3d(parts[path[1]])
@@ -346,12 +346,12 @@ class ManifestEditor:
             editable_values = dict(part)
             if supports_physical_lens_pose(part):
                 editable_values.update(physical_pose_values(part))
-            from temsim.part_model_apertures import has_optional_plate_thickness
+            from temsim.assembly.part_model_apertures import has_optional_plate_thickness
             if has_optional_plate_thickness(part):
                 editable_values.setdefault("plate_thickness_mm", 0.)
             meanings = {str(field): describe_parameter(part, ("parts", target.part_key, str(field)), by_key=by_key)
                         for field in editable_values}
-            from temsim.part_model_3d import part_dimension_specs
+            from temsim.assembly.part_model_3d import part_dimension_specs
             # The general editor also contains active optical settings with
             # dimensional units. Only classified material sizes are inactive
             # when a replacement shape supplies the surfaces instead.
@@ -444,9 +444,9 @@ class ManifestEditor:
         _, audit = self.load_audited_catalog()
         return audit
 
-    def load_audited_catalog(self):
-        """Return the validated catalog and the audit of its instrument combinations."""
-        from temsim.assembly_catalog import AssemblyCatalog
+    def load_audited_catalog(self, *, visit_assembly=None):
+        """Audit each selection. An optional visitor can inspect the resolved immutable assembly."""
+        from temsim.assembly.catalog import AssemblyCatalog
 
         # Validate catalog names, selection signatures, module paths/types,
         # and the one-to-one catalog/disk file set before enumerating builds.
@@ -522,6 +522,8 @@ class ManifestEditor:
                             raise ValueError(
                                 "Resolved assembly reuses one TOML part definition"
                             )
+                        if visit_assembly is not None:
+                            visit_assembly(assembly)
                         resolved_part_authority_count += len(assembly.parts)
                         assembly_count += 1
         return validated_catalog, CatalogAudit(

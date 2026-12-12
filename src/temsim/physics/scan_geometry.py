@@ -19,11 +19,6 @@ from temsim.optics.shared_deflectors import shared_channel_enabled
 from temsim.physics.first_order import SPECIMEN_CANONICAL_MOMENTUM
 from temsim.physics.finite_scan_response import finite_scan_responses
 
-from temsim.physics.beam_observation import (
-    transverse_kick_phase_space_response,
-    transverse_kick_response,
-    transverse_kick_response_path,
-)
 
 
 MAX_PREVIEW_PIXELS_PER_AXIS = 128

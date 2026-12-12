@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 from numbers import Real
 
-from temsim.cad_geometry import SolidSpec, annulus, difference, sector, transformed
+from temsim.cad.geometry import SolidSpec, annulus, difference, sector, transformed
 from temsim.component_representation import non_material_role
 
 

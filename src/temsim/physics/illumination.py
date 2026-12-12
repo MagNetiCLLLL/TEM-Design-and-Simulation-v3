@@ -124,24 +124,6 @@ class SourceNode:
     mode_id: str
 
 
-def gaussian_quadrature(sigma, order=3):
-    """Normalized Gauss-Hermite nodes for independent normal coordinates."""
-    sigma = np.atleast_1d(np.asarray(sigma, dtype=float))
-    if not np.all(np.isfinite(sigma)) or np.any(sigma < 0) or not 1 <= int(order) <= 15 or int(order) != order:
-        raise ValueError("Gaussian sigmas must be nonnegative; quadrature order must be 1–15")
-    if int(order) == 1 and np.any(sigma > 0):
-        raise ValueError("Nonzero spread requires at least two quadrature nodes")
-    roots, weights = np.polynomial.hermite.hermgauss(int(order))
-    dimensions = [[(0., 1.)] if s == 0 else list(zip(np.sqrt(2) * s * roots, weights / np.sqrt(np.pi))) for s in sigma]
-    return [[*(float(p[0]) for p in points), math.prod(float(p[1]) for p in points)] for points in product(*dimensions)]
-
-
-def default_illumination_config():
-    return {"model": EXPLICIT_MODEL, "pupil": asdict(PupilState()),
-            "positions_nm": [[0., 0., 1.]], "angles_mrad": [[0., 0., 1.]],
-            "energies_ev": [[0., 1.]]}
-
-
 def _nodes(data, dimensions, name):
     a = np.asarray(data, float)
     if (a.ndim != 2 or a.shape[1] != dimensions + 1 or not 1 <= len(a) <= MAX_SOURCE_MODES
@@ -279,26 +261,3 @@ def current_angle_quantiles(fx, fy, spectrum, wavelength_angstrom, centre_mrad=(
     return {**{f"alpha_{q}_current_rad": float(angle[order[min(np.searchsorted(cumulative, q/100*cumulative[-1]), len(order)-1)]]) for q in (95, 99)},
             "pupil_effective_bandwidth_rad": float(np.max(angle[weight.ravel() > weight.max()*1e-20])),
             "pupil_wave_grid_extent_inv_angstrom": [float(np.min(fx)), float(np.max(fx)), float(np.min(fy)), float(np.max(fy))]}
-
-
-def convergence_report(values, orders, *, observable, unit, absolute_floor, relative_target=.01):
-    """Compare declared observables; a sampling count alone is not convergence."""
-    arrays = [np.asarray(v, dtype=float) for v in values]
-    if (len(arrays) != len(orders) or len(arrays) < 3 or any(a.shape != arrays[0].shape for a in arrays)
-            or not all(np.all(np.isfinite(a)) for a in arrays)
-            or any(a >= b for a, b in zip(orders, orders[1:]))
-            or not math.isfinite(absolute_floor) or absolute_floor < 0
-            or not math.isfinite(relative_target) or relative_target < 0):
-        raise ValueError("Convergence needs at least three increasing orders and finite matching observables/tolerances")
-    comparisons = []
-    for order, previous, current in zip(orders[1:], arrays, arrays[1:]):
-        delta = float(np.max(np.abs(current-previous)))
-        scale = float(np.max(np.abs(current)))
-        bound = absolute_floor + relative_target*scale
-        comparisons.append({"order": order, "max_absolute_change": delta, "reference_scale": scale,
-                            "acceptance_bound": bound, "status": "PASS" if delta <= bound else "FAIL"})
-    return {"observable": observable, "unit": unit, "orders": list(orders),
-            "values": [v.tolist() for v in arrays], "relative_target": relative_target, "absolute_floor": absolute_floor,
-            "reference": "next refined quadrature on the same specimen/wave/recording grid",
-            "comparisons": comparisons, "status": "PASS" if all(r["status"] == "PASS" for r in comparisons[-2:]) else "INCONCLUSIVE",
-            "scope": "fixture-local source/energy quadrature only; does not certify spatial-grid, phonon or material convergence"}

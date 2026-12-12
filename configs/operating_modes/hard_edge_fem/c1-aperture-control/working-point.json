@@ -1,0 +1,300 @@
+{
+  "source_sampling": "fei-tip-diametric-equal-pairs-v1",
+  "source_phase_current_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+  "format": "nanoprobe-total-field-v1",
+  "case": "magnetic2-p2",
+  "source_count": 100000,
+  "source_current_uA": 15.0,
+  "gun_exit_z_mm": 450.0,
+  "specimen_upper_surface_z_mm": 1599.1999974999999,
+  "c1_aperture_um": 300.0,
+  "c2_aperture_um": 100.0,
+  "c3_aperture_um": 4000.0,
+  "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+  "electrode_request_sha256": "4b6c156ce6828a9f495d66cc7d4b7ecc64661c4121db3fca5230e86809ac369f",
+  "finite_element_order": 2,
+  "cells": 2369149,
+  "refinement": {
+    "magnetic": {
+      "mesh_level": 2,
+      "order": 2,
+      "fine_size_factor": 0.7,
+      "axis_size_before_scaling_mm": 1.7,
+      "radial_size_slope": 0.22,
+      "axial_size_slope": 0.19,
+      "fine_start_local_mm": -15.0,
+      "fine_end_local_mm": 1160.0,
+      "curvature_elements": 32,
+      "minimum_circle_nodes": 36,
+      "exterior_max_size_mm": 65.0,
+      "relative_residual": 2e-07,
+      "material_model": "linear",
+      "relative_permeability": {},
+      "region_relative_permeability": {}
+    },
+    "bore": {
+      "column_axial_pitch_mm": 0.25,
+      "column_radial_nodes": 21,
+      "column_azimuth_nodes": 32,
+      "gun_axial_pitch_mm": 0.5,
+      "gun_radial_nodes": 31,
+      "gun_azimuth_nodes": 40,
+      "round_lens_symmetry": true,
+      "multipole_window_margin_mm": 20.0
+    },
+    "hard_edge": {
+      "enabled": true,
+      "residual_fraction": 0.001,
+      "edge_smoothing_mm": 0.0,
+      "shield_planes_from_tip_mm": [
+        450.0
+      ]
+    },
+    "electrostatic": {
+      "accelerator_field": "uniform",
+      "exit_mm": 1650.0,
+      "downstream_max_pitch_mm": 2.0,
+      "relative_residual": 1e-09,
+      "maximum_vertices": 2000000
+    },
+    "excitation": {
+      "gun_lens_voltage_kv": 0.7
+    }
+  },
+  "electrostatic": {
+    "domain_end_mm": 1650.0,
+    "model": "Single axisymmetric curved-tip electrode FEM",
+    "grounded_foils": [
+      "C1",
+      "C2",
+      "C3"
+    ],
+    "vertices": 1985768,
+    "relative_residual": 2.3646862246096133e-15,
+    "outer_rings": 7,
+    "high_tension_kV": 300.0,
+    "installed_initial_source_uA": 15.0,
+    "isolated_conductors": [],
+    "gun_exit_kinetic_energy": {
+      "min_eV": 300000.2004242411,
+      "current_weighted_mean_eV": 300000.57676496374,
+      "max_eV": 300002.2629091515,
+      "max_energy_balance_error_eV": 0.0004084840856154459
+    }
+  },
+  "magnetostatic": "Three-dimensional linear total field, curl(T)=J, H=T-grad(u), div(B)=0",
+  "force_interpolation": "Three-dimensional bore continuation; per-winding hard-edge tables",
+  "resource_limits": {
+    "logical_cpu_ids": [
+      0,
+      1,
+      2
+    ],
+    "logical_cpus_on_execution_host": 32,
+    "gpu_devices_used": 0
+  },
+  "current_A": {
+    "probe_hp1_hexapole": 3.444977438197877,
+    "probe_hp2_hexapole": 4.398006518171174,
+    "probe_hpol_hexapole_x": -24.859626291997095,
+    "probe_hpol_hexapole_y": 48.79416933733138,
+    "probe_tl21_lens": 155.74801988053602,
+    "probe_tl22_lens": -149.56421280485023,
+    "condenser_lens_1/physical-pack-0": -10.0,
+    "condenser_lens_2/physical-pack-1": 0.0,
+    "condenser_lens_3/physical-pack-2": -4.268727209361366,
+    "mini_condenser/physical-pack-3": 137.23766013721362,
+    "objective_lens/physical-pack-4": -11.714,
+    "objective_lens/physical-pack-5": -11.714,
+    "diffraction_lens/physical-pack-6": 28.96289606194065,
+    "intermediate_lens/physical-pack-7": 0.06188894277520134,
+    "projector_lens_1/physical-pack-8": 32.8252695494996,
+    "projector_lens_2/physical-pack-9": 7.514137300316783,
+    "ac/0/x": 0.0,
+    "ac/0/y": 0.0,
+    "ac/1/x": 0.0,
+    "ac/1/y": 0.0,
+    "adapter_lens": -40.346205096048145,
+    "probe_tl12_lens": -87.3595074327568,
+    "probe_hpc_hexapole_x": -9.048042058244105,
+    "probe_hpc_hexapole_y": -138.17178255425145,
+    "entrance0x": 0.0,
+    "entrance0y": 0.0,
+    "entrance1x": 0.0,
+    "entrance1y": 0.0,
+    "qpolx": 9.004216413614675e-05,
+    "qpoly": 0.00019573775588477635
+  },
+  "installed_geometry": {
+    "matched_windings": 30,
+    "matched_solids": 110,
+    "additional_CAD_BH_or_soft_magnetic_regions": []
+  },
+  "constitutive_curves": {
+    "armco_pure_iron": {
+      "knots": 43,
+      "source": "Cleveland-Cliffs, ARMCO Pure Iron, Figure 7, printed page 6 (PDF page 8). Cleveland-Cliffs, Figure 8, intrinsic J(H) + mu0 H. First additional point 25 kA/m.",
+      "sha256": "6dfa647959a0a2827169e10b8d476d9098459e1d7b159223728d7bcb4772b568",
+      "datasheet_sha256": "b3306c48e295f80ad1c63e93854d495338682906665850121159a7e4e4c8a0e9",
+      "above_table_volume_fraction": 0.0
+    },
+    "permenorm_5000_h2": {
+      "knots": 27,
+      "source": "VACUUMSCHMELZE, PERMENORM 5000 H2 solid material, page 1, Static Initial Curve. VAC solid datasheet p. 2, 1.60 T at 40 kA/m; linear-H interpolation to that measured endpoint.",
+      "sha256": "a97aa875a59b054f8c5ad53826000e12ea69f28b64a50ad8e994e8f8db31bdb0",
+      "datasheet_sha256": "624088da74c002bdaf6c15cdd51d4c034d25d8ca9a07b8e7d3cb38a0a6e8a605",
+      "above_table_volume_fraction": 0.0
+    }
+  },
+  "qualification": "Numerical diagnostic. Mesh sensitivity limits interpretation of transverse offsets and interceptions.",
+  "mesh_comparison": [],
+  "assets": {
+    "gun_manifest": {
+      "path": "configs/instruments/gun/FEG.toml",
+      "sha256": "ca033db08d55afa3ca0dc1d24d8463b2f31b250896e97cd053d5d58f0a5b05be",
+      "normalize_lf": true
+    },
+    "column_manifest": {
+      "path": "configs/instruments/column/C3_ProbeCorrector.toml",
+      "sha256": "b759f51cabc5ae6db43e22c2c7a0ac835c78942e4e969fbfeaa92f08fe3c0bc9",
+      "normalize_lf": true
+    },
+    "recording_manifest": {
+      "path": "configs/instruments/project_and_recording_system/NoEnergyFilter.toml",
+      "sha256": "5d2105196ef8afccdb5d46edfe47afa1606ffbd63598da95c73bc17ff6163799",
+      "normalize_lf": true
+    },
+    "excitation": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/excitation.json",
+      "sha256": "8d2a6a37abf8fd12dfa1a7b659872b993e6b8144c7e1cfb8e21a65e6a6d44837"
+    },
+    "starting_refinement": {
+      "path": "configs/physics/nanoprobe_total_field.toml",
+      "sha256": "f43872dbc3be9d6e8af4b4b37eb674e5395d4a49182aa7b9402280f03e63cd47",
+      "normalize_lf": true
+    },
+    "geometry_recipe": {
+      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic-input.json",
+      "sha256": "3a939935c6bca5f2aa05a5459f5d6f14c576caaf9f69ac2adacfbb157bdbb755"
+    },
+    "original_source": {
+      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/tip-source.npz",
+      "sha256": "75bae507a39691501d12d7d26aa06e1e0713630d54fd7527201d7c42b190d23d"
+    },
+    "source_profile": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/tip-source.json",
+      "sha256": "34ef3618675e9786b1dc8ccc592d7cb2161e3ced5c99be1d9dc0b8e9c946ac66"
+    },
+    "electric_fem": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/electrostatic.npz",
+      "sha256": "73c9d46dd3f057d023b012aeb6a978b29fa5562cf136373dbd165327185b10d2"
+    },
+    "electrodes": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/electrostatic.json",
+      "sha256": "368fc3b89ce99e662e80f98a7074ad223f3a122b8895181c0b4987a0e3c5cce2"
+    },
+    "mesh": {
+      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/mesh2.vol.gz",
+      "sha256": "e98438e9c265eb6480a5e6a2577c7a4cada94331d123689cc5b70d4d0bb4b152"
+    },
+    "mesh_recipe": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/mesh2.json",
+      "sha256": "92498b78df298ff0b49ba67fb796fb3355704e39daa0f38f3ff0db7704378601"
+    },
+    "solution": {
+      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2.sol",
+      "sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519"
+    },
+    "solution_receipt": {
+      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2.json",
+      "sha256": "b25b365dca9943012e6a0bba9160fb34c4a1a5a6c4da5f4175f97e2d174c73c6"
+    },
+    "gun_table": {
+      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-gun.npz",
+      "sha256": "3d02c40bd80b843a5b2df0cc8f44d8115e2fbbca44dcc5f7acc0f15d543f392d"
+    },
+    "column_table": {
+      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-column.npz",
+      "sha256": "7e51df03cbb13e53ba6b4ac06f7543f929056651b8d4b43641aca592720a989f"
+    },
+    "table_receipt": {
+      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-bore.json",
+      "sha256": "6125f0bd913085558e47d449729a8cf2690ea9612ecb413f070c169853a18dbf"
+    },
+    "result": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-result.json",
+      "sha256": "5a8fc6883030a6ebbc2f0832bbbef76e69a6fd0d2bb44a431cdcece1fafe2289"
+    },
+    "armco_pure_iron": {
+      "path": "configs/materials/magnetic/armco_pure_iron.toml",
+      "sha256": "fee3024d0028bde2e32ad7bf19c06f7da06fc8d52b3f7ee9386ee46619c96185",
+      "normalize_lf": true
+    },
+    "permenorm_5000_h2": {
+      "path": "configs/materials/magnetic/permenorm_5000_h2.toml",
+      "sha256": "db09cd090b023b470c428d2a23a6dc4ab101dd1225968192e4e95a4ef0a448c1",
+      "normalize_lf": true
+    },
+    "rays": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-full-column.png",
+      "sha256": "623bb854be01682e95903bed6d3726a7326f542b3b2d3d5280f1821bf86663e1"
+    },
+    "centroid": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-centroid.png",
+      "sha256": "451a86f223d498781db775234c3e1f349769eca4395b617032a8ab5c57fe174b"
+    },
+    "specimen": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-specimen.png",
+      "sha256": "1795763fed23a3d3cb32acdcd8cfca683568515ebf1cdeb4d6afccca89fd819e"
+    },
+    "specimen_data": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-landings.npz",
+      "sha256": "8c39f31f7d3c350cf51b6cb6fdfbae7a4bf41c17442680e6731e7660a512d7d2"
+    },
+    "loss_map": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-loss-map.png",
+      "sha256": "83eb0b529e292d665445dd7ebcce3f46ab0e2ff55d7ab1df5b22fffb3fac4b48"
+    },
+    "losses": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-intercepts.csv",
+      "sha256": "a82d6015be25ef23bd8650ef2d74a31dcc921248bb08ddf8b9e498633034e823"
+    },
+    "centroid_data": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-centroid.csv",
+      "sha256": "36313bfb189783babea33349316b302fd1da575a27716f47f89f48d605044bb5"
+    },
+    "field_sampling_check": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-native-vs-bore.csv",
+      "sha256": "47fc41e3d775c9d244b1ab5c968e1d26840ca8fc420ce4a02125840a8ee06cb4"
+    },
+    "gun_sampling_check": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-gun-interpolation-check.json",
+      "sha256": "a1b06e411c456988b61fab33cf29a1c375dd8f6d4657fb9aa8c3c935088ab577"
+    },
+    "winding_basis": {
+      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-windings.npz",
+      "sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625"
+    },
+    "field_section": {
+      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-section.npz",
+      "sha256": "09059590455e33745b2ae6107396d5fe3d48d7054e498330795ca04aacc734a2"
+    },
+    "field_section_receipt": {
+      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-section.json",
+      "sha256": "20d6e67131b62ef0a070f48711a189c61824432b7a04e544bdbae3ecb3ce0f36"
+    },
+    "ray_paths": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-ray-paths.npz",
+      "sha256": "d6eabb426a50c07ea90d7888a928ec3a18d183f65ac18489d27b2b99192bb542"
+    },
+    "gun_axis_potential": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/electrostatic-axis.csv",
+      "sha256": "f64b7e44099e28b99932e11831704763a32c12b271e42a0d8458a65650179764"
+    },
+    "accelerator_section": {
+      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/accelerator-section-potential.png",
+      "sha256": "d8a843f2aa66f14153b64475542e76e1ecabdbe3bb5556a6410a271df0048e9f"
+    }
+  },
+  "name": "C1 aperture control"
+}

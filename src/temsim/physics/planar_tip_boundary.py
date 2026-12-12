@@ -12,17 +12,14 @@ no magnetic operator. Its far face has an explicit local outgoing load. That
 is a DEVELOPMENT termination, not a solved load from the remainder of the gun;
 this result cannot be admitted as a TipGunCheckpoint or full-chain result.
 """
-from copy import deepcopy
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 import math
 
 import numpy as np
 from scipy.constants import c, e, hbar, m_e
 from scipy.linalg import solve
 
-from temsim.immutable_json import freeze_json, json_digest
-from temsim.physics.electrostatic_wave_channels import potential_matrix_v
-from temsim.physics.scattering_load import hermitian_slab, outgoing_load
+from temsim.immutable_json import freeze_json
 
 
 @dataclass(frozen=True)
@@ -163,117 +160,3 @@ def _guard_hardware(state, stop_mm, corner_radius_mm):
         if bool(aperture.enabled) and 0 <= aperture.z_mm <= stop_mm:
             raise ValueError(f"Near-tip domain reaches {aperture.key}; its mask cannot be omitted")
     return support.signature
-
-
-def build_planar_tip_boundary(state, numerics=PlanarTipBoundaryNumerics(), *,
-                              source_numerics=None, cancelled=lambda: False,
-                              progress_callback=None):
-    """Execute physical Gaussian tip modes in the captured local electric field.
-
-    An explicit research entry point. It does not enable a source, change its
-    size/energy, produce a gun-exit cache, or bypass the downstream gun.
-    The periodic transverse box and local outgoing termination must be
-    converged independently before using this kernel in a full coupled solve.
-    """
-    from temsim.physics.retired_tip_wave import reject_retired_tip_coherent_workflow
-    reject_retired_tip_coherent_workflow()
-    from temsim.calculation_manifest import solver_source_identity
-    from temsim.instrument_snapshot import encode_instrument
-    from temsim.optics.electron_gun.tip_coherence import (
-        TipWaveNumerics, describe_physical_tip_source, generate_tip_boundary_emission,
-    )
-    from temsim.physics.instrument_electric import capture_instrument_electric_field
-    from temsim.physics.instrument_magnetic import capture_instrument_magnetic_field
-    from temsim.physics.wave_execution import check_available_memory
-    numerics.validate()
-    if cancelled():
-        raise InterruptedError("Near-tip boundary calculation cancelled")
-    graph = encode_instrument(state)
-    physical_id = json_digest(graph)
-    implementation = solver_source_identity()
-    captured = deepcopy(state)
-    gun = captured.electron_gun
-    emitted = generate_tip_boundary_emission(gun, source_numerics or TipWaveNumerics())
-    # The tip component's mechanical body centre is behind the emitting end;
-    # it is not the emission-plane coordinate.
-    if float(emitted.record["plane_z_mm"]) != 0:
-        raise ValueError("The present planar boundary requires the declared physical tip emission plane Z=0")
-    count, layers = numerics.spectral_pixels**2, numerics.axial_slices
-    required = 16*(12*layers+48)*count**2
-    if required > numerics.maximum_working_bytes:
-        raise MemoryError(f"Near-tip two-way operator needs approximately {required} bytes")
-    check_available_memory(required)
-    electric = capture_instrument_electric_field(captured)
-    magnetic = capture_instrument_magnetic_field(captured)
-    edges = np.linspace(0., numerics.end_z_nm*1e-9, layers+1)
-    source_phi = float(electric.potential_rise_v_at_global_positions(np.zeros((1, 3)))[0])
-    pixels = numerics.spectral_pixels
-    quadrature = pixels*numerics.potential_quadrature_factor
-    yy, xx = np.meshgrid(np.arange(quadrature)-quadrature//2,
-                         np.arange(quadrature)-quadrature//2, indexing="ij")
-    fy, fx = np.meshgrid((np.arange(pixels)-pixels//2)/pixels,
-                         (np.arange(pixels)-pixels//2)/pixels, indexing="ij")
-    results, records = [], []
-    for mode_index, mode in enumerate(emitted.modes()):
-        if cancelled():
-            raise InterruptedError("Near-tip boundary calculation cancelled")
-        coefficients, basis, omitted = _retained_source(mode, pixels, numerics.source_spectral_tail_tolerance)
-        xy = mode.plane.origin_m[:, None, None]+np.einsum("ij,jyx->iyx",
-            basis/numerics.potential_quadrature_factor, np.stack((xx, yy)))
-        positions = np.zeros((quadrature, quadrature, 3))
-        positions[..., :2] = np.moveaxis(xy, 0, -1)
-        extent = float(np.max(np.hypot(xy[0], xy[1])))
-        hardware_id = _guard_hardware(captured, edges[-1]*1e3, extent*1e3)
-        wave_vectors = 2*np.pi*np.einsum("ij,jyx->iyx", np.linalg.inv(basis).T, np.stack((fx, fy)))
-        kxy2 = np.sum(wave_vectors**2, axis=0).ravel()
-        energy = mode.energy_kev*1e3
-        k_in = math.sqrt(float(_wave_number_squared(energy)))
-        operators, exit_q, kinetic_ranges = [], None, []
-        evanescent = []
-        for index, z in enumerate(np.r_[(edges[1:]+edges[:-1])/2, edges[-1]]):
-            if cancelled():
-                raise InterruptedError("Near-tip boundary calculation cancelled")
-            positions[..., 2] = z
-            if np.any(magnetic.field_at_global_positions_t(positions)):
-                raise ValueError("A magnetic field reaches the near-tip box; this electrostatic solve cannot omit it")
-            potential = electric.potential_rise_v_at_global_positions(positions)
-            kinetic = energy+potential-source_phi
-            if not np.isfinite(kinetic).all() or kinetic.min() <= 0:
-                raise ValueError("The scalar near-tip domain reaches a non-positive kinetic energy boundary")
-            q = potential_matrix_v(_wave_number_squared(kinetic), (pixels, pixels),
-                                   maximum_working_bytes=numerics.maximum_working_bytes)
-            q[np.diag_indices(count)] -= kxy2
-            kinetic_ranges.append((float(kinetic.min()), float(kinetic.max())))
-            if index < layers:
-                blocks, row = hermitian_slab(q, np.zeros_like(q), edges[index+1]-edges[index], k_in)
-                operators.append(blocks)
-                evanescent.append(row["evanescent_channels"])
-            else:
-                exit_q = q
-        load = outgoing_load(operators, exit_q, k_in, cancelled=cancelled)
-        solution = solve_robin_load(load, coefficients, k_in)
-        results.append(solution)
-        records.append({"mode_id": mode.mode_id, "energy_ev": energy,
-            "incident_mode_weight": mode.weight_per_reference_electron,
-            "source_spectral_omission": omitted, "basis_m": basis.tolist(),
-            "origin_m": mode.plane.origin_m.tolist(), "hardware_signature": hardware_id,
-            "local_kinetic_ranges_ev": kinetic_ranges, "evanescent_channels_per_slab": evanescent,
-            **dict(solution.record)})
-        if progress_callback is not None:
-            progress_callback(mode_index+1, emitted.record["mode_count"], "Executed driven near-tip mode")
-    if json_digest(encode_instrument(state)) != physical_id or solver_source_identity() != implementation:
-        raise ValueError("Physical inputs or implementation changed during the near-tip calculation")
-    return tuple(results), freeze_json({
-        "schema": "planar-tip-driven-boundary-development-v1", "source": emitted.record,
-        "physical_source_identity": json_digest(describe_physical_tip_source(gun.emitter)),
-        "instrument_input_identity": physical_id, "implementation": implementation,
-        "electric_physical_identity": electric.physical_identity,
-        "electric_numerical_identity": electric.numerical_identity,
-        "magnetic_identity": magnetic.numerical_identity,
-        "numerics": asdict(numerics), "source_numerics": asdict(emitted.numerics),
-        "z_edges_m": edges.tolist(), "modes": records,
-        "reference_current_a": emitted.reference_current_a,
-        "termination": "local constant outgoing half-space; not the complete downstream gun load",
-        "scope": "bounded electrostatic planar-tip development solve; periodic transverse box",
-        "gun_source_admission": "NOT_A_GUN_CHECKPOINT", "full_chain_status": "INCOMPLETE",
-    })

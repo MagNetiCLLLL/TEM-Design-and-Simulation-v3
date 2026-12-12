@@ -17,7 +17,7 @@ from types import MappingProxyType
 import numpy as np
 
 from temsim.calculation_cache import calculation_signatures, external_model_signature
-from temsim.design_sweep_execution import SweepCalculationCache
+from temsim.experiments.sweep import SweepCalculationCache
 from temsim.physics.recording_stop import determine_tem_stop_z
 from temsim.simulation_pipeline import calculate
 

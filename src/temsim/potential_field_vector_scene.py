@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from temsim.field_vector_scene import FieldVectorScene, FieldVectorSource, FieldVectorSample, _bounds, _frozen, _inside
+from temsim.field_vector_scene import FieldVectorScene, FieldVectorSource, FieldVectorSample, _frozen, _inside
 from temsim.physics.potential_snapshot import ElectromagneticPotentialSnapshot
 from temsim.physics.relativistic_lorentz import (
     ELECTRON, SPEED_OF_LIGHT_M_PER_S, momentum_from_kinetic_energy_ev, relativistic_gamma,
@@ -171,25 +171,3 @@ class PotentialFieldVectorScene(FieldVectorScene):
                       f"Local test-electron force q(E + v cross B), {energy:g} eV, speed {np.linalg.norm(velocity)/SPEED_OF_LIGHT_M_PER_S:.8g} c; not a traced orbit."))
         return FieldVectorSample(_frozen(points), _frozen(b), _frozen(electric), _frozen(force),
             _frozen(b_valid, dtype=bool), _frozen(e_valid, dtype=bool), _frozen(force_valid, dtype=bool), tuple(dict.fromkeys(notes)))
-
-
-def prepare_potential_field_vector_scene(snapshot, display_bounds_m):
-    """Prepare a selectable view without recapturing or solving the instrument."""
-    if type(snapshot) is not ElectromagneticPotentialSnapshot:
-        raise ValueError("A captured electromagnetic potential snapshot is required")
-    bounds = _bounds(display_bounds_m)
-    sources = []
-    for row in snapshot.contributions:
-        sampling_bounds, support_planes = _sampling_hints(row.potential)
-        sources.append(_PotentialFieldVectorSource(row.source_id, row.source_id, row.kind, row.owner_ids,
-            bounds, type(row.potential).__name__,
-            ("Fields come directly from this retained potential; the display box does not extend its validity.",
-             f"Potential identity: {row.potential.digest}",
-             "Sampling anchors do not truncate the potential; only declared finite faces block texture interpolation.",
-             "Atomic source ownership: all listed physical owners belong to this one inseparable contribution."),
-            sampling_bounds_m=sampling_bounds, support_planes_m=support_planes))
-    return PotentialFieldVectorScene(tuple(sources), bounds, (
-        f"Executed-potential snapshot: {snapshot.numerical_digest}",
-        "B = curl A and E = -grad phi use the same retained representations as the potential executors.",
-        "Only explicitly captured sources are represented; omitted components and unknown domains are not inferred as vacuum.",
-        "View controls do not recalculate fields or modify their captured operating point."), snapshot)

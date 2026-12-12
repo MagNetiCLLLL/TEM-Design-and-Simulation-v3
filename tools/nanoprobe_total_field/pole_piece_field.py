@@ -8,7 +8,7 @@ from shutil import copyfile
 from tempfile import TemporaryDirectory
 
 import native_paths  # Locate the installed application resources for a standalone invocation.
-from temsim.joint_fem import current_total_profile, input_file, load_profile
+from temsim.fem.profiles import current_total_profile, input_file, load_profile
 
 
 def prepare(common, point):
@@ -56,6 +56,7 @@ def pole_regions(snapshot, shift):
 
 def section_metadata(common, prior, receipt, mesh_info, snapshot, names, shift):
     recipe = snapshot["recipe"]
+    model = receipt.get("material_model", "nonlinear_bh")
     return dict(
         label="Nanoprobe Normal · pole-piece magnetostatic FEM", plane="Y = 0 mm",
         working_point="Nanoprobe Normal", solver=receipt["formulation"], order=receipt["order"],
@@ -67,12 +68,13 @@ def section_metadata(common, prior, receipt, mesh_info, snapshot, names, shift):
         field_plane="xz", grid_axis_order=["x_mm", "z_mm"], field_components=["Bx", "By", "Bz"],
         coordinates="axial millimetres from emitting tip; signed transverse X in millimetres",
         field_units="T", material_names=names, magnetic_solids=len(recipe["solids"]),
-        magnetization="isotropic nonlinear B-H curves", winding_channels=len(recipe["sources"]),
+        magnetization="linear permeability" if model == "linear" else "isotropic nonlinear B-H curves",
+        winding_channels=len(recipe["sources"]),
         pole_regions=pole_regions(snapshot, shift), excitation_sha256=common.sha(common.excitation_file()),
     )
 
 
-def publish(common, arrays, info, receipt, output):
+def publish(common, arrays, info, receipt, output, *, include_solution=True):
     with TemporaryDirectory(dir=output.parent) as directory:
         from numpy import savez_compressed
 
@@ -81,13 +83,15 @@ def publish(common, arrays, info, receipt, output):
         solution = stage / "field.sol"
         log = stage / "solver.json"
         savez_compressed(section, **arrays, metadata_json=json.dumps(info, allow_nan=False))
-        copyfile(common.OUT / "magnetic2-p2.sol", solution)
+        if include_solution:
+            copyfile(common.OUT / "magnetic2-p2.sol", solution)
         saved = dict(receipt, section_sha256=common.sha(section),
                      initial_solution_sha256=info["initial_solution_sha256"],
                      initial_relative_residual=info["initial_relative_residual"],
                      geometry_sha256=info["geometry_sha256"], excitation_sha256=info["excitation_sha256"])
         log.write_text(json.dumps(saved, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-        solution.replace(output.with_suffix(".sol"))
+        if include_solution:
+            solution.replace(output.with_suffix(".sol"))
         section.replace(output)
         log.replace(output.with_suffix(".json"))
 
@@ -101,8 +105,8 @@ def export_section(common, prior, output):
     receipt = common.read(common.OUT / "magnetic2-p2.json")
     potential = common.OUT / "magnetic2-p2.sol"
     if (not receipt["iterations"] or receipt["solution_sha256"] != common.sha(potential)
-            or receipt["solution_sha256"] == prior["solution_sha256"]
-            or receipt["relative_residual"] >= prior["relative_residual"]):
+            or (prior is not None and (receipt["solution_sha256"] == prior["solution_sha256"]
+                                      or receipt["relative_residual"] >= prior["relative_residual"]))):
         raise ValueError("Expected a newly converged and independently updated potential")
     mesh, _, u, H, _, mu, _, _, meta = setup(2, 2)
     u.Load(str(potential))
@@ -128,10 +132,12 @@ def export_section(common, prior, output):
             values[i:i + len(x)] = field
             materials[i:i + len(x)] = mat(points).reshape(x.shape)
     snapshot = common.read(common.OUT / "magnetic-input.json")
-    info = section_metadata(common, prior, receipt, meta, snapshot, names, shift)
+    info = section_metadata(common, prior or receipt, receipt, meta, snapshot, names, shift)
+    if prior is None:
+        info.update(label="Hard-Edge Lens FEM · native pole-piece field", working_point="Rebuilt FEM")
     arrays = dict(z_mm=z_mm, x_mm=x_mm, bx_t=values[..., 0], by_t=values[..., 1],
                   bz_t=values[..., 2], material_id=materials, material_names=np.asarray(names))
-    publish(common, arrays, info, receipt, output)
+    publish(common, arrays, info, receipt, output, include_solution=prior is not None)
     print(json.dumps(info), flush=True)
 
 
@@ -139,17 +145,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("work", type=Path, help="New directory for a full native solve and its convergence receipt")
     parser.add_argument("--output", type=Path, required=True, help="Destination for the numerical cross-section NPZ")
+    parser.add_argument("--section-only", action="store_true", help="Export an already converged P2 field")
     args = parser.parse_args()
     work = args.work.resolve()
     if args.output.suffix.lower() != ".npz":
         parser.error("Provide a .npz destination for the field section")
-    if work.exists() and any(work.iterdir()):
+    if not args.section_only and work.exists() and any(work.iterdir()):
         parser.error("Choose an empty working directory")
     work.mkdir(parents=True, exist_ok=True)
     profile = current_total_profile()
     os.environ["TEMSIM_NANOPROBE_FEM_PROFILE"] = str(profile)
     from gun_shield_field import startup
     common = startup(work)
+    if args.section_only:
+        export_section(common, None, args.output.resolve())
+        return
     point = load_profile(profile)
     prior = prepare(common, point)
     from magnetic import solve

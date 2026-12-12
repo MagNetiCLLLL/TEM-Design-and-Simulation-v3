@@ -8,16 +8,12 @@ domains, poses, material intersections or coherent operators.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import lru_cache
-from hashlib import sha256
 import math
 from numbers import Real
-from pathlib import Path
 
 import numpy as np
 from scipy.constants import mu_0
 
-from temsim.immutable_json import freeze_json
 from .lens_field_provider import _identity_registration
 
 
@@ -112,18 +108,6 @@ class AnalyticRectanglePack:
     @property
     def segment_count(self):
         return len(self.starts_m)
-
-
-@lru_cache(maxsize=1)
-def analytic_rectangle_implementation_identity():
-    return freeze_json(dict(schema=SCHEMA, implementation_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
-        path="Analytic finite straight segments; original radial/fraction Gauss pack and NI",
-        reference_path_order_minimum=MINIMUM_REFERENCE_PATH_ORDER,
-        minimum_continuous_radius_m=MINIMUM_RADIUS_M,
-        maximum_segment_to_half_bore_ratio=MAXIMUM_SEGMENT_BORE_ASPECT,
-        absolute_coordinate_limit_m=MAXIMUM_ABSOLUTE_COORDINATE_M,
-        nonzero_weight_range_t_m=[MINIMUM_ABSOLUTE_NONZERO_WEIGHT_TM, MAXIMUM_ABSOLUTE_WEIGHT_TM],
-        unsupported="Retain the original Gauss path evaluator; no physical input or tolerance change"))
 
 
 def pack_analytic_rectangle_potential(potential):

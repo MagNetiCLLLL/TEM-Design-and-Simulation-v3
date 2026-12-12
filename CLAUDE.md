@@ -16,10 +16,14 @@
 | `src/temsim/optics/` | One module per column element: lenses, deflectors, stigmators, apertures, correctors, energy filter, gun |
 | `src/temsim/column/` | Module stacking and optics layout (`layout.py: _base_specs`) |
 | `src/temsim/specimen/`, `detector/` | Specimen models and transport; cameras, STEM detectors, EDS, EELS |
-| `src/temsim/` (root modules) | CAD and part models, module manifest, simulation pipeline, calculation cache, design explorer, CLIs |
+| `src/temsim/cad/`, `assembly/` | Mechanical geometry, isolated CAD backend, parts, assembly models and studies |
+| `src/temsim/fem/` | Hard-Edge Lens FEM profiles, relay trials, scans and single-electron traces |
+| `src/temsim/diagnostic_electron/` | Captured diagnostic scenes, virtual-electron worker and history |
+| `src/temsim/experiments/`, `working_point/` | Experiment recipes and records, archive I/O, evidence and export |
+| `src/temsim/` (root modules) | Module manifest, simulation pipeline, calculation cache, CLIs and compatibility imports |
 | `configs/` | Instrument catalog and modules, materials, specimens, operating modes, saved field data |
 | `tools/nanoprobe_total_field/` | FEM meshing, solving, replay and checking scripts |
-| `tests/` | Unit tests (currently only `test_lens_scan_analysis.py`) |
+| `tests/` | FEM and optics subpackages, plus package and worker integration tests |
 
 ## Environment and commands
 

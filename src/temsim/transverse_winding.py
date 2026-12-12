@@ -96,7 +96,7 @@ def transverse_winding_envelopes(part):
     width,length=outer-inner,end-start
     coils=[]
     if part.get('gun_stigmator_geometry_profile')=='eight_coil_slotted_carrier':
-        from temsim.cad_gun_stigmator import gun_stigmator_dimensions
+        from temsim.cad.gun_stigmator import gun_stigmator_dimensions
         d=gun_stigmator_dimensions(part)
         for i in range(8):
             coils.append(dict(family='radial_rectangle',coil_index=i+1,station_index=0,
@@ -243,36 +243,3 @@ def transverse_winding_definition(part,by_key=None):
 
 def validate_transverse_winding(part,by_key=None):
     transverse_winding_definition(part,by_key)
-
-
-def estimate_transverse_winding(part,wire_cross_section_mm2=.01,metal_fill_fraction=.60,
-                               insulation_thickness_mm=.005):
-    """Explicit initial engineering N, bounded by actual insulated-wire packing."""
-    coils=transverse_winding_envelopes(part)
-    if not coils:
-        raise ValueError('Turn estimation requires an identified material transverse coil host')
-    area=_finite(wire_cross_section_mm2,'Conductor metal area',positive=True)
-    fill=_finite(metal_fill_fraction,'Nominal metal fill fraction',positive=True)
-    if fill>=math.pi/4:
-        raise ValueError('Nominal metal fill fraction must remain below square-grid round-wire packing')
-    t=_finite(insulation_thickness_mm,'Wire insulation radial thickness',nonnegative=True)
-    diameter=2*math.sqrt(area/math.pi)
-    pitch=max(math.sqrt(area/fill),diameter+2*t)
-    sections=tuple(_section(c) for c in coils)
-    # Two nested rings need positive bend clearance. A common grid-cell pitch
-    # greater than insulated diameter makes the innermost rounded bend regular.
-    capacity=min(math.floor(a/pitch)*math.floor(b/pitch) for a,b in sections)
-    if capacity<1:
-        raise ValueError('Engineering fine-wire allocation cannot fit one complete insulated turn')
-    n=capacity
-    candidate={**part,TURN_FIELD:n,AREA_FIELD:area,INSULATION_FIELD:t,
-               STATUS_FIELD:'engineering_reconstruction_not_oem',NOTE_FIELD:SOURCE_NOTE}
-    definition=transverse_winding_definition(candidate)
-    return dict(turn_count_per_coil=n,total_turn_count=n*len(coils),
-        wire_cross_section_mm2=area,wire_diameter_mm=diameter,insulation_thickness_mm=t,
-        nominal_metal_fill_fraction=fill,initial_grid_pitch_mm=pitch,
-        limiting_cross_section_mm2=min(a*b for a,b in sections),
-        actual_metal_fill_fraction=max(n*area/(a*b) for a,b in sections),
-        packing=definition['packing'],fields={field:candidate[field] for field in FIELDS},
-        source_kind='estimated',automatic_geometry_binding=False,
-        method='fine_wire_common_square_grid_limiting_pack_v1')

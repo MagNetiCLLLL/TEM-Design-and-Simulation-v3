@@ -732,23 +732,6 @@ class CondenserSystem:
             self.state.condenser_aperture_2,
         )
 
-    def resolve_c3_hardware_mechanical_axis(self):
-        installed = (
-            getattr(
-                self.state,
-                "layout_c3_hardware",
-                "three_condenser",
-            )
-            == "three_condenser"
-        )
-        return resolve_condenser_c3_hardware_mechanical_axis(
-            self.state.condenser_aperture_2,
-            self.state.condenser_deflector,
-            self.condenser_lens_3,
-            self.state.condenser_aperture_3,
-            installed=installed,
-        )
-
     def apply_optical_positions(self):
         for component in self:
             component.apply_optical_position()

@@ -354,10 +354,6 @@ class ElectronBeamObservation(QWidget):
         if self.wavefront_comparison is not None and self.wavefront_comparison._worker is not None:
             self.wavefront_comparison.cancel()
 
-    def invalidate_reference_context(self, message):
-        if self.wavefront_comparison is not None:
-            self.wavefront_comparison.invalidate(message)
-
     def mark_previous_calculation(self, message):
         """Keep an old readout inspectable without labelling it as live optics.
 

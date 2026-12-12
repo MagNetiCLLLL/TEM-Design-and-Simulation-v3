@@ -570,43 +570,6 @@ def summarize_runs(runs, *, metric_tolerances=None):
         memory_scope="Caller-provided measured peak RSS/VRAM; missing measurements remain null")
 
 
-def compare_reports(reference, candidate):
-    """Strict before/after comparison; code may differ, inputs and budgets may not."""
-    if reference.get("schema") != REPORT_SCHEMA or candidate.get("schema") != REPORT_SCHEMA:
-        raise ValueError("Unsupported performance/accuracy report schema")
-    if reference.get("metric_tolerances") != candidate.get("metric_tolerances"):
-        return dict(status="INCOMPARABLE", reason="Declared accuracy budgets differ")
-    for report in (reference, candidate):
-        if (report.get("repeatability", {}).get("status") == "FAIL"
-                or any(not isinstance(row.get("observation"), Mapping)
-                       or row.get("execution_status") in {"FAILED", "CANCELLED", "INCOMPLETE"}
-                       for row in report.get("runs", ()))):
-            return dict(status="FAIL", reason="A failed or missing run cannot be removed from a before/after comparison")
-    if any(report.get("repeatability", {}).get("status") != "PASS" for report in (reference, candidate)):
-        return dict(status="UNRESOLVED", reason="Both reports require complete internal repeatability checks")
-    before_groups = {(row["case_id"], row["phase"]): row for row in reference.get("groups", ())}
-    after_groups = {(row["case_id"], row["phase"]): row for row in candidate.get("groups", ())}
-    if (not before_groups or set(before_groups) != set(after_groups)
-            or any(before_groups[key]["runs"] != after_groups[key]["runs"] for key in before_groups)):
-        return dict(status="INCOMPARABLE", reason="Matching case/phase inventories and run counts are required")
-    before = {row["case_id"]: row for row in reference.get("runs", ()) if row.get("observation")}
-    after = {row["case_id"]: row for row in candidate.get("runs", ()) if row.get("observation")}
-    if not before or set(before) != set(after):
-        return dict(status="INCOMPARABLE", reason="Complete matching case inventories are required")
-    comparisons = {key: compare_observations(before[key]["observation"], after[key]["observation"],
-                    metric_tolerances=reference["metric_tolerances"]) for key in sorted(before)}
-    timing = []
-    for key in sorted(before_groups):
-        old = _number(before_groups[key]["elapsed_seconds"].get("median"), nonnegative=True)
-        new = _number(after_groups[key]["elapsed_seconds"].get("median"), nonnegative=True)
-        timing.append(dict(case_id=key[0], phase=key[1], before_median_seconds=old,
-            after_median_seconds=new, speedup=old/new if old is not None and new is not None and new > 0 else None,
-            accuracy_passed=comparisons[key[0]]["status"] == "PASS"))
-    return dict(status="PASS" if all(row["status"] == "PASS" for row in comparisons.values()) else "FAIL",
-                cases=comparisons, performance=timing,
-                scope="Same physical/numerical inputs and explicit budgets; implementation identities remain visible")
-
-
 def format_report(report):
     """Render the shared report as readable English text without hiding limits."""
     lines = ["Performance and accuracy report", "",

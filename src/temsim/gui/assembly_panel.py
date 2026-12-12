@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from temsim.assembly_catalog import AssemblySelection
+from temsim.assembly.catalog import AssemblySelection
 from temsim.component_keys import ENERGY_FILTER_INTERNAL_KEYS
 from temsim.gui.direct_alignment_panel import DirectAlignmentPanel
 from temsim.gui.instrument_tree import InstrumentTree, OPTICAL_FILTERS
@@ -62,7 +62,8 @@ class AssemblyPanel(QWidget):
         box_layout.addWidget(self.configuration_summary)
         self.set_selection(selection)
 
-        self.operating_mode_catalog = load_operating_mode_catalog()
+        self._catalog_key = "ideal_thin"
+        self.operating_mode_catalog = load_operating_mode_catalog(self._catalog_key)
         mode_box = QGroupBox("Optical operating preset")
         mode_form = QFormLayout(mode_box)
         self.probe_mode = QComboBox()
@@ -247,10 +248,6 @@ class AssemblyPanel(QWidget):
             self.direct_alignment_requested.emit
         )
 
-    def current_selection(self) -> AssemblySelection:
-        """Return the validated immutable configuration, independent of widgets."""
-        return self._selection
-
     def _export_structure(self):
         from pathlib import Path
         import json
@@ -285,7 +282,7 @@ class AssemblyPanel(QWidget):
         selection = catalog.normalise_selection(selection)
         self.catalog = catalog
         self.set_selection(selection)
-        self.operating_mode_catalog = load_operating_mode_catalog()
+        self.operating_mode_catalog = load_operating_mode_catalog(self._catalog_key)
         self.direct_alignment_panel.set_catalog(self.operating_mode_catalog)
         self.load_operating_modes(selection)
 
@@ -303,7 +300,8 @@ class AssemblyPanel(QWidget):
         self._has_c3_hardware = bool(self.catalog._by_name(self.catalog.columns, selection.column).properties["c3_lens"])
         if simulation_mode is not None:
             catalog = load_operating_mode_catalog(simulation_mode)
-            if catalog.direct_alignments != self.operating_mode_catalog.direct_alignments:
+            self._catalog_key = simulation_mode
+            if catalog is not self.operating_mode_catalog:
                 self.direct_alignment_panel.set_catalog(catalog)
             self.operating_mode_catalog = catalog
         condenser_key = condenser_key or self.selected_condenser_mode_key()
@@ -339,7 +337,6 @@ class AssemblyPanel(QWidget):
                            for label, key in range_items if references[key] is not None)
         self.nanoprobe_range_combo.setToolTip(
             "Select the Normal or Large angle optical branch, then apply the preset. "
-            "The branches use different C3 and relay settings. "
             + (f"Semi-angles measured for the stored references: {angles}."
                if angles else "No reference semi-angle is available.")
         )
@@ -473,6 +470,17 @@ class AssemblyPanel(QWidget):
             ),
         }.get(str(plane), str(plane))
         devices = condenser.devices
+        if not devices:
+            label = "Thin lens" if self._catalog_key == "ideal_thin" else "Ideal coil"
+            action = "Keep lens settings" if retained else "Apply thin working point"
+            aperture_um = 1000 * float(condenser.apertures["condenser_aperture_2"]["diameter_mm"])
+            self.apply_operating_mode_button.setText("Apply mode and aperture" if retained else action)
+            self.projector_mode.setToolTip("Projection mode changes retain the current lens settings.")
+            self.operating_mode_status.setText(f"{label} | {action} | C2 aperture {aperture_um:.0f} µm")
+            self.operating_mode_status.setToolTip(
+                condenser.calibration_reference + ("\n\n" + projector.calibration_reference if projector else "")
+            )
+            return
         c2 = float(devices["condenser_lens_2"]["percent"])
         c3_text = (f"C3 {float(devices['condenser_lens_3']['percent']):.2f}% | "
                    if self._has_c3_hardware and "condenser_lens_3" in devices else "")

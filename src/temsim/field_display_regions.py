@@ -177,12 +177,12 @@ def _component_sources(rows, sources):
 
 
 def _region(part, row, by_key):
-    from temsim.cad_vacuum_tube import PROFILE
-    from temsim.cad_recording_planes import supports_recording_plane, validate_detector_footprint
+    from temsim.cad.vacuum_tube import PROFILE
+    from temsim.cad.recording_planes import supports_recording_plane, validate_detector_footprint
     from temsim.energy_filter_model_3d import supports_energy_filter_part
     from temsim.lens_pose import mechanical_part_transform_mm, without_lens_rigid_cad
-    from temsim.part_model_3d import _extent
-    from temsim.part_model_features import _transform
+    from temsim.assembly.part_model_3d import _extent
+    from temsim.assembly.part_model_features import _transform
 
     if non_material_role(row) or row.get("virtual_only"):
         return None, "No independent physical observation envelope for this control/reference."
@@ -304,7 +304,7 @@ def build_field_display_regions(state, sources):
     ]
     # Physical Layout adds explicitly independent tube segments outside
     # assembly.parts. Equivalent numerical component bores are not material.
-    from temsim.cad_stage_holder import physical_liner_rows
+    from temsim.cad.stage_holder import physical_liner_rows
     try:
         liners = [row for row in physical_liner_rows(assembly) if row["key"] not in rows]
     except (ValueError, TypeError, KeyError, OverflowError) as error:

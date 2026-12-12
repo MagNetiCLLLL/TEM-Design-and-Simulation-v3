@@ -40,9 +40,6 @@ from temsim.specimen.interaction_types import (
     SpecimenInteractionResult,
 )
 from temsim.specimen.scene import SpecimenScene
-from temsim.specimen.axial_field_transport import (
-    sample_axial_field_diagnostic,
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -412,7 +409,6 @@ def _electron_paths(
         simulation,
         boundary_z_mm=entry_z_mm,
     )
-    field_diagnostic = sample_axial_field_diagnostic(state)
     field_transport = SpecimenFieldTransport(state)
     source_ids, source_angles = source_identity(
         getattr(simulation, "incident", None),
@@ -523,63 +519,6 @@ def _electron_paths(
                 )
             )
     return tuple(rows), entry_bundle, sample_bundle
-
-
-def reproject_sample_region_downstream(
-    state,
-    simulation,
-    sample_region: SampleRegionResult,
-    interactions: SpecimenInteractionResult,
-    *,
-    wave_imaging=None,
-    dependency_signatures: dict[str, str] | None = None,
-) -> SampleRegionResult:
-    """Rebuild only post-specimen branches from cached local sample paths.
-
-    ``electron_paths`` and ``photon_paths`` are immutable sample-local view
-    products.  D/I/P, projector-mode or recording-plane edits do not alter
-    them, so this function shares those arrays by reference and repeats only
-    the ordinary downstream propagation and clipping step.
-    """
-
-    if sample_region is None or interactions is None:
-        raise ValueError("Cached sample-local paths and interactions are required")
-    spectrum = getattr(interactions, "eds_spectrum", None)
-    elastic = getattr(interactions, "elastic_transport", None)
-    if spectrum is None or elastic is None:
-        raise ValueError(
-            "Downstream sample transport requires current EDS and elastic results"
-        )
-    if getattr(spectrum, "elastic_transport", None) is not elastic:
-        raise ValueError("EDS and downstream transport must share one elastic result")
-    signatures = dependency_signatures or interactions.metrics.get(
-        "dependency_signatures", {}
-    )
-    downstream_signature = str(signatures.get("sample_downstream", ""))
-    downstream = build_geometric_specimen_exit(
-        state,
-        simulation,
-        elastic,
-        interactions.inelastic_distribution,
-        save_z_mm=(float(sample_region.exit_z_mm),),
-        dependency_signature=downstream_signature,
-    )
-    rebound = bind_sample_region_downstream(
-        sample_region,
-        downstream,
-        interactions,
-        expected_signature=downstream_signature,
-        wave_imaging=wave_imaging,
-    )
-    metrics = dict(rebound.metrics)
-    metrics["downstream_reprojection_only"] = True
-    metrics["sample_region_signature"] = str(
-        signatures.get("sample_region", "")
-    )
-    return replace(
-        rebound,
-        metrics=metrics,
-    )
 
 
 def simulate_sample_region(

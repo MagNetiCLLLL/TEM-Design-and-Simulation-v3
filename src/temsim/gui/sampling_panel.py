@@ -1,7 +1,7 @@
 """Detached two-run sampling checks; never installs a result into the column."""
 from threading import Event
 
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal, Qt
+from PySide6.QtCore import QObject, QRunnable, Signal, Qt
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QCheckBox, QPushButton, QPlainTextEdit, QFileDialog, QTableWidget,
     QTableWidgetItem, QAbstractItemView, QHeaderView)
@@ -158,6 +158,7 @@ class SamplingPanel(QWidget):
         self.moments.clearContents()
         self.emittance.setText("RMS emittance: unavailable")
         self.summary.setToolTip("")
+        self.reference.setToolTip("")
         self.run_button.setEnabled(checkpoint is not None and not self._busy)
         self.plan_button.setEnabled(checkpoint is not None and not self._busy)
         self.resume_button.setEnabled(checkpoint is not None and not self._busy)

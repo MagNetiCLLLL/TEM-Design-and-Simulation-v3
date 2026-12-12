@@ -90,7 +90,7 @@ class ConvergenceRequest:
         if self.axis in {"gun_step", "joint_steps"} and not hasattr(state.electron_gun, "trace_step_mm"):
             raise ValueError("This source has no supported gun-step control")
         if self.axis == "joint_steps":
-            from temsim.working_point_evidence import assess_evidence
+            from temsim.working_point.evidence import assess_evidence
             checked = set()
             for report in self.prior_evidence:
                 verdict, _ = assess_evidence(self.checkpoint, report, implementation=self.checkpoint.snapshot.implementation)

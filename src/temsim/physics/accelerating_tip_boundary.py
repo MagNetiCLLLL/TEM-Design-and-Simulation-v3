@@ -13,7 +13,7 @@ from dataclasses import asdict, dataclass, replace
 import math
 
 import numpy as np
-from scipy.constants import c, e, hbar, m_e
+from scipy.constants import e, hbar
 
 from temsim.immutable_json import freeze_json, json_digest
 from temsim.physics.planar_tip_boundary import _frozen, _guard_hardware, _wave_number_squared

@@ -377,15 +377,3 @@ def prepare_receiver_scan(result, key, *, pixels=192, exposure_s=None):
         base_image=base, metrics=_frozen_metadata(metrics), _values=_readonly(np.stack((ideal, response))),
         _shifts=_readonly(shifts.reshape(-1, 2)), _stationary=stationary, _active=active,
         _pixel_mm=pixel_mm, _exposure_s=exposure, **common)
-
-
-def receiver_scan_preview(result, key, *, pixels=192, exposure_s=None, scan_index=None,
-                          accumulate=False):
-    """Return one geometric preview; use ``prepare_receiver_scan`` for playback.
-
-    No particle/material transport, timer, physical counts or current are
-    created by the preview. Existing single-frame and position calls keep
-    their probability weighting; accumulation uses full-frame dwell weights.
-    """
-    return prepare_receiver_scan(result, key, pixels=pixels, exposure_s=exposure_s).preview(
-        scan_index, accumulate=accumulate)

@@ -7,13 +7,11 @@ kernel. Independent resident calculations qualify both the periodic reduction
 and the field split before an image can be published.
 """
 from dataclasses import asdict, dataclass, field, replace
-from copy import copy
 import math
 from time import perf_counter
 
 import numpy as np
 from scipy.constants import c, e, h, m_e
-from scipy.ndimage import map_coordinates
 
 from temsim import input_io
 from temsim.immutable_json import freeze_json, thaw_json
@@ -219,57 +217,6 @@ def _rectangular_crystal(scene):
         "orientation_quaternion_wxyz": list(scene.orientation_quaternion_wxyz)}
 
 
-def _legacy_abtem_periodic_potential(crystal, scene, fov_xy, tiles_xy, pixels, count,*,cancelled=lambda:False):
-    """Explicit diagnostic baseline only; never selected after a new-kernel failure."""
-    import abtem
-    from ase import Atoms
-    from temsim.specimen.lattice_reference import lattice_phase_for_sample
-    repeat, basis, numbers, proof = crystal
-    tx, ty = tiles_xy
-    if pixels % math.lcm(tx, ty):
-        pixels = math.ceil(pixels/math.lcm(tx, ty))*math.lcm(tx, ty)
-    nx, ny = pixels//tx, pixels//ty
-    thickness = scene.thickness_nm*10
-    dz = thickness/count
-    positions, species = [], []
-    phase_record = lattice_phase_for_sample(scene)
-    origin_depth_angstrom = phase_record["origin_depth_below_upper_nm"]*10
-    for atom, number in zip(basis, numbers):
-        first = math.floor((-origin_depth_angstrom-atom[2])/repeat[2])-1
-        last = math.ceil((thickness-origin_depth_angstrom-atom[2])/repeat[2])+1
-        for iz in range(first, last+1):
-            z = origin_depth_angstrom+atom[2]+iz*repeat[2]
-            if 0 <= z < thickness:
-                positions.append((atom[0], atom[1], z))
-                species.append(number)
-    padding = max(4*count, math.ceil(20/dz))
-    positions = np.asarray(positions)
-    positions[:, 2] += padding*dz
-    atoms = Atoms(numbers=species, positions=positions,
-                  cell=(*repeat[:2], (2*padding+count)*dz), pbc=True)
-    abtem.config.set({"diagnostics.progress_bar": False})
-    preparation = abtem.Potential(atoms, gpts=(nx, ny), slice_thickness=dz,
-        parametrization="lobato", projection="finite", periodic=True, device="cpu")
-    for symbol in set(atoms.get_chemical_symbols()):
-        radial = np.asarray(preparation.integrator.get_integral_table(symbol, preparation.sampling).radial_gpts)
-        if len(radial) < 2 or radial[-1] >= padding*dz:
-            raise ValueError("Finite atomic potential lacks enough isolated axial padding")
-    built = preparation.build(first_slice=padding, last_slice=padding+count, lazy=False)
-    primitive = np.asarray(built.array, dtype=np.float32).transpose(0, 2, 1)
-    # Coordinate origin is global zero: the sample translation is a Fourier
-    # shift of this periodic potential, not a redefinition of probe phase.
-    from temsim.physics.material_slice_storage import compact_legacy_periodic_potential
-    result = compact_legacy_periodic_potential(primitive,(tx,ty),fov_xy=fov_xy,
-        centre_xy=np.asarray(scene.centre_xy_nm)*10,cancelled=cancelled)
-    slices = np.asarray(built.slice_thickness, dtype=float)
-    if not np.isclose(slices.sum(), thickness, rtol=0, atol=1e-10):
-        raise ValueError("Invalid finite atomic potential or slab termination")
-    return result, slices, {**proof, "grid_yx": [pixels, pixels], "slices": count,
-        "slice_thicknesses_angstrom": slices.tolist(), "supercell_angstrom_xy": list(fov_xy),
-        "tiles_xy": list(tiles_xy), "finite_axial_padding_angstrom": padding*dz,
-        "lattice_phase": phase_record,"material_storage":result.literal_periodicity_record(tiles_xy)}
-
-
 def _periodic_potential(crystal,scene,fov_xy,tiles_xy,pixels,count,*,
         energy_kev=None,xp=None,maximum_device_working_bytes=24*1024**3,
         cancelled=lambda:False,progress_callback=None):
@@ -420,42 +367,6 @@ def _intervals(detectors):
 def _detectors(observed, intervals, detectors):
     return {d.key: observed[[i for i, (lo, hi) in enumerate(intervals.values())
                     if lo >= d.inner_mrad and hi <= d.outer_mrad]].sum(axis=0) for d in detectors}
-
-
-def _legacy_generic_potential(state, fov_xy, pixels, count, budget):
-    from temsim.specimen.scene import SpecimenScene
-    from temsim.physics.mixed_stem_material import _legacy_abtem_finite_cif_potential
-    scene = SpecimenScene.from_state(state)
-    if scene.source_kind == "cif":
-        return _legacy_abtem_finite_cif_potential(scene, fov_xy, (pixels, pixels), count,
-                                    maximum_working_bytes=budget)
-    from temsim.physics.wave_imaging import prepare_specimen_potentials
-    from temsim.physics.wave_sampling import PotentialPreparationBudget
-    from temsim.specimen.presets import load_specimen_preset
-    from temsim.specimen.scene import SpecimenScene
-    numerical = copy(state)
-    numerical.sample = copy(state.sample)
-    numerical.sample.wave_grid_pixels = pixels
-    numerical.sample.wave_field_of_view_angstrom = fov_xy[0]
-    numerical.sample.wave_slice_thickness_angstrom = float(state.sample.thickness_nm)*10/count
-    scene = SpecimenScene.from_state(numerical)
-    prepared = prepare_specimen_potentials(numerical, load_specimen_preset(scene.wave_template_key),
-        field_of_view_angstrom_override=fov_xy[0],
-        preparation_budget=PotentialPreparationBudget(budget,
-            propagation_working_bytes=256*pixels*pixels))
-    if prepared.metrics.get("atomistic_fallback_reason"):
-        raise ValueError("The actual specimen potential could not be prepared: "+str(prepared.metrics["atomistic_fallback_reason"]))
-    configs = prepared.potential_configurations_v_angstrom
-    if len(configs) != 1 or np.ndim(configs[0]) != 3:
-        raise ValueError("Mixed STEM needs one explicit static three-dimensional potential")
-    slices = np.asarray(prepared.slice_thicknesses_angstrom, dtype=float)
-    if slices.size != len(configs[0]) or not np.isclose(slices.sum(), scene.thickness_nm*10, atol=1e-8, rtol=0):
-        raise ValueError("The prepared material slices do not span the physical slab")
-    actual_fov = (float((prepared.x_angstrom[1]-prepared.x_angstrom[0])*len(prepared.x_angstrom)),
-                  float((prepared.y_angstrom[1]-prepared.y_angstrom[0])*len(prepared.y_angstrom)))
-    return np.asarray(configs[0], dtype=np.float32), slices, {"potential_preparation": prepared.metrics,
-        "grid_yx": list(np.shape(configs[0])[-2:]), "slices": len(slices),
-        "supercell_angstrom_xy": list(actual_fov), "periodic_qualification": False}
 
 
 def _generic_potential(*_args,**_kwargs):

@@ -15,7 +15,7 @@ def prepare_compiled_magnetic_sources(source_records):
     """Return immutable numeric laws, or None if any active law is unsupported."""
     if njit is None:
         return None
-    from temsim.diagnostic_particle_compiled_laws import lens_family, magnetic_provider_is_supported, multipole_is_supported
+    from temsim.diagnostic_electron.particle_compiled_laws import lens_family, magnetic_provider_is_supported, multipole_is_supported
     from temsim.physics.lens_field_provider import (
         GeometryAwareAnalyticFieldProvider, _analytic_gaussian_terms, _identity_registration,
     )

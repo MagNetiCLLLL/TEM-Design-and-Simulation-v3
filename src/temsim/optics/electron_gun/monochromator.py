@@ -241,7 +241,6 @@ class MonochromatorSlit:
 
     def transmission_mask(self, x_m, y_m):
         x = np.asarray(x_m, dtype=float)
-        y = np.asarray(y_m, dtype=float)
         if not self.inserted:
             return np.ones_like(x, dtype=bool)
         half_gap_m = 0.5 * float(self.gap_um) * 1.0e-6
@@ -348,15 +347,6 @@ class WienMonochromatorAssembly:
             if self._field_provider_override is not None
             else AnalyticWienField(self.wien)
         )
-
-    def set_field_provider(self, provider):
-        if provider is not None and not isinstance(provider, WienFieldProvider):
-            raise TypeError(
-                "Replacement Wien field must implement electric, magnetic "
-                "and potential evaluation."
-            )
-        self._field_provider_override = provider
-        return self
 
     def match_to_energy(self, energy_ev):
         energy = max(0.0, float(energy_ev))

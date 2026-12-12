@@ -96,14 +96,6 @@ class SoftEdgeEnvelope:
     def exit_start_m(self):
         return self.end_m - float(self.exit_soft_edge_m)
 
-    @property
-    def plateau_length_m(self):
-        return (
-            float(self.length_m)
-            - float(self.entrance_soft_edge_m)
-            - float(self.exit_soft_edge_m)
-        )
-
     def derivative(self, local_s_m, order=0):
         """Return an axial derivative of the envelope in SI units."""
 

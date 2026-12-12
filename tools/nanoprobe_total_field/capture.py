@@ -4,7 +4,7 @@ from common import BASE_PROFILE, OUT, excitation_file, read, write
 import hashlib
 import json
 from shutil import copyfile
-from temsim.joint_fem import input_file
+from temsim.fem.profiles import input_file
 
 
 def capture_gun_geometry(source):

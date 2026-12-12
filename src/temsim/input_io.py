@@ -17,7 +17,7 @@ from threading import RLock
 from types import MappingProxyType
 from weakref import WeakValueDictionary
 
-from temsim.immutable_json import freeze_json, json_digest, thaw_json
+from temsim.immutable_json import freeze_json, json_digest
 
 ARCHIVE_SCHEMA = "model-input-archive-v1"
 MAX_INPUT_BYTES = 96 * 1024**2

@@ -5,7 +5,7 @@ from pathlib import Path
 from PySide6.QtWidgets import QDialog, QLabel, QTabWidget, QVBoxLayout
 from PySide6.QtCore import Qt, Signal
 
-from temsim.assembly_catalog import AssemblyCatalog, AssemblySelection
+from temsim.assembly.catalog import AssemblyCatalog, AssemblySelection
 from temsim.column.state_layout import layout_configuration_from_state
 from temsim.gui.part_model_editor import PartModelEditorPage
 from temsim.manifest_editor import ManifestEditor, ManifestTarget
@@ -35,12 +35,13 @@ class FEMGeometryEditor(QDialog):
                                            installed(self.catalog.columns, "column_manifest"),
                                            installed(self.catalog.recording_systems, "recording_manifest"))
         self.assembly = self.catalog.apply(self.state, self.selection)
-        self.page = PartModelEditorPage()
+        self.page = PartModelEditorPage(fem_currents=profile["current_A"])
         from temsim.gui.pole_materials import PoleMaterialsPage
         self.materials = PoleMaterialsPage()
         self.materials.set_assembly(self.assembly)
         layout = QVBoxLayout(self)
-        self.note = QLabel("Save geometry and material assignments here. Rebuild the finite-element fields to trace the edited instrument.")
+        self.note = QLabel("Save geometry and material assignments here. Use Rebuild fields to set FEM currents "
+                           "and aperture diameters. This solver uses a fixed emitting tip and archived launch population.")
         self.note.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.note.setWordWrap(True)
         layout.addWidget(self.note)

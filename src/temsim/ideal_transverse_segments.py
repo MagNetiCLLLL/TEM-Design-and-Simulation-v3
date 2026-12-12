@@ -7,7 +7,6 @@ from these electrical current ratios. Resistance and power are not modelled.
 """
 from collections.abc import Mapping
 from collections import OrderedDict
-from copy import deepcopy
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from hashlib import sha256
@@ -102,60 +101,6 @@ def bind_recipe(recipe,physical_turns):
         if not math.isclose(area,cell.turn_count/physical_turns,rel_tol=0.,abs_tol=16*sys.float_info.epsilon):
             raise ValueError('Segment area must preserve the original uniform physical turn density')
     return cells
-
-
-def radial_recipe(physical_turns,groups=2,*,current_ratios=None):
-    if (isinstance(groups,bool) or not isinstance(groups,Integral) or groups<1
-            or isinstance(physical_turns,bool) or not isinstance(physical_turns,Integral)
-            or physical_turns<groups):
-        raise ValueError('Each closed current group needs at least one original physical turn')
-    counts=[physical_turns//groups+int(i<physical_turns%groups) for i in range(groups)]
-    ratios=[1.]*groups if current_ratios is None else list(current_ratios)
-    if len(ratios)!=groups:raise ValueError('Supply one ratio per closed current group')
-    previous=0;rows=[]
-    for count,ratio in zip(counts,ratios):
-        rows.append(dict(turn_count=count,radial_fraction=[previous/physical_turns,(previous+count)/physical_turns],
-                         nested_fraction=[0.,1.],current_ratio=ratio))
-        previous+=count
-    result=normalize_recipe(dict(schema=SCHEMA,segments=rows));bind_recipe(result,physical_turns)
-    return result
-
-
-def set_transverse_current_segments(state,station_key,recipe):
-    """Persist an ideal-only electrical edit; geometry and drives stay intact."""
-    from temsim.ideal_coil_segments import require_ideal_mode
-    require_ideal_mode(state)
-    if station_key not in SUPPORTED_STATIONS:
-        raise ValueError('Internal transverse current groups currently support installed HP1/HP2 only')
-    assembly=getattr(state,'_resolved_assembly',None)
-    if assembly is None:raise ValueError('A resolved physical HP assembly is required')
-    try:part=assembly.part(station_key)
-    except KeyError as error:raise ValueError('Select an installed HP winding') from error
-    count=part.data.get('hexapole_winding_turn_count_per_coil')
-    canonical=None if recipe is None else normalize_recipe(recipe)
-    if canonical is not None:
-        cells=bind_recipe(canonical,count)
-        from temsim.physics.multipole_coil_field import _bindings, _native_commands
-        bindings=_bindings(state,require_current=True,component_keys={station_key})
-        if len(bindings)!=1:raise ValueError('An installed calibrated ideal HP current source is required')
-        _,component,definition,_,electrical=bindings[0]
-        command=_native_commands(component,definition,electrical)
-        currents=[sum(float(a)*float(b) for a,b in zip(row,command))+float(bias)
-            for row,bias in zip(electrical['matrix_a_per_unit'],electrical['current_bias_a'])]
-        for cell in cells:
-            if not all(math.isfinite(value*cell.current_ratio*cell.turn_count) for value in currents):
-                raise ValueError('Transverse segment ampere-turns exceed the finite numerical range')
-    descriptors=deepcopy(state.lens_field_map_descriptors)
-    row=dict(descriptors.get(station_key,{}))
-    if canonical is None:row.pop(FIELD,None)
-    else:row[FIELD]=canonical
-    if row:descriptors[station_key]=row
-    else:descriptors.pop(station_key,None)
-    state.lens_field_map_descriptors=descriptors
-    for name in ('_runtime_copper_coil_provider_cache','_runtime_lens_field_provider_cache','_unified_field_runtime_cache'):
-        cache=getattr(state,name,None)
-        if isinstance(cache,dict):cache.clear()
-    return canonical
 
 
 def apply_to_potential(state,potential):

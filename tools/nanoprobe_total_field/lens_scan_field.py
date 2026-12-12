@@ -6,7 +6,7 @@ from pathlib import Path
 from shutil import copyfile
 
 import native_paths
-from temsim.joint_fem import current_total_profile, input_file, load_profile
+from temsim.fem.profiles import current_total_profile, input_file, load_profile
 
 
 def set_lifts(mesh, snapshot, lens, current):

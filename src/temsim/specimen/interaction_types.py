@@ -382,22 +382,6 @@ class SpecimenInteractionRequest:
             incident_electrons=incident_electrons,
         )
 
-    @classmethod
-    def elastic_point(
-        cls,
-        *,
-        x_nm: float | None = None,
-        y_nm: float | None = None,
-    ) -> "SpecimenInteractionRequest":
-        return cls(
-            observables=frozenset(
-                (SpecimenObservable.ELASTIC_TRANSPORT,)
-            ),
-            point_x_nm=x_nm,
-            point_y_nm=y_nm,
-        )
-
-
 @dataclass(frozen=True, slots=True)
 class SpecimenInteractionResult:
     """Unified typed envelope around current specimen solver outputs."""

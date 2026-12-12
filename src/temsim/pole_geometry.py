@@ -102,7 +102,7 @@ def section_radial_bands(section):
 
 def installed_objective_section(part):
     """Native objective section at the installed column coordinates, in mm."""
-    from temsim.part_model_3d import _pole_section
+    from temsim.assembly.part_model_3d import _pole_section
 
     section = _pole_section(dict(part.data, key=part.key), part.start_z_mm, part.end_z_mm)
     return tuple(section or ())
@@ -130,7 +130,7 @@ def pole_face_at_end(part, *, key=None):
 
 def pole_face_land_mm(part, nose):
     """Return the saved land, preserving the legacy zero-land contour if absent."""
-    from temsim.part_model_3d import _number
+    from temsim.assembly.part_model_3d import _number
 
     field = "pole_face_land_axial_thickness_mm"
     if field not in part:
@@ -143,7 +143,7 @@ def pole_face_land_mm(part, nose):
 
 def flared_pole_profile_mm(part, length, *, key=None):
     """Build the axial bore and exterior of a pole with a wider return-side bore."""
-    from temsim.part_model_3d import _number
+    from temsim.assembly.part_model_3d import _number
 
     def radius(field):
         return _number(part[field], field) / 2
@@ -181,7 +181,7 @@ def validate_pole_face_land_geometry(part):
             or part.get("model_3d", {}).get("base", {}).get("kind", "existing") != "existing"
             or part.get("magnetic_radial_profile_mm") is not None):
         return None
-    from temsim.part_model_3d import _extent, _pole_section
+    from temsim.assembly.part_model_3d import _extent, _pole_section
 
     start, end = _extent(part)
     return _pole_section(part, start, end)

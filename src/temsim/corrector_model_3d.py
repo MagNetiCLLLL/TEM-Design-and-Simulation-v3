@@ -92,7 +92,7 @@ def _saddle_loop(*, key, region, inner, outer, start, end, angle, count, color,
     faces are removed so the loop has a single closed, consistently wound
     surface, including its open central window.
     """
-    from temsim.part_model_3d import _mesh
+    from temsim.assembly.part_model_3d import _mesh
 
     window_half_angle = half_angle - band / ((inner + outer) / 2.0)
     # Polygonal inner arcs must also stay outside the declared inner radius.
@@ -161,8 +161,8 @@ def _conductor_gap_mesh(spec, copper_meshes, count):
     grids would otherwise leave thin insulation/copper interpenetrations.
     """
     import manifold3d as m
-    from temsim.cad_mesh import _manifold
-    from temsim.part_model_3d import _mesh
+    from temsim.cad.mesh import _manifold
+    from temsim.assembly.part_model_3d import _mesh
 
     solid = _manifold(spec.shape["base"], count)
     regions = set(spec.parameters["subtracted_winding_regions"])
@@ -183,7 +183,7 @@ def deflector_coil_meshes(part, angular_segments=32, *, drive_key=None):
     The material bore and axial extent come from the part. The subdivision into
     two winding layers is a display construction, never an excitation model.
     """
-    from temsim.part_model_3d import _extent, _number, _segments
+    from temsim.assembly.part_model_3d import _number, _segments
     from temsim.deflector_support_geometry import (
         GAP_REGIONS, annotate_support_mesh, deflector_support_solids, full_material_axial_extent,
         support_mesh_segments,
@@ -217,7 +217,7 @@ def deflector_coil_meshes(part, angular_segments=32, *, drive_key=None):
                 half_angle=math.radians(span / 2.0), band=layer_band,
             ))
     if support_solids:
-        from temsim.cad_mesh import meshes_from_solids
+        from temsim.cad.mesh import meshes_from_solids
         support_count = support_mesh_segments(support_solids, count)
         copper_meshes = tuple(meshes)
         for spec in support_solids:

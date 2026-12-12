@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
 
 from temsim.gui.compact_status_label import CompactStatusLabel
 from temsim.gui.input_policy import WheelSafeDoubleSpinBox
-from temsim.paths import OPERATING_MODE_CONFIG_ROOT
+from temsim.fem.profiles import default_fem_profile, load_profile, validate_active_fem_profile
 
 
 @dataclass(frozen=True)
@@ -38,7 +38,7 @@ class SingleElectronTrace:
         return f"{self.outcome_text} at Z = {self.z_mm[-1]:.7g} mm  ·  Final kinetic energy {energy:.7g} eV"
 
     @classmethod
-    def read(cls, path, launch):
+    def read(cls, path, launch, profile):
         with np.load(path, allow_pickle=False) as data:
             x, y, z = (data[key] for key in ("x_mm", "y_mm", "z_mm"))
             info = json.loads(str(data["metadata_json"].item()))
@@ -47,12 +47,9 @@ class SingleElectronTrace:
             raise ValueError("Invalid single-electron trajectory coordinates")
         if info["emission"] != launch or info["initial_energy_ev"] != launch["energy_ev"]:
             raise ValueError("The trajectory belongs to different gun emission settings")
-        reference = OPERATING_MODE_CONFIG_ROOT / "nanoprobe_total_field"
-        magnetic = json.loads((reference / "pole-piece-field.json").read_bytes())
-        point = json.loads((reference / "working-point.json").read_bytes())
-        if (info["working_point"] != "Nanoprobe Normal"
-                or info["field_sha256"] != magnetic["solution_sha256"]
-                or info["electrode_request_sha256"] != point["electrode_request_sha256"]):
+        if (info["working_point"] != profile["case"]
+                or info["field_sha256"] != profile["solution_sha256"]
+                or info["electrode_request_sha256"] != profile["electrode_request_sha256"]):
             raise ValueError("The trajectory belongs to different FEM fields")
         if info["outcome"] not in {"intercepted", "reached_specimen"} or not info["component"]:
             raise ValueError("Unrecognised single-electron endpoint")
@@ -68,6 +65,8 @@ class SingleElectronPanel(QWidget):
         super().__init__(parent)
         self.setObjectName("singleElectronEmissionPanel")
         self.result = None
+        self._profile_path = None
+        self._working_profile = None
         self._work = None
         self._cancelled = False
         self._closed = False
@@ -143,16 +142,30 @@ class SingleElectronPanel(QWidget):
         for control in self.inputs.values():
             control.setEnabled(not running and not self._closed)
 
+    def set_fem_profile(self, path):
+        if self._profile_path != path:
+            self._profile_path = path
+            self.cancel()
+            if self.result is not None:
+                self.result = None
+                self.result_changed.emit(None)
+            self.status.setText("Emit an electron in the selected FEM working point.")
+
     def emit_electron(self):
         if self._closed or self._work is not None:
             return
+        for box in self.inputs.values():
+            box.interpretText()
         self._launch = {key: box.value() for key, box in self.inputs.items()}
         try:
+            profile_path = self._profile_path or default_fem_profile()
+            self._working_profile = load_profile(profile_path)
+            validate_active_fem_profile(self._working_profile)
             self._work = TemporaryDirectory(prefix="temsim-electron-", ignore_cleanup_errors=True)
             work = Path(self._work.name)
             request = work / "launch.json"
             request.write_text(json.dumps(self._launch, allow_nan=False), encoding="utf-8")
-        except OSError as exc:
+        except (OSError, ValueError, KeyError, TypeError) as exc:
             self._release_work()
             self.status.setText(f"Could not prepare the emission: {exc}")
             return
@@ -160,8 +173,8 @@ class SingleElectronPanel(QWidget):
         self._cancelled = False
         self._set_running(True)
         self.status.setText("Tracing one electron from the emitting tip…")
-        self.process.start(sys.executable, ["-m", "temsim.single_electron", "--request", str(request),
-                                            "--output", str(work / "trajectory.npz")])
+        self.process.start(sys.executable, ["-m", "temsim.fem.single_electron", "--request", str(request),
+                                            "--output", str(work / "trajectory.npz"), "--profile", str(profile_path)])
 
     def _started(self):
         if self._cancelled:
@@ -194,7 +207,7 @@ class SingleElectronPanel(QWidget):
                 reason = self._log.strip().splitlines()[-1] if self._log.strip() else self.process.errorString()
                 message = f"Electron calculation failed: {reason}"
             else:
-                trace = SingleElectronTrace.read(Path(self._work.name) / "trajectory.npz", self._launch)
+                trace = SingleElectronTrace.read(Path(self._work.name) / "trajectory.npz", self._launch, self._working_profile)
                 message = trace.summary
         except (OSError, ValueError, KeyError, TypeError) as exc:
             message = f"Could not read the electron trajectory: {exc}"

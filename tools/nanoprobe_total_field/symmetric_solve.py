@@ -140,6 +140,18 @@ class SymmetricSolve:
             self.factored_upper = upper
         return sol
 
+    def solve_fixed(self, matrix, rhs):
+        """Solve another RHS with the same exact linear matrix and factor."""
+        if self.factored_upper is None:
+            return self.solve(matrix, rhs)
+        rhs = np.ascontiguousarray(rhs, dtype=float)
+        solution = np.empty_like(rhs)
+        self._call(33, self.factored_upper, rhs, solution)
+        error = np.linalg.norm(matrix @ solution - rhs) / np.linalg.norm(rhs)
+        if not np.isfinite(error) or error > 1e-7:
+            raise ValueError(f"Fixed-matrix linear residual {error:g}")
+        return solution
+
     def release(self, matrix):
         """Release the native factors before loading a mesh for field extraction."""
         if not self.first:

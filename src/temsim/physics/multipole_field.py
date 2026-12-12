@@ -119,49 +119,6 @@ class MultipoleField:
             self._skew[index] = self._finite_float(skew, "skew")
         return self
 
-    def set_polar_component(self, order, strength, orientation_rad=0.0):
-        """Set one order from signed strength and physical orientation."""
-
-        index = self._order_index(order)
-        strength = self._finite_float(strength, "strength")
-        orientation = self._finite_float(
-            orientation_rad, "orientation_rad"
-        )
-        phase = -int(order) * orientation
-        self._normal[index] = strength * math.cos(phase)
-        self._skew[index] = strength * math.sin(phase)
-        return self
-
-    def component_strength(self, order):
-        """Return the non-negative magnitude of one complex coefficient."""
-
-        normal, skew = self.component(order)
-        return math.hypot(normal, skew)
-
-    def component_orientation_rad(self, order):
-        """Return the principal physical orientation of one field order.
-
-        A zero-strength component has no physical orientation; this method
-        returns zero for that case.
-        """
-
-        normal, skew = self.component(order)
-        if normal == 0.0 and skew == 0.0:
-            return 0.0
-        return -math.atan2(skew, normal) / int(order)
-
-    def rotate_component(self, order, angle_rad):
-        """Actively rotate one multipole pattern and return ``self``."""
-
-        index = self._order_index(order)
-        angle = self._finite_float(angle_rad, "angle_rad")
-        coefficient = complex(
-            self._normal[index], self._skew[index]
-        ) * np.exp(-1j * int(order) * angle)
-        self._normal[index] = coefficient.real
-        self._skew[index] = coefficient.imag
-        return self
-
     def complex_transverse_field_t(self, x_m, y_m):
         """Return ``B_y + i*B_x`` in tesla at local transverse coordinates."""
 
@@ -206,22 +163,3 @@ class MultipoleField:
                 "Local positions must have a final (x, y, s) axis."
             )
         return self.field_t(positions[..., 0], positions[..., 1])
-
-    def component_field_t(self, order, x_m, y_m):
-        """Return the field of one selected order without other components."""
-
-        index = self._order_index(order)
-        x, y = np.broadcast_arrays(
-            np.asarray(x_m, dtype=float),
-            np.asarray(y_m, dtype=float),
-        )
-        coordinate = x + 1j * y
-        coefficient = complex(
-            self._normal[index], self._skew[index]
-        )
-        transverse = coefficient * coordinate ** (int(order) - 1)
-        zeros = np.zeros(transverse.shape, dtype=float)
-        return np.stack(
-            (transverse.imag, transverse.real, zeros),
-            axis=-1,
-        )

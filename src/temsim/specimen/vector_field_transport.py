@@ -168,15 +168,6 @@ class SpecimenFieldTransport:
                 self._field_cache.popitem(last=False)
         return value
 
-    def field_cache_info(self) -> dict[str, int]:
-        """Return cheap per-calculation scalar-query cache counters."""
-        return {
-            "capacity": self._field_cache_size,
-            "entries": len(self._field_cache),
-            "hits": self._field_cache_hits,
-            "misses": self._field_cache_misses,
-        }
-
     def _field_at_global_positions_t_uncached(self, local_positions_m):
         """Original vector-field evaluation, also used as a test reference."""
         if getattr(self, "thin_mode", False):

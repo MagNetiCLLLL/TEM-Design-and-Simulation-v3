@@ -6,7 +6,6 @@ fixed while the user-selected shape is measured.
 """
 from dataclasses import asdict, dataclass
 import math
-import numpy as np
 from temsim.immutable_json import json_digest
 from temsim.operating_modes import DirectAlignmentDefinition
 
@@ -60,11 +59,20 @@ def component(state):
 
 
 def capability(state):
+    from temsim.editable_auxiliary import _STATIONS
+    from temsim.simulation_modes import is_thin, is_unified
+
     if state.electron_gun.source_representation != "classical_particles":
         return False, "Classical tip particles required; coherent development remains paused"
     stig = component(state)
     if stig is None or not stig.enabled:
         return False, "Condenser stigmator is absent or disabled"
+    if is_thin(state) and _STATIONS in state.thin_lens_planes:
+        return False, ("The twofold search varies percentages. Edit the thin condenser stigmator "
+                       "field integrals in Model Inspector.")
+    if (is_unified(state) and state.round_lens_field_model == "copper_coil"
+            and stig.key in state.ideal_coil_inputs.get(_STATIONS, {})):
+        return False, "Fixed condenser stigmator currents override the percentage controls used by this search."
     if stig.field_model != "normal_skew":
         return False, "Unsupported condenser stigmator field model; normal_skew is required"
     if state.vacuum_map.enabled:

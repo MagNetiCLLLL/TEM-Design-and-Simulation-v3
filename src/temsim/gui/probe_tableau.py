@@ -128,6 +128,10 @@ class ProbeTableauDialog(QDialog):
         self.focus = _number(160., .1, 100000.)
         self.mag = _number(225., 1., 10000., 1)
         self.voltage = _number(300., 1., 1500., 1)
+        self._standard_voltage_kv = None
+        self.mag.setToolTip("Acquisition metadata. Specimen pixel pitch sets the spatial scale.")
+        self.alpha.setToolTip("Sets the ideal disk pupil and checks focus separation. "
+                              "Column acquisitions use the measured pupil at each tilt.")
         for name, editor in (("Specimen scan pixel (nm)", self.pixel), ("Image dimensions (pixels)", self.size),
                 ("Shortest spatial period required (nm)", self.period),
                 ("Probe semi-aperture (mrad)", self.alpha), ("Outermost beam tilt (mrad)", self.outer),
@@ -227,7 +231,15 @@ class ProbeTableauDialog(QDialog):
         self.virtual.setEnabled(not column)
         self.voltage.setEnabled(not column)
         if column:
-            self.voltage.setValue(self.current_state().beam_voltage_kv)
+            if self._standard_voltage_kv is None:
+                self._standard_voltage_kv = self.voltage.value()
+                self.voltage.setDecimals(6)
+            self._column_voltage(self.current_state())
+        elif self._standard_voltage_kv is not None:
+            self.voltage.setDecimals(1)
+            self.voltage.setValue(self._standard_voltage_kv)
+            self.voltage.setToolTip("")
+            self._standard_voltage_kv = None
         model = ("Beam tilt is calibrated with the entrance deflectors. Images use the transmitted rays at the "
                  "specimen upper surface, their relative currents and local over/underfocus offsets." if column else
                  "The ideal standard starts with zero aberrations. Edit a signed coefficient to practice.")
@@ -248,25 +260,36 @@ class ProbeTableauDialog(QDialog):
         term = self.term.currentData()
         self.offsets[term] = [self.x.value(), self.y.value()] if TERMS[term][1] else [self.x.value()]
 
-    def _plan(self):
+    def _column_voltage(self, state):
+        # The column may have changed while this modeless window was open.
+        voltage = float(state.beam_voltage_kv)
+        self.voltage.setValue(voltage)
+        self.voltage.setToolTip(f"Captured column voltage {voltage} kV")
+        return voltage
+
+    def _plan(self, state=None):
+        voltage = self.voltage.value()
+        if self.mode.currentData() == "column":
+            voltage = self._column_voltage(self.current_state() if state is None else state)
         p = make_plan(self.pixel.value(), self.alpha.value(), self.outer.value(), self.focus.value(),
-                      self.voltage.value(), self.mag.value()*1000, self.period.value())
+                      voltage, self.mag.value()*1000, self.period.value())
         p["roi_pixels"] = self.size.currentData()
         return p
 
     def acquire(self):
         try:
-            p = self._plan()
             if self.mode.currentData() == "column":
                 from temsim.probe_tableau_acquisition import column_images
                 from temsim.gui.calculation_controller import estimate_calculation_memory_bytes
                 state = self.current_state()
+                p = self._plan(state)
                 snap = capture_instrument_snapshot(state)
                 def operation(cancel):
                     return "series", p, column_images(snap, p, cancel)
                 claim = max(2*1024**3, int(2*estimate_calculation_memory_bytes(state, "High accuracy",
                             state.electron_gun.emitter.ray_count, state.step_mm, workflow="rays")))
             else:
+                p = self._plan()
                 p["origin"] = "ideal geometrical Au calibration standard"
                 values = self.offsets.copy()
                 p["calibration_standard_inputs_nm"] = values
@@ -398,6 +421,8 @@ class ProbeTableauDialog(QDialog):
         p = self.plan
         return (self.result["order"], *(p[k] for k in ("origin", "specimen", "pixel_nm",
                 "semiangle_mrad", "voltage_kv", "row_y_sign", "scan_rotation_deg", "pupil")),
+                p.get("roi_pixels"), p.get("resolution_nm"), p.get("nominal_magnification"),
+                tuple(tuple(frame.shape for frame in pair) for pair in self.frames),
                 [(r.get("requested_tilt_mrad", r["tilt_mrad"]), r["defocus_nm"]) for r in p["pairs"]])
 
     def _keep_baseline(self):

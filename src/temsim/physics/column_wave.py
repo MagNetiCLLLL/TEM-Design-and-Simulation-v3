@@ -22,7 +22,7 @@ from temsim.physics.column_wall import _vacuum_segments, _expanded_profile_axis,
 from temsim.physics.multiplane_wave import propagate_plane_wave, reselect_phase_carrier
 from temsim.physics.multipole_wave import apply_multipole_phase, multipole_working_bytes
 from temsim.physics.tip_gun_wave import TipGunCheckpoint
-from temsim.physics.wave_flux import BeamState, WaveMode
+from temsim.physics.wave_flux import BeamState
 from temsim.physics.wave_grid import WaveGridNumerics, WaveMemoryBudgetError, WaveSamplingError, apply_resolved_operator
 from temsim.physics.wave_device import array_module, device_scope, normalise_backend, to_host
 from temsim.physics.posed_wave_hardware import PosedWaveBore
@@ -1584,7 +1584,6 @@ def _propagate_column_segmented(state, checkpoint, stop_z_mm, *, store, segment_
                                maximum_step_mm=.5, grid_numerics=WaveGridNumerics(), tip_time_s=None,
                                cancelled=lambda: False, progress_callback=None, verify=lambda: None, use_cache=True,
                                checkpoint_callback=None, _prepared=None, column_model="physical"):
-    from temsim.immutable_json import json_digest
     from temsim.physics.ideal_column_reference import column_plan_record
     prepared = _prepared_column_model(state, checkpoint, stop_z_mm, maximum_step_mm, _prepared, column_model)
     plan = prepared[0]

@@ -5,9 +5,7 @@ reflected boundary problem and two uniform complex comparisons still run.
 Only dyadic action-coordinate intervals are accepted; no phase/current data
 are read. The consumed tuple belongs in the numerical checkpoint identity.
 """
-import json
 import math
-from pathlib import Path
 
 import numpy as np
 
@@ -37,26 +35,6 @@ def validate_mesh_seed(seed, *, maximum_depth=30):
         if leaves[0][0] != 0 or leaves[-1][1] != 1 or any(a[1] != b[0] for a, b in zip(leaves, leaves[1:])):
             raise ValueError("Mesh seed cannot leave a gap or overlap in a physical interval")
     return groups
-
-
-def read_mesh_seed(path):
-    """Read bounded numeric-only hints or a failed spatial diagnostic report."""
-    if path is None:
-        return ()
-    path = Path(path)
-    if path.stat().st_size > 64*1024**2:
-        raise ValueError("Mesh seed JSON exceeds the 64 MiB input budget")
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if data.get("schema") == "wave-axial-mesh-seed-v1":
-        seed = tuple(tuple(row) for row in data["mesh_seed"])
-    else:
-        diagnostic = data.get("refinement_diagnostic", data)
-        if diagnostic.get("scope") != "FAILED_SPATIAL_MESH_COMPARISON_NOT_SOURCE":
-            raise ValueError("Expected numerical mesh hints or a failed spatial-mesh diagnostic")
-        seed = tuple((*row["z_interval_nm"], row["fraction_start"], row["fraction_end"], row["depth"])
-                     for row in diagnostic["coarse_mesh"])
-    validate_mesh_seed(seed)
-    return seed
 
 
 def export_mesh_seed(mesh, plan, *, fine=False):

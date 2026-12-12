@@ -10,11 +10,7 @@ import math
 
 import numpy as np
 
-from temsim.optics.direct_alignment import _pre_sample_kick_events
-from temsim.physics.aperture_clipping import clip_segment
 from temsim.physics.beam_statistics import TransverseBeamStatistics, transverse_beam_statistics
-from temsim.physics.column_wall import clip_column_wall
-from temsim.physics.core import propagate
 
 
 @dataclass(frozen=True)
@@ -60,58 +56,6 @@ No field-free extrapolation across the specimen is needed.
     return float(offset),float(second)
 
 
-def measure_surface_focus(state, *, step_mm=.05, upstream_spacing_nm=100.) -> SurfaceFocusMeasurement:
-    """Execute the physical gun (or reuse its exact cached trace), then focus."""
-    from temsim.optics.electron_gun.source import trace_source_to_exit
-    from temsim.physics.beam_current import effective_source_current_a
-    if state.electron_gun.source_representation!='classical_particles':
-        raise ValueError('Surface particle focus requires the classical tip-origin source')
-    if state.vacuum_map.enabled:
-        raise ValueError('Surface focus with active residual-medium transport is not yet qualified')
-    if effective_source_current_a(state)<=0:
-        raise ValueError('Surface focus requires a nonzero physical source current')
-    end=surface_z_mm(state)
-    start=float(state.electron_gun.exit_plane_z_mm)
-    h=float(upstream_spacing_nm)*1e-6
-    if not math.isfinite(step_mm) or step_mm<=0 or not math.isfinite(h) or h<=0 or end-2*h<=start:
-        raise ValueError('Focus planes must be downstream of the gun, with positive finite steps')
-    planes=(end-2*h,end-h,end)
-    from temsim.simulation_modes import is_unified
-    if is_unified(state):
-        return UnifiedSurfaceFocusEvaluator(state, step_mm=step_mm,
-            upstream_spacing_nm=upstream_spacing_nm).measure(state)
-    gun=trace_source_to_exit(state)
-    e=gun.exit_bundle
-    apertures=tuple(a.z_mm for a in state.apertures if start<a.z_mm<end)
-    z,x,tx,y,ty,checkpoints=propagate(state,start,end,e.x_m,e.tx_rad,e.y_m,e.ty_rad,
-        events=_pre_sample_kick_events(state),energy_offset_ev=e.energy_offset_ev,
-        # Save and checkpoint requests both retain exact integration surfaces.
-        save_z_mm=apertures+planes,checkpoint_z_mm=planes,return_checkpoints=True,
-        maximum_step_mm=step_mm)
-    alive=np.asarray(e.alive,bool).copy()
-    stops=np.asarray(gun.blocked_z_mm,float).copy()
-    keys=list(gun.blocked_key)
-    alive,stops,keys=clip_segment(state,z,x,y,alive,stops,keys)
-    alive,stops,keys=clip_column_wall(state,z,x,y,alive,stops,keys)
-    alive &= np.asarray(e.weight)>0
-    rows=[]
-    for plane in planes:
-        indices=np.flatnonzero(np.abs(checkpoints.z_mm-plane)<1e-10)
-        if len(indices)!=1:
-            raise ValueError('Missing exact surface-focus checkpoint')
-        row=int(indices[0])
-        values=(checkpoints.x_m[row],checkpoints.y_m[row],checkpoints.tx_rad[row],checkpoints.ty_rad[row])
-        if any(not np.all(np.isfinite(v[alive])) for v in values):
-            raise ValueError('Nonfinite current-carrying surface-focus trajectory')
-        rows.append(transverse_beam_statistics(*values,alive=alive,weights=e.weight))
-    radii=tuple(row.radius_rms_m for row in rows)
-    offset,second=local_waist_from_radii(radii,h*1e-3)
-    weights=np.asarray(e.weight,float)[alive]
-    weights=weights/np.sum(weights)
-    effective_rays=float(1/np.sum(weights*weights))
-    return SurfaceFocusMeasurement(end,rows[-1],offset,second,radii,float(step_mm),effective_rays)
-
-
 class UnifiedSurfaceFocusEvaluator:
     """Read-only surface observations with exact source and proved prefix reuse.
 
@@ -141,13 +85,6 @@ class UnifiedSurfaceFocusEvaluator:
         self._initial = {key: float(lenses[key].percent) for key in self.controls}
         self._gun = self._gun_signature = self._segment = None
         self._sources = {}
-
-    def at_step(self, step_mm):
-        """Start an independent integration mesh, sharing only exact gun traces."""
-        other = type(self)(self._snapshot.restore(), controls=self.controls,
-                           step_mm=step_mm, upstream_spacing_nm=self.spacing_nm)
-        other._sources = self._sources
-        return other
 
     def measure(self, state):
         from temsim.instrument_snapshot import capture_instrument_snapshot

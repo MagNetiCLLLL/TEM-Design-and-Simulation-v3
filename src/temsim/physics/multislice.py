@@ -358,51 +358,6 @@ def _propagate_multislice_backend(
     return wave, diagnostics
 
 
-def propagate_multislice_cupy_device(
-    incident_wave,
-    projected_potential_v_angstrom,
-    *,
-    pixel_size_angstrom: PixelSizeAngstrom,
-    wavelength_angstrom: float,
-    interaction_constant_rad_per_v_angstrom: float,
-    total_thickness_angstrom: float | None = None,
-    target_slice_thickness_angstrom: float = 2.0,
-    slice_thicknesses_angstrom: np.ndarray | None = None,
-    bandwidth_fraction: float = 2.0 / 3.0,
-    fallback_reason: str | None = None,
-    cupy=None,
-):
-    """Propagate CuPy arrays without copying the exit wave to the host.
-
-    This is the device-resident building block for compound CUDA pipelines.
-    It deliberately does not catch CUDA errors: the caller must treat the
-    complete compound observable as atomic and recompute it with the NumPy
-    reference after any failure. Arrays have the same ``(..., Y, X)`` and
-    ``(Z, Y, X)`` conventions as :func:`propagate_multislice`.
-    """
-
-    cp = cupy if cupy is not None else cupy_module()
-    return _propagate_multislice_backend(
-        incident_wave,
-        projected_potential_v_angstrom,
-        pixel_size_angstrom=pixel_size_angstrom,
-        wavelength_angstrom=wavelength_angstrom,
-        interaction_constant_rad_per_v_angstrom=(
-            interaction_constant_rad_per_v_angstrom
-        ),
-        total_thickness_angstrom=total_thickness_angstrom,
-        target_slice_thickness_angstrom=target_slice_thickness_angstrom,
-        slice_thicknesses_angstrom=slice_thicknesses_angstrom,
-        bandwidth_fraction=bandwidth_fraction,
-        xp=cp,
-        real_dtype=cp.float32,
-        complex_dtype=cp.complex64,
-        compute_backend=WAVE_BACKEND_CUPY,
-        numeric_precision="complex64 / float32",
-        fallback_reason=fallback_reason,
-    )
-
-
 def propagate_multislice(
     incident_wave: np.ndarray,
     projected_potential_v_angstrom: np.ndarray,

@@ -10,8 +10,8 @@ import numpy as np
 from scipy.constants import c
 from scipy.interpolate import CubicSpline
 
-from temsim.physics.fei_tip_transport import REST_EV
-from temsim.physics.joint_fem_column import electric_coefficients, trace_column
+from temsim.physics.bore_interpolation import column_samples
+from temsim.physics.joint_fem_column import RoundFlux, electric_coefficients, trace_column
 
 _HIGH_TENSION_V = 300000.0
 
@@ -20,9 +20,12 @@ class FEMPrincipalTracer:
     def __init__(self, column_table, electric_table, grid_z_m, kinetic_energy_ev):
         if "polar_field_T" not in column_table:
             raise ValueError("Principal rays require a polar FEM column table")
+        self.field_sha256 = str(column_table.get("field_sha", ""))
         self.radii = np.asarray(column_table["radii_m"], float)
+        samples = column_samples(column_table)
+        self._flux = RoundFlux(column_table["z_m"], self.radii, samples)
         self._field = CubicSpline(np.asarray(column_table["z_m"], float),
-                                  np.asarray(column_table["polar_field_T"], float), axis=0)
+                                  np.asarray(samples, float), axis=0)
         r = np.asarray(electric_table["r"], float)
         r = r[: np.searchsorted(r, 0.004) + 2]
         self._r2 = r * r
@@ -46,6 +49,7 @@ class FEMPrincipalTracer:
         nodes = np.empty(2 * len(z) - 1)
         nodes[::2], nodes[1::2] = z, (z[:-1] + z[1:]) / 2
         field = np.ascontiguousarray(self._field(nodes))
+        self._flux.apply(nodes, field)
         j = np.searchsorted(self._ez, nodes, side="right") - 1
         dz = self._ez[j + 1] - self._ez[j]
         ep = electric_coefficients(self._voltage, self._r2, j, (nodes - self._ez[j]) / dz, dz)

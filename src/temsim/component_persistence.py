@@ -12,7 +12,7 @@ def _storage_text(original, document):
     """Preserve part-file comments while the expanded catalog is validated later."""
     from temsim.component_operations import PartChangeSet
     from temsim.coil_winding import WINDING_FIELDS
-    from temsim.cad_probe_winding import FIELDS as PROBE_WINDING_FIELDS
+    from temsim.cad.probe_winding import FIELDS as PROBE_WINDING_FIELDS
     from temsim.transverse_winding import FIELDS as TRANSVERSE_WINDING_FIELDS
     from temsim.transverse_current import FIELDS as TRANSVERSE_CURRENT_FIELDS
     from temsim.multipole_winding import FIELDS as MULTIPOLE_WINDING_FIELDS

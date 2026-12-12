@@ -5,7 +5,7 @@ Checking geometry neither propagates electrons nor optimizes lens strengths.
 """
 from dataclasses import dataclass, fields
 
-from temsim.assembly_catalog import AssemblySelection
+from temsim.assembly.catalog import AssemblySelection
 from temsim.instrument_snapshot import capture_instrument_snapshot
 
 

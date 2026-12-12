@@ -196,10 +196,6 @@ class NanoPulser:
         return cls(**{key: value for key, value in values.items() if key in allowed}).validate()
 
 
-def nanopulser_from_dict(values=None):
-    return NanoPulser.from_dict(values)
-
-
 def ensure_nanopulser(state):
     component = getattr(state, "nanopulser", None)
     if component is None:

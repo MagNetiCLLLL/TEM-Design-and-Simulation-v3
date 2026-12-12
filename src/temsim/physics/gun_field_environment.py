@@ -49,7 +49,7 @@ def instrument_gun_field_context(state):
             cancelled=getattr(state, "_tuning_cancelled", None))
         execution = gun_field_execution_identity(policy, binding)
         if identity is not None:
-            from temsim.diagnostic_field_identity import identity_digest
+            from temsim.diagnostic_electron.field_identity import identity_digest
             from temsim.immutable_json import thaw_json
             identity = identity_digest("gun-magnetic-executed-backend-v1", {
                 "physical_source_dependency": identity, "field_execution": thaw_json(execution)})

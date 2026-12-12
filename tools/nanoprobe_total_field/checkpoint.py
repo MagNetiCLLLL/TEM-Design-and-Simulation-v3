@@ -5,7 +5,6 @@ from common import (
     DEFAULTS,
     excitation_file,
     OUT,
-    REFERENCE,
     REFINEMENT,
     ROOT,
     cpus,
@@ -15,7 +14,6 @@ from common import (
     write,
 )
 import os
-from pathlib import Path
 import hashlib
 import json
 import sys
@@ -26,6 +24,7 @@ import numpy as np
 def checkpoint(name, comparison):
     from installed_cad import installed_cad
     from native_model_limits import validate_installed_model
+    from temsim.fem.profiles import fem_aperture_openings, linked_fem_definitions
 
     validate_installed_model()
     recipe, drives = inputs()
@@ -116,6 +115,8 @@ def checkpoint(name, comparison):
         "table_receipt": OUT / (name + "-bore.json"),
         "result": OUT / (name + "-result.json"),
     }
+    # A module checksum alone cannot identify its shared tip or subassemblies.
+    files.update(linked_fem_definitions(files))
     curves = {}
 
     for solid in recipe["solids"]:
@@ -166,6 +167,15 @@ def checkpoint(name, comparison):
     files["field_sampling_check"] = OUT / (name + "-native-vs-bore.csv")
     files["gun_sampling_check"] = OUT / (name + "-gun-interpolation-check.json")
     bore = read(files["table_receipt"])
+    edge = bore.get("hard_edge_lens") or {}
+    if edge.get("decomposition") == "linear-winding-superposition-v1":
+        files["winding_basis"] = OUT / (name + "-windings.npz")
+        if sha(files["winding_basis"]) != edge["basis_sha256"]:
+            raise ValueError("The winding basis does not belong to the completed field")
+    section = OUT / (name + "-section.npz")
+    if section.is_file():
+        files["field_section"] = section
+        files["field_section_receipt"] = section.with_suffix(".json")
     assert bore["gun_table_sha256"] == sha(files["gun_table"]) and bore[
         "column_table_sha256"
     ] == sha(files["column_table"])
@@ -226,7 +236,6 @@ def checkpoint(name, comparison):
         and result["electrode_request_sha256"]
         == read(files["electrodes"])["request_sha256"]
     )
-    from temsim.joint_fem import fem_aperture_openings
     openings = fem_aperture_openings(electrodes["request"])
     excitation = read(wp_path)
     for key, value in openings.items():
@@ -255,8 +264,10 @@ def checkpoint(name, comparison):
             relative_residual=electrodes["residual"],
             **accelerator,
         ),
-        magnetostatic="Three-dimensional nonlinear total field, curl(T)=J, H=T-grad(u), div(B)=0",
-        force_interpolation="Unaveraged three-dimensional current-free bore continuation; direct gun and column field tables",
+        magnetostatic=f"Three-dimensional {qr.get('material_model', 'nonlinear_bh')} total field, "
+                      "curl(T)=J, H=T-grad(u), div(B)=0",
+        force_interpolation="Three-dimensional bore continuation; per-winding hard-edge tables" if edge else
+                            "Three-dimensional current-free bore continuation",
         resource_limits=dict(
             logical_cpu_ids=cpus,
             logical_cpus_on_execution_host=os.cpu_count(),

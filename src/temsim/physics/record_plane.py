@@ -325,15 +325,6 @@ class RecordPlaneResult:
             raise ValueError("Result plan fingerprint must be a SHA-256 digest")
         object.__setattr__(self, "surviving_mask", surviving)
 
-    @property
-    def signal_weights(self) -> Mapping[str, float]:
-        return MappingProxyType({
-            event.plane.key: float(event.signal_weight)
-            for event in self.interactions
-            if event.plane.kind == "detector"
-        })
-
-
 def _authority_for(state, key: str) -> str:
     assembly = getattr(state, "_resolved_assembly", None)
     if assembly is not None:

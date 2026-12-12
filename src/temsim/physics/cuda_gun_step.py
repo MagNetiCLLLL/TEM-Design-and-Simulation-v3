@@ -87,11 +87,6 @@ def cuda_gun_execution(binding):
                 field_evidence=thaw_json(binding.sampler.execution_receipt()))
 
 
-def current_cuda_gun_binding():
-    """Expose only the current execution scope, never a physical input."""
-    return _BINDING.get()
-
-
 def try_cuda_gun_step(phase, dt, magnetic, electric, tolerance, iterations,
                       *, native_iteration):
     """Use one full-population native iteration with the selected CUDA field."""

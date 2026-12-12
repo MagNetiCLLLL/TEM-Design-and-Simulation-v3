@@ -7,12 +7,12 @@ from threading import Event
 from PySide6.QtCore import QCoreApplication, QObject, QRunnable, Signal, Slot
 from shiboken6 import isValid
 
-from temsim.cad_mesh import isolate_winding_meshes
-from temsim.cad_winding_display import can_display_winding_pack, winding_pack_display
+from temsim.cad.mesh import isolate_winding_meshes
+from temsim.cad.winding_display import can_display_winding_pack, winding_pack_display
 from temsim.component_representation import non_material_role, representation_note
 from temsim.gui.part_model_view import prepare_mesh_pool
 from temsim.part_materials import REGIONS, configured_region_colour
-from temsim.part_model_3d import _part_meshes, material_selection_keys
+from temsim.assembly.part_model_3d import _part_meshes, material_selection_keys
 from temsim.tip_emission_view import analytic_emission, emission_display_meshes, emission_note
 
 
@@ -127,7 +127,7 @@ class PartPreviewJob(QRunnable):
 
         records = self._records(meshes, parts)
         pool = prepare_mesh_pool(records, section=self.section)
-        from temsim.cad_catalog import is_reconstruction_region
+        from temsim.cad.catalog import is_reconstruction_region
         read_only = {name for name in REGIONS.intersection({"body", *regions})
                      if is_reconstruction_region(selected, name)}
         return records, pool, regions, read_only, notes, analytic, title, empty

@@ -48,9 +48,9 @@ def _finite_number(text, label, *, positive=False):
 class WindingConfigurationDialog(QDialog):
     """Edit fixed turns/current and optional conductor CAD dimensions."""
 
-    def __init__(self, part, owner, by_key, *, runtime_values=None, commit=None, parent=None):
+    def __init__(self, part, owner, by_key, *, runtime_values=None, commit=None, parent=None, fem_currents=None):
         super().__init__(parent)
-        from temsim.cad_round_winding import round_winding_envelope
+        from temsim.cad.round_winding import round_winding_envelope
 
         self.setObjectName("windingConfigurationDialog")
         self.setWindowTitle("Configure winding")
@@ -59,6 +59,7 @@ class WindingConfigurationDialog(QDialog):
         self.part, self.owner = deepcopy(part), deepcopy(owner)
         self.by_key = deepcopy(by_key)
         self.runtime_values = deepcopy(runtime_values or {})
+        self._fem_currents = fem_currents
         self._commit = commit
         self._values = None
         self._geometry = None
@@ -105,6 +106,11 @@ class WindingConfigurationDialog(QDialog):
         form.addRow("Conductor metal cross-section (mm²)", self.wire_cross_section)
         form.addRow("Derived round-wire diameter", self.wire_diameter)
         form.addRow("Owner current at 100% excitation (A)", self.current_at_100_percent)
+        if self._fem_currents is not None:
+            # The shared draft still needs its original ideal-coil calibration.
+            # Hard-Edge FEM takes its drives exclusively from the working point.
+            self.current_at_100_percent.setReadOnly(True)
+            form.setRowVisible(self.current_at_100_percent, False)
         layout.addLayout(form)
 
         legacy = self.owner.get("air_core_reference_ampere_turns")
@@ -113,6 +119,7 @@ class WindingConfigurationDialog(QDialog):
             + "No historical turn count or wire diameter is inferred. In the ideal prescribed-current model, "
             "applying explicit turns/current replaces the legacy ampere-turn fallback; the saved reference is retained.")
         layout.addWidget(self.legacy_label)
+        self.legacy_label.setVisible(self._fem_currents is None)
         self.operating_label = _label()
         self.operating_label.setObjectName("windingActualCurrent")
         layout.addWidget(self.operating_label)
@@ -188,6 +195,8 @@ class WindingConfigurationDialog(QDialog):
                 raise ValueError("Fixed interval turn counts must sum to the conductor turn count")
             result[INTERVAL_TURNS_FIELD] = counts
         elif INTERVAL_TURNS_FIELD in self.part:
+            if self._fem_currents is not None:
+                raise ValueError("FEM requires a turn count for each axial winding pack.")
             # Clearing this optional input is explicit; a total-N edit never
             # silently repartitions an existing fixed physical turn count.
             result[INTERVAL_TURNS_FIELD] = None
@@ -200,6 +209,12 @@ class WindingConfigurationDialog(QDialog):
         return result
 
     def _operating_readback(self, values):
+        if self._fem_currents is not None:
+            signed = {value for channel, value in self._fem_currents.items()
+                      if channel.split("/")[0] == self.owner["key"]}
+            label = ("Selected FEM current per pack: " + repr(next(iter(signed))) + " A."
+                     if len(signed) == 1 else "No common FEM current for this winding.")
+            return label + " Change excitation in Rebuild fields. Ideal-coil calibration is preserved."
         percent = self.runtime_values.get("percent", self.runtime_values.get("excitation_percent"))
         polarity = self.runtime_values.get("polarity")
         if isinstance(percent, bool) or not isinstance(percent, (int, float)) or not math.isfinite(percent):
@@ -244,7 +259,7 @@ class WindingConfigurationDialog(QDialog):
         return "\n".join(lines)
 
     def _refresh(self):
-        from temsim.cad_round_winding import resolve_round_winding_geometry
+        from temsim.cad.round_winding import resolve_round_winding_geometry
 
         self._values = self._geometry = None
         try:

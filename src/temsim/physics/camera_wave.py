@@ -561,30 +561,3 @@ def project_wave_to_recording_plane(
         input_convention=input_convention,
         excluded_aperture_keys=excluded_aperture_keys,
     )
-
-
-def project_wave_to_camera(
-    state,
-    exit_wave,
-    x_angstrom,
-    y_angstrom,
-    wavelength_angstrom: float,
-    *,
-    convergence_semiangle_rad: float = 0.0,
-    input_convention: str = "legacy_unit_shape",
-    excluded_aperture_keys: tuple[str, ...] = (),
-) -> CameraWaveProjection:
-    """Backward-compatible explicit Camera projection entry point."""
-
-    camera = state.camera
-    return _project_wave_to_plane(
-        state,
-        exit_wave,
-        x_angstrom,
-        y_angstrom,
-        wavelength_angstrom,
-        recording_plane=camera,
-        convergence_semiangle_rad=convergence_semiangle_rad,
-        input_convention=input_convention,
-        excluded_aperture_keys=excluded_aperture_keys,
-    )

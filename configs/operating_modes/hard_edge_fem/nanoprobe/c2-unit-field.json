@@ -1,0 +1,58 @@
+{
+  "schema": "independent-c2-unit-field-v1",
+  "reference": {
+    "geometry_recipe": "3a939935c6bca5f2aa05a5459f5d6f14c576caaf9f69ac2adacfbb157bdbb755",
+    "starting_refinement": "f43872dbc3be9d6e8af4b4b37eb674e5395d4a49182aa7b9402280f03e63cd47",
+    "solution_receipt": "b25b365dca9943012e6a0bba9160fb34c4a1a5a6c4da5f4175f97e2d174c73c6",
+    "table_receipt": "6125f0bd913085558e47d449729a8cf2690ea9612ecb413f070c169853a18dbf",
+    "gun_table": "3d02c40bd80b843a5b2df0cc8f44d8115e2fbbca44dcc5f7acc0f15d543f392d",
+    "column_table": "7e51df03cbb13e53ba6b4ac06f7543f929056651b8d4b43641aca592720a989f",
+    "column_manifest": "b759f51cabc5ae6db43e22c2c7a0ac835c78942e4e969fbfeaa92f08fe3c0bc9",
+    "gun_manifest": "ca033db08d55afa3ca0dc1d24d8463b2f31b250896e97cd053d5d58f0a5b05be",
+    "recording_manifest": "5d2105196ef8afccdb5d46edfe47afa1606ffbd63598da95c73bc17ff6163799"
+  },
+  "winding": "condenser_lens_2/physical-pack-1",
+  "mesh_sha256": "80f6e9ab529f6c08283aeead5daff054d05fd12b11623e886e5d87cd17f1d538",
+  "solution_sha256": "4af13afeaecae384bb7b65da2ad407d02f7f796efad7c3a09cdb4f42410988be",
+  "relative_residual": 5.227070792772193e-13,
+  "basis_sha256": "887f677fef063c7dccf89ff6f070050668b323a97418204dc2a96a09a3d184b0",
+  "cells": 2240039,
+  "dofs": 2997282,
+  "order": 2,
+  "window": {
+    "source": "condenser_lens_2/physical-pack-1",
+    "basis": "shared cartridge separator",
+    "gap_from_tip_mm": [
+      540.0,
+      560.0
+    ],
+    "bore_radius_mm": 9.6,
+    "decay_length_mm": 27.575576309896217,
+    "window_from_tip_mm": [
+      512.4244236901038,
+      587.5755763098962
+    ]
+  },
+  "contribution": {
+    "current_a": 1.0,
+    "column": {
+      "key": "column",
+      "start": 253,
+      "stop": 556
+    }
+  },
+  "axial_diagnostic": {
+    "native_c2_peak_mm": 550.0,
+    "native_c2_peak_T_per_A": 0.02819492469186522,
+    "native_c2_T_per_A_at_mm": {
+      "500": 2.703145133966087e-06,
+      "550": 0.02819492469186522,
+      "650": 1.340256402367733e-05,
+      "765": 3.813671318157887e-05
+    },
+    "transport_c1_peak_mm": 550.0,
+    "transport_c2_peak_mm": 550.0,
+    "transport_c1_c2_cosine": 0.9999967574765353
+  },
+  "qualification": "Independent conforming C2 mesh on the same magnetic geometry and transport grid. Native mesh convergence has not been established."
+}

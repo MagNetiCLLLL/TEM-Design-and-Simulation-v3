@@ -56,7 +56,7 @@ def objective_layer_intervals_mm(parent_data, parent_start_mm, profile):
 def annular_material_intervals_mm(row, parent):
     """Split material intervals in module mm; an empty result denotes one full annulus."""
     from temsim.magnetic_circuits import is_custom_mechanical_part
-    from temsim.part_model_3d import _number
+    from temsim.assembly.part_model_3d import _number
 
     profile = row.get("mechanical_profile")
     intervals = ()

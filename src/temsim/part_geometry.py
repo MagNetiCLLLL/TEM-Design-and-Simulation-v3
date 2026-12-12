@@ -101,16 +101,6 @@ class AnnularPartGeometry:
             fields["mechanical_outer_diameter_mm"] = self.outer_diameter_mm
         return {("parts", self.key, field): value for field, value in fields.items()}
 
-    def to_shape_spec(self):
-        """A renderer-neutral derived shape; TOML remains the source of truth."""
-        return {
-            "primitive": "annular_cylinder", "axis": "z", "units": "mm",
-            "part_key": self.key, "start_z_mm": self.start_z_mm, "end_z_mm": self.end_z_mm,
-            "center_z_mm": self.center_z_mm, "inner_radius_mm": self.inner_diameter_mm / 2,
-            "outer_radius_mm": self.outer_diameter_mm / 2, "material_class": self.material_class,
-        }
-
-
 def geometry_from_part(part: Mapping, *, parent: Mapping | None = None):
     """Read an annular primitive; pass its parent to check assembly-owned shapes."""
     if non_material_role(part):

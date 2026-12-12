@@ -1,0 +1,141 @@
+{
+  "landings_sha256": "4d538c4ab55c1de3ddcac1eb73f86b198136e93b2e9b318abd82b1058c724aea",
+  "runs": [
+    {
+      "pixels": 512,
+      "pitch_nm": 0.008,
+      "bins": 3,
+      "order": 6,
+      "smoothing_scale": 1.0,
+      "fwhm_nm": 0.03578611445489382,
+      "d50_nm": 0.0411417384060787,
+      "d80_nm": 0.09051569899459622,
+      "d95_nm": 0.2691176672602756,
+      "alpha95_mrad": 28.945076513388905,
+      "sampled_edge_mrad": 29.77566455903208,
+      "boundary_fraction": 0.0006059995282065023,
+      "warnings": [
+        "Pupil support inferred from sampled directions. The physical aperture edge is unverified."
+      ]
+    },
+    {
+      "pixels": 1024,
+      "pitch_nm": 0.004,
+      "bins": 3,
+      "order": 6,
+      "smoothing_scale": 1.0,
+      "fwhm_nm": 0.03578550719187383,
+      "d50_nm": 0.04108885358082152,
+      "d80_nm": 0.0904914823222592,
+      "d95_nm": 0.2686192388215799,
+      "alpha95_mrad": 28.945076513388905,
+      "sampled_edge_mrad": 29.77566455903208,
+      "boundary_fraction": 0.0006054642665331844,
+      "warnings": [
+        "Pupil support inferred from sampled directions. The physical aperture edge is unverified."
+      ]
+    },
+    {
+      "pixels": 1024,
+      "pitch_nm": 0.004,
+      "bins": 1,
+      "order": 6,
+      "smoothing_scale": 1.0,
+      "fwhm_nm": 0.04095781168316533,
+      "d50_nm": 0.04752180541900232,
+      "d80_nm": 0.08711959839962735,
+      "d95_nm": 0.262780465769385,
+      "alpha95_mrad": 28.94573860126512,
+      "sampled_edge_mrad": 29.78019995797481,
+      "boundary_fraction": 0.0005867430269559382,
+      "warnings": [
+        "Pupil support inferred from sampled directions. The physical aperture edge is unverified."
+      ]
+    },
+    {
+      "pixels": 1024,
+      "pitch_nm": 0.004,
+      "bins": 5,
+      "order": 6,
+      "smoothing_scale": 1.0,
+      "fwhm_nm": 0.0350879911824001,
+      "d50_nm": 0.040213924600221246,
+      "d80_nm": 0.09287242654249689,
+      "d95_nm": 0.2695963946350972,
+      "alpha95_mrad": 28.945093812341657,
+      "sampled_edge_mrad": 29.777497262176965,
+      "boundary_fraction": 0.0006108702647132924,
+      "warnings": [
+        "Pupil support inferred from sampled directions. The physical aperture edge is unverified."
+      ]
+    },
+    {
+      "pixels": 1024,
+      "pitch_nm": 0.004,
+      "bins": 3,
+      "order": 4,
+      "smoothing_scale": 1.0,
+      "fwhm_nm": 0.03607698386990169,
+      "d50_nm": 0.04152696373938849,
+      "d80_nm": 0.08983467166656597,
+      "d95_nm": 0.26902985971330634,
+      "alpha95_mrad": 28.945076513388905,
+      "sampled_edge_mrad": 29.77566455903208,
+      "boundary_fraction": 0.0006056859408691828,
+      "warnings": [
+        "Pupil support inferred from sampled directions. The physical aperture edge is unverified."
+      ]
+    },
+    {
+      "pixels": 1024,
+      "pitch_nm": 0.004,
+      "bins": 3,
+      "order": 6,
+      "smoothing_scale": 0.75,
+      "fwhm_nm": 0.03578574790767128,
+      "d50_nm": 0.04113374556895129,
+      "d80_nm": 0.09103630436069865,
+      "d95_nm": 0.2663445302267717,
+      "alpha95_mrad": 28.94186215254515,
+      "sampled_edge_mrad": 29.77566455903208,
+      "boundary_fraction": 0.0005863405478431227,
+      "warnings": [
+        "Pupil support inferred from sampled directions. The physical aperture edge is unverified."
+      ]
+    },
+    {
+      "pixels": 1024,
+      "pitch_nm": 0.004,
+      "bins": 3,
+      "order": 6,
+      "smoothing_scale": 1.25,
+      "fwhm_nm": 0.03579208898703744,
+      "d50_nm": 0.04105981247994453,
+      "d80_nm": 0.0900056568177126,
+      "d95_nm": 0.2704146987269709,
+      "alpha95_mrad": 28.946628752746527,
+      "sampled_edge_mrad": 29.77566455903208,
+      "boundary_fraction": 0.0006138571678308002,
+      "warnings": [
+        "Pupil support inferred from sampled directions. The physical aperture edge is unverified."
+      ]
+    },
+    {
+      "pixels": 1536,
+      "pitch_nm": 0.004,
+      "bins": 3,
+      "order": 6,
+      "smoothing_scale": 1.0,
+      "fwhm_nm": 0.035904525656323905,
+      "d50_nm": 0.04130229648379884,
+      "d80_nm": 0.0904591891600242,
+      "d95_nm": 0.26872090596994214,
+      "alpha95_mrad": 28.982401933363818,
+      "sampled_edge_mrad": 29.77566455903208,
+      "boundary_fraction": 0.0004104728055299711,
+      "warnings": [
+        "Pupil support inferred from sampled directions. The physical aperture edge is unverified."
+      ]
+    }
+  ]
+}

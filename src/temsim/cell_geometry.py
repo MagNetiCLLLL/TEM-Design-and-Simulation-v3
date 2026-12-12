@@ -52,8 +52,8 @@ class CellPhysicalContext:
         return tuple(parts)
 
     def meshes(self, angular_segments=32):
-        from temsim.part_model_3d import TriangleMesh, revolve_section
-        from temsim.assembly_model_3d import _global_mesh
+        from temsim.assembly.part_model_3d import TriangleMesh, revolve_section
+        from temsim.assembly.model_3d import _global_mesh
         meshes = []
         for r in self.layers:
             fluid = r.key == "specimen_cell"

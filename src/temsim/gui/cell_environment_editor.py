@@ -5,12 +5,13 @@ import tomllib
 import pyqtgraph as pg
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QFormLayout, QGroupBox,
-    QComboBox, QLineEdit, QDoubleSpinBox, QLabel, QGraphicsRectItem,
+    QComboBox, QLineEdit, QLabel, QGraphicsRectItem,
     QDialog, QDialogButtonBox, QCheckBox, QHBoxLayout, QScrollArea, QPushButton)
 
 from temsim.paths import CONFIG_ROOT
 from temsim import input_io
 from temsim.vacuum import CellWindow
+from temsim.gui._cad_quantity import StoredQuantity
 
 
 def readable_label(text=""):
@@ -32,14 +33,14 @@ class WindowEditor(QGroupBox):
         for preset in self.presets:
             self.material.addItem(preset["name"], preset)
         self.formula = QLineEdit()
-        self.density, self.thickness = QDoubleSpinBox(), QDoubleSpinBox()
-        self.diameter = QDoubleSpinBox()
+        self.density, self.thickness = StoredQuantity(), StoredQuantity()
+        self.diameter = StoredQuantity(display_scale=1e6)
         self.diameter.setRange(0, 1e12)
         self.diameter.setDecimals(6)
         self.diameter.setSpecialValueText("Follow cell aperture")
         self.diameter.setToolTip("Physical membrane diameter in nm. Zero follows the cell aperture. A nonzero window must cover that aperture; no support frame is inferred.")
-        self.density.setRange(.000001, 1e6)
         self.density.setDecimals(6)
+        self.density.setRange(.000001, 1e6)
         self.thickness.setRange(0, 1e9)
         self.thickness.setDecimals(6)
         self.thickness.setSingleStep(1)
@@ -55,8 +56,11 @@ class WindowEditor(QGroupBox):
         preset = self.material.itemData(index)
         if preset:
             self.formula.setText(preset["formula"])
-            self.density.setValue(preset["density_kg_m3"])
-            self.thickness.setValue(preset["thickness_nm"])
+            self.density.load_value(preset["density_kg_m3"])
+            self.thickness.load_value(preset["thickness_nm"])
+            # The selected preset is now the baseline for subsequent custom edits.
+            self._window.medium.formula = preset["formula"]
+            self._window.medium.density_kg_m3 = preset["density_kg_m3"]
             self._window.material = preset["name"]
             self._window.reference = preset["reference"]
             self._window.medium.mixture_mole_fractions = {}
@@ -65,28 +69,29 @@ class WindowEditor(QGroupBox):
         else:
             self._window.material = "Custom material"
             self._window.reference = "User-defined material"
+        self.setToolTip(self._window.reference)
 
     def set_window(self, window):
         self._window = deepcopy(window)
         self.formula.setText(window.medium.formula)
-        self.density.setValue(window.medium.density_kg_m3)
-        self.thickness.setValue(window.thickness_nm)
-        self.diameter.setValue(window.diameter_mm*1e6)
+        self.density.load_value(window.medium.density_kg_m3)
+        self.thickness.load_value(window.thickness_nm)
+        self.diameter.load_value(window.diameter_mm)
         self.material.setCurrentIndex(max(0, self.material.findText(window.material)))
         self.setToolTip(window.reference)
 
     def window(self):
         window = deepcopy(self._window)
         formula = self.formula.text().strip()
-        if formula != window.medium.formula or self.density.value() != window.medium.density_kg_m3:
+        if formula != window.medium.formula or self.density.stored_value() != window.medium.density_kg_m3:
             window.material = f"Custom {formula}"
             window.reference = "User-defined material"
         if formula != window.medium.formula:
             window.medium.mixture_mole_fractions = {}
         window.medium.formula = formula
-        window.medium.density_kg_m3 = self.density.value()
-        window.thickness_nm = self.thickness.value()
-        window.diameter_mm = self.diameter.value()*1e-6
+        window.medium.density_kg_m3 = self.density.stored_value()
+        window.thickness_nm = self.thickness.stored_value()
+        window.diameter_mm = self.diameter.stored_value()
         return window.validate()
 
 
@@ -110,10 +115,10 @@ class CellGeometryDialog(QDialog):
         for key, title in (("diameter_mm", "Cell aperture diameter (nm)"), ("length_mm", "Cell gap (nm)"),
                            ("offset_x_mm", "Cell centre X (nm)"), ("offset_y_mm", "Cell centre Y (nm)"),
                            ("offset_z_mm", "Cell Z offset from Sample (nm)")):
-            widget = QDoubleSpinBox()
+            widget = StoredQuantity(display_scale=1e6)
             widget.setDecimals(6)
             widget.setRange(0 if key in {"diameter_mm", "length_mm"} else -1e12, 1e12)
-            widget.setValue(getattr(state.vacuum_map.cell, key)*1e6)
+            widget.load_value(getattr(state.vacuum_map.cell, key))
             widget.setSingleStep(1)
             self.fields[key] = widget
             form.addRow(title, widget)
@@ -152,7 +157,7 @@ class CellGeometryDialog(QDialog):
         config = deepcopy(self.state.vacuum_map)
         config.cell.inserted = self.inserted.isChecked()
         for key, widget in self.fields.items():
-            setattr(config.cell, key, widget.value()*1e-6)
+            setattr(config.cell, key, widget.stored_value())
         for key, editor in self.window_editors.items():
             setattr(config.cell, key, editor.window())
         candidate = copy(self.state)

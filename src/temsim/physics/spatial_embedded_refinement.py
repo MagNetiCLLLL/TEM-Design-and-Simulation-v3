@@ -14,7 +14,7 @@ from temsim.physics.incremental_scattering_load import IncrementalOutgoingLoad
 from temsim.physics.liouville_wave import PhysicalCoordinateLoad
 from temsim.physics.occupied_axial_refinement import _Work, _refine_intervals
 from temsim.physics.spatial_embedded_mesh import (
-    SpatialLeaf, PhysicalBoundarySubset, initial_mesh, operators_and_boundaries)
+    SpatialLeaf, PhysicalBoundarySubset, operators_and_boundaries)
 
 
 def refine_spatial_mode(plan, boundary_solver, settings, *, cancelled, progress_callback):

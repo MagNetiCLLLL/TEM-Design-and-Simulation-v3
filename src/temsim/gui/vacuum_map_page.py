@@ -1,17 +1,17 @@
 """Beam-path vacuum map and finite insertable cell editor."""
 from copy import copy, deepcopy
 import json
-from dataclasses import asdict
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QFormLayout, QSplitter,
-    QLabel, QPushButton, QCheckBox, QComboBox, QLineEdit, QDoubleSpinBox,
-    QSpinBox, QScrollArea, QFileDialog, QDialog)
+    QLabel, QPushButton, QCheckBox, QComboBox, QLineEdit,
+    QScrollArea, QFileDialog, QDialog)
 
-from temsim.vacuum import VacuumMap, Medium, boundary_anchors, resolve_regions, module_axial_ranges, DEFAULT_PATH
-from temsim.assembly_navigation import assembly_sections, component_anchor, physical_assembly_sections
+from temsim.vacuum import VacuumMap, boundary_anchors, resolve_regions, module_axial_ranges, DEFAULT_PATH
+from temsim.assembly.navigation import assembly_sections, component_anchor, physical_assembly_sections
 from temsim.gui.vacuum_axial_view import VacuumAxialView
 from temsim.gui.cell_environment_editor import CellChamberView
+from temsim.gui._cad_quantity import StoredQuantity
 from temsim.vacuum_pumping import effective_pumping_layout, validate_pumping_layout
 
 
@@ -296,19 +296,22 @@ class VacuumMapPage(QWidget):
         if not self._filling and positions and not cell and self.state is not None:
             anchors = boundary_anchors(self.state)
             origin = anchors.get(self.coordinate_frame.currentData(), 0.0)
-            self.start_z.setValue(anchors.get(self.start_anchor.currentData(), 0.0)+self.start_offset.value()-origin)
-            self.end_z.setValue(anchors.get(self.end_anchor.currentData(), 0.0)+self.end_offset.value()-origin)
+            self.start_z.load_value(anchors.get(self.start_anchor.currentData(), 0.0)-origin+self.start_offset.stored_value())
+            self.end_z.load_value(anchors.get(self.end_anchor.currentData(), 0.0)-origin+self.end_offset.stored_value())
         elif not self._filling and not cell and self.state is not None:
             anchors = boundary_anchors(self.state)
-            self.start_offset.setValue(self.start_z.value()+self._coordinate_origin-anchors.get(self.start_anchor.currentData(), 0.0))
-            self.end_offset.setValue(self.end_z.value()+self._coordinate_origin-anchors.get(self.end_anchor.currentData(), 0.0))
+            self.start_offset.load_value(self._coordinate_origin - anchors.get(self.start_anchor.currentData(), 0.0)
+                                         + self.start_z.stored_value())
+            self.end_offset.load_value(self._coordinate_origin - anchors.get(self.end_anchor.currentData(), 0.0)
+                                       + self.end_z.stored_value())
 
     def _coordinate_changed(self):
         if self._filling or self.state is None:
             return
         origin = boundary_anchors(self.state).get(self.coordinate_frame.currentData(), 0.0)
-        self.start_z.setValue(self.start_z.value()+self._coordinate_origin-origin)
-        self.end_z.setValue(self.end_z.value()+self._coordinate_origin-origin)
+        delta = self._coordinate_origin - origin
+        self.start_z.load_value(self.start_z.stored_value()+delta)
+        self.end_z.load_value(self.end_z.stored_value()+delta)
         self._coordinate_origin = origin
 
     def _toggle_enabled(self):
@@ -323,7 +326,7 @@ class VacuumMapPage(QWidget):
 
     @staticmethod
     def _spin(low=-1e6, high=1e6):
-        widget = QDoubleSpinBox()
+        widget = StoredQuantity()
         widget.setDecimals(9)
         widget.setRange(low, high)
         widget.setSingleStep(.001)
@@ -441,15 +444,15 @@ class VacuumMapPage(QWidget):
         if r:
             self.start_anchor.setCurrentIndex(self.start_anchor.findData(r.start_anchor))
             self.end_anchor.setCurrentIndex(self.end_anchor.findData(r.end_anchor))
-            self.start_offset.setValue(r.start_offset_mm)
-            self.end_offset.setValue(r.end_offset_mm)
+            self.start_offset.load_value(r.start_offset_mm)
+            self.end_offset.load_value(r.end_offset_mm)
             anchors = boundary_anchors(self.state)
             simple = (r.start_anchor == r.end_anchor or r.key == "projection") and self.coordinate_frame.findData(r.end_anchor) >= 0
             self.position_mode.setCurrentIndex(1 if simple else 0)
             self.coordinate_frame.setCurrentIndex(self.coordinate_frame.findData(r.end_anchor) if simple else 0)
             self._coordinate_origin = anchors[self.coordinate_frame.currentData()]
-            self.start_z.setValue(anchors.get(r.start_anchor, 0.0)+r.start_offset_mm-self._coordinate_origin)
-            self.end_z.setValue(anchors.get(r.end_anchor, 0.0)+r.end_offset_mm-self._coordinate_origin)
+            self.start_z.load_value(anchors.get(r.start_anchor, 0.0)-self._coordinate_origin+r.start_offset_mm)
+            self.end_z.load_value(anchors.get(r.end_anchor, 0.0)-self._coordinate_origin+r.end_offset_mm)
             self.start_z.setEnabled(r.key != "projection")
             if r.key == "projection":
                 self.start_anchor.setEnabled(False)
@@ -457,12 +460,12 @@ class VacuumMapPage(QWidget):
         self.phase.setCurrentIndex(self.phase.findData(medium.phase))
         self.formula.setText(medium.formula)
         self.mixture.setText(json.dumps(medium.mixture_mole_fractions) if medium.mixture_mole_fractions else "")
-        self.pressure.setText(f"{medium.pressure_mbar:.9g}")
+        self.pressure.setText(str(medium.pressure_mbar))
         self.gradient.setChecked(cell and config.cell.pressure_gradient_enabled)
-        self.end_pressure.setText(f"{config.cell.end_pressure_mbar:.9g}")
-        self.temperature.setValue(medium.temperature_k)
-        self.density.setValue(medium.density_kg_m3)
-        self.removal.setText(f"{medium.removal_cross_section_m2:.9g}")
+        self.end_pressure.setText(str(config.cell.end_pressure_mbar))
+        self.temperature.load_value(medium.temperature_k)
+        self.density.load_value(medium.density_kg_m3)
+        self.removal.setText(str(medium.removal_cross_section_m2))
         self.removal_reference.setText(medium.removal_reference)
         self.reference.setText(r.pressure_reference if r else "Finite cell; internal medium excludes the Sample envelope.")
         try:
@@ -495,6 +498,8 @@ class VacuumMapPage(QWidget):
         self.formula.setEnabled(phase != "vacuum" and not self.mixture.text().strip())
         self.mixture.setEnabled(phase != "vacuum")
         self.density.setEnabled(phase == "liquid")
+        self.removal.setEnabled(phase != "vacuum")
+        self.removal_reference.setEnabled(phase != "vacuum")
 
     def _install(self, config, message):
         config.validate()
@@ -504,7 +509,10 @@ class VacuumMapPage(QWidget):
         if config.transport_dict() == self.state.vacuum_map.transport_dict():
             # Opening or saving a map whose only changes are its schematic is
             # also a display edit, not a reason to discard particle results.
-            self.install_pumping(config.pumping)
+            if config.pumping != self.state.vacuum_map.pumping:
+                self.install_pumping(config.pumping)
+            else:
+                self.status.setText("Vacuum map unchanged.")
             return
         self.state.vacuum_map = config
         self.set_state(self.state)
@@ -536,26 +544,39 @@ class VacuumMapPage(QWidget):
         try:
             config = deepcopy(self.state.vacuum_map)
             config.enabled, config.seed = self.enabled.isChecked(), int(self.seed.text())
-            medium = Medium(self.phase.currentData(), self.formula.text().strip(), float(self.pressure.text()),
-                            self.temperature.value(), self.density.value(), float(self.removal.text()), self.removal_reference.text().strip(),
-                            json.loads(self.mixture.text()) if self.mixture.text().strip() else {})
-            if self.current_key == "specimen_cell":
-                config.cell.medium = medium
+            cell = self.current_key == "specimen_cell"
+            region = config.cell if cell else next(r for r in config.regions if r.key == self.current_key)
+            medium = deepcopy(region.medium)
+            medium.phase = self.phase.currentData()
+            # Disabled controls may still contain an unfinished draft from another phase.
+            if medium.phase != "vacuum":
+                medium.mixture_mole_fractions = json.loads(self.mixture.text()) if self.mixture.text().strip() else {}
+                if not medium.mixture_mole_fractions:
+                    medium.formula = self.formula.text().strip()
+                medium.pressure_mbar = float(self.pressure.text())
+                medium.temperature_k = self.temperature.stored_value()
+                if medium.phase == "liquid":
+                    medium.density_kg_m3 = self.density.stored_value()
+                medium.removal_cross_section_m2 = float(self.removal.text())
+                medium.removal_reference = self.removal_reference.text().strip()
+            if cell:
                 config.cell.pressure_gradient_enabled = self.gradient.isChecked()
-                config.cell.end_pressure_mbar = float(self.end_pressure.text())
+                if config.cell.pressure_gradient_enabled:
+                    config.cell.end_pressure_mbar = float(self.end_pressure.text())
             else:
-                index = next(i for i, r in enumerate(config.regions) if r.key == self.current_key)
-                r = config.regions[index]
-                r.name, r.medium = self.name.text().strip(), medium
-                r.start_anchor, r.start_offset_mm = self.start_anchor.currentData(), self.start_offset.value()
-                r.end_anchor, r.end_offset_mm = self.end_anchor.currentData(), self.end_offset.value()
+                r = region
+                r.name = self.name.text().strip()
+                r.start_anchor, r.start_offset_mm = self.start_anchor.currentData(), self.start_offset.stored_value()
+                r.end_anchor, r.end_offset_mm = self.end_anchor.currentData(), self.end_offset.stored_value()
                 if self.position_mode.currentData() == "positions":
                     r.end_anchor = self.coordinate_frame.currentData()
-                    r.end_offset_mm = self.end_z.value()
+                    r.end_offset_mm = self.end_z.stored_value()
                     if r.key != "projection":
                         r.start_anchor = r.end_anchor
-                        r.start_offset_mm = self.start_z.value()
-                r.pressure_reference = "User edited; previous reference: "+r.pressure_reference if asdict(medium) != asdict(self.state.vacuum_map.regions[index].medium) else r.pressure_reference
+                        r.start_offset_mm = self.start_z.stored_value()
+                if medium != r.medium:
+                    r.pressure_reference = "User edited; previous reference: " + r.pressure_reference
+            region.medium = medium
             self._install(config, "Applied. Previous calculations are stale; the next particle calculation uses this map.")
             return True
         except (ValueError, TypeError) as exc:

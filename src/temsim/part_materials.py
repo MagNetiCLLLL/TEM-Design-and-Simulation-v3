@@ -13,7 +13,7 @@ from temsim.magnetic_materials import (
     datasheet_assignment, lens_material_defaults, pinned_datasheet, reference_materials, validate_bh_material,
 )
 from temsim.mechanical_profiles import MAGNETIC_EXCITATION_COIL, MAGNETIC_LENS_HOUSING
-from temsim.component_representation import non_material_role
+from temsim.component_representation import is_reference_without_material, non_material_role
 from temsim.immutable_json import thaw_json
 
 
@@ -122,10 +122,17 @@ def hardware_regions(row):
 
 
 def material_region_key(row, region):
-    """Map the six individual CAD pins or sleeves to their stage's material."""
+    """Map repeated physical pieces to their shared saved material assignment."""
     domains = hardware_regions(row)
     if region in REGIONS or region in domains:
         return region
+    if "magnetic_sleeve" in domains and isinstance(region, str) and region.startswith("magnetic_sleeve_"):
+        from temsim.gun_accelerator_geometry import SEGMENTED_SLEEVE
+        if row["accelerator_guard_geometry"] == SEGMENTED_SLEEVE:
+            # Only actual divider segments share the sleeve assignment.
+            index = region.removeprefix("magnetic_sleeve_")
+            if index in map(str, range(1, len(row.get("stage_centers_z_mm", ())) + 1)):
+                return "magnetic_sleeve"
     for prefix, group in (("pole_pin_", "pole_pins"), ("pole_root_sleeve_", "pole_root_sleeves")):
         if group in domains and region.startswith(prefix) and region[len(prefix):] in ("1", "2", "3", "4", "5", "6"):
             return group
@@ -145,6 +152,8 @@ def validated_material_regions(part) -> dict:
     result = {name: _validate_snapshot(value) for name, value in regions.items()}
     if "terminal_tube" in result and result["terminal_tube"]["magnetic_response"] == "vacuum":
         raise ValueError("The terminal vacuum tube requires a solid wall material")
+    if "magnetic_sleeve" in result and result["magnetic_sleeve"]["magnetic_response"] == "vacuum":
+        raise ValueError("The accelerator sleeve requires a solid material")
     if row.get("mechanical_profile") == MAGNETIC_EXCITATION_COIL:
         if any(value["magnetic_response"] != "nonmagnetic_approximation" for value in result.values()):
             raise ValueError(f"{row.get('key', 'Coil')}: excitation coils require a nonmagnetic winding material; vacuum and magnetic coils are unsupported")
@@ -168,7 +177,7 @@ def configured_region_colour(part, region="body", fallback=(0.55, 0.61, 0.69, 1.
     mesh colour is retained; this helper does not change any material law.
     """
     if material_region_key(part_data(part), region) is None:
-        from temsim.cad_catalog import is_reconstruction_region
+        from temsim.cad.catalog import is_reconstruction_region
         if is_reconstruction_region(part_data(part), region):
             return tuple(fallback)
         # Known Energy Filter patches share their validated body material;
@@ -187,20 +196,28 @@ def configured_region_colour(part, region="body", fallback=(0.55, 0.61, 0.69, 1.
 
 def material_application_scope(part) -> str:
     """Describe this component's actual solver participation for editors/reports."""
-    if non_material_role(part_data(part)):
+    row = part_data(part)
+    if is_reference_without_material(row):
         return ("Control channel or virtual reference: no independent material body. "
                 "Stored material metadata does not create a solid or change its calibrated field.")
-    profile = part_data(part).get("mechanical_profile")
-    if "magnetic_sleeve" in hardware_regions(part_data(part)):
+    if non_material_role(row):
+        return ("This control channel has its own winding geometry. The winding does not "
+                "create an independent magnetic core or a separate beam cutoff.")
+    profile = row.get("mechanical_profile")
+    domains = hardware_regions(row)
+    if "magnetic_sleeve" in domains:
         from temsim.gun_accelerator_geometry import SEGMENTED_SLEEVE
-        if part_data(part).get("accelerator_guard_geometry") == SEGMENTED_SLEEVE:
+        if row.get("accelerator_guard_geometry") == SEGMENTED_SLEEVE:
             return ("The 3D total-field solve uses the segmented accelerator sleeve and its "
-                    "selected magnetic material. Rebuild the field after a material edit. "
+                    "shared material assignment. Rebuild the field after a material edit. "
                     "The electrostatic solve holds each sleeve segment at its ring's divider potential.")
         return ("The 3D total-field solve uses the continuous accelerator sleeve and its "
                 "selected magnetic material. Rebuild the field after a material edit. "
                 "The electrostatic solve treats the isolated sleeve as one floating conductor.")
-    if "pole_pins" in hardware_regions(part_data(part)):
+    if "c1_carrier" in domains and not is_custom_mechanical_part(row):
+        return ("The installed total-field model uses the C1 and C2 carrier assignments. "
+                "The separator remains nonmagnetic. Rebuild the field after a material edit.")
+    if "pole_pins" in domains:
         return ("Assignments identify the materials of the 3D hexapole hardware. "
                 "The multipole field model does not solve a nonlinear 3D magnetic core.")
     if is_custom_mechanical_part(part) or profile not in MATERIAL_PROFILES:
@@ -210,6 +227,9 @@ def material_application_scope(part) -> str:
     if profile == MAGNETIC_EXCITATION_COIL:
         return ("Prescribed-current winding with the explicit static nonmagnetic approximation. "
                 "Existing ampere-turns remain unchanged; conductivity, heating and eddy currents are not modeled.")
+    if profile == MAGNETIC_LENS_HOUSING and not is_magnetostatic_body(row):
+        return ("The housing currently has no assigned magnetic response. "
+                "Only an explicit B-H assignment includes it as magnetic material in the lens FEM.")
     return ("Existing body regions participate in static linear/B-H FEM using their assigned response. "
             "Ideal/analytic lens models are unchanged, and earlier imported maps require matching material identity. "
             "Geometry, beam cutoffs, electrical/thermal response and scattering are unchanged.")

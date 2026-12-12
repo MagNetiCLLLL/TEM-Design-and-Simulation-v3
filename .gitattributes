@@ -10,3 +10,5 @@ COPYRIGHT -text
 *.sol binary
 *.gz binary
 *.png binary
+docs/mechanical/*.step binary
+docs/mechanical/instrument/*.step binary

@@ -18,7 +18,6 @@ import math
 from typing import Iterable
 
 import numpy as np
-import xraylib
 from temsim.physics.backend_execution import cpu_call
 
 from temsim.detector.eds_signal import (
@@ -90,39 +89,6 @@ def screened_rutherford_total_cross_section_cm2(
     )
 
 
-def screened_rutherford_angle_cdf(
-    theta_rad: float, atomic_number: int, electron_energy_ev: float
-) -> float:
-    """CDF of the normalized screened-Rutherford polar-angle law."""
-
-    theta = float(theta_rad)
-    if not math.isfinite(theta) or not 0.0 <= theta <= math.pi:
-        raise ValueError("Elastic scattering angle must be in [0, pi]")
-    delta = screened_rutherford_parameter(atomic_number, electron_energy_ev)
-    u = math.sin(0.5 * theta) ** 2
-    return (1.0 + delta) * u / (u + delta)
-
-
-def screened_rutherford_differential_cross_section_cm2_sr(
-    theta_rad: float, atomic_number: int, electron_energy_ev: float
-) -> float:
-    """Azimuthally symmetric differential elastic cross section."""
-
-    theta = float(theta_rad)
-    if not math.isfinite(theta) or not 0.0 <= theta <= math.pi:
-        raise ValueError("Elastic scattering angle must be in [0, pi]")
-    delta = screened_rutherford_parameter(atomic_number, electron_energy_ev)
-    u = math.sin(0.5 * theta) ** 2
-    probability_density_u = delta * (1.0 + delta) / (u + delta) ** 2
-    return (
-        screened_rutherford_total_cross_section_cm2(
-            atomic_number, electron_energy_ev
-        )
-        * probability_density_u
-        / (4.0 * math.pi)
-    )
-
-
 def sample_screened_rutherford_angle(
     rng: np.random.Generator,
     atomic_number: int,
@@ -153,20 +119,6 @@ def elastic_scattering_rates_nm_inverse(
         )
         rows.append((atomic_number, rate_cm_inverse * 1.0e-7))
     return tuple(rows)
-
-
-def elastic_mean_free_path_nm(
-    material: EDSMaterial, electron_energy_ev: float
-) -> float:
-    """Compound/mixture mean free path using mass-fraction mixing."""
-
-    total_rate = sum(
-        rate
-        for _atomic_number, rate in elastic_scattering_rates_nm_inverse(
-            material, electron_energy_ev
-        )
-    )
-    return math.inf if total_rate <= 0.0 else 1.0 / total_rate
 
 
 def rotate_direction_after_scatter(

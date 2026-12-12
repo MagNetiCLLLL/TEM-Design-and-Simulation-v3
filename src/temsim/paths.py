@@ -7,16 +7,25 @@ from pathlib import Path
 import sys
 
 
+# Python implementations always live here, even with an external instrument configuration.
+PACKAGE_ROOT = Path(__file__).resolve().parent
+
+
 def project_root() -> Path:
     """Return the root containing editable or wheel-installed configuration."""
 
     override = os.environ.get("TEMSIM_V3_ROOT")
     if override:
         return Path(override).expanduser().resolve()
-    checkout_root = Path(__file__).resolve().parents[2]
+    return bundled_root()
+
+
+def bundled_root() -> Path:
+    """Return the application data root, independent of editable instruments."""
+    checkout_root = PACKAGE_ROOT.parents[1]
     if (checkout_root / "configs").is_dir():
         return checkout_root
-    for prefix in (Path(__file__).resolve().parents[1], Path(sys.prefix).resolve()):
+    for prefix in (PACKAGE_ROOT.parent, Path(sys.prefix).resolve()):
         installed_root = prefix / "share" / "tem-design-simulation-v3"
         if (installed_root / "configs").is_dir():
             return installed_root

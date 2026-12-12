@@ -16,7 +16,7 @@ from scipy.constants import mu_0
 from scipy.sparse import coo_matrix, eye
 from scipy.sparse.linalg import spsolve
 
-from temsim.cad_catalog import part_solids
+from temsim.cad.catalog import part_solids
 from temsim.part_materials import material_catalog, material_for_region
 from temsim.physics.annular_coil_potential import AnnularCoilPotential
 
@@ -66,7 +66,7 @@ def _occ_solid(cad, shape):
 def circuit(document):
     """Capture the material selection of every real region and the fixed coil geometry."""
     from temsim.multipole_winding import multipole_winding_definition
-    from temsim.cad_round_winding import round_winding_envelope
+    from temsim.cad.round_winding import round_winding_envelope
     from temsim.lens_pose import effective_part_transform_mm, mechanical_part_transform_mm
 
     parts = {row["key"]: row for row in document["parts"]}

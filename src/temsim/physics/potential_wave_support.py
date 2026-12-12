@@ -103,7 +103,7 @@ def compact_controlled_support(wave, *, wavelength_m, absolute_l2_budget, absolu
     """
     if type(wave) is not PlaneWave or not isinstance(wave.amplitude, np.ndarray):
         raise ValueError("Controlled support projection requires a CPU PlaneWave")
-    wavelength = _number(wavelength_m, "Wavelength", True)
+    _number(wavelength_m, "Wavelength", True)
     l2_budget = _number(absolute_l2_budget, "Absolute support L2 budget")
     probability_budget = _number(absolute_probability_budget, "Absolute support probability budget")
     if l2_budget == 0 or probability_budget == 0 or wave.probability == 0:

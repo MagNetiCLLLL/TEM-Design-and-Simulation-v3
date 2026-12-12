@@ -53,7 +53,8 @@ multipole_window_margin_mm = 20.0
 enabled = true
 residual_fraction = 1.0e-3
 # 0 = pure hard edge. A positive length adds a raised-cosine ramp outside each window edge.
-# Shield planes are always hard.
+# Shield planes are always hard. Either way the window is applied to the vector potential,
+# so each edge carries the radial field that keeps div B = 0 (physics/hard_edge_lens.py).
 edge_smoothing_mm = 0.0
 # z from the emitting tip. 450 mm is the gun exit: no lens field enters the gun.
 shield_planes_from_tip_mm = [450.0]

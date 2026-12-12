@@ -200,42 +200,6 @@ def _group_markers(displayed, counts):
     return tuple(groups)
 
 
-def sample_plane_cutoff_events(result, z_mm, *, max_events=2048) -> PlaneCutoffEvents:
-    """Project already encountered stops upstream from Z, at their actual X/Y.
-
-    Linear interpolation between retained history rows matches the ray diagram's
-    endpoint display contract; it is not a newly executed physical intersection.
-    Detailed specimen-exit and optical-reference histories are never combined.
-    Sampling is deterministic and bounded across all branches. Missing keys or
-    unbracketed/non-finite stop positions are explicitly omitted.
-    """
-    budget = _budget(max_events)
-    try:
-        selected_z = float(z_mm)
-    except (TypeError, ValueError, OverflowError):
-        selected_z = math.nan
-    if not math.isfinite(selected_z):
-        return PlaneCutoffEvents(selected_z, (), 0, 0, ("A finite observation Z is required.",))
-    events, recorded_diagnostics = _recorded_events(result)
-    diagnostics = list(recorded_diagnostics)
-    encountered = [event for event in events if event[5] <= selected_z + _PLANE_TOLERANCE_MM]
-    counts = {}
-    for event in encountered:
-        group_key = event[:3]
-        counts[group_key] = counts.get(group_key, 0) + 1
-    # Select from the fixed complete history, then filter by observation Z. This
-    # keeps displayed path identities stable while the observation plane moves.
-    if len(events) > budget:
-        selected = np.linspace(0, len(events) - 1, budget, dtype=int)
-        displayed = [events[index] for index in selected
-                     if events[index][5] <= selected_z + _PLANE_TOLERANCE_MM]
-        diagnostics.append(f"Interception display sampled to at most {budget} recorded path representatives.")
-    else:
-        displayed = encountered
-    return PlaneCutoffEvents(selected_z, _group_markers(displayed, counts), len(encountered), len(displayed),
-                             tuple(dict.fromkeys(diagnostics)))
-
-
 class PlaneCutoffEventsCache:
     """Small per-view cache; clear when publishing a new or reused result.
 

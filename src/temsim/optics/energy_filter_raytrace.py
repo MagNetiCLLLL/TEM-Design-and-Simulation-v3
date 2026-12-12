@@ -28,7 +28,6 @@ from temsim.optics.twelve_pole_element import LocalCoordinateFrame, TwelvePoleEl
 from temsim.optics.energy_filter_sector import (
     EnergyFilterMagneticField, SectorMagnetElement,
     magnetic_field_from_energy_filter,
-    sector_from_energy_filter,
 )
 from temsim.physics.finite_multipole_field import FiniteMultipoleField, SoftEdgeEnvelope
 from temsim.physics.multipole_field import MultipoleField
@@ -873,21 +872,6 @@ def _paths_from_batch(batch):
         paths_v.append(path[:, 2] * 1.0e3)
         paths_y.append(path[:, 1] * 1.0e3)
     return paths_u, paths_v, paths_y
-
-
-def trace_one(state, x0, tx0, energy_offset_ev):
-    """Compatibility wrapper returning the longitudinal diagram path."""
-
-    batch = trace_energy_filter_batch(
-        state,
-        [x0],
-        [0.0],
-        [tx0],
-        [0.0],
-        [energy_offset_ev],
-    )
-    paths_u, paths_v, _ = _paths_from_batch(batch)
-    return paths_u[0], paths_v[0], bool(batch.reached_eels[0])
 
 
 def _timed_filter_planes(energy_filter, batch, entrance_time_s):

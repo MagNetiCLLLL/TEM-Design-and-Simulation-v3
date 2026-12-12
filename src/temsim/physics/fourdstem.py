@@ -9,7 +9,7 @@ forms reproducible detector observables.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 import hashlib
 import json
@@ -97,24 +97,6 @@ class FourDSTEMCalibration:
             if times.shape != scan_x.shape or not np.all(np.isfinite(times)):
                 raise ValueError("4D-STEM scan times must be finite and match the scan coordinates")
             object.__setattr__(self, "scan_times_s", times)
-
-    @classmethod
-    def from_rectilinear_axes(
-        cls,
-        scan_x_um,
-        scan_y_um,
-        angle_x_mrad,
-        angle_y_mrad,
-    ) -> "FourDSTEMCalibration":
-        scan_x = np.asarray(scan_x_um, dtype=float)
-        scan_y = np.asarray(scan_y_um, dtype=float)
-        angle_x = np.asarray(angle_x_mrad, dtype=float)
-        angle_y = np.asarray(angle_y_mrad, dtype=float)
-        if any(axis.ndim != 1 or axis.size == 0 for axis in (scan_x, scan_y, angle_x, angle_y)):
-            raise ValueError("Rectilinear 4D-STEM axes must be non-empty 1-D arrays")
-        sx, sy = np.meshgrid(scan_x, scan_y, indexing="xy")
-        ax, ay = np.meshgrid(angle_x, angle_y, indexing="xy")
-        return cls(sx, sy, ax, ay)
 
     @property
     def shape(self) -> tuple[int, int, int, int]:
@@ -509,20 +491,6 @@ class FourDSTEMWriter:
         self._frame_hashes[str(index)] = _array_digest(self._data[y_index, x_index])
         self._completed[y_index, x_index] = True
 
-    def write_stream(self, frames: Iterable[tuple[int, int, np.ndarray]], *, checkpoint_every: int = 32) -> None:
-        interval = int(checkpoint_every)
-        if interval < 1:
-            raise ValueError("4D-STEM checkpoint interval must be positive")
-        since_checkpoint = 0
-        for scan_y, scan_x, frame in frames:
-            self.write_frame(scan_y, scan_x, frame)
-            since_checkpoint += 1
-            if since_checkpoint >= interval:
-                self.checkpoint()
-                since_checkpoint = 0
-        if since_checkpoint:
-            self.checkpoint()
-
     def checkpoint(self) -> None:
         if self._closed:
             raise RuntimeError("4D-STEM writer is closed")
@@ -682,7 +650,6 @@ class FourDSTEMCaptureSink:
             raise ValueError("Maximum isotropic diffraction angle must be finite and positive")
         self.calibration = calibration
         self.valid_reciprocal_mask = _readonly(valid, dtype=bool)
-        electrons = np.asarray(self.electrons_per_frame, dtype=float)
         capture_provenance = {
             **self.provenance,
             "input_frame_quantity": "configuration-averaged diffraction probability",
@@ -788,19 +755,6 @@ class VirtualDetector:
         if not np.all(np.isfinite(weights)) or np.any(weights < 0.0) or np.any(weights > 1.0):
             raise ValueError("Virtual-detector weights must lie between 0 and 1")
         object.__setattr__(self, "weights", weights)
-
-    @classmethod
-    def from_function(
-        cls,
-        key: str,
-        calibration: FourDSTEMCalibration,
-        function: Callable[[np.ndarray, np.ndarray], np.ndarray],
-        *,
-        label: str = "",
-    ) -> "VirtualDetector":
-        values = function(calibration.angle_x_mrad, calibration.angle_y_mrad)
-        return cls(key=key, weights=np.asarray(values, dtype=float), label=label)
-
 
 def annular_virtual_detector(
     key: str,
@@ -1022,12 +976,3 @@ def integrate_runtime_recording_planes(
             stored_plan is not None and stored_plan != plan.fingerprint
         ),
     )
-
-
-def runtime_detector_images_match_plan(
-    result: RuntimeDetectorImages,
-    plan: RecordPlanePlan,
-) -> bool:
-    """Reject a cached physical integration after any plan/geometry change."""
-
-    return bool(result.plan_fingerprint == plan.fingerprint)

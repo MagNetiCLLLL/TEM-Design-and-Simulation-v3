@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import math
 from pathlib import Path
 from temsim import input_io
@@ -17,6 +17,15 @@ MINI_CONDENSER_MODE_CONTROL_SCHEMA = "signed_equal_magnitude_v1"
 def is_nanoprobe_mode(key: str) -> bool:
     """Both Nanoprobe ranges use a focused probe and negative CM polarity."""
     return key in {"nano_probe", "nano_probe_large_angle"}
+
+
+def operating_catalog_key(state) -> str:
+    """A shared executor is not a shared excitation or calibration record."""
+    from temsim.simulation_modes import mode_key
+    mode = mode_key(state)
+    if mode == "unified" and getattr(state, "round_lens_field_model", None) == "copper_coil":
+        return "ideal_coil"
+    return mode
 
 
 def has_two_condenser_hardware(state) -> bool:
@@ -154,6 +163,43 @@ class OperatingModeCatalog:
     direct_alignments: tuple[DirectAlignmentDefinition, ...]
     source_path: Path
     column_overrides: dict[str, dict[str, OperatingModeDefinition]] = field(default_factory=dict)
+    method: str | None = None
+
+
+def _editable_catalog(catalog, method):
+    """Keep shared mechanical apertures and mode labels, never percent drives.
+
+    Thin points are column-specific. A missing point retains the editable
+    settings and must not advertise measurements from a different model.
+    """
+    if method not in ("ideal_thin", "ideal_coil") or catalog.method == method:
+        return catalog
+    label = "Thin lens" if method == "ideal_thin" else "Ideal coil"
+
+    def uncalibrated(mode):
+        return replace(mode, devices={}, targets={}, calibration_status="retained_not_recomputed_" + method,
+                       calibration_reference=f"{label} has no stored {mode.name} excitation for this assembly. "
+                                             "Existing settings are retained.")
+
+    modes = tuple(uncalibrated(mode) for mode in catalog.modes)
+    overrides = {column: {key: uncalibrated(value) for key, value in rows.items()}
+                 for column, rows in catalog.column_overrides.items()}
+    if method == "ideal_thin":
+        from temsim.thin_working_points import load_thin_working_points
+        for key, point in load_thin_working_points().items():
+            for column in point.compatible_columns:
+                rows = overrides.setdefault(column, {})
+                base = rows.get(key) or next(mode for mode in modes if mode.key == key)
+                rows[key] = replace(base, targets=point.targets, calibration_status=point.calibration_status,
+                                    calibration_reference=point.calibration_reference)
+    return replace(catalog, modes=modes, column_overrides=overrides, method=method)
+
+
+def _selected_catalog(state, catalog):
+    method = operating_catalog_key(state)
+    if catalog is None:
+        return load_operating_mode_catalog(method)
+    return _editable_catalog(catalog, method)
 
 
 @dataclass(frozen=True)
@@ -202,6 +248,8 @@ class AppliedProjectorMode:
         if self.image_projection is not None:
             return (self.image_projection.summary + " Scan controls retained; use "
                     "Calibrate Descan (keep AC) for the new target optics.")
+        if not self.projector.devices:
+            return self.projector.calibration_reference
         return (f"Stored {self.projector.name} projector strengths applied. "
                 "Current objective and recording-plane conjugacy are unqualified; "
                 "no image focus or diffraction stability was recalculated. "
@@ -473,9 +521,10 @@ def load_operating_mode_catalog(simulation_mode: str | None = None) -> Operating
             raise ValueError(
                 f"{path}: {definition.key} calibration reference is empty"
             )
-    return OperatingModeCatalog(
+    catalog = OperatingModeCatalog(
         modes, constraints, direct_alignments, path, column_overrides
     )
+    return _editable_catalog(catalog, simulation_mode)
 
 
 def mode_by_key(
@@ -594,7 +643,7 @@ def _apply_operating_mode_pair(
 ) -> AppliedOperatingModes:
     """Apply one independently selectable illumination/projector preset pair."""
 
-    catalog = catalog or load_operating_mode_catalog()
+    catalog = _selected_catalog(state, catalog)
     column_name = _operating_column_name(state, column_name)
     condenser = mode_by_key(condenser_key, catalog, column_name=column_name)
     projector = mode_by_key(projector_key, catalog, column_name=column_name) if projector_key is not None else None
@@ -666,7 +715,9 @@ def _apply_operating_mode_pair(
     if is_thin(state):
         # Thin planes ignore percent presets; apply the thin model's own point.
         from temsim.thin_working_points import apply_thin_working_point
-        apply_thin_working_point(state, condenser.key, column_name=column_name)
+        point = apply_thin_working_point(state, condenser.key, column_name=column_name)
+        if point is not None:
+            changed += tuple(point.lenses) + point.hexapoles_off
     image_projection = None
     return AppliedOperatingModes(condenser, projector, changed, image_projection)
 
@@ -681,10 +732,11 @@ def apply_operating_mode_pair(
     catalog: OperatingModeCatalog | None = None,
 ) -> AppliedOperatingModes:
     """Apply the declared preset values transactionally."""
-    if catalog is None:
-        from temsim.simulation_modes import mode_key
-        catalog = load_operating_mode_catalog(mode_key(state))
+    catalog = _selected_catalog(state, catalog)
     column_name = _operating_column_name(state, column_name)
+    if column_name is None and catalog.method == "ideal_thin":
+        from temsim.thin_working_points import _installed_column_name
+        column_name = _installed_column_name(state)
     arguments = dict(
         column_name=column_name, recording_name=recording_name, catalog=catalog,
     )
@@ -753,7 +805,7 @@ def apply_projector_mode(
     Request focus_at_receiver explicitly to solve D/I at the active receiver.
     """
     column_name = _operating_column_name(state, column_name)
-    projector = mode_by_key(projector_key, catalog or load_operating_mode_catalog(), column_name=column_name)
+    projector = mode_by_key(projector_key, _selected_catalog(state, catalog), column_name=column_name)
     if projector.family != "projector" or projector.key not in {"imaging", "diffraction"}:
         raise ValueError("A projector switch requires Image or Diffraction")
     for selected, supported, label in (

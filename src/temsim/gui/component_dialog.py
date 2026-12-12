@@ -133,7 +133,7 @@ class ComponentDialog(QDialog):
         self.coordinates.addItem("Local Z · destination file", "local")
         self.coordinates.addItem("Global Z · installed instrument", "global")
         form.addRow("Coordinate system", self.coordinates)
-        self.center = QLineEdit(format(float(self.part.get("local_center_z_mm", 0)), ".15g"))
+        self.center = QLineEdit(str(float(self.part.get("local_center_z_mm", 0))))
         self.center.setObjectName("componentCenterZ")
         form.addRow("Centre Z (mm)", self.center)
         from temsim.lens_pose import pose_control_values, pose_control_label, supports_physical_lens_pose, physical_pose_description, column_pose_kind
@@ -141,7 +141,7 @@ class ComponentDialog(QDialog):
         if action == "place" and supports_physical_lens_pose(self.part):
             for field, value in pose_control_values(self.part).items():
                 label, unit = pose_control_label(field)
-                editor = QLineEdit(format(value, ".15g"))
+                editor = QLineEdit(str(value))
                 editor.setObjectName("component_" + field)
                 editor.setToolTip(physical_pose_description(self.part))
                 self.pose_values[field] = editor
@@ -255,7 +255,7 @@ class ComponentDialog(QDialog):
             self.coordinates.setCurrentIndex(0)
             try:
                 local = self._number(self.center.text(), "Centre Z") - self._origins[self._last_target]
-                self.center.setText(format(local, ".15g"))
+                self.center.setText(str(local))
             except (ValueError, KeyError):
                 pass
             self._coordinate_mode = "local"
@@ -274,7 +274,7 @@ class ComponentDialog(QDialog):
         try:
             value = self._number(self.center.text(), "Centre Z")
             if origin is not None and mode != self._coordinate_mode:
-                self.center.setText(format(value + origin if mode == "global" else value - origin, ".15g"))
+                self.center.setText(str(value + origin if mode == "global" else value - origin))
         except ValueError:
             pass
         self._coordinate_mode = mode

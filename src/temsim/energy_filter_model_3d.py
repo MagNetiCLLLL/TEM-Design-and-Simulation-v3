@@ -14,7 +14,7 @@ from numbers import Integral
 import numpy as np
 
 from temsim.energy_filter_coordinates import FILTER_TO_COLUMN_ROTATION
-from temsim.part_model_3d import _annulus, _mesh, _number, revolve_section
+from temsim.assembly.part_model_3d import _annulus, _mesh, _number, revolve_section
 
 
 # The solver entrance and CAD share this proper column/branch mounting.
@@ -274,7 +274,7 @@ def _slit_meshes(part, runtime):
 
 
 def _annular_envelope(part, count):
-    from temsim.part_model_features import annotate_legacy_mesh
+    from temsim.assembly.part_model_features import annotate_legacy_mesh
     if part["mechanical_profile"] == "energy_filter_multipole_carrier":
         inner, outer = _positive(part, "mechanical_bore_radius_mm"), _positive(part, "mechanical_outer_radius_mm")
     else:
@@ -291,7 +291,7 @@ def _annular_envelope(part, count):
     for key, value in surfaces.items():
         if value.get("kind") == "cap":
             value["parameter_paths"] += _paths(part, ("housing_length_mm", "path_center_mm"))
-    from temsim.part_model_features import _decorate
+    from temsim.assembly.part_model_features import _decorate
     return (_decorate(mesh, mesh.face_groups, surfaces),)
 
 
@@ -316,7 +316,7 @@ def _deflection_guides(part, count):
 
 
 def _zebra_meshes(part):
-    from temsim.cad_recording_planes import validate_detector_footprint
+    from temsim.cad.recording_planes import validate_detector_footprint
     validate_detector_footprint(part)
     count = part["strip_count"]
     if isinstance(count, bool) or not isinstance(count, Integral) or not 1 <= count <= 256:
@@ -346,7 +346,7 @@ def _zebra_meshes(part):
 def energy_filter_meshes(part, by_key, count, runtime=None, aperture_index=0):
     """Shared part/assembly adapter; output is in branch Cartesian mm."""
     if part["key"] == "energy_filter_entrance_aperture":
-        from temsim.part_model_apertures import strip_meshes
+        from temsim.assembly.part_model_apertures import strip_meshes
         meshes, notes = strip_meshes(part, count, runtime, aperture_index)
         # The existing strip is expressed in column-local XYZ. Undo the source
         # datum and inverse-mount it, preserving the current entrance aperture

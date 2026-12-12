@@ -2,9 +2,9 @@
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QMenu, QTreeWidget, QTreeWidgetItem
 
-from temsim.assembly_structure import GROUPS, build_assembly_structure, stable_id
+from temsim.assembly.structure import GROUPS, build_assembly_structure, stable_id
 from temsim.gui.instrument_tree import TreeSelection
-from temsim.assembly_navigation import section_by_component
+from temsim.assembly.navigation import section_by_component
 
 
 IDENTITY_ROLE = Qt.ItemDataRole.UserRole + 1

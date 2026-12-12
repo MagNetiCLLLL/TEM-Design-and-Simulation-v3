@@ -6,20 +6,18 @@ not a fitted finite-radius or imposed Gaussian field. Every axial tail remains.
 """
 from functools import lru_cache
 from hashlib import sha256
-import json
 import math
 from pathlib import Path
 
 import numpy as np
 
-from temsim.immutable_json import thaw_json
 from temsim.multipole_current import (
     MATRIX_FIELD, BIAS_FIELD, REFERENCE_ENERGY_FIELD, REFERENCE_ORIENTATION_FIELD,
     KIND_FIELD, STATUS_FIELD, NOTE_FIELD, CALIBRATION_KIND,
     validate_multipole_current_inputs,
 )
 from temsim.physics.transverse_coil_field import (
-    TransverseCoilPotential, FrozenTransverseCoilField, _unit_nodes, _positions,
+    TransverseCoilPotential, FrozenTransverseCoilField, _positions,
     _components, _momentum, DEFAULT_PACK_ORDER, DEFAULT_PATH_ORDER,
     quadrupole_gradient_t_per_m, potential_weighted_nodes,
 )

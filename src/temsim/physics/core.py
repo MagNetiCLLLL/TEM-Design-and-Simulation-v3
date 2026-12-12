@@ -364,12 +364,6 @@ def skew_quadrupole_field(z, state, *, exclude_mapped_keys=()):
 def bz(z,state): return fields(z,state)[0]
 
 
-def hexapole_field(z, state):
-    """Return the summed normal hexapole coefficient for compatibility."""
-
-    return hexapole_field_components(z, state)[0]
-
-
 def hexapole_field_components(z, state, *, exclude_mapped_keys=()):
     """Sum continuous normal and skew hexapole coefficients."""
 
@@ -394,31 +388,6 @@ def hexapole_field_components(z, state, *, exclude_mapped_keys=()):
                 _support_mask(z, component), contribution, 0.0
             )
     return normal, skew
-
-
-def larmor_coefficients_m1(magnetic_t, momentum, z_mm):
-    """Return signed Larmor rate and its axial derivative.
-
-    The coordinates use a right-handed frame with electrons travelling along
-    +Z.  ``polarity=+1`` means +Bz and positive rotation follows the right-hand
-    rule about +Z.  The rate is ``-q Bz / (2 pz)``; the coupled laboratory-frame
-    equations below use ``g = q Bz / (2 pz) = -d(phi)/dz``.
-    """
-
-    magnetic = np.asarray(magnetic_t, dtype=float)
-    momentum = np.asarray(momentum, dtype=float)
-    z_m = np.asarray(z_mm, dtype=float) * 1.0e-3
-    g = (-E) * magnetic[:, None] / (2.0 * momentum)
-    if g.ndim == 1:
-        g = g[:, None]
-    if len(z_m) < 2:
-        gradient = np.zeros_like(g)
-    else:
-        gradient = np.gradient(g, z_m, axis=0, edge_order=1)
-    return (
-        np.ascontiguousarray(g, dtype=np.float64),
-        np.ascontiguousarray(gradient, dtype=np.float64),
-    )
 
 
 def spherical_aberration_kick_m3(z_mm, state):
@@ -1520,34 +1489,3 @@ def transfer(state,z0,z1):
     # The transfer matrix is the linear part, with that affine orbit removed.
     x,tx=checkpoints.x_m[-1],checkpoints.tx_rad[-1]
     return np.array([x[1:]-x[0],tx[1:]-tx[0]],float)
-
-
-def complex_transfer(state, z0, z1):
-    """Return the first-order, Larmor-coupled transfer in complex form."""
-
-    if active_vector_providers(state) or getattr(state, "electron_gun", None) is not None:
-        from temsim.physics.first_order import trace_transverse_transfer
-        matrix = trace_transverse_transfer(state, z0, z1).matrix
-        result = np.empty((2, 2), dtype=np.complex128)
-        for i in range(2):
-            for j in range(2):
-                block = matrix[2*i:2*i+2, 2*j:2*j+2]
-                expected = np.array(((block[0,0], -block[1,0]),
-                                     (block[1,0], block[0,0])))
-                if not np.allclose(block, expected, rtol=1e-5, atol=1e-9):
-                    raise ValueError("Non-axisymmetric map requires the full 4x4 transverse transfer")
-                result[i,j] = block[0,0] + 1j*block[1,0]
-        return result
-
-    checkpoints = propagate(
-        state, z0, z1,
-        np.array([0.0, 1.0, 0.0]), np.array([0.0, 0.0, 1.0]),
-        np.zeros(3), np.zeros(3),
-        include_spherical_aberration=False,
-        include_hexapole=False,
-        checkpoint_z_mm=(z1,), return_checkpoints=True,
-    )[-1]
-    position = checkpoints.x_m[-1] + 1j*checkpoints.y_m[-1]
-    slope = checkpoints.tx_rad[-1] + 1j*checkpoints.ty_rad[-1]
-    return np.asarray([position[1:]-position[0], slope[1:]-slope[0]],
-                      dtype=np.complex128)

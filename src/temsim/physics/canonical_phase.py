@@ -121,18 +121,6 @@ def phase_carrier_covariance_blocks(wave, wavelength_m, *, cancelled=lambda: Fal
     return to_host(xx), to_host(xp_covariance)
 
 
-def canonical_basis_matrix(*, charge_c: float, bz_t: float,
-                           momentum_kg_m_s: float, reference_momentum_kg_m_s: float) -> np.ndarray:
-    values = (charge_c, bz_t, momentum_kg_m_s, reference_momentum_kg_m_s)
-    if not np.all(np.isfinite(values)) or min(values[2:]) <= 0:
-        raise ValueError("Canonical conversion requires finite fields and positive physical momenta")
-    matrix = np.eye(4)
-    matrix[2:, 2:] *= momentum_kg_m_s / reference_momentum_kg_m_s
-    g = charge_c * bz_t / (2 * reference_momentum_kg_m_s)
-    matrix[2:, :2] = ((0., -g), (g, 0.))
-    return matrix
-
-
 def validate_canonical_map(matrix, *, basis=CANONICAL_BASIS,
                            tolerance=SYMPLECTIC_TOLERANCE) -> float:
     """Return dimensionless symplectic defect; never repair an invalid map.
@@ -157,13 +145,6 @@ def validate_canonical_map(matrix, *, basis=CANONICAL_BASIS,
     if not np.isfinite(defect) or defect > tolerance:
         raise ValueError(f"Non-symplectic canonical map: residual {defect:.6g} exceeds {tolerance:.6g}")
     return defect
-
-
-def mechanical_map_to_canonical(matrix, *, input_basis, output_basis):
-    """Convert mechanical slopes at BOTH endpoints, then check admission."""
-    result = np.asarray(output_basis) @ np.asarray(matrix) @ np.linalg.inv(input_basis)
-    validate_canonical_map(result)
-    return result
 
 
 def expanded_phase_amplitude(wave, wavelength_m: float) -> np.ndarray:

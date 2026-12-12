@@ -65,6 +65,10 @@ class AuxiliaryFieldPanel(QGroupBox):
         key = self.station.currentData()
         self.apply.setEnabled(False)
         self.error.clear()
+        self.note.clear()
+        self.field.clear()
+        for widget in (self.z, self.x, self.y, self.turns, self.inner, self.outer, self.length):
+            widget.clear()
         if not key:
             self.error.setText("The installed instrument has no supported transverse station.")
             return
@@ -78,8 +82,10 @@ class AuxiliaryFieldPanel(QGroupBox):
                 if thin else f"Signed winding currents. Source: {data.get('current_source', 'editable instrument')}.")
         self.note.setText(note)
         self.z.setReadOnly(not thin)
+        # Applying a different input also writes these fields back to the model.
+        # Keep the shortest full-precision text for every editable number.
         for widget, field in ((self.z, "z_mm"), (self.x, "x"), (self.y, "y")):
-            widget.setText(format(data[field], ".12g"))
+            widget.setText(str(float(data[field])))
         self.form.labelForField(self.x).setText("∫Bx dz (T·mm)" if thin else "X winding current (A)")
         self.form.labelForField(self.y).setText("∫By dz (T·mm)" if thin else "Y winding current (A)")
         self.form.setRowVisible(self.y, bool(data["has_y"]))
@@ -87,7 +93,7 @@ class AuxiliaryFieldPanel(QGroupBox):
                              (self.outer, "outer_diameter_mm"), (self.length, "length_mm")):
             self.form.setRowVisible(widget, not thin)
             if not thin:
-                widget.setText(format(data[name], ".12g"))
+                widget.setText(str(data[name]) if widget is self.turns else str(float(data[name])))
         self.form.setRowVisible(self.field, not thin)
         if not thin:
             self.field.setText("   ".join(f"B{axis} = {data[f'field_{axis}_t']:.8g} T" for axis in "xyz"))

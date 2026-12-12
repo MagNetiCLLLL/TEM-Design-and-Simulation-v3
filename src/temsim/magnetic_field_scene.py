@@ -547,8 +547,8 @@ def _source_field_inputs(source, original_provider, reference):
     Map arrays are hashed from the captured numerical data, not a path or a
     caller-provided cache label. Unknown laws remain usable but unidentified.
     """
-    from temsim.diagnostic_field_identity import field_array_digest
-    from temsim.diagnostic_particle_compiled_laws import (
+    from temsim.diagnostic_electron.field_identity import field_array_digest
+    from temsim.diagnostic_electron.particle_compiled_laws import (
         lens_family, magnetic_provider_is_supported, multipole_is_supported,
     )
     from temsim.physics.lens_field_provider import GeometryAwareAnalyticFieldProvider
@@ -681,7 +681,7 @@ def _source_field_inputs(source, original_provider, reference):
 
 
 def _bind_source_identity(source, *, original_provider=None, reference=None):
-    from temsim.diagnostic_field_identity import identity_digest
+    from temsim.diagnostic_electron.field_identity import identity_digest
 
     bounds = tuple(tuple(float(value) for value in row) for row in source.bounds_m)
     inputs = _source_field_inputs(source, original_provider, reference)
@@ -716,7 +716,7 @@ def _bind_source_identity(source, *, original_provider=None, reference=None):
 
 
 def _scene_numerical_identity(scene):
-    from temsim.diagnostic_field_identity import identity_digest
+    from temsim.diagnostic_electron.field_identity import identity_digest
 
     if scene.physical_identity is None or any(item.numerical_identity is None for item in scene.support_metadata):
         return None
@@ -800,7 +800,7 @@ def _extra_sources(state, z_clip, notes):
                 and type(component).hexapole_strength_components_m3 is HexapoleComponent.hexapole_strength_components_m3
                 and component.strength_m3 == 0. and not getattr(component, "skew_strength_m3", 0.)
             )
-            from temsim.diagnostic_particle_compiled_laws import multipole_is_supported
+            from temsim.diagnostic_electron.particle_compiled_laws import multipole_is_supported
             known_zero = known_zero and multipole_is_supported(component)
             append(key, _MultipoleField(context, momentum_over_charge), support, radius,
                    "stigmator" if is_stigmator else "corrector", label, known_zero=known_zero,
@@ -873,7 +873,7 @@ def _extra_sources(state, z_clip, notes):
             known_zero = (component.gradient_t_per_m == 0. if name == "stigmator" else
                           not component.beam_blanked and all(getattr(component, item) == 0.
                           for item in ("upper_field_x_mt", "upper_field_y_mt", "lower_field_x_mt", "lower_field_y_mt")))
-            from temsim.diagnostic_particle_compiled_laws import magnetic_provider_is_supported
+            from temsim.diagnostic_electron.particle_compiled_laws import magnetic_provider_is_supported
             known_zero = known_zero and magnetic_provider_is_supported(component)
             append(component.key, component, support, radius, category, component.name, known_zero=known_zero)
             notes.append(f"{component.name}: existing finite gun magnetic provider, including the captured blanking/alignment setting.")
@@ -979,7 +979,7 @@ def prepare_magnetic_scene(state, *, z_limits_mm=None):
         physical_identity = None
         notes.append("Some captured magnetic providers have unknown reproducible identities; total field identity remains unknown.")
     else:
-        from temsim.diagnostic_field_identity import identity_digest
+        from temsim.diagnostic_electron.field_identity import identity_digest
         physical_identity = identity_digest("magnetic-scene-physical-v1", {
             "sources": tuple(sorted((item.key, item.physical_identity) for item in support_metadata)),
             "coordinates": "right-handed global XYZ m; downstream +Z; B tesla",

@@ -124,20 +124,3 @@ def required_actual_field_scale(lens, voltage_kv, target_focal_mm):
     coefficient = (E / (2.0 * momentum)) ** 2 * integral
     return math.sqrt(1.0 / (target_m * coefficient))
 
-def set_focal_length(lens, voltage_kv, target_focal_mm):
-    if hasattr(lens, "set_focal_length_for_voltage_mm"):
-        return lens.set_focal_length_for_voltage_mm(
-            voltage_kv, target_focal_mm
-        )
-    required_scale = required_actual_field_scale(lens, voltage_kv, target_focal_mm)
-    b0 = abs(float(lens.b0_t))
-    required_percent = math.inf if b0 <= 0.0 else 100.0 * required_scale / b0
-
-    if required_percent <= lens.max_percent or math.isclose(required_percent, lens.max_percent, rel_tol=1.e-12):
-        lens.percent = min(required_percent, lens.max_percent)
-        return "percentage"
-    drive = lens.percent or lens.max_percent
-    lens.b0_t = required_scale * 100.0 / drive
-    lens.percent = drive
-    return "maximum field"
-

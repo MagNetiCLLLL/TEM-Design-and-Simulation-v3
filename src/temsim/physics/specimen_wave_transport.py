@@ -17,7 +17,7 @@ from temsim.optics.electron_gun.tip_coherence import wavelength_m
 from temsim.physics.column_wave import _previous_support_error, _propagate_column
 from temsim.physics.multiplane_wave import PlaneWave
 from temsim.physics.tip_gun_wave import TipGunCheckpoint
-from temsim.physics.wave_flux import BeamState, WaveMode
+from temsim.physics.wave_flux import BeamState
 from temsim.physics.wave_grid import (WaveGridNumerics, WaveSamplingError,
     check_combined_phase_sampling, refine_plane_wave)
 from temsim.physics.wave_checkpoint_store import resident_wave_bytes
@@ -254,7 +254,6 @@ def _prepare_material_grid(state, checkpoint, *, refinement_factor=1, grid_numer
     from temsim.specimen.scene import SpecimenScene
     scene = SpecimenScene.from_state(state)
     start = state.sample.z_mm-state.sample.thickness_nm*.5e-6
-    stop = state.sample.z_mm+state.sample.thickness_nm*.5e-6
     if not math.isclose(checkpoint.plane_z_mm, start, abs_tol=1e-9, rel_tol=0):
         raise ValueError("Specimen interaction needs the wave at the actual upper face")
     if not scene.structure_available:
@@ -324,7 +323,6 @@ def _prepare_material_grid(state, checkpoint, *, refinement_factor=1, grid_numer
         raise ValueError("Selected specimen potential was not computed: "+str(prepared.metrics["atomistic_fallback_reason"]))
     x = prepared.x_angstrom*1e-10+centre[0]
     y = prepared.y_angstrom*1e-10+centre[1]
-    configs = prepared.potential_configurations_v_angstrom
     dzs = prepared.slice_thicknesses_angstrom
     if dzs is None:
         n = max(1, math.ceil(state.sample.thickness_nm*10/state.sample.wave_slice_thickness_angstrom))

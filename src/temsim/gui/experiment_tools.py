@@ -6,11 +6,10 @@ import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import QObject, QRunnable, Signal, Slot
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QFileDialog, QComboBox, QTabWidget)
+    QFileDialog, QComboBox)
 
 from temsim.gui.job_coordinator import CoordinatedPool, ResourceClaim
-from temsim.gui.input_policy import WheelSafeSpinBox
-from temsim.experiment_records import load_experiment, save_experiment, export_experiment_table, pareto_points
+from temsim.experiments.records import load_experiment, save_experiment, export_experiment_table, pareto_points
 from temsim.immutable_json import json_digest
 
 
@@ -248,7 +247,7 @@ class ExperimentTools(QWidget):
             from pyqtgraph.exporters import ImageExporter
             self._plot()
             ImageExporter(self.plot.plotItem).export(path)
-            from temsim.experiment_records import _atomic_json
+            from temsim.experiments.records import _atomic_json
             from temsim.immutable_json import thaw_json
             from hashlib import sha256
             output = Path(path)

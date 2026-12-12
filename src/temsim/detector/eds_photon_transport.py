@@ -685,28 +685,6 @@ def _apply_photon_geometry(
     )
 
 
-def trace_eds_photon(
-    photon: EDSPhotonRay,
-    geometry: EDSDetectorArrayGeometry,
-    *,
-    detector_surfaces: Iterable[PlanarEDSDetectorSegment] = (),
-    occluders: Iterable[PhotonOccluder] = (),
-    use_analytical_holder_solid_angle: bool = True,
-    aggregate_detector_efficiency: float = 1.0,
-    _geometry_validated: bool = False,
-) -> EDSPhotonPathResult:
-    """Trace one photon without caches or an invented detector face."""
-
-    resolved = _trace_eds_photon_geometry(
-        photon, geometry, detector_surfaces=detector_surfaces,
-        occluders=occluders,
-        use_analytical_holder_solid_angle=use_analytical_holder_solid_angle,
-        aggregate_detector_efficiency=aggregate_detector_efficiency,
-        _geometry_validated=_geometry_validated,
-    )
-    return _apply_photon_geometry(photon, resolved)
-
-
 def detector_quadrature_photons(
     *,
     emission_key: str,
@@ -1260,12 +1238,6 @@ def transport_eds_photons(
             for key, value in emission_quadrature_weights.items()
         },
     )
-
-
-def photons_from_sample_region(sample_region) -> tuple[EDSPhotonRay, ...]:
-    """Integration hook for the existing high-accuracy 3-D sample cache."""
-
-    return photons_from_sample_region_paths(sample_region.photon_paths)
 
 
 def photons_from_sample_region_paths(paths) -> tuple[EDSPhotonRay, ...]:

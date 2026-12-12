@@ -487,7 +487,6 @@ def _sample_boundary_paths(
         # extrapolator has no unified material transport and must not replace
         # the retained field model or prevent the ray result from displaying.
         return []
-    field_diagnostic = sample_axial_field_diagnostic(state)
     field_transport = SpecimenFieldTransport(state)
     length_nm = max(4.0 * float(scene.interacting_thickness_nm), 100.0)
     alive = np.asarray(getattr(incident, "alive", ()), dtype=bool)
@@ -1305,14 +1304,6 @@ class SampleInteractions3DPage(QWidget):
             return QColor("#94a3b8")
         return QColor(PATH_STYLES[path.category][1])
 
-    @property
-    def visible_signal_categories(self) -> frozenset[str]:
-        return frozenset(
-            category
-            for category, toggle in self.signal_actions.items()
-            if toggle.isChecked()
-        )
-
     def _update_signal_filter_text(self) -> None:
         visible_count = sum(
             toggle.isChecked() for toggle in self.signal_actions.values()
@@ -1339,10 +1330,6 @@ class SampleInteractions3DPage(QWidget):
         self._signal_visibility_changed()
         if refit:
             self._fit("material")
-
-    @property
-    def scene_snapshot(self) -> SampleInteractionScene | None:
-        return self._scene
 
     def _capture_view_state(self):
         """Capture display state only; no specimen data are copied or rebuilt."""

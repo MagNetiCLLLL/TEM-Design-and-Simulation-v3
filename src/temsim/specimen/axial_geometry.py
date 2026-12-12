@@ -83,7 +83,7 @@ def anchored_sample_assembly(state, assembly, configuration, *, preserve_operati
 def _place_sample_part(state, assembly, configuration, part, target, tolerance):
     """Move only the specimen marker in a private copy of the column TOML."""
     from temsim.column.module_assembly import resolve_module_assembly
-    from temsim.part_model_document import PartModelDocument
+    from temsim.assembly.part_model_document import PartModelDocument
 
     if getattr(state, "_resolved_assembly", None) is None:
         state._resolved_assembly = assembly
@@ -166,7 +166,7 @@ def set_sample_thickness(state, thickness_nm):
     requested thickness is never clipped to a permitted value.
     """
     from temsim.column.state_layout import apply_physical_layout_to_state
-    from temsim.design_sweep_execution import _runtime_operating_values
+    from temsim.experiments.sweep import _runtime_operating_values
     if isinstance(thickness_nm, (bool, np.bool_)):
         raise ValueError("Specimen thickness must be finite and positive")
     value = float(thickness_nm)

@@ -1,9 +1,11 @@
 """Executed, bounded-sampling evidence for nanoprobe condenser ray paths.
 
-Both ranges require a two-dimensional waist between C2 and C3. Normal range
-forbids an additional waist between C3 and ADL; large-angle range requires it.
-This gate neither fits lens strengths nor qualifies the independent specimen
-focus. These are declared simulator requirements, not OEM mode qualification.
+Both ranges require a two-dimensional waist between C3 and ADL. Normal range
+forbids a waist between C2 and C3 (C2 is almost off and its source image is
+virtual); large-angle range requires one, as in the Titan probe-mode large
+range. This gate neither fits lens strengths nor qualifies the independent
+specimen focus. These are declared simulator requirements, not OEM mode
+qualification.
 """
 from __future__ import annotations
 
@@ -12,7 +14,7 @@ import math
 import numpy as np
 
 
-REQUIREMENT = "c2_c3_waist_no_c3_adl_waist"
+REQUIREMENT = "c3_adl_waist_no_c2_c3_waist"
 LARGE_ANGLE_REQUIREMENT = "c2_c3_waist_and_c3_adl_waist"
 _KEYS = ("condenser_lens_2", "condenser_lens_3", "adapter_lens")
 
@@ -92,7 +94,7 @@ def _qualifying_regions(state):
     else:
         gaps = inter_lens_gaps_mm(state)
     return {key: dict(bounds_mm=list(bounds), expected_count=count)
-            for key, bounds, count in zip(("c2_to_c3", "c3_to_adl"), gaps, (1, int(large)))}
+            for key, bounds, count in zip(("c2_to_c3", "c3_to_adl"), gaps, (int(large), 1))}
 
 
 def requested_capture_planes(state, *, maximum_spacing_mm=1.0):

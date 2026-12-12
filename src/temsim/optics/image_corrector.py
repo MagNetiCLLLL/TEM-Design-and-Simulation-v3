@@ -9,7 +9,6 @@ from temsim import module_manifest
 from temsim.component_keys import (
     BCOR_KEYS,
     BCOR_EXTRA_KEYS,
-    IMAGE_CORRECTOR_ALL_KEYS,
     IMAGE_CORRECTOR_ALL_LENS_KEYS,
     IMAGE_CORRECTOR_ALL_ELEMENT_KEYS,
     IMAGE_CORRECTOR_HP3_HEXAPOLE,
@@ -24,13 +23,11 @@ from temsim.component_keys import (
     IMAGE_CORRECTOR_DP22_DEFLECTOR,
     IMAGE_CORRECTOR_DSH_DEFLECTOR,
     IMAGE_CORRECTOR_DSTG_QUADRUPOLE,
-    IMAGE_CORRECTOR_ELEMENT_KEYS,
     IMAGE_CORRECTOR_HP1_HEXAPOLE,
     IMAGE_CORRECTOR_HP2_HEXAPOLE,
     IMAGE_CORRECTOR_HPOL_HEXAPOLE,
     IMAGE_CORRECTOR_ISH_DEFLECTOR,
     IMAGE_CORRECTOR_KEYS,
-    IMAGE_CORRECTOR_LENS_KEYS,
     IMAGE_CORRECTOR_QPOL_QUADRUPOLE,
     IMAGE_CORRECTOR_SAD_PLANE,
     IMAGE_CORRECTOR_TL11_LENS,
@@ -108,30 +105,6 @@ class ImageCorrectorComponentDefinition:
     orientation_rad: float = 0.0
     maximum_kick_mrad: float = 100.0
     conjugate_to: Optional[str] = None
-
-    @property
-    def sample_centered_mechanical_z_mm(self):
-        return -float(self.mechanical_center_from_specimen_mm)
-
-    @property
-    def sample_centered_optical_reference_z_mm(self):
-        return -float(self.optical_reference_from_specimen_mm)
-
-    @property
-    def reference_effective_z_mm(self):
-        return (
-            REFERENCE_OBJECTIVE_IMAGE_PLANE_Z_MM
-            + float(self.optical_reference_from_specimen_mm)
-            * REFERENCE_MECHANICAL_TO_EFFECTIVE_SCALE
-        )
-
-    @property
-    def reference_effective_length_mm(self):
-        return (
-            float(self.mechanical_length_mm)
-            * REFERENCE_MECHANICAL_TO_EFFECTIVE_SCALE
-        )
-
 
 _DEFAULT_IMAGE_CORRECTOR_MANIFEST = module_manifest.read_document(
     module_manifest.MODULE_ROOT
@@ -847,26 +820,6 @@ def create_image_corrector_elements(design="cetcor"):
     ]
 
 
-def is_image_corrector_component(component):
-    """Return whether a runtime object has its canonical owned class."""
-
-    key = str(getattr(component, "key", ""))
-    expected_type = (
-        _ROUND_LENS_TYPES.get(key)
-        or _HEXAPOLE_TYPES.get(key)
-        or _QUADRUPOLE_TYPES.get(key)
-        or _DEFLECTOR_TYPES.get(key)
-        or (
-            ImageCorrectorSadPlaneComponent
-            if key == IMAGE_CORRECTOR_SAD_PLANE
-            else None
-        )
-    )
-    return expected_type is not None and isinstance(
-        component, expected_type
-    )
-
-
 def ensure_image_corrector_design(state):
     """Create selected typed hardware; retain but disable uninstalled extras.
 
@@ -970,10 +923,6 @@ class ImageCorrectorSystem:
         return self.component(IMAGE_CORRECTOR_TL11_LENS)
 
     @property
-    def dp12_deflector(self):
-        return self.component(IMAGE_CORRECTOR_DP12_DEFLECTOR)
-
-    @property
     def tl12_lens(self):
         return self.component(IMAGE_CORRECTOR_TL12_LENS)
 
@@ -1010,32 +959,12 @@ class ImageCorrectorSystem:
         return self.component(IMAGE_CORRECTOR_HP2_HEXAPOLE)
 
     @property
-    def tl31_lens(self):
-        return self.component(IMAGE_CORRECTOR_TL31_LENS)
-
-    @property
-    def tl32_lens(self):
-        return self.component(IMAGE_CORRECTOR_TL32_LENS)
-
-    @property
     def hp3_hexapole(self):
         return self.component(IMAGE_CORRECTOR_HP3_HEXAPOLE)
 
     @property
     def adapter_lens(self):
         return self.component(IMAGE_CORRECTOR_ADAPTER_LENS)
-
-    @property
-    def ish_deflector(self):
-        return self.component(IMAGE_CORRECTOR_ISH_DEFLECTOR)
-
-    @property
-    def dsh_deflector(self):
-        return self.component(IMAGE_CORRECTOR_DSH_DEFLECTOR)
-
-    @property
-    def dstg_quadrupole(self):
-        return self.component(IMAGE_CORRECTOR_DSTG_QUADRUPOLE)
 
     @property
     def components(self):
@@ -1092,45 +1021,6 @@ class ImageCorrectorSystem:
     @property
     def relay_output_plane_z_mm(self):
         return float(self.sad_plane.z_mm)
-
-    def relay_transfer_matrix(self):
-        """4x4 laboratory (x, y, theta_x, theta_y) map, specimen to SAD.
-
-        B is the entire top-right 2x2 block; a single-axis slice would hide
-        magnetic image rotation and can misidentify a conjugate plane.
-        """
-
-        from temsim.physics.first_order import trace_transverse_transfer
-
-        return trace_transverse_transfer(
-            self.state,
-            self.relay_input_plane_z_mm,
-            self.relay_output_plane_z_mm,
-        ).matrix
-
-    def main_hexapole_transfer_matrix(self):
-        """4x4 laboratory map between the HP1 and HP2 optical references."""
-
-        from temsim.physics.first_order import trace_transverse_transfer
-
-        return trace_transverse_transfer(
-            self.state,
-            float(self.hp1_hexapole.z_mm),
-            float(self.hp2_hexapole.z_mm),
-        ).matrix
-
-    def main_hexapole_transfer_matrices(self):
-        """Return every adjacent main-HP relay in laboratory coordinates."""
-        from temsim.physics.first_order import trace_transverse_transfer
-        main = [self.hp1_hexapole, self.hp2_hexapole]
-        if self.design == "bcor":
-            main.append(self.hp3_hexapole)
-        return {
-            (a.key, b.key): trace_transverse_transfer(
-                self.state, float(a.z_mm), float(b.z_mm)
-            ).matrix
-            for a, b in zip(main, main[1:])
-        }
 
     def validate(self):
         if tuple(component.key for component in self.components) != (

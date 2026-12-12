@@ -215,14 +215,6 @@ class SpecimenScene:
     def support_bottom_nm(self) -> float:
         return self.support_top_nm + self.support_grid.foil_thickness_um * 1000.0
 
-    @property
-    def sample_top_z_mm(self) -> float:
-        return self.reference_z_mm + self.sample_top_nm * 1.0e-6
-
-    @property
-    def sample_bottom_z_mm(self) -> float:
-        return self.reference_z_mm + self.sample_bottom_nm * 1.0e-6
-
     def sample_contains_xy(self, x_nm, y_nm):
         return envelope_contains_xy(
             self.envelope_shape,

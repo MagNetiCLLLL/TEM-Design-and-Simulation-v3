@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPushButton, QVBox
 
 from temsim.gui.compact_status_label import CompactStatusLabel
 from temsim.gui.input_policy import WheelSafeComboBox as QComboBox
+from temsim.fem.profiles import default_fem_profile, input_file, load_profile, validate_active_fem_profile
 from temsim.paths import OPERATING_MODE_CONFIG_ROOT
 
 
@@ -90,7 +91,7 @@ def _unpack_section(data, receipt):
 
 
 class _LoadSignals(QObject):
-    finished = Signal(object, str)
+    finished = Signal(object, object, str)
 
 
 class _LoadSection(QRunnable):
@@ -101,12 +102,23 @@ class _LoadSection(QRunnable):
 
     def run(self):
         try:
-            section, error = load_field_section(self.path), ""
+            profile = load_profile(self.path)
+            if "field_section" in profile["assets"]:
+                validate_active_fem_profile(profile)
+                path = input_file(profile, "field_section")
+                input_file(profile, "field_section_receipt")
+                section = load_field_section(path)
+                if section.metadata["solution_sha256"] != profile["solution_sha256"]:
+                    raise ValueError("The section belongs to another FEM working point")
+            else:
+                section = load_field_section(FIELD_FILE)
+                section.metadata["label"] += " (historical reference)"
+            error = ""
         except Exception as exc:
             section, error = None, str(exc)
         # A user can close the application while the large section is still loading.
         if isValid(self.signals):
-            self.signals.finished.emit(section, error)
+            self.signals.finished.emit(self, section, error)
 
 
 class PolePieceFieldPage(QWidget):
@@ -119,7 +131,8 @@ class PolePieceFieldPage(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._section = None
-        self._loading = False
+        self._loading = None
+        self._profile_path = None
         self.status = QLabel("Open this tab to load the reference FEM field.")
         self.status.setWordWrap(True)
         self.status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -256,16 +269,34 @@ class PolePieceFieldPage(QWidget):
 
     def showEvent(self, event):
         super().showEvent(event)
-        if self._section is None and not self._loading:
-            self._loading = True
-            self.status.setText("Loading the reference FEM field section…")
-            job = _LoadSection(FIELD_FILE)
+        self._load_section()
+
+    def set_fem_profile(self, path):
+        if path == self._profile_path:
+            return
+        self._profile_path = path
+        self._section = self._loading = None
+        self.image.clear()
+        self.outline.clear()
+        self.colourbar.hide()
+        self.set_trajectory(None)
+        self.region.clear()
+        self.region.addItem("Whole column", None)
+        if self.isVisible():
+            self._load_section()
+
+    def _load_section(self):
+        if self._section is None and self._loading is None:
+            self.status.setText("Loading the FEM field section.")
+            self._loading = job = _LoadSection(self._profile_path or default_fem_profile())
             job.signals.finished.connect(self._loaded, Qt.ConnectionType.QueuedConnection)
             QThreadPool.globalInstance().start(job)
 
-    @Slot(object, str)
-    def _loaded(self, section, error):
-        self._loading = False
+    @Slot(object, object, str)
+    def _loaded(self, job, section, error):
+        if self._loading is not job:
+            return
+        self._loading = None
         if section is None:
             self.status.setText(f"Could not load the pole-piece FEM field: {error}")
             return
@@ -276,7 +307,7 @@ class PolePieceFieldPage(QWidget):
         self.image.setRect(QRectF(z[0] - dz / 2, x[0] - dx / 2, dz * len(z), dx * len(x)))
         self.outline.setData(*section.boundaries, connect="pairs")
         self.status.setText(
-            f"Fixed reference: {info['label']}  ·  {info['plane']}  ·  "
+            f"{info['label']}  ·  {info['plane']}  ·  "
             f"{info['cells']:,} elements, order {info['order']}"
         )
         self.status.setToolTip(

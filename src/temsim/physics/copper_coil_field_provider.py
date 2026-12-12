@@ -93,14 +93,6 @@ class CopperCoilAssemblyPotential:
         for coil in self.coils:
             coil.require_global_box(positions_m)
 
-    def vacuum_mask(self, positions_m):
-        valid = np.ones(np.shape(positions_m)[:-1], dtype=bool)
-        for coil in self.coils:
-            local = coil.registration.positions_global_to_local_m(positions_m)
-            valid &= ~coil.contains_winding_local(local)
-        return valid
-
-
 @dataclass(frozen=True, slots=True)
 class CopperCoilFieldProvider:
     lens_key: str

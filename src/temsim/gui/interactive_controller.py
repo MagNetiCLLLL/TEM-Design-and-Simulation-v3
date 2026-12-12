@@ -1,7 +1,7 @@
 """Transactional worker for the independent Interactive Calculation page."""
 from threading import Event
 
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
+from PySide6.QtCore import QObject, QRunnable, Signal
 
 from temsim.interactive_calculation import build_bank, read_bank
 

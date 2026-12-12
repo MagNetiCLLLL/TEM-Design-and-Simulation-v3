@@ -9,19 +9,54 @@ from common import (
     excitation_file,
     DEFAULTS,
     OUT,
-    REFERENCE,
     inputs,
     read,
     refinement_arguments,
     write,
     sha,
 )
-import sys
 import numpy as np
 import ngsolve as ng
 import psutil
 from netgen.read_gmsh import ReadGmsh
 from scipy.constants import mu_0
+
+
+def winding_potential(mesh, meta, active_lifts=None):
+    """Build T for all windings or just the selected lift regions."""
+    x, y, z = ng.x, ng.y, ng.z
+    radi = ng.sqrt(x * x + y * y)
+    zero = ng.CoefficientFunction((0, 0, 0))
+    terms = [zero]
+    for index, src in enumerate(meta["lifts"][1:], start=1):
+        if active_lifts is not None and index not in active_lifts:
+            terms.append(zero)
+            continue
+        amp = src["amp"]
+        if src["kind"] == "disk":
+            term = (0, 0, amp)
+        elif src["kind"] == "annulus":
+            term = (0, 0, amp * (src["ro"] - 1000 * radi) / (src["ro"] - src["ri"]))
+        else:
+            a, b = src["direction"]
+            v = 1000 * (-b * x + a * y)
+            dz = z * 1000 - src["z"]
+            side = src["side"]
+            ramp = (
+                1,
+                (src["H"] + dz) / (src["H"] - src["h"]),
+                (src["W"] - v) / (src["W"] - src["w"]),
+                (src["H"] - dz) / (src["H"] - src["h"]),
+                (src["W"] + v) / (src["W"] - src["w"]),
+            )[side + 1]
+            term = (a * amp * ramp, b * amp * ramp, 0)
+        terms.append(ng.CoefficientFunction(term))
+    return mesh.MaterialCF(
+        {
+            k: sum((terms[j] for j in ids), zero)
+            for k, (_, ids) in meta["materials"].items()
+        }
+    )
 
 
 def setup(level, order):
@@ -58,36 +93,7 @@ def setup(level, order):
             gm.Save(str(native))
             write(conversion.name, dict(gmsh=meta["sha256"], netgen=sha(native)))
     mesh = ng.Mesh(str(native))
-    x, y, z = ng.x, ng.y, ng.z
-    radi = ng.sqrt(x * x + y * y)
-    zero = ng.CoefficientFunction((0, 0, 0))
-    terms = [zero]
-    for src in meta["lifts"][1:]:
-        amp = src["amp"]
-        if src["kind"] == "disk":
-            term = (0, 0, amp)
-        elif src["kind"] == "annulus":
-            term = (0, 0, amp * (src["ro"] - 1000 * radi) / (src["ro"] - src["ri"]))
-        else:
-            a, b = src["direction"]
-            v = 1000 * (-b * x + a * y)
-            dz = z * 1000 - src["z"]
-            side = src["side"]
-            ramp = (
-                1,
-                (src["H"] + dz) / (src["H"] - src["h"]),
-                (src["W"] - v) / (src["W"] - src["w"]),
-                (src["H"] - dz) / (src["H"] - src["h"]),
-                (src["W"] + v) / (src["W"] - src["w"]),
-            )[side + 1]
-            term = (a * amp * ramp, b * amp * ramp, 0)
-        terms.append(ng.CoefficientFunction(term))
-    T = mesh.MaterialCF(
-        {
-            k: sum((terms[j] for j in ids), zero)
-            for k, (_, ids) in meta["materials"].items()
-        }
-    )
+    T = winding_potential(mesh, meta)
     space = ng.H1(mesh, order=order, dirichlet="exterior")
     u = ng.GridFunction(space)
     H = T - ng.grad(u)
@@ -190,6 +196,65 @@ def region_relative_permeability():
     """Linear-model permeability for named field regions, e.g. the gun's accelerator sleeve."""
     return {region: _permeability(value, region)
             for region, value in DEFAULTS["magnetic"].get("region_relative_permeability", {}).items()}
+
+
+def linear_winding_solutions(mesh, space, mu, meta, recipe, drives, order):
+    """Yield independently excited winding potentials on one linear FEM matrix."""
+    from excitation_field import _amplitudes
+    from scipy.sparse import csr_matrix
+    from symmetric_solve import SymmetricSolve
+
+    if material_model() != "linear":
+        raise ValueError("Per-winding hard edges require linear magnetic materials")
+    free = space.FreeDofs()
+    mask = np.asarray(list(free), bool)
+    dx = ng.dx(intrules={ng.ET.TET: ng.IntegrationRule(ng.ET.TET, max(3, 2 * order))})
+    g = ng.grad(space.TestFunction())
+    a = ng.BilinearForm(space, symmetric=True)
+    a += mu * (ng.grad(space.TrialFunction()) * g) * dx
+    with ng.TaskManager():
+        a.Assemble()
+    try:
+        direct = SymmetricSolve(reuse_factor=True)
+    except (AttributeError, OSError):
+        direct = None
+    if direct is None:
+        inverse = a.mat.Inverse(free, inverse="sparsecholesky")
+        matrix = None
+    else:
+        values, cols, rows = a.mat.CSR()
+        matrix = csr_matrix((values, cols, rows), shape=(space.ndof, space.ndof))[mask][:, mask].tocsr()
+    index = 1
+    try:
+        for key, source in recipe["sources"].items():
+            current = drives[key]
+            if not current:
+                continue
+            expected = _amplitudes(key, source, current)
+            block = meta["lifts"][index:index + len(expected)]
+            if len(block) != len(expected) or any(
+                row["kind"] != kind or not np.isclose(row["amp"], value, rtol=1e-12, atol=1e-9)
+                for row, (kind, value) in zip(block, expected)
+            ):
+                raise ValueError(f"Mesh lifts differ from the excitation of {key}")
+            T = winding_potential(mesh, meta, set(range(index, index + len(expected))))
+            index += len(expected)
+            rhs = ng.LinearForm(space)
+            rhs += mu * (T * g) * dx
+            with ng.TaskManager():
+                rhs.Assemble()
+            u = ng.GridFunction(space)
+            if direct is None:
+                u.vec.data = inverse * rhs.vec
+            else:
+                b = rhs.vec.FV().NumPy()[mask]
+                u.vec.FV().NumPy()[mask] = direct.solve_fixed(matrix, b)
+            yield key, u, T - ng.grad(u)
+        if index != len(meta["lifts"]):
+            raise ValueError("Unassigned native winding lifts")
+    finally:
+        if direct is not None and not direct.first:
+            direct.release(direct.factored_upper if direct.factored_upper is not None else matrix)
 
 
 def solve(level, order, *, reuse_factor=False, inexact_newton=False, relative_tolerance=None):

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from copy import copy
-from dataclasses import fields, is_dataclass, replace
+from dataclasses import fields, is_dataclass
 from datetime import datetime, timezone
 from enum import Enum
 import math
@@ -216,7 +216,7 @@ def checked_section_archive_info(result, path, *, maximum_unpacked_bytes,
     """
     from hashlib import sha256
     from zipfile import ZipFile
-    from temsim.working_point_archive import WorkingPointArchiveIndex
+    from temsim.working_point.archive import WorkingPointArchiveIndex
     before = section_file_fingerprint(path)
     index = WorkingPointArchiveIndex.read(path, maximum_unpacked_bytes=maximum_unpacked_bytes)
     metadata = thaw_json(index.metadata)
@@ -620,7 +620,7 @@ def _pack_record_graph(value, arrays, *, deduplicate_arrays=False):
 
 
 def _unpack_record_graph(graph, arrays, *, maximum_unpacked_bytes):
-    from temsim.working_point_archive import _unique_pairs
+    from temsim.working_point.archive import _unique_pairs
     if graph.dtype != np.dtype(np.uint8) or graph.ndim != 1 or graph.nbytes > maximum_unpacked_bytes:
         raise ValueError("Invalid or oversized section record graph")
     def nonfinite(value):
@@ -778,12 +778,11 @@ def load_section_result(path, *, maximum_unpacked_bytes=8*1024**3, expected_pack
 
 def _load_section_result(path, *, maximum_unpacked_bytes, expected_package_digest=None):
     """Restore a seed without changing any live instrument parameter."""
-    from temsim.working_point import WorkingPointCheckpoint
     from temsim.simulation_pipeline import CalculationResult
     from temsim.physics.simulation import Simulation, _validate_gun_flight_times
     from temsim.physics.particle_sections import ParticleSectionCheckpoint, validate_section_checkpoint
     from temsim.physics.optical_tuning import prepare_tuning_snapshot
-    from temsim.working_point_archive import WorkingPointArchiveIndex
+    from temsim.working_point.archive import WorkingPointArchiveIndex
     before = section_file_fingerprint(path)
     index = WorkingPointArchiveIndex.read(path, maximum_unpacked_bytes=maximum_unpacked_bytes)
     if expected_package_digest is not None and index.digest != expected_package_digest:

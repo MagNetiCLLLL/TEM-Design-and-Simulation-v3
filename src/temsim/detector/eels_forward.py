@@ -135,10 +135,6 @@ class EELSForwardResult:
         object.__setattr__(self, "detected_components", detected)
 
     @property
-    def expected_total_counts(self) -> float:
-        return float(np.sum(self.detected_expected_counts))
-
-    @property
     def eftem_transmitted_probability(self) -> float:
         return float(np.sum(self.spectrometer_probability))
 
@@ -338,19 +334,6 @@ def _broaden(values: np.ndarray, fwhm_ev: float, step_ev: float) -> np.ndarray:
         mode="constant",
         cval=0.0,
         truncate=6.0,
-    )
-
-
-def ideal_spectrometer_transmission(
-    energy_loss_ev,
-) -> SpectrometerTransmission:
-    energy = np.asarray(energy_loss_ev, dtype=float)
-    return SpectrometerTransmission(
-        energy,
-        np.ones_like(energy),
-        "ideal_no_filter_boundary",
-        "explicit ideal transmission",
-        (),
     )
 
 
@@ -645,43 +628,6 @@ def simulate_eels_forward(
             ],
         },
     )
-
-
-def apply_eftem_window(
-    spectral_image,
-    spectrometer: SpectrometerTransmission,
-) -> np.ndarray:
-    """Integrate an arbitrary per-pixel energy-loss cube through the slit.
-
-    ``spectral_image[..., energy]`` must already be expressed as intensity per
-    detector bin.  This operation introduces no separability assumption.
-    """
-
-    values = np.asarray(spectral_image, dtype=float)
-    if values.ndim < 1 or values.shape[-1] != spectrometer.transmission.size:
-        raise ValueError("EFTEM spectral image must end in the filter energy axis")
-    if not np.all(np.isfinite(values)) or np.any(values < 0.0):
-        raise ValueError("EFTEM spectral intensity must be finite and non-negative")
-    return np.sum(values * spectrometer.transmission, axis=-1)
-
-
-def eftem_spectral_cube_from_image(
-    zero_loss_image,
-    forward_result: EELSForwardResult,
-) -> np.ndarray:
-    """Apply the shared specimen loss distribution to an image intensity.
-
-    This is an explicitly separable first-order EFTEM boundary: it preserves
-    the calculated spatial image while distributing each pixel over the same
-    specimen loss spectrum.  Energy-dependent delocalisation or a full
-    multislice mixed dynamic form factor requires a later model and is not
-    implied here.
-    """
-
-    image = np.asarray(zero_loss_image, dtype=float)
-    if image.ndim != 2 or not np.all(np.isfinite(image)) or np.any(image < 0.0):
-        raise ValueError("EFTEM source image must be finite, non-negative 2-D data")
-    return image[..., None] * forward_result.source_broadened_probability
 
 
 def eftem_image_from_shared_spectrum(

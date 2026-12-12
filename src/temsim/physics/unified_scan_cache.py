@@ -61,20 +61,6 @@ def matching_response_dependencies(value, runtime):
     return response_dependencies(runtime, record.get("bounds_m")) == record
 
 
-def clear_scan_response_cache(*, include_disk=True):
-    """Clear memory and, by default, this storage namespace's disk records.
-
-    ``include_disk=False`` models a fresh process without removing its saved
-    responses. Every clear also invalidates outstanding deferred publications.
-    """
-    global _GENERATION
-    with _LOCK:
-        _RESPONSES.clear()
-        _GENERATION += 1
-        if include_disk:
-            disk.discard_response(directory=disk.cache_directory())
-
-
 def discard_scan_response(key):
     """Discard a measured response when its enclosing calibration failed."""
     with _LOCK:

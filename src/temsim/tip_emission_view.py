@@ -64,7 +64,7 @@ def emission_parameter_paths(key):
 
 def emission_display_meshes(part, runtime, *, angular_segments=64):
     """Return selectable launch surface and normal guides in module-local mm."""
-    from temsim.part_model_3d import TriangleMesh
+    from temsim.assembly.part_model_3d import TriangleMesh
     from temsim.optics.electron_gun.tip_assembly import tip_apex_z_mm
     emitter = analytic_emission(part, runtime)
     if emitter is None or support_radius_nm(emitter) == 0:

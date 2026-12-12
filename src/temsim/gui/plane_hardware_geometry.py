@@ -230,24 +230,6 @@ def _request_geometry(z_mm, circle_segments):
     return z, int(circle_segments)
 
 
-def plane_hardware_outlines(result, z_mm, *, coordinate_frame="column",
-                            circle_segments=128) -> tuple[PlaneHardwareOutline, ...]:
-    """Describe physical cutoff boundaries at one selected captured plane.
-
-    Positions stay in lab millimetres; the GUI applies its shared U/V rotation
-    and display-unit conversion. Bent filter coordinates cannot be described
-    by a straight-column section. No absent geometry is replaced by defaults.
-    """
-    z, segments = _request_geometry(z_mm, circle_segments)
-    if result is None or coordinate_frame != "column":
-        return ()
-    state = getattr(result, "state_snapshot", None)
-    return (*_column_wall(result, z, segments),
-            *_gun_bores(state, z, segments),
-            *_apertures(result, z, segments),
-            *_detectors(state, z, segments))
-
-
 def projected_hardware_outlines(result, z_mm, *, coordinate_frame="column",
                                 circle_segments=128) -> tuple[PlaneHardwareOutline, ...]:
     """Project upstream apertures, detectors and cameras from selected Z.

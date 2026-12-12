@@ -9,12 +9,12 @@ import tempfile
 from PySide6.QtCore import QProcess, QProcessEnvironment, Qt, QTimer, Signal
 from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout
 
-from temsim.cad_runtime import cad_interpreter, cad_process_root, setup_instructions
+from temsim.cad.runtime import CAD_EXPORT_WORKER, cad_interpreter, cad_process_root, setup_instructions
 
 
 def draft_catalog(document, *, source, runtime_values=None, aperture_indices=None):
     """Freeze the current editor draft and visible operating openings."""
-    from temsim.cad_catalog import module_catalog
+    from temsim.cad.catalog import module_catalog
     module = module_catalog(deepcopy(document), source=str(source),
                             runtime_values=deepcopy(runtime_values or {}),
                             aperture_indices=deepcopy(aperture_indices or {}))
@@ -36,7 +36,7 @@ class CadExportDialog(QDialog):
         self.setModal(False)
         self.project_root = Path(project_root or cad_process_root()).resolve()
         self.interpreter = cad_interpreter(self.project_root, interpreter)
-        self.exporter = Path(exporter or Path(__file__).resolve().parents[1] / "cad_export_worker.py")
+        self.exporter = Path(exporter or CAD_EXPORT_WORKER)
         self.output_directory = Path(output_directory).resolve()
         self.catalog = deepcopy(catalog)
         self.busy = False

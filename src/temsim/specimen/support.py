@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import lru_cache
 import math
 from pathlib import Path
 from temsim import input_io
@@ -85,15 +84,6 @@ class SupportGrid:
         if abs(cell_x) <= half_hole and abs(cell_y) <= half_hole:
             return "opening"
         return "bar"
-
-    def material_path_length_nm(
-        self, x_nm: float, y_nm: float, **kwargs
-    ) -> float:
-        region = self.region_at_nm(x_nm, y_nm, **kwargs)
-        if region in {"bar", "rim"}:
-            return self.foil_thickness_um * 1000.0
-        return 0.0
-
 
 @dataclass(frozen=True, slots=True)
 class SupportCatalog:

@@ -19,7 +19,6 @@ import numpy as np
 import xraylib
 
 from temsim.detector.eds_atomic import (
-    SUBSHELL_NAMES,
     bote_element_data,
     bote_ionisation_cross_section_cm2,
 )
@@ -329,24 +328,6 @@ def elemental_material(
         ),
         mass_fractions=((z, 1.0),),
         provenance=provenance,
-    )
-
-
-def _normalised_mass_fractions(
-    atomic_numbers: Iterable[int],
-    atomic_masses: Iterable[float],
-) -> tuple[tuple[int, float], ...]:
-    totals: dict[int, float] = {}
-    for atomic_number, mass in zip(
-        atomic_numbers, atomic_masses, strict=True
-    ):
-        z = int(atomic_number)
-        totals[z] = totals.get(z, 0.0) + float(mass)
-    total_mass = sum(totals.values())
-    if total_mass <= 0.0:
-        raise ValueError("Atomic structure has no positive mass")
-    return tuple(
-        (z, mass / total_mass) for z, mass in sorted(totals.items())
     )
 
 

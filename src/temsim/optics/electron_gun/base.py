@@ -168,23 +168,6 @@ class GunTraceResult:
     # completed histories onto a new population's equal-time integration grid.
     transport_partitions: tuple[GunTraceResult, ...] = ()
 
-    def equal_time_front_at_plane(self, key: str) -> GunEqualTimeFront:
-        """Sample the beam when the median ray reaches an important plane."""
-
-        plane = next(
-            (item for item in self.plane_arrivals if item.key == str(key)),
-            None,
-        )
-        if plane is None:
-            raise KeyError(f"Unknown gun timing plane: {key}")
-        if self.equal_time_history is None and not self.transport_partitions:
-            raise ValueError("Electron-gun equal-time history is unavailable")
-        valid = plane.reached & np.isfinite(plane.time_s)
-        if not np.any(valid):
-            raise ValueError(f"No rays reached gun timing plane: {key}")
-        reference_time = float(np.median(plane.time_s[valid]))
-        return self.equal_time_front_at_time(reference_time)
-
     def equal_time_front_at_time(self, time_s: float) -> GunEqualTimeFront:
         """Observe native partitions at one time without replacing histories."""
         if not self.transport_partitions:

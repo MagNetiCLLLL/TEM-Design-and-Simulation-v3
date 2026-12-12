@@ -184,7 +184,6 @@ class MixedWaveObservationSession:
         from temsim.physics.dynamic_potential import DynamicPotentialSnapshot
         from temsim.physics.unified_field_runtime import capture_unified_field_runtime
         from temsim.physics.unified_wave_runtime import UnifiedPotentialWaveAdapter
-        from temsim.physics.wave_checkpoint_store import ExecutedWaveStore
         from temsim.physics.particle_sections import section_limits
         lower, maximum = section_limits(self.state)
         if z_mm > maximum:

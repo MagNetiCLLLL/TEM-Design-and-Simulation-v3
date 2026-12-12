@@ -5,7 +5,7 @@ from __future__ import annotations
 from time import perf_counter
 from threading import Event
 
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
+from PySide6.QtCore import QObject, QRunnable, Signal
 
 from temsim.alignment_transaction import AlignmentRequest, solve_alignment_candidate
 

@@ -1932,10 +1932,6 @@ class ProbeCorrectorSystem:
         return self.state.dp12_scan_deflector
 
     @property
-    def paired_deflector_components(self):
-        return ()
-
-    @property
     def qph2_quadrupole(self):
         return self.state.qph2_quadrupole
 
@@ -2043,90 +2039,12 @@ class ProbeCorrectorSystem:
         anchor_probe_corrector_to_beam_deflector(self.state)
         synchronise_probe_corrector_physical_axis(self.state)
 
-    def resolve_complete_mechanical_axis(self):
-        """Resolve the legacy calibration coordinate chain.
-
-        This compatibility API includes auxiliary channel extents used to
-        anchor optical positions; it is not a list of independent hardware
-        bodies. Material/display consumers use component_representation.
-        """
-        self._sync_mechanical_anchors()
-        axis_components = tuple(
-            component
-            for component in self.components
-            if component.key != PROBE_DP12_SCAN_DEFLECTOR
-        )
-        return resolve_mechanical_axis(
-            axis_components,
-            tuple(
-                component.key for component in axis_components
-            ),
-        )
-
     def resolve_entrance_mechanical_axis(self):
         self._sync_mechanical_anchors()
         return resolve_probe_corrector_entrance_mechanical_axis(
             self.state.beam_deflector,
             self.adapter_lens,
             self.dph2_deflector,
-        )
-
-    def resolve_upper_triplet_mechanical_axis(self):
-        self._sync_mechanical_anchors()
-        return resolve_probe_corrector_upper_triplet_mechanical_axis(
-            self.dph2_deflector,
-            self.qph2_quadrupole,
-            self.hp2_hexapole,
-            self.tl22_lens,
-            self.dp22_deflector,
-        )
-
-    def resolve_second_triplet_mechanical_axis(self):
-        self._sync_mechanical_anchors()
-        return resolve_probe_corrector_second_triplet_mechanical_axis(
-            self.tl22_lens,
-            self.dp22_deflector,
-            self.hpc_hexapole,
-            self.qpc_quadrupole,
-            self.dp21_deflector,
-        )
-
-    def resolve_lower_transfer_mechanical_axis(self):
-        self._sync_mechanical_anchors()
-        return resolve_probe_corrector_lower_transfer_mechanical_axis(
-            self.qpc_quadrupole,
-            self.dp21_deflector,
-            self.tl21_lens,
-            self.dph1_deflector,
-            self.qph1_quadrupole,
-        )
-
-    def resolve_lower_triplet_mechanical_axis(self):
-        self._sync_mechanical_anchors()
-        return resolve_probe_corrector_lower_triplet_mechanical_axis(
-            self.dph1_deflector,
-            self.qph1_quadrupole,
-            self.hp1_hexapole,
-            self.hpol_hexapole,
-            self.qpol_quadrupole,
-        )
-
-    def resolve_exit_mechanical_axis(self):
-        self._sync_mechanical_anchors()
-        return resolve_probe_corrector_exit_mechanical_axis(
-            self.hpol_hexapole,
-            self.qpol_quadrupole,
-            self.dp11_deflector,
-            self.tl12_lens,
-            self.dp12_scan_deflector,
-        )
-
-    def resolve_scan_deflector_mechanical_axis(self):
-        self._sync_mechanical_anchors()
-        return resolve_probe_corrector_scan_deflector_mechanical_axis(
-            self.tl12_lens,
-            self.dp12_scan_deflector,
-            self.state.condenser_stigmator,
         )
 
     def apply_optical_positions(self):

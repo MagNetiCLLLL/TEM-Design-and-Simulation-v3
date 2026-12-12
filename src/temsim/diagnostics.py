@@ -152,11 +152,6 @@ def _optical_references(part) -> tuple[float, ...]:
     return tuple(sorted(set(float(item) for item in references)))
 
 
-def physical_layout_records(result) -> tuple[PhysicalLayoutRecord, ...]:
-    """Return physical drawing records from one resolved calculation."""
-    return assembly_layout_records(result.assembly, result.layout)
-
-
 def assembly_layout_records(assembly, layout) -> tuple[PhysicalLayoutRecord, ...]:
     """Project a resolved instrument assembly and its optical component layout."""
     if assembly is None or layout is None:
@@ -238,7 +233,7 @@ def assembly_layout_records(assembly, layout) -> tuple[PhysicalLayoutRecord, ...
         accelerator_sections = ()
         accelerator_shift = 0.0
         if part.data.get("accelerator_guard_geometry"):
-            from temsim.cad_auxiliary import accelerator_solids
+            from temsim.cad.auxiliary import accelerator_solids
             from temsim.gun_accelerator_pose import accelerator_axial_offset_mm
             accelerator_shift = accelerator_axial_offset_mm(part.data)
             displacement = float(part.center_z_mm) - float(part.data["local_center_z_mm"]) + accelerator_shift

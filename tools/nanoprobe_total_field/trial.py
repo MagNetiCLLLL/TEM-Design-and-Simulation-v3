@@ -5,7 +5,7 @@ import sys
 
 import numpy as np
 from scipy.constants import c
-from temsim.joint_fem import TIP_PAIR_SCHEMA, gun_inputs, paired_tip_population
+from temsim.fem.profiles import TIP_PAIR_SCHEMA, gun_inputs, paired_tip_population
 from temsim.gun_module_length import installed_gun_exit_mm
 from temsim.physics.fei_tip_transport import transport, REST_EV
 from temsim.physics.joint_fem_column import propagate
@@ -216,7 +216,9 @@ def column(name, destination=OUT, base=OUT):
     # The immutable tip-seed archive also carries the reference column step grid.
     # Keep its relative positions and all step sizes when the whole column moves.
     landmarks = column_landmarks(gun_exit_m)
-    z = column_grid(data["z"], gun_exit_m)
+    with np.load(col) as magnetic:
+        magnetic_nodes = magnetic["z_m"] if receipt.get("hard_edge_lens") else None
+    z = column_grid(data["z"], gun_exit_m, magnetic_z_m=magnetic_nodes)
     request = read(base / "electrostatic.json")["request"]
     radius, keys, owner = column_stops(z, request)
     sample = z[-1]
@@ -261,9 +263,13 @@ def column(name, destination=OUT, base=OUT):
             electric_fraction=(nodes - ez[j]) / dz,
             reference_factor=c / (2 * np.sqrt(300000.0 * (300000.0 + 2 * REST_EV))),
         )
-        end, loss, paths, oz = propagate(mesh, table, ends[ids])
+        from temsim.physics.bore_interpolation import identify_column
+        from temsim.physics.joint_fem_column import POLAR_INTERPOLATION
+        verified = identify_column(table, receipt["column_table_sha256"])
+        end, loss, paths, oz = propagate(mesh, verified, ends[ids])
     np.savez(
         destination / (name + "-trace.npz"),
+        column_interpolation=POLAR_INTERPOLATION,
         field_sha=receipt["solution_sha256"],
         electric_sha=inp["electric_sha"],
         source_sha=inp["source_sha"],

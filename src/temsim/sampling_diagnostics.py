@@ -71,7 +71,7 @@ def sampling_summary(arrays, *, plane_z_mm, source_current_a=None):
 
 
 def checkpoint_sampling_summary(checkpoint):
-    from temsim.working_point_archive import WorkingPointArchiveIndex
+    from temsim.working_point.archive import WorkingPointArchiveIndex
     if checkpoint.is_metadata_only:
         result = dict(sampling_summary({}, plane_z_mm=checkpoint.plane_z_mm, source_current_a=None))
         summary = checkpoint.metadata.get("unverified_scalar_summary", {})

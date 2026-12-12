@@ -43,12 +43,6 @@ def active_tem_recording_plane(state):
     return target
 
 
-def active_tem_recording_plane_z(state) -> float:
-    """Return the axial position of the first inserted TEM recording stop."""
-
-    return float(active_tem_recording_plane(state).z_mm)
-
-
 def tem_projection_reference_plane(state):
     """Return the plane used to solve the projector optics.
 
@@ -88,25 +82,6 @@ def tem_projection_reference_plane_z(state) -> float:
 
     return float(tem_projection_reference_plane(state).z_mm)
 
-
-def tem_camera_plane_z(state) -> float:
-    """Return the physical Camera interaction plane used by TEM imaging.
-
-    Camera insertion controls whether an exposure is recorded, but it must not
-    move the projector calibration reference or change a requested
-    magnification.  Geometry remains owned by the selected recording-system
-    TOML through ``state.camera.z_mm``.
-    """
-
-    camera = getattr(state, "camera", None)
-    if camera is None:
-        raise ValueError("TEM Camera plane is not configured.")
-    z_mm = float(camera.z_mm)
-    if not (z_mm == z_mm and abs(z_mm) < float("inf")):
-        raise ValueError("TEM Camera plane Z must be finite.")
-    if z_mm <= float(state.sample.z_mm):
-        raise ValueError("TEM Camera plane must be downstream of the sample.")
-    return z_mm
 
 def determine_tem_stop_z(state):
     # Propagate through the full simulated column. Individual rays are stopped by

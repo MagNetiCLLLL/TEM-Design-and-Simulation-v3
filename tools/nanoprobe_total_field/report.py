@@ -99,15 +99,20 @@ def departures(rows):
 
 
 def summarize(name, destination=OUT, base=OUT):
-    d = np.load(destination / (name + "-trace.npz"))
-    tip = np.load(destination / (name + "-tip.npz"))
+    # NPZ members are decompressed on every lookup. Reuse the large path
+    # arrays for the plots, the crossover analysis and the display sample.
+    with np.load(destination / (name + "-trace.npz")) as trace, np.load(
+        destination / (name + "-tip.npz")
+    ) as gun:
+        d = {key: trace[key] for key in trace.files}
+        tip = {key: gun[key] for key in gun.files}
     source_metadata = {}
     if "source_sampling" in tip or "source_sampling" in d:
         from trial import source
 
-        if not {"source_sampling", "source_sha"}.issubset(tip.files) or not {
+        if not {"source_sampling", "source_sha"}.issubset(tip) or not {
             "source_sampling", "source_sha"
-        }.issubset(d.files):
+        }.issubset(d):
             raise ValueError("Missing emission identity for a paired trace")
         source_profile, paired = source(base, paired=True)
         for result in (tip, d):
@@ -230,11 +235,17 @@ def summarize(name, destination=OUT, base=OUT):
         raise ValueError("Incomplete physical current ledger")
     centre = None
     d95 = None
+    if source_metadata:
+        from temsim.physics.fem_source_sampling import landing_metrics
+        probe = landing_metrics(d["end"][on], source_weights_uA[ids[on]], ids[on] // 2)
     if len(w):
         centre = np.average(land, axis=0, weights=w)
-        rad = np.linalg.norm(land - centre, axis=1)
-        j = np.argsort(rad)
-        d95 = float(2 * rad[j[np.searchsorted(np.cumsum(w[j]), 0.95 * w.sum())]])
+        if source_metadata:
+            # The plot, legacy D95_um and geometric probe must use the same rays and boundary.
+            d95 = probe["d95_nm"] / 1000
+        else:
+            from temsim.physics.beam_statistics import _weighted_quantile
+            d95 = 2 * _weighted_quantile(np.linalg.norm(land - centre, axis=1), w, .95)
         centre = centre.tolist()
     fig, ax = plt.subplots(figsize=(5.5, 5.1), layout="constrained")
     ax.set(
@@ -352,11 +363,16 @@ def summarize(name, destination=OUT, base=OUT):
         tip["z"] * 1000, tip["paths"], weight * (tip["events"] == -1), gun_exit_mm=gun_exit_m * 1000)
     data["relative_crossovers"] = fem_relative_crossover_report(
         z * 1000, paths, weight[ids], geometry=read(base / "magnetic-input.json"),
-        gun_exit_mm=gun_exit_m * 1000, surface_mm=data["sample_z_mm"])
+        gun_exit_mm=gun_exit_m * 1000, surface_mm=data["sample_z_mm"],
+        c2_aperture_mm=500.0 * (c2["start_m"] + c2["stop_m"]))
     import json
 
     if source_metadata:
-        from temsim.fem_ray_paths import write_fem_ray_paths
+        from temsim.fem.ray_paths import write_fem_ray_paths
+        # A report may be regenerated from an older column trace. Preserve
+        # its own numerical identity rather than stamping it with today's code.
+        data["column_interpolation"] = str(d.get("column_interpolation", "unversioned"))
+        data["geometric_probe"] = probe
         ray_path = destination / (name + "-ray-paths.npz")
         write_fem_ray_paths(ray_path, tip, d)
         data["ray_paths_sha256"] = sha(ray_path)

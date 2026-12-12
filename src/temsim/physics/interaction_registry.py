@@ -239,10 +239,6 @@ class InteractionRegistry:
     def digest(self):
         return json_digest(self.to_dict())
 
-    @property
-    def executing_action_ids(self):
-        return tuple(action.action_id for action in self._physical_actions())
-
     def to_dict(self):
         return {"schema": REGISTRY_SCHEMA, "records": [record.to_dict() for record in self.records]}
 

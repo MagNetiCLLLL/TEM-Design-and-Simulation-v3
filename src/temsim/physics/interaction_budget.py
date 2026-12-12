@@ -114,50 +114,6 @@ def _branch_probabilities(simulation) -> dict[int, float]:
     }
 
 
-def _virtual_per_ray_probabilities(state, simulation, incident_alive):
-    """Apply finite virtual density to nominal angular branch probabilities."""
-
-    from temsim.specimen.virtual import (
-        build_virtual_angular_distribution,
-        virtual_density_at_scan,
-    )
-
-    sample = state.sample
-    nominal = _branch_probabilities(simulation)
-    distribution = build_virtual_angular_distribution(
-        sample,
-        beam_energy_kv=state.beam_voltage_kv,
-    )
-    incident = simulation.incident
-    x_um = np.asarray(incident.x[-1], dtype=float)[None, :] * 1.0e6
-    y_um = np.asarray(incident.y[-1], dtype=float)[None, :] * 1.0e6
-    # Individual source rays already sample the probe distribution, so a
-    # second Gaussian probe convolution would double-count it here.
-    density = virtual_density_at_scan(
-        sample,
-        x_um,
-        y_um,
-        probe_sigma_nm=0.0,
-    ).reshape(-1)
-    density = np.where(incident_alive, density, 0.0)
-    total_interacting = (
-        distribution.scattered_probability
-        + distribution.absorbed_probability
-    )
-    per_branch: dict[int, np.ndarray] = {}
-    for branch in simulation.branches.values():
-        kind = str(getattr(branch, "interaction_kind", "unknown"))
-        probability = nominal[id(branch)]
-        if kind == "transmitted":
-            per_branch[id(branch)] = np.maximum(
-                1.0 - density * total_interacting,
-                0.0,
-            )
-        else:
-            per_branch[id(branch)] = density * probability
-    return per_branch, density * distribution.absorbed_probability
-
-
 def plane_interaction_budget(result, z_mm: float) -> PlaneInteractionBudget:
     """Calculate source-normalised interaction fractions at selected Z."""
 

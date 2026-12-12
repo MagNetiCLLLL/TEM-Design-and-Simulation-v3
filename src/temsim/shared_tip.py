@@ -124,14 +124,6 @@ def catalog_definitions(root):
     return sources
 
 
-def copy_catalog_tree(source, destination, *, dirs_exist_ok=False):
-    """Copy a self-contained catalog plus explicitly referenced definitions."""
-    import shutil
-    source, destination = Path(source).resolve(), Path(destination).resolve()
-    shutil.copytree(source, destination, dirs_exist_ok=dirs_exist_ok)
-    copy_catalog_inputs(source, destination, ())
-
-
 def copy_catalog_inputs(source, destination, relatives):
     """Archive input modules and their declared shared physical definitions."""
     import os

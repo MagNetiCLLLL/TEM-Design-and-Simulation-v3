@@ -7,7 +7,7 @@ import numpy as np
 
 from temsim.physics.gun_accelerator_boundaries import material_arguments
 from temsim.gun_rear_geometry import rear_electrode_request
-from temsim.joint_fem import input_file
+from temsim.fem.profiles import input_file
 from temsim.optics.electron_gun import FieldEmissionGun
 from temsim.physics.closed_gun_field import closed_field_request
 from temsim.physics.axisymmetric_cut_field import AxisymmetricCutField
@@ -150,7 +150,7 @@ def run(common, electric, c1_aperture_diameter_um=None, *, opening_edits=None):
 
     if c1_aperture_diameter_um is not None:
         opening_edits = dict(opening_edits or {}, c1_aperture_um=c1_aperture_diameter_um)
-    from temsim.joint_fem import fem_gun_lens_voltage_kv
+    from temsim.fem.profiles import fem_gun_lens_voltage_kv
     lens_kv = fem_gun_lens_voltage_kv(excitation=common.read(common.excitation_file()))
     request, r, z, geometry = installed_axes_and_request(electric, opening_edits=opening_edits,
                                                          gun_lens_voltage_kv=lens_kv)

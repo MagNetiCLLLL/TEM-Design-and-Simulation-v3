@@ -96,10 +96,6 @@ class RegularAxisymmetricMagneticPotential:
             object.__setattr__(self, name, value)
         object.__setattr__(self, "digest", json_digest(self._metadata()))
 
-    @classmethod
-    def from_potential(cls, source, **kwargs):
-        return cls(source, **kwargs)
-
     @property
     def registration(self):
         return self.source.registration

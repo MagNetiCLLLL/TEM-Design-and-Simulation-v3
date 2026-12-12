@@ -18,6 +18,9 @@ multipole orders m decay faster (first zero of J_m), so j01 is the conservative 
 
 The window and the shield planes are FEM-method parameters. Pole and winding geometry
 come from the shared column manifest.
+
+Windowing multiplies the vector potential, not the field (``windowed_field``), so every
+exported table stays divergence-free across the window edges.
 """
 
 import math
@@ -176,6 +179,61 @@ def window_mask(z_m, windows, shield_planes_mm=(), smoothing_mm=0.0):
         part[(z < cut_lo) | (z > cut_hi)] = 0.0
         mask = np.maximum(mask, part)
     return mask.reshape(shape)
+
+
+def window_support(weights, z_m):
+    """Index range [lo, hi) and axial derivative of a sampled window multiplier.
+
+    The range covers every node where the multiplier or its derivative is non-zero, so
+    it includes the nodes just outside a hard edge that carry the radial edge field
+    added by ``windowed_field``. Returns ``None`` for an empty window.
+    """
+    weights = np.asarray(weights, dtype=float)
+    z = np.asarray(z_m, dtype=float)
+    slope = np.gradient(weights, z) if len(z) > 1 else np.zeros_like(weights)
+    indices = np.flatnonzero((weights != 0) | (slope != 0))
+    if not len(indices):
+        return None
+    return int(indices[0]), int(indices[-1]) + 1, slope
+
+
+def windowed_field(values, z_m, radii_m, azimuths_rad, weights):
+    """Window one winding's sampled bore field without breaking div B = 0.
+
+    ``values`` has shape (z, r, azimuth, 3) with Cartesian (Bx, By, Bz) on a polar grid
+    whose first radius is the axis. Multiplying B by an axial window m(z) alone leaves
+    div(m B) = m'(z) Bz: at a hard edge Bz steps to zero with no radial field, which
+    breaks Busch's theorem and gives every ray a spurious skew kick. Instead the vector
+    potential is windowed, B_w = curl(m A) = m B + m' z_hat x A, in the gauge A_r = 0,
+    where A_theta(r, theta) = (1/r) * integral_0^r r' Bz(r', theta) dr'. The added term is
+    purely radial, B_r += -m' A_theta, and lives only where m changes. On the sample grid
+    m' is the central difference of the sampled window, so the added radial field
+    integrates to -A_theta times the window step across a hard edge.
+
+    Returns (lo, hi, field) with field = B_w[lo:hi], or ``None`` for an empty window.
+    """
+    support = window_support(weights, z_m)
+    if support is None:
+        return None
+    lo, hi, slope = support
+    r = np.asarray(radii_m, dtype=float)
+    if r[0] != 0 or np.any(np.diff(r) <= 0):
+        raise ValueError("Divergence-free windowing needs increasing radii starting on the axis")
+    v = np.asarray(values[lo:hi], dtype=float)
+    out = v * np.asarray(weights, dtype=float)[lo:hi, None, None, None]
+    edge = slope[lo:hi] != 0
+    if np.any(edge):
+        bz = v[edge, :, :, 2]
+        flux = np.zeros_like(bz)  # integral_0^r r' Bz dr' per azimuth (trapezoid)
+        rb = r[None, :, None] * bz
+        flux[:, 1:] = np.cumsum(0.5 * (rb[:, 1:] + rb[:, :-1]) * np.diff(r)[None, :, None], axis=1)
+        a_theta = np.zeros_like(bz)
+        a_theta[:, 1:] = flux[:, 1:] / r[None, 1:, None]
+        radial = -slope[lo:hi][edge, None, None] * a_theta
+        angles = np.asarray(azimuths_rad, dtype=float)
+        out[edge, :, :, 0] += radial * np.cos(angles)
+        out[edge, :, :, 1] += radial * np.sin(angles)
+    return lo, hi, out
 
 
 def hard_edge_settings(config):

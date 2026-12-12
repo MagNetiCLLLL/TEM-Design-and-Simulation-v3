@@ -351,7 +351,6 @@ def _probe_spectrum(
     from temsim.physics.source_admission import require_gun_wave_source
     require_gun_wave_source(state, product="STEM probe")
     fx, fy = np.meshgrid(frequencies_x, frequencies_y, indexing="xy")
-    frequency_squared = fx * fx + fy * fy
     frequency_step = max(
         abs(float(frequencies_x[1] - frequencies_x[0])),
         abs(float(frequencies_y[1] - frequencies_y[0])),

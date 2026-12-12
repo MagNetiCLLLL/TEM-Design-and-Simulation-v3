@@ -21,7 +21,7 @@ from temsim import input_io
 from types import MappingProxyType
 
 import numpy as np
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
+from PySide6.QtCore import QObject, QRunnable, QTimer, Signal
 
 from temsim.calculation_cache import (
     calculation_signatures,
@@ -43,7 +43,7 @@ from temsim.calculation_manifest import (
     capture_external_input_identities,
 )
 from temsim.column.state_layout import apply_physical_layout_to_state
-from temsim.design_explorer import (
+from temsim.experiments.explorer import (
     ProductStageStatus,
     ResultProductSummary,
     evaluate_product_statuses,
@@ -85,6 +85,22 @@ HIGH_ACCURACY_RESULT_CACHE_LIMIT = 32
 TUNING_RESULT_CACHE_BUDGET_BYTES = 1024**3
 TUNING_RESULT_CACHE_LIMIT = 128
 PERSISTENT_ARTIFACT_CACHE_BUDGET_BYTES = 16 * 1024**3
+
+
+def _execution_signatures(signatures, quality, section_request=None, *, particle_tuning=False):
+    """Use the same execution scope for pending-job matching and result reuse."""
+    if not particle_tuning and section_request is None:
+        return signatures
+    from temsim.immutable_json import json_digest
+    scoped = dict(signatures)
+    scoped["particle_tuning"] = (
+        "physical-particle-live-v2-no-stem" if is_tuning_quality(quality)
+        else "physical-particle-live-v2-stem")
+    scoped["request"] = json_digest({"request": scoped["request"], "particle_tuning": scoped["particle_tuning"]})
+    if section_request is not None:
+        from temsim.particle_section_io import section_request_signatures
+        scoped = section_request_signatures(scoped, section_request)
+    return scoped
 
 
 def default_artifact_cache_root() -> Path:
@@ -1156,20 +1172,6 @@ class CalculationController(QObject):
             "disk_budget_bytes": int(store.quota_bytes) if store is not None else 0,
         }
 
-    def clear_memory_cache(self) -> None:
-        """Release history references, not displayed products or active jobs."""
-
-        self._high_cache.clear()
-        self._high_cache_entry_bytes.clear()
-        self._high_cache_memory.clear()
-        self._tuning_cache.clear()
-        self._loaded_section_seeds.clear()
-        self._loaded_section_memory.clear()
-        self._loaded_tuning_sections.clear()
-        self._loaded_tuning_memory.clear()
-        self._tuning_cache_memory.clear()
-        self._tuning_seeds.clear()
-
     def _cache_tuning_result(self, quality: str, result: CalculationResult) -> None:
         signatures = getattr(result, "signatures", None) or {}
         key = (quality, str(signatures.get("request", "")))
@@ -1235,75 +1237,6 @@ class CalculationController(QObject):
         info = getattr(result, "section_archive_info", None)
         if info is not None and info.get("path"):
             self._remember_section_archive(info)
-
-    @staticmethod
-    def build_calculation_manifest(
-        state,
-        ray_count: int,
-        step_mm: float,
-        *,
-        selection=None,
-    ) -> CalculationManifest:
-        """Freeze the same High-accuracy request used by ``submit``."""
-
-        return capture_calculation_manifest(
-            state,
-            selection=selection,
-            ray_count=ray_count,
-            step_mm=resolve_request_step_mm("High accuracy", step_mm),
-        )
-
-    @staticmethod
-    def persist_incident_checkpoints(
-        store: ArtifactStore,
-        manifest: CalculationManifest,
-        result: CalculationResult,
-    ) -> str | None:
-        """Persist the restartable incident phase-space checkpoint subset."""
-
-        signatures = getattr(result, "signatures", None) or {}
-        expected = str(manifest.calculation_signatures.get("incident", ""))
-        if not expected or str(signatures.get("incident", "")) != expected:
-            raise ValueError("Result does not belong to this calculation manifest")
-        simulation = getattr(result, "simulation", None)
-        checkpoints = getattr(simulation, "incident_checkpoints", None)
-        if checkpoints is None:
-            return None
-        return store.put_propagation_checkpoints(manifest, checkpoints)
-
-    @staticmethod
-    def load_persisted_incident_checkpoints(
-        store: ArtifactStore,
-        manifest: CalculationManifest,
-    ):
-        """Load safe numeric checkpoints for a later calculation worker."""
-
-        return store.get_propagation_checkpoints(manifest)
-
-    @staticmethod
-    def persist_incident_seed(
-        store: ArtifactStore,
-        manifest: CalculationManifest,
-        result: CalculationResult,
-    ) -> str:
-        """Persist the complete restart seed consumed by ``simulation.run``."""
-
-        signatures = getattr(result, "signatures", None) or {}
-        expected = str(manifest.calculation_signatures.get("incident", ""))
-        if str(signatures.get("incident", "")) != expected:
-            raise ValueError("Result does not belong to this calculation manifest")
-        return store.put_incident_simulation_seed(
-            manifest, result.simulation
-        )
-
-    @staticmethod
-    def load_persisted_incident_seed(
-        store: ArtifactStore,
-        manifest: CalculationManifest,
-    ):
-        """Restore the complete safe numeric seed used by ``simulation.run``."""
-
-        return store.get_incident_simulation_seed(manifest)
 
     @staticmethod
     def _calculation_snapshot(state, quality, ray_count, step_mm):
@@ -1742,12 +1675,6 @@ class CalculationController(QObject):
             self._trim_high_cache(budget_bytes=available)
         return seed_entry[1] if seed_entry is not None else None
 
-    def _best_seed(
-        self, signatures: dict[str, str]
-    ) -> CalculationResult | None:
-        entry = self._best_seed_entry(signatures)
-        return entry[1] if entry is not None else None
-
     def _begin_request(self, quality="Preview", *, request_id=None) -> int:
         # Live edits coalesce only live work. Explicit High requests retain
         # their captured state, cancellation token and result association.
@@ -1889,7 +1816,9 @@ class CalculationController(QObject):
             return
         self._trace_request(generation, "preparation_received")
         if quality == "High accuracy":
-            existing = self._high_requests.get(prepared.request_signatures["request"])
+            section = self._requests[generation].get("section_request")
+            key = _execution_signatures(prepared.request_signatures, quality, section)["request"]
+            existing = self._high_requests.get(key)
             if existing is not None and existing != generation and self._request_active(existing):
                 # Same captured inputs already have one execution and one
                 # complete result; cancelling this duplicate does not touch it.
@@ -1979,13 +1908,11 @@ class CalculationController(QObject):
         )
         request_signatures = workflow_signatures(calculation_signatures(snapshot), workflow)
         assert_external_input_inventory_unchanged(snapshot, external_inputs)
-        request_key = request_signatures["request"]
-        if (
-            quality == "High accuracy"
-            and self._running_high_key == request_key
-            and self._request_active(self._running_high_generation)
-        ):
-            return
+        if quality == "High accuracy":
+            key = _execution_signatures(request_signatures, quality, section_request)["request"]
+            existing = self._high_requests.get(key)
+            if existing is not None and self._request_active(existing):
+                return
 
         calculation_manifest = None
         if quality == "High accuracy":
@@ -2034,17 +1961,8 @@ class CalculationController(QObject):
         section_request = self._requests[generation].get("section_request")
         workflow = self._requests[generation].get("workflow", "full")
         particle_tuning = self._requests[generation].get("particle_tuning", False) or section_request is not None
-        if particle_tuning:
-            from temsim.immutable_json import json_digest
-            request_signatures = dict(request_signatures)
-            request_signatures["particle_tuning"] = (
-                "physical-particle-live-v2-no-stem" if is_tuning_quality(quality)
-                else "physical-particle-live-v2-stem")
-            request_signatures["request"] = json_digest({"request": request_signatures["request"],
-                "particle_tuning": request_signatures["particle_tuning"]})
-        if section_request is not None:
-            from temsim.particle_section_io import section_request_signatures
-            request_signatures = section_request_signatures(request_signatures, section_request)
+        request_signatures = _execution_signatures(
+            request_signatures, quality, section_request, particle_tuning=particle_tuning)
         self._request_input_guard = (generation, snapshot, external_inputs)
         self._requests[generation]["guard"] = self._request_input_guard
         if workflow in {"full", "rays"}:
@@ -2155,12 +2073,12 @@ class CalculationController(QObject):
                     existing_result = loaded
         if is_tuning_quality(quality):
             prepare_tuning_snapshot(snapshot, quality, particle_signals=particle_tuning)
-            if particle_tuning:
-                # Background preview preparation omits a working-set claim for
-                # the old optical-only route. Physical particle previews also
-                # own specimen descendants and must reserve solver memory.
+            if particle_tuning or not estimate:
+                # Background preparation leaves tuning estimates to this point.
+                # Optical-only previews still retain histories and checkpoints.
                 estimate = max(int(estimate), estimate_calculation_memory_bytes(
-                    snapshot, quality, ray_count, step_mm))
+                    snapshot, quality, ray_count, step_mm,
+                    workflow="full" if particle_tuning else "rays"))
         else:
             self._running_high_key = request_key
             self._running_high_generation = generation

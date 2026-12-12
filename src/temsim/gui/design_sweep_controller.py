@@ -5,9 +5,9 @@ from __future__ import annotations
 from threading import Event
 from time import perf_counter
 
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
+from PySide6.QtCore import QObject, QRunnable, Signal
 
-from temsim.design_sweep_execution import (
+from temsim.experiments.sweep import (
     SweepCalculationCache,
     execute_parameter_sweep,
 )

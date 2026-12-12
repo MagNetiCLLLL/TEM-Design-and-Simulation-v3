@@ -75,18 +75,3 @@ class InelasticWaveNumerics:
             if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= limit:
                 raise ValueError(f"Invalid inelastic {name}")
         return self
-
-
-@dataclass(frozen=True)
-class ScanWaveNumerics:
-    stride: int = 1
-    dwell_samples: int = 1
-    maximum_positions: int = 4096
-    frame_index: int = 0
-
-    def validate(self):
-        for name in ("stride", "dwell_samples", "maximum_positions", "frame_index"):
-            value = getattr(self, name)
-            if isinstance(value, bool) or not isinstance(value, int) or value < (0 if name == "frame_index" else 1):
-                raise ValueError(f"Invalid scan {name}")
-        return self

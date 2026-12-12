@@ -23,10 +23,6 @@ from temsim.physics.lens_field_provider import (
     MappedLensFieldProvider,
     runtime_axial_magnetic_field_t,
 )
-from temsim.physics.relativistic_lorentz import (
-    ELECTRON,
-    momentum_from_kinetic_energy_ev,
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,31 +153,6 @@ def sample_axial_field_diagnostic(state) -> SampleAxialFieldDiagnostic:
     )
 
 
-def axial_rotation_rate_rad_per_nm(
-    magnetic_field_t: float,
-    kinetic_energy_ev: float,
-) -> float:
-    """Return signed electron cyclotron rotation per path length in rad/nm."""
-
-    field_t = float(magnetic_field_t)
-    energy_ev = float(kinetic_energy_ev)
-    if not math.isfinite(field_t):
-        raise ValueError("Axial magnetic field must be finite")
-    if not math.isfinite(energy_ev) or energy_ev <= 0.0:
-        raise ValueError("Electron kinetic energy must be finite and positive")
-    momentum = momentum_from_kinetic_energy_ev(
-        energy_ev,
-        np.asarray((0.0, 0.0, 1.0), dtype=float),
-    )
-    momentum_magnitude = float(np.linalg.norm(momentum))
-    return (
-        float(ELECTRON.charge_c)
-        * field_t
-        / momentum_magnitude
-        * 1.0e-9
-    )
-
-
 def advance_in_uniform_axial_field(
     position_nm,
     direction,
@@ -246,28 +217,3 @@ def advance_in_uniform_axial_field(
     )
     final_direction /= np.linalg.norm(final_direction)
     return endpoint, final_direction
-
-
-def axial_field_polyline(
-    position_nm,
-    direction,
-    path_length_nm: float,
-    *,
-    rotation_rate_rad_per_nm: float,
-    point_count: int = 9,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Return display samples and the final direction for one helical drift."""
-
-    count = max(int(point_count), 2)
-    lengths = np.linspace(0.0, float(path_length_nm), count)
-    points = []
-    final_direction = np.asarray(direction, dtype=float)
-    for length in lengths:
-        point, final_direction = advance_in_uniform_axial_field(
-            position_nm,
-            direction,
-            float(length),
-            rotation_rate_rad_per_nm=rotation_rate_rad_per_nm,
-        )
-        points.append(point)
-    return np.asarray(points, dtype=float), final_direction

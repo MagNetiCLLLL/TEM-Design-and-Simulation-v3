@@ -76,7 +76,7 @@ class _ReadRays(QRunnable):
         self.signals = _RaySignals()
 
     def run(self):
-        from temsim.fem_lens_scan import load_scan_ray
+        from temsim.fem.lens_scan import load_scan_ray
         path, ray_id, _ = self.key
         try:
             result = [load_scan_ray(path, i, ray_id) for i in range(3)]
@@ -97,6 +97,7 @@ class LensTuningScanPage(QWidget):
         self.report_path = None
         self.output_path = None
         self._currents = {}
+        self._profile_path = None
         self._exact_center = None
         self._cancelled = False
         self._closed = False
@@ -125,7 +126,7 @@ class LensTuningScanPage(QWidget):
         self.mode.addItem("Five-ray focus", "focus")
         self.mode.addItem("Focus + aberrations", "aberrations")
         self.mode.setToolTip("Use a central electron and two opposite pairs for focus. Add angular rings and independent check rays for geometric aberrations.")
-        self.angle = _spin(.001, 89., 3, .1, 1., "°")
+        self.angle = _spin(.001, 89., 3, .1, .1, "°")
         self.angle.setToolTip("Angular spread at emission about the selected launch direction.")
         self.use_energy = QCheckBox("Energy ±")
         self.use_energy.setToolTip("Trace the same launch plan at lower, nominal and higher initial energies.")
@@ -188,7 +189,7 @@ class LensTuningScanPage(QWidget):
         self.open_button.clicked.connect(self._open_result)
         self.example_button = QPushButton("Reference scan")
         self.example_button.setToolTip("Open the saved Nanoprobe Normal objective-lens scan.")
-        self.example_button.clicked.connect(lambda: self.load_result(REFERENCE_SCAN))
+        self.example_button.clicked.connect(self._open_reference_scan)
         self.use_selected = QPushButton("Centre on selected")
         self.use_selected.setToolTip("Start the next sweep at the selected result's current with its previous gun settings, current step and search window.")
         self.use_selected.setEnabled(False)
@@ -275,19 +276,48 @@ class LensTuningScanPage(QWidget):
         super().showEvent(event)
         self._load_lenses()
 
+    def set_fem_profile(self, path):
+        if self._profile_path == path:
+            return False
+        self._profile_path = path
+        self.cancel()
+        self._currents = {}
+        self.lens.clear()
+        self.run_button.setEnabled(False)
+        # Results and pending ray reads belong to the old magnetic *and*
+        # electrode solution. The two installed points share the former.
+        self.report = self.report_path = None
+        self._loaded_ray = self._ray_data = None
+        self.result_label.clear()
+        self.table.setRowCount(0)
+        self.use_selected.setEnabled(False)
+        self.evidence.clear()
+        self.ray_choice.clear()
+        self.ray_note.clear()
+        self.ray_diagram_button.setEnabled(False)
+        for plot in (self.caustic, self.landings, self.ray_plot):
+            plot.clear()
+            plot.setTitle(None)
+        self.status.setText("Choose a lens for the selected FEM working point or open a saved scan.")
+        if self.isVisible():
+            self._load_lenses()
+        return True
+
     def _load_lenses(self):
         if self._currents:
             return
         try:
-            from temsim.joint_fem import current_total_profile, load_profile
-            from temsim.lens_scan_fields import lens_currents
-            profile = load_profile(current_total_profile())
+            from temsim.fem.profiles import default_fem_profile, load_profile, validate_active_fem_profile
+            from temsim.fem.lens_scan_fields import lens_currents
+            profile = load_profile(self._profile_path or default_fem_profile())
+            validate_active_fem_profile(profile)
             column_length = profile["specimen_upper_surface_z_mm"] - profile["gun_exit_z_mm"]
             self.window_mm.setMaximum(floor(column_length * 100) / 100)
-            self._currents = lens_currents()
+            self._currents = lens_currents(profile)
             for key in self._currents:
                 if not key.startswith(("projector_", "intermediate_", "diffraction_")):
-                    self.lens.addItem(_lens_name(key), key)
+                    suffix = " (separate +1 A FEM mesh)" if self._currents[key] == 0 else ""
+                    self.lens.addItem(_lens_name(key) + suffix, key)
             self.lens.setCurrentIndex(max(0, self.lens.findData("objective_lens")))
             self.run_button.setEnabled(bool(self._currents))
         except (OSError, ValueError, KeyError) as exc:
@@ -329,6 +359,8 @@ class LensTuningScanPage(QWidget):
         self.energy_delta.setEnabled(aberrations and self.use_energy.isChecked())
 
     def scan_request(self):
+        for editor in (self.center, self.step, self.angle, self.window_mm, self.energy_delta, *self.inputs.values()):
+            editor.interpretText()
         return dict(lens=self.lens.currentData(), center_a=self.center.value() if self._exact_center is None else self._exact_center,
                     delta_a=self.step.value(), mode=self.mode.currentData(), angle_deg=self.angle.value(),
                     focus_window_mm=self.window_mm.value(),
@@ -364,6 +396,12 @@ class LensTuningScanPage(QWidget):
         path, _ = QFileDialog.getOpenFileName(self, "Open completed FEM lens scan", str(root), "Scan report (*.json)")
         if path:
             self.load_result(path)
+
+    def _open_reference_scan(self):
+        from temsim.fem.profiles import default_fem_profile
+
+        candidate = (self._profile_path or default_fem_profile()).with_name(REFERENCE_SCAN.name)
+        self.load_result(candidate if candidate.is_file() else REFERENCE_SCAN)
 
     def _set_running(self, running):
         self.controls.setEnabled(not running)
@@ -401,8 +439,11 @@ class LensTuningScanPage(QWidget):
         self.progress.setRange(0, 0)
         self.status.setText(f"Preparing {_lens_name(request['lens'])} at three currents…")
         self._set_running(True)
-        self.process.start(sys.executable, ["-u", "-m", "temsim.fem_lens_scan", "--request", str(request_path),
-                                            "--output", str(self.output_path)])
+        command = ["-u", "-m", "temsim.fem.lens_scan", "--request", str(request_path),
+                   "--output", str(self.output_path)]
+        if self._profile_path is not None:
+            command.extend(("--profile", str(self._profile_path)))
+        self.process.start(sys.executable, command)
 
     def _read_output(self, final=False):
         data = self._buffer + bytes(self.process.readAllStandardOutput())
@@ -525,6 +566,20 @@ class LensTuningScanPage(QWidget):
             return False
 
         self.report, self.report_path = report, path
+        if report.get("field_qualification"):
+            summary = report["field_qualification"] + "  " + summary
+        if not report.get("field_model"):
+            summary = "Historical field model  ·  " + summary
+        else:
+            from temsim.fem.profiles import default_fem_profile, load_profile
+
+            try:
+                active = load_profile(self._profile_path or default_fem_profile())
+                if (active["solution_sha256"] != report.get("reference_solution_sha256")
+                        or active["electrode_request_sha256"] != points[0]["electrode_request_sha256"]):
+                    summary = "Different FEM working point  ·  " + summary
+            except (OSError, ValueError, KeyError):
+                pass
         self.result_label.setText(summary)
         with QSignalBlocker(self.table):
             self.table.setRowCount(3)
@@ -599,7 +654,7 @@ class LensTuningScanPage(QWidget):
         if chrom["cc_mm"] is not None:
             lines.append(f"Cc {_number(chrom['cc_mm'])} mm")
         lines.extend(("", f"Magnetic FEM relative residual {_number(point['relative_residual'])}",
-                      f"Magnetic solution SHA-256  {point['solution_sha256']}"))
+                      f"Magnetic field identity  {point['solution_sha256']}"))
         return "\n".join(lines)
 
     def _show_fit(self):

@@ -152,16 +152,6 @@ class TwelvePoleElement:
     def length_m(self):
         return float(self.field_backend.length_m)
 
-    @property
-    def pole_angles_rad(self):
-        return (
-            float(self.pole_zero_angle_rad)
-            + 2.0
-            * math.pi
-            * np.arange(self.POLE_COUNT, dtype=float)
-            / self.POLE_COUNT
-        )
-
     def local_positions_m(self, global_positions_m):
         return self.frame.points_to_local_m(global_positions_m)
 

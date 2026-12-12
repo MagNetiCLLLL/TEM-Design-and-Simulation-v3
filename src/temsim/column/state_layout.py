@@ -28,7 +28,6 @@ from temsim.component_keys import (
     BEAM_DEFLECTOR,
     BRIGHT_FIELD_DETECTOR,
     CAMERA,
-    C1_APERTURE,
     CONDENSER_APERTURE_2,
     CONDENSER_APERTURE_3,
     CONDENSER_DEFLECTOR,
@@ -46,7 +45,6 @@ from temsim.component_keys import (
     HAADF_DETECTOR,
     PROJECTOR_LENS_1,
     PROJECTOR_LENS_2,
-    GUN_EXTRACTOR_APERTURE,
     MINI_CONDENSER,
     OBJECTIVE_LENS,
     OBJECTIVE_APERTURE,
@@ -489,7 +487,6 @@ def apply_physical_layout_to_state(
     the catalog to use while installing or reloading an assembly.
     """
     from temsim.column.module_assembly import (
-        apply_column_manifest_geometry,
         apply_module_state_offsets,
         clear_module_state_offsets,
     )

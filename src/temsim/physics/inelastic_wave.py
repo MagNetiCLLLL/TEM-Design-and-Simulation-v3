@@ -19,7 +19,6 @@ from temsim.physics.canonical_action import CanonicalPath
 from temsim.physics.multiplane_wave import propagate_plane_wave
 from temsim.physics.tip_gun_wave import _momentum_velocity, TipGunCheckpoint
 from temsim.physics.wave_flux import BeamState
-from temsim.physics.wave_execution import InelasticWaveNumerics
 from temsim.optics.electron_gun.tip_coherence import wavelength_m
 
 

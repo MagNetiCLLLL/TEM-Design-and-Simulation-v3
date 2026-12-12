@@ -7,9 +7,19 @@ def column_landmarks(gun_exit_m):
     return np.array([0.8385, 0.915, 1.0882, 1.1445, 1.14454]) + (gun_exit_m - .45)
 
 
-def column_grid(reference, gun_exit_m):
+def column_grid(reference, gun_exit_m, *, magnetic_z_m=None):
     translated = reference + (gun_exit_m - reference[0])
-    return np.unique(np.r_[translated, column_landmarks(gun_exit_m)])
+    grid = np.unique(np.r_[translated, column_landmarks(gun_exit_m)])
+    if magnetic_z_m is not None:
+        # Resolve the sampled objective fringe and hard-edge transitions even
+        # when the reference trajectory took larger steps through a weak field.
+        samples = np.asarray(magnetic_z_m)
+        additions = np.r_[samples, (samples[:-1] + samples[1:]) / 2]
+        additions = additions[(additions > grid[0]) & (additions < grid[-1])]
+        upper = grid.searchsorted(additions)
+        clear = np.minimum(grid[upper] - additions, additions - grid[upper - 1]) > 1e-10
+        grid = np.unique(np.r_[grid, additions[clear]])
+    return grid
 
 
 def foil_intervals(grid, ring):
@@ -22,7 +32,7 @@ def foil_intervals(grid, ring):
 
 
 def column_stops(z, request):
-    from temsim.assembly_catalog import AssemblyCatalog, AssemblySelection
+    from temsim.assembly.catalog import AssemblyCatalog, AssemblySelection
     from pathlib import Path
     from temsim.optics.column import default_state
     from temsim.physics.potential_geometry import capture_potential_geometry

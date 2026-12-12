@@ -1,0 +1,40 @@
+{
+  "mesh_sha256": "e98438e9c265eb6480a5e6a2577c7a4cada94331d123689cc5b70d4d0bb4b152",
+  "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+  "order": 2,
+  "dofs": 3169060,
+  "relative_residual": 3.9017816524870094e-13,
+  "iterations": [
+    [
+      0,
+      1.0,
+      1.0,
+      148167998.37317595
+    ]
+  ],
+  "linear_solves": [
+    {
+      "iteration": 0,
+      "method": "direct",
+      "forcing_tolerance": 0.05,
+      "true_relative_residual": 3.899102052037204e-13
+    }
+  ],
+  "constitutive_range": {
+    "armco_pure_iron": {
+      "volume_m3": 0.015547468127583793,
+      "outside_table_fraction": 0.0
+    },
+    "permenorm_5000_h2": {
+      "volume_m3": 8.882026025095708e-05,
+      "outside_table_fraction": 0.0
+    }
+  },
+  "formulation": "3-D full H; volumetric winding curl(T)=J",
+  "material_model": "linear",
+  "linear_relative_permeability": {
+    "armco_pure_iron": 18302.818457984533,
+    "permenorm_5000_h2": 96156.11146404917
+  },
+  "region_relative_permeability": {}
+}

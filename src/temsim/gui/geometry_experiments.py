@@ -2,7 +2,7 @@
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QWidget, QFormLayout, QComboBox, QLineEdit, QLabel, QPushButton, QScrollArea
 from temsim.gui.alignment_constraints import AlignmentConstraintsEditor
-from temsim.geometry_experiments import plan_geometry_sweep
+from temsim.experiments.geometry import plan_geometry_sweep
 from temsim.operating_modes import direct_alignment_by_key
 
 

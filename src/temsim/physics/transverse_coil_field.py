@@ -18,13 +18,12 @@ import math
 from pathlib import Path
 
 import numpy as np
-from scipy.constants import e, mu_0
+from scipy.constants import mu_0
 
 from temsim.immutable_json import freeze_json, json_digest, thaw_json
 from temsim.physics.lens_field_provider import CoordinateRegistration, _posed_axial_support
 from temsim.transverse_current import (
-    CALIBRATION_KIND, MATRIX_FIELD, BIAS_FIELD, REFERENCE_ENERGY_FIELD,
-    KIND_FIELD, STATUS_FIELD, NOTE_FIELD, validate_transverse_current_inputs,
+    validate_transverse_current_inputs,
 )
 
 
@@ -635,94 +634,6 @@ def quadrupole_gradient_t_per_m(potential,points_m):
                     h[...,1,0,:]-h[...,0,1,:]),axis=-2)
     return np.stack(((jac_b[...,1,0]+jac_b[...,0,1])/2,
                      (jac_b[...,1,1]-jac_b[...,0,0])/2),axis=-1)
-
-
-def calibrate_transverse_current_matrix(state,host_key, *, pack_order=DEFAULT_PACK_ORDER,path_order=DEFAULT_PATH_ORDER):
-    """Detached full-channel peak-field fit, preserving geometry/N/commands.
-
-    Multiple deflector stations are calibrated jointly, including the physical
-    cross-station tails. This is a field-strength match at the old reference
-    planes, not an integral, field-shape, focus or current-rating equivalence.
-    """
-    from temsim.lens_pose import lens_pose_registration
-    matches=[row for row in _bindings(state,require_current=False) if row[0]['key']==host_key]
-    if len(matches)!=1:
-        raise ValueError(f'{host_key}: select one installed material transverse winding host')
-    part,component,definition,coils,_,gun=matches[0]
-    registration=lens_pose_registration(state,component.key)
-    if any(registration.origin_global_m) or not np.array_equal(registration.rotation_array,np.eye(3)):
-        raise ValueError('Initial transverse current calibration requires aligned nominal winding axes')
-    stations=sorted({c['station_index'] for c in coils})
-    is_dipole=coils[0]['family']=='saddle'
-    if gun and is_dipole:
-        planes=np.array([component.upper_center_from_tip_mm,component.lower_center_from_tip_mm])+component.field_center_offset_mm
-        unit='mT'
-    elif gun:
-        planes=np.array([component.optical_reference_from_tip_mm]);unit='normal_skew_T_per_m'
-    elif is_dipole:
-        # Calibrate installed but disabled hardware as an explicit unit-current
-        # reference; do not enable it or overwrite its stored command values.
-        planes=(np.array([component.upper_z_mm,component.lower_z_mm])
-                if hasattr(component,'upper_z_mm') else np.array([component.z_mm]))
-        unit='mrad'
-    else:
-        planes=np.array([component.z_mm]);unit='percent'
-    if len(stations)!=len(planes):
-        raise ValueError('Native reference-plane count differs from the physical winding stations')
-    points=np.column_stack((np.zeros(len(planes)),np.zeros(len(planes)),planes*.001))
-    size=2*len(stations)
-    response=np.zeros((size,size))
-    for station in stations:
-        station_coils=tuple(c for c in coils if c['station_index']==station)
-        for group in range(2):
-            currents=(1.,0.) if group==0 else (0.,1.)
-            potential=TransverseCoilPotential('unit_current',station_coils,definition['turn_count_per_coil'],currents,
-                registration,pack_order,path_order)
-            values=(potential.field_at_global_positions_t(points)[...,:2] if is_dipole else
-                    quadrupole_gradient_t_per_m(potential,points))
-            response[:,2*station+group]=values.reshape(-1)
-    energy=float(state.beam_voltage_kv)*1000
-    from temsim.physics.core import electron
-    charge,momentum,_=electron(state)
-    ratio=momentum/charge
-    target=np.zeros_like(response)
-    if gun and is_dipole:
-        from temsim.optics.electron_gun.electrostatic import _soft_window_with_derivatives
-        for station,centre in enumerate(planes):
-            envelope=_soft_window_with_derivatives(planes,centre-component.coil_length_mm/2,
-                centre+component.coil_length_mm/2,component.soft_edge_mm)[0]
-            for plane,factor in enumerate(envelope):
-                target[2*plane:2*plane+2,2*station:2*station+2]=np.eye(2)*.001*factor
-    elif gun:
-        target=np.eye(2)
-    elif is_dipole:
-        length=float(getattr(component,'effective_thickness_mm',getattr(component,'thickness_mm',0.)))*.001
-        if length<=0:raise ValueError('Native deflector calibration requires positive effective thickness')
-        for station in stations:
-            target[2*station:2*station+2,2*station:2*station+2]=np.array([[0.,ratio*.001/length],[-ratio*.001/length,0.]])
-    else:
-        angles=np.deg2rad(2*np.array([component.channel_x_angle_deg,component.channel_y_angle_deg]))
-        target=float(component.max_strength_m2)/100*ratio*np.stack((np.cos(angles),np.sin(angles)))
-    condition=float(np.linalg.cond(response))
-    if not math.isfinite(condition) or condition>1e8:
-        raise ValueError('Transverse unit-current calibration is singular or poorly conditioned')
-    matrix=np.linalg.solve(response,target)
-    np.testing.assert_allclose(response@matrix,target,rtol=1e-12,atol=1e-14)
-    note=(f'Ideal vacuum closed-coil current calibration at original native field-reference planes; '
-          f'commands in {unit}, matrix in A/{unit}, reference energy {energy:.12g} eV. '
-          'Full cross-station field response is included. Fixed N and pack envelopes retained. '
-          'No magnetic-core/pole response, field-integral/shape equivalence, focus adjustment, '
-          'thermal rating or experimental calibration is inferred. Current matrix remains fixed '
-          'after beam-energy or geometry edits; re-calibration is explicit.')
-    fields={MATRIX_FIELD:matrix.tolist(),BIAS_FIELD:[0.]*size,REFERENCE_ENERGY_FIELD:energy,
-        KIND_FIELD:CALIBRATION_KIND,STATUS_FIELD:'calibrated_native_peak',NOTE_FIELD:note}
-    return dict(host_key=part['key'],component_key=component.key,command_unit=unit,
-        reference_planes_z_mm=planes.tolist(),unit_current_response=response.tolist(),
-        native_target_per_unit=target.tolist(),matrix_a_per_unit=matrix.tolist(),
-        response_condition_number=condition,maximum_abs_match_error=float(np.max(abs(response@matrix-target))),
-        turn_count_per_coil=definition['turn_count_per_coil'],pack_order=pack_order,path_order=path_order,
-        fields=fields,source_model='homogenized_closed_pack_in_vacuum',native_controls_unchanged=True,
-        focus_or_source_calculation_executed=False)
 
 
 _POTENTIAL_METHODS={name:getattr(TransverseCoilPotential,name) for name in

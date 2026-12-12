@@ -46,7 +46,7 @@ def capture_round_lens_potential(state, key):
     if type(provider) is CopperCoilFieldProvider:
         return PotentialContribution(key, (key,), provider.potential, "magnetic")
     if type(provider) is GeometryAwareAnalyticFieldProvider:
-        from temsim.diagnostic_particle_compiled_laws import magnetic_provider_is_supported, lens_family, _LENSES
+        from temsim.diagnostic_electron.particle_compiled_laws import magnetic_provider_is_supported, lens_family, _LENSES
         admitted_native = lens_family(native) is not None
         if not admitted_native:
             from temsim.optics.image_corrector import ImageCorrectorTl31LensComponent, ImageCorrectorTl32LensComponent

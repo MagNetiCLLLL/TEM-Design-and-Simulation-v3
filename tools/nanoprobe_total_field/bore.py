@@ -5,10 +5,9 @@ the field solution. The bore potential obeys the vacuum Laplace equation.
 """
 
 from common import DEFAULTS, OUT, inputs, read, refinement_arguments, sha, write
-from magnetic import setup
+from magnetic import linear_winding_solutions, setup
 from magnetic_coordinates import exit_from_tip_mm, gun_continuation_end
-from temsim.joint_fem import gun_sample_z_m
-import sys
+from temsim.fem.profiles import gun_sample_z_m
 
 import numpy as np
 from scipy.constants import mu_0
@@ -16,9 +15,9 @@ from scipy.fft import dst, idst, rfft, irfft
 from scipy.interpolate import RegularGridInterpolator
 
 
-def potential(mesh, u, x, y, z):
+def potential(mesh, u, x, y, z, excitation=None):
     x, y, z = np.broadcast_arrays(x, y, z)
-    recipe, currents = inputs()
+    recipe, currents = inputs() if excitation is None else excitation
     local_z = z.ravel() - exit_from_tip_mm(recipe) * 0.001
     value = u(mesh(x.ravel(), y.ravel(), local_z, tol=1e-11)).ravel().copy()
     for key, source in recipe["sources"].items():
@@ -33,15 +32,15 @@ def potential(mesh, u, x, y, z):
     return value.reshape(x.shape)
 
 
-def cylinder(mesh, u, lo, hi, radius, dz, nr, na):
+def cylinder(mesh, u, lo, hi, radius, dz, nr, na, excitation=None):
     z = np.linspace(lo, hi, round((hi - lo) / dz) + 1)
     dz = z[1] - z[0]
     r = np.linspace(0, radius, nr)
     dr = r[1]
     a = np.arange(na) * 2 * np.pi / na
-    wall = potential(mesh, u, radius * np.cos(a), radius * np.sin(a), z[:, None])
+    wall = potential(mesh, u, radius * np.cos(a), radius * np.sin(a), z[:, None], excitation)
     caps = potential(
-        mesh, u, r[:, None] * np.cos(a), r[:, None] * np.sin(a), z[[0, -1], None, None]
+        mesh, u, r[:, None] * np.cos(a), r[:, None] * np.sin(a), z[[0, -1], None, None], excitation
     )
     # Separation in theta and z diagonalizes the discrete vacuum problem.
     # Each remaining radial problem is tridiagonal, including the m=0 axis limit.
@@ -381,7 +380,7 @@ def hard_edge_lens(recipe, drives, cfg):
     defined in ``temsim.physics.hard_edge_lens``.
     """
     from temsim.physics.hard_edge_lens import (hard_edge_settings, installed_column_parts,
-                                               lens_windows, window_mask)
+                                               lens_windows)
     settings = hard_edge_settings(cfg)
     if settings is None:
         return None
@@ -393,40 +392,14 @@ def hard_edge_lens(recipe, drives, cfg):
     sources = {k: dict(v, current_A=drives[k]) for k, v in recipe["sources"].items()}
     windows = lens_windows(parts, sources, exit_from_tip_mm(recipe), settings["residual_fraction"])
 
-    def mask(z_m):
-        return window_mask(z_m, windows, settings["shield_planes_from_tip_mm"], settings["edge_smoothing_mm"])
-
-    def apply(z_m, table):
-        return table * mask(z_m).reshape((-1,) + (1,) * (table.ndim - 1))
-
-    apply.mask = mask
-    apply.record = dict(method="Hard-Edge Lens FEM", **settings, windows=windows,
-                        decay_length="ln(1/residual_fraction) * R / j01, j01 = 2.405 (Jackson, Sec. 3.7-3.8)")
-    return apply
+    return dict(method="Hard-Edge Lens FEM", decomposition="linear-winding-superposition-v1",
+                windowing="divergence-free-vector-potential-v1",
+                **settings, windows=windows,
+                decay_length="ln(1/residual_fraction) * R / j01, j01 = 2.405 (Jackson, Sec. 3.7-3.8)")
 
 
-def axial_energy_kept(z_m, table, mask):
-    """Fraction of the on-axis integral of |B|^2 kept by the hard-edge mask."""
-    b2 = np.sum(np.asarray(table)[:, 0, 0, :] ** 2, axis=-1)
-    total = np.trapezoid(b2, z_m)
-    return float(np.trapezoid(b2 * mask, z_m) / total) if total > 0 else 1.0
-
-
-def build(level, order):
-    name = f"magnetic{level}-p{order}"
-    receipt = read(OUT / (name + ".json"))
-    field_file = OUT / (name + ".sol")
-    if sha(field_file) != receipt["solution_sha256"]:
-        raise ValueError("FEM solution checksum mismatch")
-    mesh, _, u, H, _, relative_mu, _, _, metadata = setup(level, order)
-    u.Load(str(field_file))
-    cfg = DEFAULTS["bore"]
-    recipe, drives = inputs()
-    symmetry = round_lens_symmetry(recipe, drives, cfg)
-    hard_edge = hard_edge_lens(recipe, drives, DEFAULTS.get("hard_edge"))
+def sample_gun(mesh, u, magnetic_field, metadata, recipe, cfg, excitation=None):
     gun_exit_m = exit_from_tip_mm(recipe) * 0.001
-    column_shift = gun_exit_m - 0.45
-    frame = {"gun_exit_m": gun_exit_m} if column_shift else {}
     shields = sleeve_solids(recipe)
     gun_radius = (
         0.012
@@ -442,6 +415,7 @@ def build(level, order):
         cfg["gun_axial_pitch_mm"] / 1000,
         cfg["gun_radial_nodes"],
         cfg["gun_azimuth_nodes"],
+        excitation,
     )
     gun_field = RegularGridInterpolator(
         (zg, rg, np.r_[ag, 2 * np.pi]), np.concatenate([bg, bg[:, :, :1]], axis=2)
@@ -452,7 +426,7 @@ def build(level, order):
     if shields:
         radii, gun_values, shield_info = shield_gun_table(
             mesh,
-            mu_0 * relative_mu * H,
+            magnetic_field,
             metadata,
             shields,
             zg,
@@ -464,22 +438,12 @@ def build(level, order):
         )
     else:
         radii, gun_values, shield_info = rg, bg[gun_indices], {}
-    if symmetry is not None:
-        gun_values = symmetry(gunz, ag, gun_values)
-    if hard_edge is not None:
-        # Keep the complete-circuit field for analysis; transport reads the hard-edge table.
-        np.savez_compressed(OUT / (name + "-gun-native.npz"), z_m=gunz, radii_m=radii,
-                            polar_field_T=gun_values, field_sha=receipt["solution_sha256"], **frame)
-        gun_kept = axial_energy_kept(gunz, gun_values, hard_edge.mask(gunz))
-        gun_values = hard_edge(gunz, gun_values)
-    np.savez_compressed(
-        OUT / (name + "-gun.npz"),
-        z_m=gunz,
-        radii_m=radii,
-        polar_field_T=gun_values,
-        field_sha=receipt["solution_sha256"],
-        **frame,
-    )
+    return gunz, radii, ag, gun_values, gun_field, shield_info
+
+
+def sample_column(mesh, u, magnetic_field, metadata, recipe, cfg, registration, gun_field, excitation=None):
+    gun_exit_m = exit_from_tip_mm(recipe) * 0.001
+    column_shift = gun_exit_m - 0.45
     column_r = np.linspace(0, 0.0028800001, cfg["column_radial_nodes"])
     # The last nominal 2.88 mm node reaches the faceted objective pole bore.
     # Solve the vacuum continuation only inside the preceding full radial cell.
@@ -493,11 +457,12 @@ def build(level, order):
         cfg["column_axial_pitch_mm"] / 1000,
         len(vacuum_radii),
         cfg["column_azimuth_nodes"],
+        excitation,
     )
-    locations, column_info = column_wall_points(
-        mesh, metadata, recipe, z, a, r[-1], column_r[-1]
-    )
-    wall_b = (mu_0 * relative_mu * H)(locations).reshape(len(z), 1, len(a), 3)
+    if "wall" not in registration:
+        registration["wall"] = column_wall_points(mesh, metadata, recipe, z, a, r[-1], column_r[-1])
+    locations, column_info = registration["wall"]
+    wall_b = magnetic_field(locations).reshape(len(z), 1, len(a), 3)
     if not np.isfinite(wall_b).all():
         raise ValueError(
             "Non-finite direct objective bore field at a gas-side endpoint"
@@ -507,49 +472,115 @@ def build(level, order):
     # The overlapping gun cylinder supplies the wider vacuum region at the handoff.
     sel = z < 0.47 + column_shift
     pts = np.broadcast_arrays(z[sel, None, None], r[None, :, None], a[None, None, :])
-    wide = gun_field(np.stack(pts, axis=-1))
-    t = np.clip((z[sel] - gun_exit_m) / 0.02, 0, 1)
-    t = (t * t * (3 - 2 * t))[:, None, None, None]
-    b[sel] = wide * (1 - t) + b[sel] * t
+    if gun_field is not None:
+        wide = gun_field(np.stack(pts, axis=-1))
+        t = np.clip((z[sel] - gun_exit_m) / 0.02, 0, 1)
+        t = (t * t * (3 - 2 * t))[:, None, None, None]
+        b[sel] = wide * (1 - t) + b[sel] * t
     keep = (z >= 0.449 + column_shift - (1e-14 if column_shift else 0)) & (
         z <= 1.601 + column_shift + (1e-14 if column_shift else 0)
     )
+    return z[keep], r, a, b[keep], column_info
+
+
+def build(level, order):
+    from temsim.physics.hard_edge_lens import window_mask, windowed_field
+    from tempfile import TemporaryDirectory
+    from zipfile import ZIP_DEFLATED, ZipFile
+
+    name = f"magnetic{level}-p{order}"
+    receipt = read(OUT / (name + ".json"))
+    field_file = OUT / (name + ".sol")
+    if sha(field_file) != receipt["solution_sha256"]:
+        raise ValueError("FEM solution checksum mismatch")
+    mesh, space, u, H, _, mu, _, _, metadata = setup(level, order)
+    u.Load(str(field_file))
+    cfg = DEFAULTS["bore"]
+    recipe, drives = inputs()
+    symmetry = round_lens_symmetry(recipe, drives, cfg)
+    edge = hard_edge_lens(recipe, drives, DEFAULTS.get("hard_edge"))
+    gun_exit_m = exit_from_tip_mm(recipe) * 0.001
+    frame = {"gun_exit_m": gun_exit_m} if gun_exit_m != 0.45 else {}
+    registration = {}
+    field = mu_0 * mu * H
+    gz, gr, ga, gun, overlap, shield_info = sample_gun(mesh, u, field, metadata, recipe, cfg)
+    cz, cr, ca, column, column_info = sample_column(mesh, u, field, metadata, recipe, cfg, registration, overlap)
+
+    def save(kind, z, r, values):
+        path = OUT / f"{name}-{kind}.npz"
+        from temsim.physics.bore_interpolation import CYLINDER_STENCIL
+        provenance = {"cylinder_stencil": CYLINDER_STENCIL} if kind.startswith("column") else {}
+        np.savez_compressed(path, z_m=z, radii_m=r, polar_field_T=values, **provenance,
+                            field_sha=receipt["solution_sha256"], **frame)
+        return path
+
     if symmetry is not None:
-        b = b.copy()
-        b[keep] = symmetry(z[keep], a, b[keep])
-    edge_record = None
-    if hard_edge is not None:
-        np.savez_compressed(OUT / (name + "-column-native.npz"), z_m=z[keep], radii_m=r,
-                            polar_field_T=b[keep], field_sha=receipt["solution_sha256"], **frame)
-        edge_record = dict(hard_edge.record, axial_B2_kept_gun=gun_kept,
-                           axial_B2_kept_column=axial_energy_kept(z[keep], b[keep], hard_edge.mask(z[keep])))
-        b = b.copy()
-        b[keep] = hard_edge(z[keep], b[keep])
-    np.savez_compressed(
-        OUT / (name + "-column.npz"),
-        z_m=z[keep],
-        radii_m=r,
-        polar_field_T=b[keep],
-        field_sha=receipt["solution_sha256"],
-        **frame,
-    )
-    write(
-        name + "-bore.json",
-        dict(
-            solution_sha256=receipt["solution_sha256"],
-            gun_table_sha256=sha(OUT / (name + "-gun.npz")),
-            column_table_sha256=sha(OUT / (name + "-column.npz")),
-            gun_interpolation="Periodic trilinear interpolation of the magnetic field table",
-            column_dz_mm=cfg["column_axial_pitch_mm"],
-            azimuth_nodes=len(a),
-            round_lens_symmetry=None if symmetry is None else symmetry.record,
-            hard_edge_lens=edge_record,
-            radius_mm=float(r[-1] * 1000),
-            **shield_info,
-            **column_info,
-            **frame,
-        ),
-    )
+        gun = symmetry(gz, ga, gun)
+        column = symmetry(cz, ca, column)
+    if edge is not None:
+        gun_native = save("gun-native", gz, gr, gun)
+        column_native = save("column-native", cz, cr, column)
+        gun.fill(0)
+        column.fill(0)
+        windows = {row["source"]: row for row in edge["windows"]}
+        args = edge["shield_planes_from_tip_mm"], edge["edge_smoothing_mm"]
+        basis = OUT / f"{name}-windings.npz"
+        records = {}
+        sum_u = np.zeros(space.ndof)
+        with ZipFile(basis, "w", compression=ZIP_DEFLATED, allowZip64=True) as archive, TemporaryDirectory(dir=OUT) as work:
+            from pathlib import Path
+            stage = Path(work) / "component.npy"
+            for key, component, component_h in linear_winding_solutions(mesh, space, mu, metadata, recipe, drives, order):
+                print("Sampling hard-edge winding", key, flush=True)
+                sum_u += component.vec.FV().NumPy()
+                one_window = [windows[key]]
+                gw, cw = window_mask(gz, one_window, *args), window_mask(cz, one_window, *args)
+                carry_gun = np.any(gw) or np.any(cw[cz < gun_exit_m + .02])
+                component_field = mu_0 * mu * component_h
+                excitation = recipe, {k: drives[k] if k == key else 0. for k in drives}
+                overlap = None
+                if carry_gun:
+                    _, _, _, g, overlap, _ = sample_gun(mesh, component, component_field, metadata, recipe, cfg, excitation)
+                    if symmetry is not None:
+                        g = symmetry(gz, ga, g)
+                else:
+                    g = None
+                if np.any(cw):
+                    _, _, _, c, _ = sample_column(mesh, component, component_field, metadata, recipe, cfg,
+                                                  registration, overlap, excitation)
+                    if symmetry is not None:
+                        c = symmetry(cz, ca, c)
+                else:
+                    c = None
+                record = records[key] = {"current_a": drives[key]}
+                for kind, values, weights, output, grid in (("gun", g, gw, gun, (gz, gr, ga)),
+                                                            ("column", c, cw, column, (cz, cr, ca))):
+                    windowed = windowed_field(values, grid[0], grid[1], grid[2], weights) if np.any(weights) else None
+                    if windowed is None:
+                        continue
+                    lo, hi, clipped = windowed
+                    output[lo:hi] += clipped
+                    name_in_basis = f"{len(records)-1}_{kind}"
+                    np.save(stage, clipped, allow_pickle=False)
+                    archive.write(stage, name_in_basis + ".npy")
+                    record[kind] = {"key": name_in_basis, "start": lo, "stop": hi}
+        expected = u.vec.FV().NumPy()
+        relative = float(np.linalg.norm(sum_u-expected) / max(np.linalg.norm(expected), 1.0))
+        if relative > 1e-6:
+            raise ValueError(f"The winding potentials do not reconstruct the full linear solve ({relative:g})")
+        edge.update(basis_sha256=sha(basis), contributions=records, potential_superposition_relative_error=relative,
+                    gun_native_sha256=sha(gun_native), column_native_sha256=sha(column_native))
+    gun_file = save("gun", gz, gr, gun)
+    column_file = save("column", cz, cr, column)
+    write(name + "-bore.json", dict(
+        solution_sha256=receipt["solution_sha256"],
+        gun_table_sha256=sha(gun_file), column_table_sha256=sha(column_file),
+        gun_interpolation="Periodic trilinear interpolation of the magnetic field table",
+        column_dz_mm=cfg["column_axial_pitch_mm"], azimuth_nodes=len(ca),
+        round_lens_symmetry=None if symmetry is None else symmetry.record,
+        hard_edge_lens=edge, radius_mm=float(cr[-1] * 1000),
+        **shield_info, **column_info, **frame,
+    ))
 
 
 if __name__ == "__main__":

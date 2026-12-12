@@ -25,11 +25,10 @@ from PySide6.QtWidgets import (
 )
 
 from temsim.gui.job_coordinator import CoordinatedPool, ResourceClaim
-from temsim.gui.coherent_result_labels import coherent_preview_text as _coherent_preview_text
 from temsim.calculation_progress import CalculationProgress, callback_progress
 from temsim.instrument_snapshot import capture_instrument_snapshot
 from temsim.simulation_modes import coherent_mode_issue, require_coherent_mode
-from temsim.physics.mixed_wave_pipeline import MixedWaveObservationSession, MixedWaveRequest, simulate_mixed_wave
+from temsim.physics.mixed_wave_pipeline import MixedWaveObservationSession, MixedWaveRequest
 from temsim.physics.mixed_wave_particles import particle_source_from_result
 from temsim.physics.compute_backend import require_coherent_cuda
 

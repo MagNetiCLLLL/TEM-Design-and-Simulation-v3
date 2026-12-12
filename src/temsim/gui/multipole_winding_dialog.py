@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout, QLineEdit,
 
 from temsim.gui.coil_winding_dialog import _finite_number, _label
 from temsim.gui.transverse_winding_dialog import _roundtrip_text, _signed_number
-from temsim.part_model_document import MULTIPOLE_WINDING_SOURCE_NOTE
+from temsim.assembly.part_model_document import MULTIPOLE_WINDING_SOURCE_NOTE
 from temsim.multipole_current import (
     MATRIX_FIELD, BIAS_FIELD, electrical_channel_count, validate_multipole_current_inputs,
 )

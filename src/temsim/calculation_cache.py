@@ -705,7 +705,7 @@ def _all_z_multipole_dependencies(state):
     if assembly is None:return None
     from dataclasses import asdict
     from temsim import multipole_current,multipole_winding
-    from temsim.cad_probe_winding import FIELDS as LEGACY_HP_FIELDS
+    from temsim.cad.probe_winding import FIELDS as LEGACY_HP_FIELDS
     from temsim.immutable_json import json_digest
     from temsim.instrument_snapshot import encode_instrument
     from temsim.lens_pose import lens_pose_registration

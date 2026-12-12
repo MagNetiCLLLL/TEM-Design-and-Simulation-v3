@@ -357,7 +357,7 @@ def _meaning(part, path, by_key):
     if path and path[0] == "derived" and field == "radial_thickness_mm":
         return "Radial thickness", "physical" if profile in _ANNULAR else "unknown", (
             "Derived radial thickness = (mechanical_outer_diameter_mm − mechanical_inner_diameter_mm) / 2; no independent thickness field is stored.")
-    from temsim.part_model_apertures import has_optional_plate_thickness
+    from temsim.assembly.part_model_apertures import has_optional_plate_thickness
     if field == "plate_thickness_mm" and has_optional_plate_thickness(part):
         return "Aperture plate thickness (0 = unspecified)", "physical", (
             "Actual material thickness along the aperture's local axis, in mm. "
@@ -428,7 +428,7 @@ def _meaning(part, path, by_key):
     if field.startswith("offset_") or field in {"detector_axis_rotation_deg", "point_spread_rotation_deg"}:
         return label, "operating", "Configured operating alignment/response setting, separate from the nominal material envelope."
     if part.get("aperture_plate_form") == "perforated_strip":
-        from temsim.part_model_apertures import dimension_semantics
+        from temsim.assembly.part_model_apertures import dimension_semantics
         known = dimension_semantics(part)
         if field in known:
             label, description = known[field]

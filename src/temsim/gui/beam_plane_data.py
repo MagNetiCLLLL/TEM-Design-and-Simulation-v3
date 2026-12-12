@@ -368,28 +368,6 @@ def _histogram_range(bounds):
     return low, high
 
 
-def spatial_histogram(data: BeamPlaneData, bins=64, *, projection_angle_deg=0.0, range_m=None):
-    """Return (source-fraction bins, X edges, Y edges), with no viewport rescale."""
-    if not data.weights_valid:
-        raise ValueError("Source probabilities are unavailable for this plane.")
-    bins = _histogram_bins(bins)
-    angle = math.radians(float(projection_angle_deg))
-    if not math.isfinite(angle):
-        raise ValueError("Projection angle must be finite.")
-    c, s = math.cos(angle), math.sin(angle)
-    x, y = c * data.x_m + s * data.y_m, -s * data.x_m + c * data.y_m
-    if range_m is None:
-        half_x = max(float(np.max(np.abs(x))) if x.size else 0.0, 1.0e-15)
-        half_y = max(float(np.max(np.abs(y))) if y.size else 0.0, 1.0e-15)
-        bounds = ((-half_x, half_x), (-half_y, half_y))
-    else:
-        bounds = tuple(_histogram_range(axis) for axis in range_m)
-        if len(bounds) != 2:
-            raise ValueError("Spatial histogram needs X and Y bounds.")
-    result = np.histogram2d(x, y, bins=bins, range=bounds, weights=data.source_fraction)
-    return tuple(_frozen(value) for value in result)
-
-
 def angular_histogram(data: BeamPlaneData, bins=64, *, range_mrad=None):
     """Return weighted polar-angle bins and edges in mrad; no signal renormalisation."""
     if not data.weights_valid:

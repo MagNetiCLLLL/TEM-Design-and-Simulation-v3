@@ -1703,8 +1703,8 @@ class PhysicalLayoutView(QWidget):
 
     def _add_placed_material_cuts(self, parts):
         from temsim.immutable_json import thaw_json
-        from temsim.part_model_3d import part_model_from_document
-        from temsim.part_model_features import _input_solid
+        from temsim.assembly.part_model_3d import part_model_from_document
+        from temsim.assembly.part_model_features import _input_solid
 
         documents = {}
         for part in parts:
@@ -1933,8 +1933,8 @@ class PhysicalLayoutView(QWidget):
 
     def _add_sample_stage_material_section(self, source_stage) -> None:
         """Draw the same saved mechanical holder as the 3D/STEP views."""
-        from temsim.part_model_3d import part_model_from_document
-        from temsim.assembly_section import mesh_section
+        from temsim.assembly.part_model_3d import part_model_from_document
+        from temsim.assembly.section import mesh_section
         document = {"parts": [part.data for part in self._part_by_key.values()
                               if part.module_key == source_stage.module_key]}
         shift = float(source_stage.center_z_mm) - float(source_stage.data["local_center_z_mm"])
@@ -2313,7 +2313,7 @@ class PhysicalLayoutView(QWidget):
             )
         )
         pole_assessment = self._eds_pole_centerline_assessment(geometry)
-        from temsim.cad_detectors import eds_head_geometry
+        from temsim.cad.detectors import eds_head_geometry
         head = eds_head_geometry(part.data, {
             key: value.data for key, value in self._part_by_key.items()
         })
@@ -3689,7 +3689,7 @@ class PhysicalLayoutView(QWidget):
         else:
             self.energy_filter_structure.display_result(result)
             self._filter_structure_pending = False
-        from temsim.assembly_model_3d import assembly_render_values
+        from temsim.assembly.model_3d import assembly_render_values
         snapshot = getattr(result, "state_snapshot", None)
         geometry_values = assembly_render_values(snapshot)
         assembly = self.assembly_3d._assembly
@@ -3710,7 +3710,7 @@ class PhysicalLayoutView(QWidget):
     def display_geometry(self, assembly, layout, state) -> None:
         """Draw installed components without publishing a calculated result."""
         if self.assembly_3d._assembly is not assembly:
-            from temsim.assembly_model_3d import assembly_render_values
+            from temsim.assembly.model_3d import assembly_render_values
             self.set_assembly(assembly, assembly_render_values(state))
         self._result = None
         self._draw_section(assembly, layout, state)
@@ -3766,8 +3766,6 @@ class PhysicalLayoutView(QWidget):
         segments = assembly.vacuum_bore_segments
         minimum_diameter = min(float(item.inner_diameter_mm) for item in segments)
         maximum_diameter = max(float(item.inner_diameter_mm) for item in segments)
-        start = min(item.start_z_mm for item in self._records)
-        end = max(item.end_z_mm for item in self._records)
         vacuum_z, vacuum_upper, vacuum_lower = vacuum_bore_plot_points(
             assembly
         )
@@ -3915,9 +3913,9 @@ class PhysicalLayoutView(QWidget):
                     "size": 7,
                 })
 
-        from temsim.cad_stage_holder import physical_liner_rows
-        from temsim.part_model_3d import part_model_from_document
-        from temsim.assembly_section import mesh_section
+        from temsim.cad.stage_holder import physical_liner_rows
+        from temsim.assembly.part_model_3d import part_model_from_document
+        from temsim.assembly.section import mesh_section
         for row in physical_liner_rows(assembly, runtime_values=self.assembly_3d._runtime_values):
             model = part_model_from_document({"parts": [row]}, row["key"], angular_segments=16,
                                              include_children=False)
@@ -4706,14 +4704,6 @@ class TransverseBeamView(QWidget):
             y_half = self.DEFAULT_HALF_RANGE_DISPLAY
         self._view_scale_initialized = True
         self._apply_centered_view_ranges(x_half, y_half)
-
-    @staticmethod
-    def _branch_at_plane(simulation, z_mm):
-        if z_mm <= float(simulation.incident.z[-1]) + 1.0e-9:
-            return simulation.incident
-        return simulation.branches.get(
-            "000", next(iter(simulation.branches.values()), simulation.incident)
-        )
 
     @staticmethod
     def _interpolate(values, z_values, z_mm):

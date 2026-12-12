@@ -69,7 +69,7 @@ def synchronize_gap_faces(document, lens, previous_lens):
     gap = _positive(lens['pole_gap_mm'], 'pole gap')
     _set_extent(upper, float(upper['local_start_z_mm']), center-gap/2)
     _set_extent(lower, center+gap/2, float(lower['local_end_z_mm']))
-    from temsim.part_model_3d import _pole_section
+    from temsim.assembly.part_model_3d import _pole_section
     for pole in poles:
         _pole_section(pole, pole['local_start_z_mm'], pole['local_end_z_mm'])
 
@@ -90,7 +90,7 @@ def _synchronize_coil_radials(document, lens, inner, outer):
         owners = [p for p in document['parts']
                   if p.get('shared_housing_key') == lens['shared_housing_key']
                   and p.get('mechanical_profile') == 'magnetic_lens_assembly']
-    from temsim.cad_round_lens_end_hardware import FAMILY_PREFIXES
+    from temsim.cad.round_lens_end_hardware import FAMILY_PREFIXES
     for owner in owners:
         coil = _coil_for(document, owner)
         _native_child(coil, 'winding radial dimensions')

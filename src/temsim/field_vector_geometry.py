@@ -13,11 +13,11 @@ from types import MappingProxyType
 
 import numpy as np
 
-from temsim.assembly_model_3d import assembly_model_from_assembly, assembly_render_values
+from temsim.assembly.model_3d import assembly_model_from_assembly, assembly_render_values
 from temsim.component_representation import (
     SHARED_DEFLECTOR_HOSTS, belongs_to_material_selection, is_reference_without_material, representation_note,
 )
-from temsim.part_model_3d import TriangleMesh, _segments
+from temsim.assembly.part_model_3d import TriangleMesh, _segments
 
 
 def _immutable_array(value):

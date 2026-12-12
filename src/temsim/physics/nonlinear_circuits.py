@@ -121,7 +121,7 @@ def resolve_nonlinear_provider(state, key, native, binding, *, prepare_only=Fals
         if part.key not in parts and is_magnetostatic_body(part.data) and part.start_z_mm < centre+half and part.end_z_mm > centre-half:
             data = _global_part_geometry_data(part, by_key)
             neighbours[part.key] = dict(key=part.key, start_z_mm=part.start_z_mm, end_z_mm=part.end_z_mm, data=data)
-    from temsim.cad_vacuum_tube import terminal_field_part
+    from temsim.cad.vacuum_tube import terminal_field_part
     tube = terminal_field_part(state._resolved_assembly)
     if tube is not None and tube["start_z_mm"] < centre+half and tube["end_z_mm"] > centre-half:
         neighbours[tube["key"]] = tube

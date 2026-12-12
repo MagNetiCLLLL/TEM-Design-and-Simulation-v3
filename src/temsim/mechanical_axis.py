@@ -58,16 +58,6 @@ class ResolvedMechanicalAxis:
     def by_key(self):
         return {placement.key: placement for placement in self.placements}
 
-    def clearance_between(self, upstream_key, downstream_key):
-        for relation in self.clearances:
-            if (
-                relation.upstream_key == upstream_key
-                and relation.downstream_key == downstream_key
-            ):
-                return relation.clearance_mm
-        raise KeyError((upstream_key, downstream_key))
-
-
 def _placement_from_component(component, permission):
     center = float(component.mechanical_center_from_tip_mm)
     length = float(component.mechanical_length_mm)

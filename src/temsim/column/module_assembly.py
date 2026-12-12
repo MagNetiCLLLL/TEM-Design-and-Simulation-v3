@@ -7,15 +7,10 @@ from types import MappingProxyType
 from temsim import module_manifest
 from temsim.component_representation import non_material_role, vacuum_context_only
 from temsim.component_keys import (
-    AC_DEFLECTOR,
     BEAM_DEFLECTOR,
-    C1_APERTURE,
     CONDENSER_APERTURE_2,
     CONDENSER_APERTURE_3,
-    CONDENSER_DEFLECTOR,
     CONDENSER_LENS_1,
-    CONDENSER_STIGMATOR,
-    DESCAN_DEFLECTOR,
     ENERGY_FILTER_BIAS_TUBE,
     ENERGY_FILTER_CAMERA_DEFLECTOR,
     ENERGY_FILTER_DYNAMIC_FOCUS_QUADRUPOLE,
@@ -26,31 +21,12 @@ from temsim.component_keys import (
     ENERGY_FILTER_SLIT,
     ENERGY_FILTER_TAPERED_PRISM,
     ENERGY_FILTER_ZEBRA,
-    FEG_ACCELERATOR,
-    FEG_DEFLECTOR,
-    FEG_ELECTROSTATIC_LENS,
-    FEG_EXTRACTOR,
-    FEG_MONOCHROMATOR_WIEN,
-    FEG_STIGMATOR,
     FEG_TIP,
-    GUN_EXTRACTOR_APERTURE,
-    IMAGE_DIFFRACTION_DEFLECTOR,
-    MINI_CONDENSER,
     NANOPULSER_APERTURE,
     NANOPULSER_DEFLECTOR,
-    OBJECTIVE_APERTURE,
     OBJECTIVE_LENS,
-    OBJECTIVE_STIGMATOR,
-    PROBE_CORRECTOR_KEYS,
     PROBE_DP12_SCAN_DEFLECTOR,
-    THERMIONIC_ACCELERATOR,
-    THERMIONIC_ANODE_APERTURE,
-    THERMIONIC_C1_APERTURE,
     THERMIONIC_CATHODE,
-    THERMIONIC_DEFLECTOR,
-    THERMIONIC_GUN_LENS,
-    THERMIONIC_STIGMATOR,
-    THERMIONIC_WEHNELT,
 )
 
 
@@ -183,12 +159,6 @@ class ResolvedAssembly(ModuleAssembly):
     vacuum_bore_segments: tuple[VacuumBoreSegment, ...]
     vacuum_liner_segments: tuple[VacuumLinerSegment, ...]
 
-    def selected_path(self, module_type):
-        for selected_type, path in self.selected_module_paths:
-            if selected_type == module_type:
-                return path
-        raise KeyError(module_type)
-
     def part(self, key):
         for part in self.parts:
             if part.key == key:
@@ -202,13 +172,6 @@ class ResolvedAssembly(ModuleAssembly):
         return MappingProxyType({
             part.key: part.definition_id for part in self.parts
         })
-
-    @property
-    def maximum_vacuum_inner_diameter_mm(self):
-        return max(
-            segment.inner_diameter_mm for segment in self.vacuum_bore_segments
-        )
-
 
 def _module_continuous_vacuum_tube(module, origin):
     """Return the photo-scaled C1/C2-to-objective tube, when declared."""

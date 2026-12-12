@@ -53,18 +53,23 @@ def principal_maps(tracer, z_start_mm):
     Returns z_mm, P with shape (planes, 2, 4) mapping (x, y, tx, ty) at the
     start to (x, y) downstream, and the (4, 4) map to the specimen state.
     """
+    return _principal_differences(tracer, z_start_mm)[:3]
+
+
+def _principal_differences(tracer, z_start_mm):
+    """Cancel even-order deflection and retain the discrepancy between one-sided angle derivatives."""
     steps = np.array([POSITION_STEP_M, POSITION_STEP_M, ANGLE_STEP_RAD, ANGLE_STEP_RAD])
-    initial = np.zeros((5, 4))
-    initial[1:] = np.diag(steps)
+    initial = np.vstack((np.zeros((1, 4)), np.diag(steps), -np.diag(steps)))
     z, xy, end = tracer(z_start_mm, initial)
     xy = np.asarray(xy, float)
     end = np.asarray(end, float)
     if not (np.isfinite(xy).all() and np.isfinite(end).all()):
         raise ValueError(f"A principal ray from {z_start_mm:.3f} mm left the traced field")
-    positions = (xy[1:] - xy[0]) / steps[:, None, None]          # (4, planes, 2)
+    positions = (xy[1:5] - xy[5:]) / (2 * steps[:, None, None])  # (4, planes, 2)
     maps = np.transpose(positions, (1, 2, 0))                     # (planes, 2, 4)
-    specimen = ((end[1:] - end[0]) / steps[:, None]).T            # (4, 4)
-    return np.asarray(z, float), maps, specimen
+    specimen = ((end[1:5] - end[5:]) / (2 * steps[:, None])).T    # (4, 4)
+    difference = (xy[3:5] + xy[7:9] - 2 * xy[0]) / ANGLE_STEP_RAD
+    return np.asarray(z, float), maps, specimen, difference.transpose(1, 2, 0)
 
 
 def _parabola_vertex(x, y):
@@ -92,23 +97,80 @@ def _magnification(a):
     u, s, vt = np.linalg.svd(a)
     rotation = u @ vt
     det = float(np.linalg.det(a))
+    # Object and image axes of the larger stretch, modulo pi. At equal
+    # magnification a principal axis is arbitrary, even with Larmor rotation.
+    object_axis = image_axis = None
+    if s[0] - s[1] > 64 * np.finfo(float).eps * s[0]:
+        object_axis = math.atan2(vt[0, 1], vt[0, 0]) % math.pi
+        image_axis = math.atan2(u[1, 0], u[0, 0]) % math.pi
     return dict(magnification_magnitude=math.sqrt(abs(det)),
                 principal_magnifications=[float(v) for v in s],
+                major_object_axis_rad=object_axis, major_image_axis_rad=image_axis,
                 rotation_rad=float(math.atan2(rotation[1, 0], rotation[0, 0])),
                 determinant=det)
 
 
+def _line_foci(z, b):
+    """Rank losses of the piecewise-linear angle map within one image basin.
+
+    A line focus is a zero of det(B), not a minimum of the larger sorted
+    singular value. Both roots can lie in the same grid interval. A round
+    point image has a double root. A nonsingular minimum has no line foci.
+    """
+    def det(m):
+        return m[:, 0, 0] * m[:, 1, 1] - m[:, 0, 1] * m[:, 1, 0]
+
+    delta = np.diff(b, axis=0)
+    # det(B_i + t * delta_i) = a*t**2 + h*t + c, 0 <= t <= 1.
+    a = det(delta)
+    c = det(b)
+    # Evaluate the mixed term directly to retain a root close to a grid node.
+    u = b[:-1]
+    h = (u[:, 0, 0] * delta[:, 1, 1] + u[:, 1, 1] * delta[:, 0, 0]
+         - u[:, 0, 1] * delta[:, 1, 0] - u[:, 1, 0] * delta[:, 0, 1])
+    # The quadratic is bounded by its three Bernstein coefficients.
+    middle = c[:-1] + 0.5 * h
+    candidates = (np.minimum(np.minimum(c[:-1], c[1:]), middle) <= 0) & (
+        np.maximum(np.maximum(c[:-1], c[1:]), middle) >= 0)
+    roots = []
+    roundoff = 64 * np.finfo(float).eps * np.max(np.abs(b))
+    for j in np.flatnonzero(candidates):
+        if a[j] == 0 and h[j] == 0:
+            return []  # continuously singular, no isolated pair
+        disc = h[j] ** 2 - 4 * a[j] * c[j]
+        noise = 64 * np.finfo(float).eps * (h[j] ** 2 + abs(4 * a[j] * c[j]))
+        if disc < -noise:
+            # A round point image can miss the exact zero by interpolation roundoff.
+            t = -0.5 * h[j] / a[j]
+            if np.linalg.norm(b[j] + t * delta[j]) > roundoff:
+                continue
+            positions = [t, t]
+        elif a[j] == 0:
+            positions = [-c[j] / h[j]]
+        elif abs(disc) <= noise:
+            positions = [-0.5 * h[j] / a[j]] * 2
+        else:
+            q = -0.5 * (h[j] + math.copysign(math.sqrt(disc), h[j]))
+            positions = [q / a[j], c[j] / q]
+        for t in positions:
+            if c[j + 1] == 0 and abs(t - 1) <= 64 * np.finfo(float).eps:
+                t = 1.0  # assign a shared node to its following interval
+            if 0 <= t < 1 or (j == len(a) - 1 and t == 1):
+                roots.append(float(z[j] + t * (z[j + 1] - z[j])))
+    return sorted(roots)
+
+
 def images_of_plane(tracer, z_start_mm, z_stop_mm):
     """First-order images of the start plane between the start and z_stop_mm."""
-    z, maps, _ = principal_maps(tracer, z_start_mm)
+    z, maps, _, difference = _principal_differences(tracer, z_start_mm)
     keep = (z > z_start_mm) & (z < z_stop_mm)
-    z, maps = z[keep], maps[keep]
+    z, maps, difference = z[keep], maps[keep], difference[keep]
     if len(z) < 3:
         raise ValueError("Too few recorded planes to search for an image")
     b = maps[:, :, 2:]
     norm = np.linalg.norm(b, axis=(1, 2))
     scale = float(norm.max())
-    singular = np.linalg.svd(b, compute_uv=False)                # (planes, 2)
+    peaks = np.array([0, *_local_minima(-norm), len(z) - 1])
     images = []
     for i in _local_minima(norm):
         at = _parabola_vertex(z[i - 1:i + 2], norm[i - 1:i + 2] ** 2)
@@ -116,15 +178,37 @@ def images_of_plane(tracer, z_start_mm, z_stop_mm):
         residual = float(np.linalg.norm(local[:, 2:]))
         if residual > IMAGE_RELATIVE_RESIDUAL * scale:
             continue
-        lo, hi = max(0, i - 400), min(len(z), i + 401)
-        line_foci = []
-        for k in range(2):
-            j = lo + int(np.argmin(singular[lo:hi, k]))
-            j = min(max(j, 1), len(z) - 2)
-            line_foci.append(_parabola_vertex(z[j - 1:j + 2], singular[j - 1:j + 2, k] ** 2))
+        # Adjacent maxima delimit this image independently of local grid pitch.
+        k = np.searchsorted(peaks, i)
+        lo, hi = peaks[k - 1], peaks[k] + 1
+        line_foci = _line_foci(z[lo:hi], b[lo:hi])
+        split = line_foci[1] - line_foci[0] if len(line_foci) == 2 else None
         images.append(dict(z_mm=at, residual_m_per_rad=residual, relative_residual=residual / scale,
-                           line_foci_mm=sorted(line_foci), **_magnification(local[:, :2])))
+                           line_foci_mm=line_foci, line_focus_split_mm=split,
+                           one_sided_difference_m_per_rad=float(np.linalg.norm(_interpolate(z, difference, at))),
+                           **_magnification(local[:, :2])))
     return images
+
+
+def source_relay_diagnostic(tracer, specimen_mm):
+    """Locate the image of the transfer-doublet midpoint near virtual DP12.
+
+    This is an independent source-image check. A design reference alone does
+    not supply a tolerance or the calibrated scan-coil pivot of an instrument.
+    """
+    midpoint = .5 * (component_plane_mm("probe_tl22_lens") + component_plane_mm("probe_tl21_lens"))
+    target = component_plane_mm("probe_dp12_scan_deflector")
+    lo, hi = component_plane_mm("probe_tl12_lens"), component_plane_mm("mini_condenser")
+    if not midpoint < lo < target < hi < specimen_mm:
+        raise ValueError("Invalid transfer-doublet, TL12, virtual DP12 or Mini reference plane order")
+    images = [image for image in images_of_plane(tracer, midpoint, specimen_mm)
+              if lo < image["z_mm"] < hi]
+    image = min(images, key=lambda row: abs(row["z_mm"] - target), default=None)
+    return dict(source="TL22/TL21 midpoint", source_plane_mm=midpoint,
+                target="virtual DP12", target_plane_mm=target,
+                search_interval_mm=[lo, hi], image=image,
+                plane_offset_mm=None if image is None else image["z_mm"] - target,
+                qualification="Diagnostic only. No calibrated DP12 offset tolerance is assumed.")
 
 
 def radial_coma(tracer, pivot_mm, semi_angle_rad, tilt_rad, azimuths=16):
@@ -137,17 +221,17 @@ def radial_coma(tracer, pivot_mm, semi_angle_rad, tilt_rad, azimuths=16):
     (isotropic) coma is Re(p)/tilt; Im(p)/tilt is the anisotropic part.
     """
     _, _, m = principal_maps(tracer, pivot_mm)
-    a, b, c, d = m[:2, :2], m[:2, 2:], m[2:, :2], m[2:, 2:]
-    focus = -np.linalg.solve(b, a)            # start slope that lands on the axis
-    angle = c + d @ focus                      # specimen angle per start position
     phi = np.arange(azimuths) * 2 * np.pi / azimuths
     w = np.concatenate([[0j], *(f * semi_angle_rad * np.exp(1j * phi) for f in (0.5, 1.0))])
-    target = np.stack((w.real, w.imag), axis=1)
-    x = np.linalg.solve(angle, target.T).T
-    t = x @ focus.T
+    # Back-propagate the complete specimen state (0, 0, tx, ty).
+    # At a conjugate pivot B can be singular even for a regular full map.
+    target = np.zeros((4, len(w)))
+    target[2:] = w.real, w.imag
+    focused = np.linalg.solve(m, target).T
     landings = []
     for sign in (1.0, -1.0):
-        initial = np.column_stack((x, t + np.array([sign * tilt_rad, 0.0])))
+        initial = focused.copy()
+        initial[:, 2] += sign * tilt_rad
         _, _, end = tracer(pivot_mm, initial)
         end = np.asarray(end, float)
         if not np.isfinite(end).all():
@@ -186,7 +270,11 @@ def evaluate(tracer, specimen_mm, definitions=None):
     """Check every declared relation; returns a JSON-ready report."""
     definitions = definitions or load_definitions()
     report = dict(schema="probe-corrector-conjugacy-report-v1",
-                  method="Paraxial principal rays from each source plane; image = minimum of the 2x2 position-per-angle block.")
+                  method="Symmetric principal-ray differences. Images minimise the norm of the position-per-angle block B.",
+                  position_step_m=POSITION_STEP_M, angle_step_rad=ANGLE_STEP_RAD,
+                  diagnostics="Line foci are det(B) zeros. Split is given only for two roots. The one-sided difference "
+                              "is the Frobenius norm of the forward minus backward B estimate at the image. "
+                              "These diagnostics and principal magnifications do not set pass/fail criteria.")
     relations = {}
 
     rule = definitions["hp2_to_hp1"]
@@ -211,6 +299,7 @@ def evaluate(tracer, specimen_mm, definitions=None):
     images = images_of_plane(tracer, source, specimen_mm)
     zeros, scan = coma_free_planes(tracer, lo, hi, rule["probe_semi_angle_mrad"] * 1e-3, rule["tilt_mrad"] * 1e-3)
     row = dict(source_plane_mm=source, images=images, coma_free_planes_mm=zeros, coma_scan=scan,
+               probe_semi_angle_mrad=rule["probe_semi_angle_mrad"], tilt_mrad=rule["tilt_mrad"],
                search_interval_mm=[lo, hi])
     candidates = [(i, z) for i in images for z in zeros]
     if not candidates:

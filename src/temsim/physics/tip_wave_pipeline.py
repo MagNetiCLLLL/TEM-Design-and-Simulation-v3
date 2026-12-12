@@ -273,7 +273,6 @@ def _register_observation_prefix(identity, checkpoint, store, request, *, cancel
 def _surface_segment(state, request, snapshot, *, use_cache, cancelled, progress_callback,
                      instrument_digest):
     """Near-tip development stage; never mislabelled as a gun-exit BeamState."""
-    import numpy as np
     from temsim.physics.surface_wave import compute_surface_wave, _CACHE
     model = state.electron_gun.emitter.surface_model
     if model is None or model.coherence is None:
@@ -367,58 +366,6 @@ def _retain(key, result, maximum_bytes=_MAXIMUM_CACHE_BYTES):
     _STAGES.move_to_end(key)
     while len(_STAGES) > 8 or sum(v[1] for v in _STAGES.values()) > maximum_bytes:
         _STAGES.popitem(last=False)
-
-
-class TipWaveObservationSession:
-    """Observe multiple exact Z planes from one privately captured instrument.
-
-    Supply the detached instrument controls captured at the user's Calculate
-    command. Snapshot capture and the first restore run lazily inside the first
-    observation worker. Later requests change only Z; no downstream wave/source
-    state is accepted. A caller editing physical inputs must create a new session.
-    """
-
-    def __init__(self, detached_state, request, *, use_cache=True):
-        import threading
-        request.validate()
-        if request.stop != "plane":
-            raise ValueError("A live observation session requires stop='plane'")
-        self.__pending_state = detached_state
-        self.__request = request
-        self.__use_cache = use_cache
-        self.__snapshot = self.__working = self.__instrument_digest = None
-        self.__scan_preparation = {}
-        self.__lock = threading.Lock()
-
-    def observe(self, z_mm, *, cancelled=lambda: False, progress_callback=None):
-        from temsim.physics.retired_tip_wave import reject_retired_tip_coherent_workflow
-        reject_retired_tip_coherent_workflow()
-        request = replace(self.__request, observation_z_mm=z_mm).validate()
-        if cancelled():
-            raise InterruptedError("Tip wave observation cancelled")
-        if not self.__lock.acquire(blocking=False):
-            raise RuntimeError("Only one observation may execute in a coherent session at a time")
-        try:
-            state = self.__pending_state if self.__snapshot is None else self.__working
-            request = require_tip_wave_cuda(request, state=state)
-            if self.__snapshot is None:
-                snapshot = capture_instrument_snapshot(self.__pending_state)
-                working = snapshot.restore()
-                identity = snapshot.digest
-                self.__snapshot, self.__working = snapshot, working
-                self.__instrument_digest = identity
-                self.__pending_state = None
-            else:
-                self.__snapshot.verify_current_inputs(self.__working)
-            if cancelled():
-                raise InterruptedError("Tip wave observation cancelled before execution")
-            return _execute_tip_wave(self.__working, request, self.__snapshot, self.__instrument_digest,
-                use_cache=self.__use_cache, cancelled=cancelled, progress_callback=progress_callback,
-                scan_preparation_cache=self.__scan_preparation)
-        finally:
-            self.__lock.release()
-            from temsim.physics.wave_device import release_device_memory
-            release_device_memory()
 
 
 def simulate_tip_wave(state, request=TipWaveRequest(), *, use_cache=True,

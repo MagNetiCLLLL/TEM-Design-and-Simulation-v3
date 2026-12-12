@@ -9,7 +9,7 @@ from uuid import uuid4
 from PySide6.QtCore import QObject, QProcess, QProcessEnvironment, QTimer, Signal, Qt
 from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPlainTextEdit, QProgressBar, QPushButton, QVBoxLayout
 
-from temsim.cad_runtime import cad_interpreter, cad_process_root, setup_instructions
+from temsim.cad.runtime import CAD_GEOMETRY_WORKER, cad_interpreter, cad_process_root, setup_instructions
 
 
 def request_digest(value):
@@ -31,7 +31,7 @@ class CadGeometryJob(QObject):
         super().__init__(parent)
         self.project_root = Path(project_root or cad_process_root()).resolve()
         self.interpreter = cad_interpreter(self.project_root, interpreter)
-        self.worker = Path(worker or Path(__file__).resolve().parents[1] / "cad_geometry_worker.py")
+        self.worker = Path(worker or CAD_GEOMETRY_WORKER)
         self.request = deepcopy(request)
         self.request.setdefault("request_id", str(uuid4()))
         self.request_sha256 = request_digest(self.request)

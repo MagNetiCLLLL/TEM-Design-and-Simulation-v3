@@ -1,0 +1,936 @@
+{
+  "C3-seats": {
+    "existing": [
+      {
+        "pair": [
+          "condenser_lens_3_housing/upper_cooling_plate",
+          "condenser_lens_3_end_plates/upper"
+        ],
+        "volume_mm3": 23750.44046113883
+      },
+      {
+        "pair": [
+          "condenser_lens_3_housing/upper_coil_insulation",
+          "condenser_lens_3_end_plates/upper"
+        ],
+        "volume_mm3": 5937.610115284708
+      },
+      {
+        "pair": [
+          "condenser_lens_3_housing/lower_coil_insulation",
+          "condenser_lens_3_end_plates/lower"
+        ],
+        "volume_mm3": 5937.610115284708
+      },
+      {
+        "pair": [
+          "condenser_lens_3_housing/lower_cooling_plate",
+          "condenser_lens_3_end_plates/lower"
+        ],
+        "volume_mm3": 23750.44046113883
+      }
+    ],
+    "changes": {
+      "radial_allowance_mm": 0.1,
+      "removed_iron_mm3": 59771.94182719936
+    },
+    "step": {
+      "verified": true,
+      "solid_count": 11,
+      "reimported_solid_count": 11,
+      "occ_volume_mm3": 3477582.0085405274,
+      "reimported_volume_mm3": 3477582.0085404706,
+      "interference_pairs_checked": 55,
+      "occ_intersections": 37,
+      "overlaps": [],
+      "parts": [
+        {
+          "label": "S001_condenser_lens_3_housing_body",
+          "key": "condenser_lens_3_housing",
+          "region": "body",
+          "component": 1,
+          "identity": "condenser_lens_3_housing/body",
+          "material": "nonmagnetic_housing",
+          "volume_mm3": 283591.56883955095,
+          "centroid_mm": [
+            1.707694416945261e-13,
+            4.273174259326913e-15,
+            465.000000000001
+          ],
+          "bounds_mm": [
+            -90.0000001,
+            -90.0000001,
+            379.9999999,
+            90.0000001,
+            90.0000001,
+            550.0000001
+          ],
+          "reimported_volume_mm3": 283591.5688395505
+        },
+        {
+          "label": "S002_condenser_lens_3_housing_upper_cooling_plate",
+          "key": "condenser_lens_3_housing",
+          "region": "upper_cooling_plate",
+          "component": 1,
+          "identity": "condenser_lens_3_housing/upper_cooling_plate",
+          "material": "copper_cooling_plate",
+          "volume_mm3": 23750.44046113883,
+          "centroid_mm": [
+            9.190512857336555e-15,
+            -3.3722583808296825e-15,
+            387.00000000000006
+          ],
+          "bounds_mm": [
+            -78.0000001,
+            -78.0000001,
+            385.9999999,
+            78.0000001,
+            78.0000001,
+            388.0000001
+          ],
+          "reimported_volume_mm3": 23750.440461138707
+        },
+        {
+          "label": "S003_condenser_lens_3_housing_upper_coil_insulation",
+          "key": "condenser_lens_3_housing",
+          "region": "upper_coil_insulation",
+          "component": 1,
+          "identity": "condenser_lens_3_housing/upper_coil_insulation",
+          "material": "insulator",
+          "volume_mm3": 5937.610115284708,
+          "centroid_mm": [
+            9.190512857336555e-15,
+            -3.3722583808296825e-15,
+            388.25000000000006
+          ],
+          "bounds_mm": [
+            -78.0000001,
+            -78.0000001,
+            387.9999999,
+            78.0000001,
+            78.0000001,
+            388.5000001
+          ],
+          "reimported_volume_mm3": 5937.610115284677
+        },
+        {
+          "label": "S004_condenser_lens_3_housing_lower_coil_insulation",
+          "key": "condenser_lens_3_housing",
+          "region": "lower_coil_insulation",
+          "component": 1,
+          "identity": "condenser_lens_3_housing/lower_coil_insulation",
+          "material": "insulator",
+          "volume_mm3": 5937.610115284708,
+          "centroid_mm": [
+            9.190512857336555e-15,
+            -3.3722583808296825e-15,
+            541.7500000000001
+          ],
+          "bounds_mm": [
+            -78.0000001,
+            -78.0000001,
+            541.4999999,
+            78.0000001,
+            78.0000001,
+            542.0000001
+          ],
+          "reimported_volume_mm3": 5937.610115284677
+        },
+        {
+          "label": "S005_condenser_lens_3_housing_lower_cooling_plate",
+          "key": "condenser_lens_3_housing",
+          "region": "lower_cooling_plate",
+          "component": 1,
+          "identity": "condenser_lens_3_housing/lower_cooling_plate",
+          "material": "copper_cooling_plate",
+          "volume_mm3": 23750.44046113883,
+          "centroid_mm": [
+            9.190512857336555e-15,
+            -3.3722583808296825e-15,
+            543.0
+          ],
+          "bounds_mm": [
+            -78.0000001,
+            -78.0000001,
+            541.9999999,
+            78.0000001,
+            78.0000001,
+            544.0000001
+          ],
+          "reimported_volume_mm3": 23750.440461138707
+        },
+        {
+          "label": "S006_condenser_lens_3_yoke_body",
+          "key": "condenser_lens_3_yoke",
+          "region": "body",
+          "component": 1,
+          "identity": "condenser_lens_3_yoke/body",
+          "material": "soft_magnetic",
+          "volume_mm3": 354622.978737216,
+          "centroid_mm": [
+            -1.8908877707556555e-13,
+            -6.965937394592106e-14,
+            464.99999999999983
+          ],
+          "bounds_mm": [
+            -85.0000001,
+            -85.0000001,
+            379.9999999,
+            85.0000001,
+            85.0000001,
+            550.0000001
+          ],
+          "reimported_volume_mm3": 354622.9787372155
+        },
+        {
+          "label": "S007_condenser_lens_3_upper_pole_body",
+          "key": "condenser_lens_3_upper_pole",
+          "region": "body",
+          "component": 1,
+          "identity": "condenser_lens_3_upper_pole/body",
+          "material": "armco_pure_iron",
+          "volume_mm3": 392730.0787462396,
+          "centroid_mm": [
+            2.797518344530969e-15,
+            1.623143129299342e-16,
+            411.415645604507
+          ],
+          "bounds_mm": [
+            -46.0000001,
+            -46.0000001,
+            379.9999999,
+            46.0000001,
+            46.0000001,
+            456.0000001
+          ],
+          "reimported_volume_mm3": 392730.0787462094
+        },
+        {
+          "label": "S008_condenser_lens_3_lower_pole_body",
+          "key": "condenser_lens_3_lower_pole",
+          "region": "body",
+          "component": 1,
+          "identity": "condenser_lens_3_lower_pole/body",
+          "material": "armco_pure_iron",
+          "volume_mm3": 392730.07874623954,
+          "centroid_mm": [
+            2.8901514022968955e-15,
+            2.578204547250467e-16,
+            518.5843543954932
+          ],
+          "bounds_mm": [
+            -46.0000001,
+            -46.0000001,
+            473.9999999,
+            46.0000001,
+            46.0000001,
+            550.0000001
+          ],
+          "reimported_volume_mm3": 392730.07874622394
+        },
+        {
+          "label": "S009_condenser_lens_3_excitation_coil_pack",
+          "key": "condenser_lens_3_excitation_coil",
+          "region": "pack",
+          "component": 1,
+          "identity": "condenser_lens_3_excitation_coil/pack",
+          "material": "insulated_copper_winding",
+          "volume_mm3": 1816908.6952771212,
+          "centroid_mm": [
+            -1.0251726760253409e-15,
+            -2.7663915123565757e-15,
+            465.0
+          ],
+          "bounds_mm": [
+            -78.0000001,
+            -78.0000001,
+            388.4999999,
+            78.0000001,
+            78.0000001,
+            541.5000001
+          ],
+          "reimported_volume_mm3": 1816908.6952771111
+        },
+        {
+          "label": "S010_condenser_lens_3_end_plates_upper",
+          "key": "condenser_lens_3_end_plates",
+          "region": "upper",
+          "component": 1,
+          "identity": "condenser_lens_3_end_plates/upper",
+          "material": "armco_pure_iron",
+          "volume_mm3": 88811.25352065667,
+          "centroid_mm": [
+            -6.554086177820793e-15,
+            -4.87963235007573e-15,
+            383.24046675745944
+          ],
+          "bounds_mm": [
+            -81.0000001,
+            -81.0000001,
+            379.9999999,
+            81.0000001,
+            81.0000001,
+            388.5000001
+          ],
+          "reimported_volume_mm3": 88811.25352065574
+        },
+        {
+          "label": "S011_condenser_lens_3_end_plates_lower",
+          "key": "condenser_lens_3_end_plates",
+          "region": "lower",
+          "component": 1,
+          "identity": "condenser_lens_3_end_plates/lower",
+          "material": "armco_pure_iron",
+          "volume_mm3": 88811.25352065667,
+          "centroid_mm": [
+            -6.554086177820793e-15,
+            -4.87963235007573e-15,
+            546.7595332425406
+          ],
+          "bounds_mm": [
+            -81.0000001,
+            -81.0000001,
+            541.4999999,
+            81.0000001,
+            81.0000001,
+            550.0000001
+          ],
+          "reimported_volume_mm3": 88811.25352065757
+        }
+      ],
+      "sha256": "d6b2113a8ded523af173853fabb5f94815efc2d76895fce40976f1fbed913c60"
+    },
+    "disposition": "Candidate only. The C3 annular recess alters the return section."
+  },
+  "C3-spreaders": {
+    "existing": [
+      {
+        "pair": [
+          "condenser_lens_3_housing/upper_cooling_plate",
+          "condenser_lens_3_end_plates/upper"
+        ],
+        "volume_mm3": 23750.44046113883
+      },
+      {
+        "pair": [
+          "condenser_lens_3_housing/upper_coil_insulation",
+          "condenser_lens_3_end_plates/upper"
+        ],
+        "volume_mm3": 5937.610115284708
+      },
+      {
+        "pair": [
+          "condenser_lens_3_housing/lower_coil_insulation",
+          "condenser_lens_3_end_plates/lower"
+        ],
+        "volume_mm3": 5937.610115284708
+      },
+      {
+        "pair": [
+          "condenser_lens_3_housing/lower_cooling_plate",
+          "condenser_lens_3_end_plates/lower"
+        ],
+        "volume_mm3": 23750.44046113883
+      }
+    ],
+    "changes": {
+      "width_mm": 24.0,
+      "setback_mm": 0.5,
+      "slit_mm": 1.0,
+      "insulation_mm": 0.5,
+      "copper_mm": 2.0,
+      "yoke_clearance_mm": 0.5,
+      "intervals_mm": [
+        [
+          389.0,
+          413.0
+        ],
+        [
+          517.0,
+          541.0
+        ]
+      ],
+      "removed_iron_mm3": 0.0,
+      "original_copper_mm3": 47500.88092227767,
+      "spreader_copper_mm3": 47857.26963139682,
+      "copper_change_percent": 0.750278104741442,
+      "original_contact_mm2": 23750.440461138835,
+      "winding_contact_mm2": 23524.24579008037,
+      "copper_contact_mm2": 23627.041912889974,
+      "slit_removed_mm3": 96.00063299778117
+    },
+    "step": {
+      "verified": true,
+      "solid_count": 11,
+      "reimported_solid_count": 11,
+      "occ_volume_mm3": 3537634.94085316,
+      "reimported_volume_mm3": 3537634.9408531124,
+      "interference_pairs_checked": 55,
+      "occ_intersections": 35,
+      "overlaps": [],
+      "parts": [
+        {
+          "label": "S001_condenser_lens_3_housing_body",
+          "key": "condenser_lens_3_housing",
+          "region": "body",
+          "component": 1,
+          "identity": "condenser_lens_3_housing/body",
+          "material": "nonmagnetic_housing",
+          "volume_mm3": 283591.56883955095,
+          "centroid_mm": [
+            1.707694416945261e-13,
+            4.273174259326913e-15,
+            465.000000000001
+          ],
+          "bounds_mm": [
+            -90.0000001,
+            -90.0000001,
+            379.9999999,
+            90.0000001,
+            90.0000001,
+            550.0000001
+          ],
+          "reimported_volume_mm3": 283591.5688395505
+        },
+        {
+          "label": "S002_condenser_lens_3_yoke_body",
+          "key": "condenser_lens_3_yoke",
+          "region": "body",
+          "component": 1,
+          "identity": "condenser_lens_3_yoke/body",
+          "material": "soft_magnetic",
+          "volume_mm3": 354622.978737216,
+          "centroid_mm": [
+            -1.8908877707556555e-13,
+            -6.965937394592106e-14,
+            464.99999999999983
+          ],
+          "bounds_mm": [
+            -85.0000001,
+            -85.0000001,
+            379.9999999,
+            85.0000001,
+            85.0000001,
+            550.0000001
+          ],
+          "reimported_volume_mm3": 354622.9787372155
+        },
+        {
+          "label": "S003_condenser_lens_3_upper_pole_body",
+          "key": "condenser_lens_3_upper_pole",
+          "region": "body",
+          "component": 1,
+          "identity": "condenser_lens_3_upper_pole/body",
+          "material": "armco_pure_iron",
+          "volume_mm3": 392730.0787462396,
+          "centroid_mm": [
+            2.797518344530969e-15,
+            1.623143129299342e-16,
+            411.415645604507
+          ],
+          "bounds_mm": [
+            -46.0000001,
+            -46.0000001,
+            379.9999999,
+            46.0000001,
+            46.0000001,
+            456.0000001
+          ],
+          "reimported_volume_mm3": 392730.0787462094
+        },
+        {
+          "label": "S004_condenser_lens_3_lower_pole_body",
+          "key": "condenser_lens_3_lower_pole",
+          "region": "body",
+          "component": 1,
+          "identity": "condenser_lens_3_lower_pole/body",
+          "material": "armco_pure_iron",
+          "volume_mm3": 392730.07874623954,
+          "centroid_mm": [
+            2.8901514022968955e-15,
+            2.578204547250467e-16,
+            518.5843543954932
+          ],
+          "bounds_mm": [
+            -46.0000001,
+            -46.0000001,
+            473.9999999,
+            46.0000001,
+            46.0000001,
+            550.0000001
+          ],
+          "reimported_volume_mm3": 392730.07874622394
+        },
+        {
+          "label": "S005_condenser_lens_3_excitation_coil_pack",
+          "key": "condenser_lens_3_excitation_coil",
+          "region": "pack",
+          "component": 1,
+          "identity": "condenser_lens_3_excitation_coil/pack",
+          "material": "insulated_copper_winding",
+          "volume_mm3": 1816908.6952771212,
+          "centroid_mm": [
+            -1.0251726760253409e-15,
+            -2.7663915123565757e-15,
+            465.0
+          ],
+          "bounds_mm": [
+            -78.0000001,
+            -78.0000001,
+            388.4999999,
+            78.0000001,
+            78.0000001,
+            541.5000001
+          ],
+          "reimported_volume_mm3": 1816908.6952771111
+        },
+        {
+          "label": "S006_condenser_lens_3_end_plates_upper",
+          "key": "condenser_lens_3_end_plates",
+          "region": "upper",
+          "component": 1,
+          "identity": "condenser_lens_3_end_plates/upper",
+          "material": "armco_pure_iron",
+          "volume_mm3": 118697.22443425635,
+          "centroid_mm": [
+            -5.884652604901367e-15,
+            -2.4770498627841354e-15,
+            384.25000000000006
+          ],
+          "bounds_mm": [
+            -81.0000001,
+            -81.0000001,
+            379.9999999,
+            81.0000001,
+            81.0000001,
+            388.5000001
+          ],
+          "reimported_volume_mm3": 118697.22443425565
+        },
+        {
+          "label": "S007_condenser_lens_3_end_plates_lower",
+          "key": "condenser_lens_3_end_plates",
+          "region": "lower",
+          "component": 1,
+          "identity": "condenser_lens_3_end_plates/lower",
+          "material": "armco_pure_iron",
+          "volume_mm3": 118697.22443425635,
+          "centroid_mm": [
+            -5.884652604901367e-15,
+            -2.4770498627841354e-15,
+            545.7500000000001
+          ],
+          "bounds_mm": [
+            -81.0000001,
+            -81.0000001,
+            541.4999999,
+            81.0000001,
+            81.0000001,
+            550.0000001
+          ],
+          "reimported_volume_mm3": 118697.22443425565
+        },
+        {
+          "label": "S008_condenser_lens_3_housing_upper_spreader_insulation",
+          "key": "condenser_lens_3_housing",
+          "region": "upper_spreader_insulation",
+          "component": 1,
+          "identity": "condenser_lens_3_housing/upper_spreader_insulation",
+          "material": "insulator",
+          "volume_mm3": 5899.9110034417245,
+          "centroid_mm": [
+            -7.103414921555348e-13,
+            -1.6562683067430068e-13,
+            400.99999999999557
+          ],
+          "bounds_mm": [
+            -78.5000001,
+            -78.5000001,
+            388.9999999,
+            78.5000001,
+            78.5000001,
+            413.0000001
+          ],
+          "reimported_volume_mm3": 5899.9110034417245
+        },
+        {
+          "label": "S009_condenser_lens_3_housing_upper_spreader",
+          "key": "condenser_lens_3_housing",
+          "region": "upper_spreader",
+          "component": 1,
+          "identity": "condenser_lens_3_housing/upper_spreader",
+          "material": "copper_cooling_plate",
+          "volume_mm3": 23928.63481569831,
+          "centroid_mm": [
+            -1.9171554545740486e-13,
+            -0.15947420441636329,
+            401.0000000000003
+          ],
+          "bounds_mm": [
+            -80.50000015,
+            -80.50000015,
+            388.99999985,
+            80.50000015,
+            80.49844733999244,
+            413.00000015
+          ],
+          "reimported_volume_mm3": 23928.634815703466
+        },
+        {
+          "label": "S010_condenser_lens_3_housing_lower_spreader_insulation",
+          "key": "condenser_lens_3_housing",
+          "region": "lower_spreader_insulation",
+          "component": 1,
+          "identity": "condenser_lens_3_housing/lower_spreader_insulation",
+          "material": "insulator",
+          "volume_mm3": 5899.9110034417245,
+          "centroid_mm": [
+            -7.103414921555348e-13,
+            -1.6562683067430068e-13,
+            529.0000000000018
+          ],
+          "bounds_mm": [
+            -78.5000001,
+            -78.5000001,
+            516.9999999,
+            78.5000001,
+            78.5000001,
+            541.0000001
+          ],
+          "reimported_volume_mm3": 5899.9110034417245
+        },
+        {
+          "label": "S011_condenser_lens_3_housing_lower_spreader",
+          "key": "condenser_lens_3_housing",
+          "region": "lower_spreader",
+          "component": 1,
+          "identity": "condenser_lens_3_housing/lower_spreader",
+          "material": "copper_cooling_plate",
+          "volume_mm3": 23928.63481569831,
+          "centroid_mm": [
+            -1.9171554545740486e-13,
+            -0.15947420441636329,
+            528.9999999999998
+          ],
+          "bounds_mm": [
+            -80.50000015,
+            -80.50000015,
+            516.99999985,
+            80.50000015,
+            80.49844733999244,
+            541.00000015
+          ],
+          "reimported_volume_mm3": 23928.634815703466
+        }
+      ],
+      "sha256": "995ee2bd2dcd3dab06959239ace83fbffc0c90b78a990d6de9f6d1862414ab25"
+    },
+    "disposition": "Candidate only. Split copper heat spreaders preserve the iron. Heat extraction is unverified."
+  },
+  "Objective-access": {
+    "existing": [
+      {
+        "pair": [
+          "sample_holder/shaft",
+          "objective_yoke_bridge/body"
+        ],
+        "volume_mm3": 577.4168101154945
+      }
+    ],
+    "changes": {
+      "port_diameter_mm": 12.5,
+      "shaft_clearance_mm": 2.75,
+      "axis_z_mm": 1149.2
+    },
+    "step": {
+      "verified": true,
+      "solid_count": 12,
+      "reimported_solid_count": 12,
+      "occ_volume_mm3": 4374064.971792357,
+      "reimported_volume_mm3": 4374064.971722405,
+      "interference_pairs_checked": 66,
+      "occ_intersections": 27,
+      "overlaps": [],
+      "parts": [
+        {
+          "label": "S001_sample_stage_port",
+          "key": "sample_stage",
+          "region": "port",
+          "component": 1,
+          "identity": "sample_stage/port",
+          "material": "nonmagnetic_housing",
+          "volume_mm3": 4601.6478393456655,
+          "centroid_mm": [
+            133.4999999999999,
+            -3.3004453885319215e-17,
+            1149.2
+          ],
+          "bounds_mm": [
+            86.9999999,
+            -6.0000001,
+            1143.1999999,
+            180.0000001,
+            6.0000001,
+            1155.2000001000001
+          ],
+          "reimported_volume_mm3": 4601.647839345662
+        },
+        {
+          "label": "S002_sample_stage_flange",
+          "key": "sample_stage",
+          "region": "flange",
+          "component": 1,
+          "identity": "sample_stage/flange",
+          "material": "nonmagnetic_housing",
+          "volume_mm3": 37353.536651182614,
+          "centroid_mm": [
+            95.00000000000001,
+            -4.186446535666015e-16,
+            1149.1999999999998
+          ],
+          "bounds_mm": [
+            89.99999989999999,
+            -35.0000001,
+            1114.1999999,
+            100.00000010000001,
+            35.0000001,
+            1184.2000001000001
+          ],
+          "reimported_volume_mm3": 37353.53665118205
+        },
+        {
+          "label": "S003_sample_stage_body",
+          "key": "sample_stage",
+          "region": "body",
+          "component": 1,
+          "identity": "sample_stage/body",
+          "material": "nonmagnetic_housing",
+          "volume_mm3": 129527.86510750723,
+          "centroid_mm": [
+            135.0,
+            -5.489148090978832e-16,
+            1149.2
+          ],
+          "bounds_mm": [
+            99.99999989999999,
+            -25.0000001,
+            1124.1999999,
+            170.0000001,
+            25.0000001,
+            1174.2000001000001
+          ],
+          "reimported_volume_mm3": 129527.86510750548
+        },
+        {
+          "label": "S004_sample_holder_tip",
+          "key": "sample_holder",
+          "region": "tip",
+          "component": 1,
+          "identity": "sample_holder/tip",
+          "material": "nonmagnetic_housing",
+          "volume_mm3": 112.38684144165981,
+          "centroid_mm": [
+            8.53747634235378,
+            -2.7099535915271585e-17,
+            1149.1951907074565
+          ],
+          "bounds_mm": [
+            -2.5000001000000003,
+            -2.5000001000000003,
+            1148.5999999,
+            18.0000001,
+            2.5000001000000003,
+            1149.8000001000003
+          ],
+          "reimported_volume_mm3": 112.3868414416619
+        },
+        {
+          "label": "S005_sample_holder_shaft",
+          "key": "sample_holder",
+          "region": "shaft",
+          "component": 1,
+          "identity": "sample_holder/shaft",
+          "material": "nonmagnetic_housing",
+          "volume_mm3": 8351.138671405093,
+          "centroid_mm": [
+            126.50000000000013,
+            -4.394284762601335e-17,
+            1149.2000000000003
+          ],
+          "bounds_mm": [
+            17.9999999,
+            -3.5000001,
+            1145.6999999,
+            235.0000001,
+            3.5000001,
+            1152.7000001000001
+          ],
+          "reimported_volume_mm3": 8351.138671405093
+        },
+        {
+          "label": "S006_sample_holder_handle",
+          "key": "sample_holder",
+          "region": "handle",
+          "component": 1,
+          "identity": "sample_holder/handle",
+          "material": "nonmagnetic_housing",
+          "volume_mm3": 100530.9649148734,
+          "centroid_mm": [
+            275.0,
+            -1.1213252548714037e-17,
+            1149.2
+          ],
+          "bounds_mm": [
+            234.9999999,
+            -20.0000001,
+            1129.1999999,
+            315.0000001,
+            20.0000001,
+            1169.2000001000001
+          ],
+          "reimported_volume_mm3": 100530.9649148734
+        },
+        {
+          "label": "S007_objective_lens_housing_body",
+          "key": "objective_lens_housing",
+          "region": "body",
+          "component": 1,
+          "identity": "objective_lens_housing/body",
+          "material": "nonmagnetic_housing",
+          "volume_mm3": 700936.9183123559,
+          "centroid_mm": [
+            -0.046483749838114,
+            -5.5901526687566536e-14,
+            1149.1999999922493
+          ],
+          "bounds_mm": [
+            -90.0000001,
+            -90.0000001,
+            938.9999999,
+            90.0000001,
+            90.0000001,
+            1359.4000001000002
+          ],
+          "reimported_volume_mm3": 700936.9182913619
+        },
+        {
+          "label": "S008_objective_lens_yoke_upper",
+          "key": "objective_lens_yoke",
+          "region": "upper",
+          "component": 1,
+          "identity": "objective_lens_yoke/upper",
+          "material": "soft_magnetic",
+          "volume_mm3": 1132151.4525374225,
+          "centroid_mm": [
+            9.871356760915634e-15,
+            -1.135038661895215e-14,
+            1018.9999999999999
+          ],
+          "bounds_mm": [
+            -85.0000001,
+            -85.0000001,
+            941.4999999,
+            85.0000001,
+            85.0000001,
+            1096.5000001
+          ],
+          "reimported_volume_mm3": 1132151.4525374202
+        },
+        {
+          "label": "S009_objective_lens_yoke_lower",
+          "key": "objective_lens_yoke",
+          "region": "lower",
+          "component": 1,
+          "identity": "objective_lens_yoke/lower",
+          "material": "soft_magnetic",
+          "volume_mm3": 1132151.4525374225,
+          "centroid_mm": [
+            4.935678380457817e-15,
+            -1.1855135673005804e-14,
+            1279.3999999999996
+          ],
+          "bounds_mm": [
+            -85.0000001,
+            -85.0000001,
+            1201.8999999,
+            85.0000001,
+            85.0000001,
+            1356.9000001000002
+          ],
+          "reimported_volume_mm3": 1132151.4525374202
+        },
+        {
+          "label": "S010_objective_upper_pole_body",
+          "key": "objective_upper_pole",
+          "region": "body",
+          "component": 1,
+          "identity": "objective_upper_pole/body",
+          "material": "armco_pure_iron",
+          "volume_mm3": 180163.3777518123,
+          "centroid_mm": [
+            -2.763240057969821e-15,
+            6.374271189109562e-17,
+            1112.8188313765534
+          ],
+          "bounds_mm": [
+            -48.0000001,
+            -48.0000001,
+            1084.4999999,
+            48.0000001,
+            48.0000001,
+            1146.5000001
+          ],
+          "reimported_volume_mm3": 180163.3777518023
+        },
+        {
+          "label": "S011_objective_lower_pole_body",
+          "key": "objective_lower_pole",
+          "region": "body",
+          "component": 1,
+          "identity": "objective_lower_pole/body",
+          "material": "armco_pure_iron",
+          "volume_mm3": 180163.37775181234,
+          "centroid_mm": [
+            -3.803793347668892e-15,
+            7.137932703874353e-16,
+            1185.5811686234472
+          ],
+          "bounds_mm": [
+            -48.0000001,
+            -48.0000001,
+            1151.8999999,
+            48.0000001,
+            48.0000001,
+            1213.9000001000002
+          ],
+          "reimported_volume_mm3": 180163.37775181263
+        },
+        {
+          "label": "S012_objective_yoke_bridge_body",
+          "key": "objective_yoke_bridge",
+          "region": "body",
+          "component": 1,
+          "identity": "objective_yoke_bridge/body",
+          "material": "soft_magnetic",
+          "volume_mm3": 768020.8528757755,
+          "centroid_mm": [
+            -0.18575257567358172,
+            -1.1067285188328384e-12,
+            1149.1999999716115
+          ],
+          "bounds_mm": [
+            -85.0000001,
+            -85.0000001,
+            1096.4999999,
+            85.0000001,
+            85.0000001,
+            1201.9000001000002
+          ],
+          "reimported_volume_mm3": 768020.8528268344
+        }
+      ],
+      "sha256": "96be7d7b2932efb80c92a6dc70843f35831961f37740855dd1c9f8c6951713a1"
+    },
+    "disposition": "Installed mechanical CAD. Hard-Edge retains the uncut ring."
+  }
+}

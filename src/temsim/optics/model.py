@@ -758,42 +758,6 @@ class State:
                 layout_configuration_from_state(self, assembly_root=catalog_root),
             )
 
-    @staticmethod
-    def _translate_component_from_tip(component, delta_mm):
-        coordinate_groups = (
-            (
-                "mechanical_center_from_tip_mm",
-                (
-                    "optical_reference_from_tip_mm",
-                    "optical_upper_reference_from_tip_mm",
-                    "optical_lower_reference_from_tip_mm",
-                ),
-            ),
-            (
-                "standalone_mechanical_center_from_tip_mm",
-                ("standalone_optical_reference_from_tip_mm",),
-            ),
-        )
-        for mechanical_name, optical_names in coordinate_groups:
-            if not hasattr(component, mechanical_name):
-                continue
-            optical_before = {
-                name: float(getattr(component, name))
-                for name in optical_names
-                if hasattr(component, name)
-            }
-            setattr(
-                component,
-                mechanical_name,
-                float(getattr(component, mechanical_name)) + delta_mm,
-            )
-            # Most modular components couple their optical plane to mechanical
-            # placement. Condenser lens views deliberately expose independent
-            # fields, so translate any optical coordinate that did not move.
-            for name, previous in optical_before.items():
-                if abs(float(getattr(component, name)) - previous) <= 1.0e-12:
-                    setattr(component, name, previous + delta_mm)
-
     @property
     def beam_voltage_kv(self):
         if hasattr(self, "_propagation_energy_kev"):
@@ -1274,36 +1238,6 @@ class State:
         planes = getattr(self, "recording_planes", [])
         by_key = {plane.key: plane for plane in planes}
         return tuple(by_key[key] for key in STEM_DETECTOR_KEYS)
-
-    @property
-    def haadf_detector(self):
-        from temsim.component_keys import HAADF_DETECTOR
-
-        return next(
-            detector
-            for detector in self.stem_detectors
-            if detector.key == HAADF_DETECTOR
-        )
-
-    @property
-    def dark_field_detector(self):
-        from temsim.component_keys import DARK_FIELD_DETECTOR
-
-        return next(
-            detector
-            for detector in self.stem_detectors
-            if detector.key == DARK_FIELD_DETECTOR
-        )
-
-    @property
-    def bright_field_detector(self):
-        from temsim.component_keys import BRIGHT_FIELD_DETECTOR
-
-        return next(
-            detector
-            for detector in self.stem_detectors
-            if detector.key == BRIGHT_FIELD_DETECTOR
-        )
 
     @property
     def fluorescent_screen(self):
@@ -1971,7 +1905,6 @@ class State:
             CONDENSER_APERTURE_2,
             CONDENSER_APERTURE_3,
             CONDENSER_DEFLECTOR,
-            CONDENSER_LENS_1,
             CONDENSER_LENS_KEYS,
             CONDENSER_STIGMATOR,
             DC_DEFLECTOR,
@@ -2067,7 +2000,6 @@ class State:
         else:
             sample_z_mm = _DEFAULT_SAMPLE_Z_MM
         sample_data["z_mm"] = sample_z_mm
-        lens_rows = d.get("lenses", [])
         corrector_mode_for_load = canonical_corrector_mode(
             d.get("corrector_mode", "probe_corrector")
         )
@@ -2320,7 +2252,6 @@ class State:
         loaded_deflectors = []
         for item in d.get("deflectors", []):
             q = dict(item)
-            raw_deflector_key = str(q.get("key", ""))
             q["key"] = require_current_deflector_key(q.get("key", ""))
             if q["key"] == CONDENSER_DEFLECTOR:
                 from temsim.optics.condenser_deflector import (
@@ -2830,4 +2761,7 @@ class State:
         if "probe_service_percent" in d:
             from temsim.optics.probe_service import validated_percent_settings
             state.probe_service_percent = validated_percent_settings(d["probe_service_percent"])
+        if state.ideal_coil_inputs:
+            from temsim.editable_optics import discard_imported_fem_currents
+            discard_imported_fem_currents(state)
         return state

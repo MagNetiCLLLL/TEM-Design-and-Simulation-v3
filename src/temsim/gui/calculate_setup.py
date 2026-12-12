@@ -77,10 +77,16 @@ class CalculateSetupDialog(QDialog):
         except ValueError as exc:
             self.status.setText(f"Not applied: {exc}. Load a vacuum map in the Vacuum map tab.")
             return False
-        self.state.vacuum_map = candidate.vacuum_map
-        for key, (control, attr) in self.controls.items():
-            if key != "vacuum":
-                setattr(self.state.sample, attr, control.isChecked())
+        edits = {attr: control.isChecked() for key, (control, attr) in self.controls.items()
+                 if key != "vacuum" and control.isChecked() != getattr(self.state.sample, attr)}
+        vacuum_changed = candidate.vacuum_map.enabled != self.state.vacuum_map.enabled
+        if not edits and not vacuum_changed:
+            self.status.setText("No changes to apply.")
+            return True
+        if vacuum_changed:
+            self.state.vacuum_map = candidate.vacuum_map
+        for attr, value in edits.items():
+            setattr(self.state.sample, attr, value)
         self.changed.emit("calculate_setup")
         self.status.setText("Applied. Use Calculate on the Sample or detector page. If upstream optics or vacuum changed, update Ray Diagram first.")
         return True

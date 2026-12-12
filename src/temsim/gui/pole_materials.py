@@ -9,9 +9,10 @@ from temsim import input_io
 from temsim.component_operations import PartChangeSet
 from temsim.gui.input_policy import WheelSafeComboBox
 from temsim.gui.material_reference import MaterialReferenceLabel
+from temsim.gun_accelerator_geometry import SEGMENTED_SLEEVE
 from temsim.manifest_editor import ManifestTarget
 from temsim.part_materials import (
-    NONMAGNETIC_STEEL, POLE_GRADES, hardware_regions, material_catalog, material_for_region,
+    NONMAGNETIC_STEEL, POLE_GRADES, hardware_regions, material_application_scope, material_catalog, material_for_region,
     update_material_regions,
 )
 
@@ -47,7 +48,9 @@ def installed_targets(assembly):
         role = row.get("mechanical_part_role")
         pairs = []
         if "magnetic_sleeve" in regions:
-            pairs = [("Sleeves", "magnetic_sleeve", "floating magnetic sleeve")]
+            description = ("segmented magnetic sleeve" if row.get("accelerator_guard_geometry") == SEGMENTED_SLEEVE
+                           else "floating magnetic sleeve")
+            pairs = [("Sleeves", "magnetic_sleeve", description)]
         elif "pole_pins" in regions:
             pairs = [("Pole pieces", "pole_pins", "six pole pins"),
                      ("Return yokes", "return_yoke", "outer yoke")]
@@ -90,6 +93,7 @@ class PoleMaterialsPage(QWidget):
                                 ("magneticAssembly", "magneticRole", "magneticPart", "poleMaterial")):
             widget.setObjectName(name)
         self.catalog = {r["material_key"]: r for r in material_catalog()}
+        self.material.setPlaceholderText("Choose a material")
         for key in (*POLE_GRADES, NONMAGNETIC_STEEL, "femm_pure_iron"):
             if key in self.catalog:
                 self.material.addItem(self.catalog[key]["label"], key)
@@ -169,9 +173,12 @@ class PoleMaterialsPage(QWidget):
     def _current(self):
         selected = self._selected()
         rows = []
+        implicit = 0
         for target in selected:
             row = (self._archived_assignments[target.key, target.region] if self.read_only
                    else material_for_region(self.parts[target.key], target.region))
+            if row is None:
+                implicit += 1
             if row is None and target.region == "terminal_tube":
                 row = self.catalog[NONMAGNETIC_STEEL]
             if (row is None and not self.read_only and target.group == "Probe corrector"
@@ -185,11 +192,13 @@ class PoleMaterialsPage(QWidget):
             key, = materials
             fallback = ("Grade unspecified" if any(t.key.endswith("_hexapole") for t in selected)
                         else "Lens material setting")
-            self.current.setText(rows[0]["label"] if rows[0] else fallback)
+            label = rows[0]["label"] if rows[0] else fallback
+            if rows[0] and implicit:
+                label += " (model default)" if implicit == len(rows) else " (includes model defaults)"
+            self.current.setText(label)
             if self.read_only:
                 self._archived_selection = rows[0]
-            choice = key if self.read_only else key or "armco_pure_iron"
-            self.material.setCurrentIndex(self.material.findData(choice))
+            self.material.setCurrentIndex(-1 if implicit else self.material.findData(key))
         else:
             self.current.setText("Mixed materials" if materials else "No installed component")
             self.material.setCurrentIndex(-1)
@@ -207,8 +216,8 @@ class PoleMaterialsPage(QWidget):
         has_pins = any(t.region in {"pole_pins", "pole_root_sleeves", "return_yoke"} for t in selected)
         if self.read_only:
             message = "Archived column materials are read-only." if selected else ""
-        elif self.group.currentData() == "Electron gun":
-            message = "Rebuild the 3D total field to use the selected sleeve material. The sleeve is one electrically floating conductor."
+        elif self.group.currentData() == "Electron gun" and selected:
+            message = material_application_scope(self.parts[selected[0].key])
         elif self.role.currentData() == "Terminal vacuum tube":
             message = "Changes only the terminal tube wall in the objective field model. The bore and upstream tube are preserved."
         else:

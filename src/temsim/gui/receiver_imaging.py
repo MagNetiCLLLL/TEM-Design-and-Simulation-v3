@@ -102,7 +102,7 @@ class ReceiverImagingView(QWidget):
         self.log_scale = QCheckBox("Log display")
         self.detector_blur = QCheckBox("Detector blur")
         self.detector_blur.setChecked(True)
-        self.detector_blur.setToolTip("Show the configured physical detector response. Uncheck to inspect actual particle arrival bins before detector blur.")
+        self.detector_blur.setToolTip("Show the configured detector response. Uncheck to inspect arrival bins before blur. Scan previews translate the selected image geometrically.")
         self.pixels = WheelSafeComboBox()
         self.pixels.setObjectName("receiverPixelGrid")
         for size in (32, 64, 128, 256, 512, 1024):
@@ -587,7 +587,6 @@ class ReceiverImagingView(QWidget):
         self.show_trajectory.setEnabled(preview_mode)
         self.exposure.setEnabled(not preview_mode)
         self.quantity.setEnabled(not preview_mode)
-        self.detector_blur.setEnabled(not preview_mode)
         self.pixels.setEnabled(not preview_mode)
         if preview_mode and self.quantity.currentData() != "probability":
             with QSignalBlocker(self.quantity):
@@ -638,7 +637,7 @@ class ReceiverImagingView(QWidget):
             self._displayed_image = image
             counts = not preview_mode and self.quantity.currentData() == "electrons"
             values = image.expected_electrons if counts else image.response_probability
-            if not preview_mode and not self.detector_blur.isChecked():
+            if not self.detector_blur.isChecked():
                 values = image.ideal_probability
                 if counts:
                     values = values*float(image.metrics["source_current_pa"])*1e-12/1.602176634e-19*image.exposure_s
@@ -655,7 +654,9 @@ class ReceiverImagingView(QWidget):
                         self._cache[full_key] = prepared.preview()
                     reference = self._cache[full_key].image
                 if reference is not None:
-                    contrast_peak = float(np.max(reference.response_probability))
+                    contrast_peak = float(np.max(reference.response_probability
+                                                 if self.detector_blur.isChecked()
+                                                 else reference.ideal_probability))
             display = np.log10(1. + values / max(contrast_peak, 1e-300) * 1e4) if self.log_scale.isChecked() else values
             max_value = float(np.log10(1.+1e4)) if self.log_scale.isChecked() else contrast_peak
             self._setting_range = True
@@ -667,8 +668,8 @@ class ReceiverImagingView(QWidget):
                 self._setting_range = False
             self._draw_sensor_outline(image)
             title = "Geometric scan preview" if preview_mode else "Physical particle reception"
-            if not preview_mode and not self.detector_blur.isChecked():
-                title = "Particle arrivals · before detector blur"
+            if not self.detector_blur.isChecked():
+                title += " · before detector blur"
             self.plot.setTitle(title + (" · log display" if self.log_scale.isChecked() else " · linear display"))
             self.trajectory.setData([], [])
             self.marker.setData([], [])
@@ -810,8 +811,9 @@ class ReceiverImagingView(QWidget):
             self.plot.setRange(xRange=ranges[0], yRange=ranges[1], padding=0.)
             self._viewport_changed()
             return
-        values = np.asarray(image.ideal_probability if image.response_probability is None
-                            else image.response_probability)
+        values = np.asarray(image.response_probability
+                            if self.detector_blur.isChecked() and image.response_probability is not None
+                            else image.ideal_probability)
         rows, columns = np.nonzero(values > max(float(values.max())*1e-8, 0.))
         if not len(rows):
             self.fit_receiver()

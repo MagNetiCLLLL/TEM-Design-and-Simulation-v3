@@ -16,7 +16,7 @@ import weakref
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import QEvent, QSignalBlocker, QTimer, Qt, Signal
-from PySide6.QtGui import QColor, QFont
+from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QFileDialog,
     QMessageBox,
@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (
 )
 
 from temsim.diagnostics import ray_stop_records, vacuum_bore_plot_points
-from temsim.design_explorer import summarise_calculation_result
+from temsim.experiments.explorer import summarise_calculation_result
 from temsim.gui.diagnostic_tabs import (
     EnergyFilterView,
     MagneticFieldView,
@@ -286,11 +286,6 @@ class WaveImagingView(QWidget):
             illumination = str(
                 getattr(state, "illumination_mode", "") if state is not None else ""
             ).upper()
-            specimen_mode = str(
-                getattr(getattr(state, "sample", None), "specimen_mode", "")
-                if state is not None
-                else ""
-            ).lower()
             requested = bool(
                 getattr(getattr(state, "sample", None), "wave_enabled", False)
                 if state is not None
@@ -2606,6 +2601,12 @@ class VisualizationWorkspace(QWidget):
         self.ray_result_tabs.setCurrentWidget(self.single_electron_rays)
         self.tabs.setCurrentWidget(self.ray_page)
 
+    def set_fem_profile(self, path) -> None:
+        self.single_electron_rays.emission.set_fem_profile(path)
+        if self.lens_scan.set_fem_profile(path):
+            self.lens_scan_stack.setCurrentWidget(self.lens_scan)
+        self.magnetic_field.fem_field.set_fem_profile(path)
+
     def show_lens_scan_rays(self, data, currents, ray_id) -> None:
         self.lens_scan_rays.display_traces(data, currents, ray_id)
         self.lens_scan_stack.setCurrentWidget(self.lens_scan_rays)
@@ -4154,18 +4155,6 @@ class VisualizationWorkspace(QWidget):
             marker.setToolTip("Detected beam crossovers (see labelled lines)")
             self.plot.addItem(marker)
             self.crossover_marker_items.append(marker)
-
-    def ray_scene_info(self) -> dict[str, int | float]:
-        """Rendering diagnostics; timings exclude solving and deferred painting."""
-        return {
-            "initial_builds": int(self._ray_scene_initialized),
-            "updates": self._ray_scene_updates,
-            "layers_rebuilt": self._ray_static_layers.rebuilt,
-            "layers_reused": self._ray_static_layers.reused,
-            "static_layers": len(self._ray_static_layers.layers),
-            "ray_groups": len(self._ray_items_by_group),
-            "last_update_ms": self._ray_scene_last_update_ms,
-        }
 
     def _component_drawing_signature(self, result, part, index: int) -> tuple:
         """Snapshot only values used by a component's drawing, not its optics."""

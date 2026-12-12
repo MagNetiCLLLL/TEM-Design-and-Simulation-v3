@@ -33,26 +33,6 @@ def _release_cupy_pools(cp) -> None:
         pass
 
 
-def form_tem_image(
-    exit_wave: np.ndarray,
-    transfer: np.ndarray,
-    *,
-    compute_backend: str = WAVE_BACKEND_NUMPY,
-    fallback_reason: str | None = None,
-    requested_policy: str = "Auto",
-) -> tuple[np.ndarray, np.ndarray, WaveFftDiagnostics]:
-    """Return raw image and shifted diffraction intensities on the host."""
-
-    image_wave, raw_diffraction, diagnostics = apply_coherent_transfer(
-        exit_wave,
-        transfer,
-        compute_backend=compute_backend,
-        fallback_reason=fallback_reason,
-        requested_policy=requested_policy,
-    )
-    return np.abs(image_wave) ** 2, raw_diffraction, diagnostics
-
-
 def apply_coherent_transfer(
     exit_wave: np.ndarray,
     transfer: np.ndarray,

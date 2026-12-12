@@ -129,23 +129,6 @@ class PosedWaveBore:
         return bool(np.nextafter(np.max(np.hypot(local[:, 0], local[:, 1]))+slack,
                                  np.inf) < self.radius_mm)
 
-    def grid_axial_bounds_mm(self, shape, basis_m, origin_m):
-        """Z range in which the local slab can intersect this transverse grid.
-
-        A tilted slab has no finite global Z range without a bounded XY
-        domain. These bounds must be recomputed if the wave grid changes.
-        A slab parallel to global Z may be active for all Z.
-        """
-        corners = _grid_corners_mm(shape, basis_m, origin_m)
-        r, t = self.registration.rotation_array, self.registration.origin_array_m*1e3
-        if abs(r[2, 2]) <= 1e-14:
-            return -np.inf, np.inf
-        shift = (corners[:, 0]-t[0])*r[0, 2] + (corners[:, 1]-t[1])*r[1, 2]
-        lower = t[2] + (self.local_start_z_mm-shift)/r[2, 2]
-        upper = t[2] + (self.local_end_z_mm-shift)/r[2, 2]
-        slack = 32*np.finfo(float).eps*max(1., float(np.max(abs(np.r_[lower, upper]))))
-        return float(min(lower.min(), upper.min())-slack), float(max(lower.max(), upper.max())+slack)
-
     def event_z_mm(self):
         """Finite opening-face extrema for useful plan events, not admission.
 

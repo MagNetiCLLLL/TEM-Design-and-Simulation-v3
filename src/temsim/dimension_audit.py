@@ -172,7 +172,7 @@ def _part_issues(part, source):
         yield issue("unimplemented_geometry_parameter", "pole_root_fillet_radius_range_mm",
                     "The fillet range is reference metadata; the current solid retains sharp shoulders and does not construct a radius from this range.")
     if part.get("model_3d") is not None:
-        from temsim.part_model_features import validate_model_3d
+        from temsim.assembly.part_model_features import validate_model_3d
         try:
             validate_model_3d(part)
         except (TypeError, ValueError) as exc:

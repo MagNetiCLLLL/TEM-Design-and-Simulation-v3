@@ -11,13 +11,8 @@ import math
 import warnings
 
 import numpy as np
-from scipy.constants import hbar, m_e
 from scipy.linalg import eigh, expm, solve, LinAlgWarning
-from scipy.special import logsumexp
 
-from temsim.immutable_json import freeze_json
-from temsim.physics.coupled_low_energy import _hermitian
-from temsim.physics.wave_execution import check_available_memory
 
 
 @dataclass(frozen=True)
@@ -125,110 +120,3 @@ def _slab(q, connection, width, kappa, cancelled, *, maximum_seed_log_growth=.5)
         "maximum_seed_log_growth": maximum_seed_log_growth,
         "seed_log_growth_bound": growth*abs(width)/(2**doublings),
         "seed_generator_norm": size/(2**doublings)}
-
-
-def propagate_covariant_boundary(layer_q_m2, layer_connection_per_m, layer_widths_m,
-        exit_q_m2, left_total_amplitude, *, reference_wave_number_per_m=None,
-        maximum_channels=1024, maximum_working_bytes=72*1024**3,
-        cancelled=lambda: False):
-    """Execute the coupled magnetic/electric boundary kernel, not a full gun.
-
-    The left total field is prescribed. The uniform right half-space has
-    G=0 and outgoing/decaying derivative i sqrt(Q_exit). Nonzero exit G needs
-    an explicitly solved boundary load, not an assumed scalar replacement.
-    f and Df are continuous across layers, so ordinary derivatives can jump
-    when G jumps. Return Df explicitly to avoid confusing it with f'.
-    """
-    q, g, widths, end, left = map(np.asarray, (layer_q_m2, layer_connection_per_m,
-        layer_widths_m, exit_q_m2, left_total_amplitude))
-    if q.ndim != 3 or min(q.shape) < 1 or q.shape[1] != q.shape[2]:
-        raise ValueError("Provide square transverse matrices in nonempty axial layers")
-    layers, n, _ = q.shape
-    if g.shape != q.shape or end.shape != (n, n) or left.shape != (n,) or widths.shape != (layers,):
-        raise ValueError("Covariant boundary matrix and field shapes do not match")
-    if type(maximum_channels) is not int or not 1 <= n <= maximum_channels:
-        raise ValueError("Covariant channel count exceeds its numerical budget")
-    required = 16*((6*layers+120)*n*n+8*(layers+1)*n)+q.nbytes+g.nbytes+end.nbytes
-    if type(maximum_working_bytes) is not int or maximum_working_bytes <= 0:
-        raise ValueError("Covariant memory budget must be a positive integer")
-    if required > maximum_working_bytes:
-        raise MemoryError(f"Covariant boundary needs approximately {required} working bytes")
-    check_available_memory(required)
-    if cancelled():
-        raise InterruptedError("Covariant boundary cancelled")
-    if np.iscomplexobj(widths) or not np.all(np.isfinite(widths)) or np.any(widths <= 0):
-        raise ValueError("Covariant layer widths must be positive finite real metres")
-    if not np.all(np.isfinite(left)):
-        raise ValueError("Boundary amplitude must be finite")
-    q, g, end, left = (np.array(v, dtype=complex, copy=True) for v in (q, g, end, left))
-    widths = np.array(widths, dtype=float, copy=True)
-    for i in range(layers):
-        _hermitian(q[i], "Transverse kinetic operator")
-        _hermitian(g[i], "Longitudinal connection")
-    _hermitian(end, "Exit operator")
-    magnitude = max(float(np.linalg.norm(end, ord=np.inf)),
-                    max(float(np.linalg.norm(v, ord=np.inf)) for v in q))
-    kappa = math.sqrt(magnitude) if reference_wave_number_per_m is None else reference_wave_number_per_m
-    if isinstance(kappa, bool) or not math.isfinite(kappa) or kappa <= 0:
-        raise ValueError("A positive finite chart wavenumber is required")
-    values, vectors = eigh(end, check_finite=False)
-    k = np.sqrt(values.astype(complex))
-    reflection = (vectors*((kappa-k)/(kappa+k)))@vectors.conj().T
-    reflections, forwards, rows = [None]*(layers+1), [None]*layers, [None]*layers
-    reflections[-1] = reflection
-    for i in range(layers-1, -1, -1):
-        if cancelled():
-            raise InterruptedError("Covariant boundary cancelled")
-        (rl, tr, tl, rr), rows[i] = _slab(q[i], g[i], widths[i], kappa, cancelled)
-        forwards[i] = _solve(np.eye(n)-rr@reflection, tl)
-        reflection = rl+tr@reflection@forwards[i]
-        reflections[i] = reflection
-    u = _solve(np.eye(n)+reflections[0], left)
-    scale = max(float(hbar/m_e*kappa*np.vdot(u, u).real), np.finfo(float).tiny)
-    fields, covariant = [], []
-    for i in range(layers+1):
-        if cancelled():
-            raise InterruptedError("Covariant boundary cancelled")
-        v = reflections[i]@u
-        fields.append(u+v)
-        covariant.append(1j*kappa*(u-v))
-        if i < layers:
-            before = u
-            u = forwards[i]@u
-            if np.any(before) and not np.any(u):
-                raise ValueError("Coupled field underflow requires log-scaled channel transport")
-    fields, covariant = np.asarray(fields), np.asarray(covariant)
-    current = hbar/m_e*np.imag(np.einsum("ij,ij->i", fields.conj(), covariant))
-    # The outgoing load has a positive spectral flux form. Avoid subtracting
-    # almost equal incident/reflected currents to infer tiny transmission.
-    # Keep log flux if squaring a representable amplitude would underflow.
-    exit_coefficients = vectors.conj().T@fields[-1]
-    carrying = (k.real > 0) & (abs(exit_coefficients) > 0)
-    exit_log_current = None
-    if np.any(carrying):
-        exit_log_current = float(math.log(hbar/m_e)+logsumexp(
-            np.log(k.real[carrying])+2*np.log(abs(exit_coefficients[carrying]))))
-        if not math.isfinite(exit_log_current) or exit_log_current > math.log(np.finfo(float).max):
-            raise ValueError("Covariant outgoing current exceeds the finite numerical domain")
-    current[-1] = 0. if exit_log_current is None else math.exp(exit_log_current)
-    residual = float(abs(current-current[0]).max()/scale)
-    if (not all(np.all(np.isfinite(v)) for v in (fields, covariant, current))
-            or not math.isfinite(scale) or not math.isfinite(residual)
-            or residual > 1e-9 or current.min() < -1e-9*scale):
-        raise ValueError("Covariant boundary current balance failed")
-    if cancelled():
-        raise InterruptedError("Covariant boundary cancelled")
-    frozen = [np.frombuffer(v.tobytes(), dtype=v.dtype).reshape(v.shape) for v in (fields, covariant, current)]
-    return CovariantBoundaryResult(*frozen, freeze_json({
-        "schema": "covariant-two-way-boundary-v1", "channels": n, "layers": layers,
-        "reference_wave_number_per_m": float(kappa), "estimated_working_bytes": required,
-        "current_balance_residual": residual, "slabs": rows,
-        "current_balance_scale": "incident numerical-chart current; not a relative bound on tiny transmitted current",
-        "exit_log_current_per_boundary_density_m_per_s": exit_log_current,
-        "exit_current_representation": ("zero" if exit_log_current is None else
-            "log_below_normal_float_range" if exit_log_current < math.log(np.finfo(float).tiny) else "float_and_log"),
-        "equation": "(d/dz + i G)^2 f + Q f = 0; G=e*A_z/hbar for charge -e",
-        "boundary": "prescribed total left field; right G=0 outgoing/decaying half-space",
-        "derivative": "covariant Df, not the ordinary derivative f'",
-        "gun_source_admission": "NOT_A_GUN_CHECKPOINT",
-        "convergence": "REQUIRES_INDEPENDENT_BASIS_DOMAIN_AND_AXIAL_REFINEMENT"}))

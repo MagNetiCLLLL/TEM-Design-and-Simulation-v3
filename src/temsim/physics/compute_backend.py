@@ -198,14 +198,6 @@ def cupy_capability() -> BackendCapability:
         raise
 
 
-def capability_detail_for_display(probe):
-    """UI inspection may report a failed probe, never use it for fallback."""
-    try:
-        return probe().detail
-    except Exception as error:
-        return f"Capability check failed ({type(error).__name__}): {error}"
-
-
 def cupy_module():
     """Return the optional CuPy module or raise a descriptive error."""
 

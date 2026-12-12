@@ -219,12 +219,3 @@ class RayCurveItem(pg.PlotDataItem):
         self._ray_rendered_points = len(render_x)
         self.curve.setData(render_x, render_y, connect="finite")
         self.curve.setVisible(bool(len(render_x)))
-
-    def rendering_info(self):
-        x, _ = self.getOriginalDataset()
-        return {"source_points": 0 if x is None else len(x),
-                "rendered_points": self._ray_rendered_points,
-                "cached_levels": len(self._ray_levels),
-                "cached_bytes": self._ray_level_bytes,
-                "compiled_simplification": compiled_rdp is not None,
-                "tolerance_pixels": self.TOLERANCE_PIXELS}

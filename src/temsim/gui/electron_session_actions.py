@@ -12,8 +12,8 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QSignalBlocker, Slot
 from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QPushButton
 
-from temsim.diagnostic_electron_record import ElectronRecord
-from temsim.electron_diagnostic_session import (
+from temsim.diagnostic_electron.record import ElectronRecord
+from temsim.diagnostic_electron.session import (
     DiagnosticDependency, DiagnosticDisplayState, DiagnosticElectronRecord,
     DiagnosticSession, load_diagnostic_session, save_diagnostic_session,
 )

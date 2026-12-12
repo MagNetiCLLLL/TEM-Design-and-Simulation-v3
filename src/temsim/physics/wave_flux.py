@@ -91,10 +91,6 @@ class WaveMode:
         wavelength_m = electron(SimpleNamespace(beam_voltage_kv=self.energy_kev))[2] * 1e-9
         return self.plane.full_amplitude(wavelength_m) * self._density_scale()
 
-    def weighted_density_envelope(self):
-        """Envelope only; not a valid input to specimen scattering by itself."""
-        return self.plane.amplitude * self._density_scale()
-
     def _density_scale(self):
         area = abs(float(np.linalg.det(self.plane.basis_m)))
         if not math.isfinite(area) or area <= 0:
@@ -123,18 +119,6 @@ class BeamState:
     @property
     def total_weight(self):
         return sum(m.weight_per_reference_electron for m in self.modes)
-
-    def cell_probabilities(self):
-        """Add intensities on an identical affine lattice, never amplitudes."""
-        first = self.modes[0].plane
-        result = np.zeros_like(first.amplitude, dtype=float)
-        for mode in self.modes:
-            p = mode.plane
-            if (p.amplitude.shape != first.amplitude.shape or not np.array_equal(p.basis_m, first.basis_m)
-                    or not np.array_equal(p.origin_m, first.origin_m)):
-                raise ValueError("Mixed-mode intensities need a common physical grid; resample explicitly")
-            result += mode.weight_per_reference_electron * np.abs(p.amplitude)**2
-        return result
 
     def propagate(self, transfer_for_energy):
         """Reuse the norm-checked LCT and each mode's wavelength and map."""
@@ -201,18 +185,3 @@ class FluxLedger:
     def weighted_rows(self, prior):
         return tuple(replace(row, input_weight=row.input_weight * prior,
                              output_weight=row.output_weight * prior).to_dict() for row in self.entries)
-
-
-def expected_electron_counts(probability, *, reference_current_a, exposure_s):
-    """Counts using current AT THE SAME reference plane as the probability.
-
-    TEM conditional-zero-loss output needs that branch's current. Source
-    current or a column transmission is deliberately not inferred here.
-    """
-    from temsim.physics.core import E
-    p = np.asarray(probability, float)
-    if not np.all(np.isfinite(p)) or np.any(p < 0):
-        raise ValueError("Pixel probability must be finite and non-negative")
-    if not all(math.isfinite(v) and v >= 0 for v in (reference_current_a, exposure_s)):
-        raise ValueError("Reference current and exposure must be finite and non-negative")
-    return p * (reference_current_a * exposure_s / abs(E))

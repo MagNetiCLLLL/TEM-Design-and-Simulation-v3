@@ -9,11 +9,10 @@ from PySide6.QtWidgets import (
     QDialog, QDialogButtonBox, QFormLayout, QLineEdit, QPlainTextEdit, QVBoxLayout,
 )
 
-from temsim.gui.coil_winding_dialog import _finite_number, _label, _number_text
-from temsim.part_model_document import TRANSVERSE_WINDING_SOURCE_NOTE
+from temsim.gui.coil_winding_dialog import _finite_number, _label
+from temsim.assembly.part_model_document import TRANSVERSE_WINDING_SOURCE_NOTE
 from temsim.transverse_current import (
-    BIAS_FIELD, MATRIX_FIELD, NOTE_FIELD as CURRENT_NOTE, REFERENCE_ENERGY_FIELD,
-    STATUS_FIELD as CURRENT_STATUS, electrical_channel_count, validate_transverse_current_inputs,
+    BIAS_FIELD, MATRIX_FIELD, electrical_channel_count, validate_transverse_current_inputs,
 )
 from temsim.transverse_winding import (
     AREA_FIELD, INSULATION_FIELD, NOTE_FIELD, STATUS_FIELD, TURN_FIELD,

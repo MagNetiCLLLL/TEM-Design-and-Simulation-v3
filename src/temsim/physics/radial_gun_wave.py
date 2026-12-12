@@ -137,15 +137,6 @@ def aperture_projection(radius_nm, width_nm, count, quadrature):
     return matrix
 
 
-def _multiply_laguerre_x(matrix):
-    """Right-multiply by the exact tridiagonal coordinate operator, O(N^2)."""
-    n = np.arange(len(matrix))
-    result = matrix*(2*n+1.)[None, :]
-    result[:, 1:] -= matrix[:, :-1]*n[1:][None, :]
-    result[:, :-1] -= matrix[:, 1:]*n[1:][None, :]
-    return result
-
-
 def piecewise_radial_potential(width_nm, count, radii_nm, kinetic_ev, axis_kinetic_ev):
     """Exact finite-basis integral for a potential linear in r^2 per knot.
 
@@ -157,33 +148,6 @@ def piecewise_radial_potential(width_nm, count, radii_nm, kinetic_ev, axis_kinet
     from temsim.physics.radial_potential_batch import piecewise_potential
     return piecewise_potential(width_nm, count, radii_nm, kinetic_ev, axis_kinetic_ev,
                                KINETIC_NM2_PER_EV, REST_EV)
-
-
-def resolved_radial_quadrature(width_nm, count, field_r_nm, order):
-    """Positive radial quadrature split at every consumed potential knot.
-
-    The electrode field is piecewise linear in squared radius. Global Laguerre
-    quadrature does not resolve those derivative jumps, even if it resolves
-    the basis Gram matrix. Integrate each smooth piece separately. The
-    exponential basis tail beyond 4*N+160 is independently negligible; no
-    wave coefficient is removed or renormalised.
-    """
-    limit = math.sqrt(4*count+160)
-    knots = np.asarray(field_r_nm)/width_nm
-    knots = np.unique(np.r_[0., knots[(knots > 0) & (knots < limit)], limit,
-                             np.linspace(0., limit, math.ceil(limit/.5)+1)])
-    nodes, weights = np.polynomial.legendre.leggauss(order)
-    half = np.diff(knots)/2
-    scaled_r = (.5*(knots[:-1]+knots[1:]))[:, None]+half[:, None]*nodes
-    weights = (half[:, None]*weights*2*scaled_r).ravel()
-    scaled_r = scaled_r.ravel()
-    x = scaled_r**2
-    basis = np.array([eval_laguerre(n, x) for n in range(count)])*np.exp(-x/2)
-    weighted = basis*np.sqrt(weights)
-    error = float(np.max(abs(weighted@weighted.T-np.eye(count))))
-    if not np.isfinite(error) or error > 1e-11:
-        raise ValueError(f"Resolved electrode quadrature Gram error {error:.6g}; increase quadrature order")
-    return scaled_r*width_nm, weighted
 
 
 def gun_grid(gun, start_nm, numerics):
@@ -378,7 +342,6 @@ def prepare_round_gun(gun, start_nm, energy_ev, numerics, *, column_state=None, 
     for index, dz in enumerate(np.diff(z)):
         if cancelled():
             raise InterruptedError("Round gun wave propagation cancelled")
-        zm = .5*(z[index]+z[index+1])
         kinetic0 = energy_ev+.5*(phi[index]+phi[index+1])
         k, velocity = momentum_v(kinetic0)
         alpha, _, longitudinal_correction = longitudinal(kinetic0, potential_slopes[index])

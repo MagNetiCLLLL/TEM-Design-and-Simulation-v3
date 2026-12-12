@@ -86,7 +86,7 @@ def _json_file(path: Path):
 
 
 def _axes(path: Path):
-    from temsim.design_experiments import SweepAxis
+    from temsim.experiments.recipes import SweepAxis
     document = _json_file(path)
     if not isinstance(document, list) or not document:
         raise ValueError("Axes must be a nonempty JSON list")
@@ -104,7 +104,7 @@ def _axes(path: Path):
 
 
 def _tolerances(path: Path | None):
-    from temsim.design_experiments import ToleranceRule
+    from temsim.experiments.recipes import ToleranceRule
     if path is None:
         return ()
     document = _json_file(path)
@@ -153,14 +153,14 @@ def _calculate_classical(state, **kwargs):
 
 
 def _default_recipe(args):
-    from temsim.assembly_catalog import AssemblyCatalog
+    from temsim.assembly.catalog import AssemblyCatalog
     from temsim.editable_optics import select_optics_mode
     from temsim.operating_modes import apply_operating_mode_pair
     from temsim.optics.column import default_state
     from temsim.column.state_layout import apply_physical_layout_to_state
     from temsim.vacuum import bind_gun_environment
-    from temsim.design_experiments import recipe_from_snapshot
-    from temsim.design_explorer import capture_design_snapshot, HighAccuracyRequest
+    from temsim.experiments.recipes import recipe_from_snapshot
+    from temsim.experiments.explorer import capture_design_snapshot, HighAccuracyRequest
     if args.rays is None or args.step_mm is None:
         raise ValueError("--default-nanoprobe requires explicit --rays and --step-mm")
     if args.rays < 1000 or args.rays % 2:
@@ -169,11 +169,11 @@ def _default_recipe(args):
     selection = catalog.default_selection()
     state = default_state()
     catalog.apply(state, selection)
+    select_optics_mode(state, "coil")
     apply_operating_mode_pair(state, "nano_probe", "diffraction",
                               column_name=selection.column, recording_name=selection.recording)
     apply_physical_layout_to_state(state)
     bind_gun_environment(state)
-    select_optics_mode(state, "coil")
     state.electron_gun.emitter.ray_count = args.rays
     state.step_mm = args.step_mm
     state.history_step_mm = max(args.step_mm, 0.5)
@@ -227,9 +227,9 @@ def _record_hash(path: Path) -> str:
 
 
 def _plan(args) -> int:
-    from temsim.design_experiments import load_recipe, plan_parameter_sweep
-    from temsim.design_sweep_execution import execute_parameter_sweep
-    from temsim.experiment_records import save_experiment
+    from temsim.experiments.recipes import load_recipe, plan_parameter_sweep
+    from temsim.experiments.sweep import execute_parameter_sweep
+    from temsim.experiments.records import save_experiment
     if args.output.exists():
         raise FileExistsError(f"Output already exists: {args.output}")
     if args.recipe is not None:
@@ -266,8 +266,8 @@ def _cancellation(deadline_seconds: float):
 
 
 def _execute(args) -> int:
-    from temsim.design_sweep_execution import execute_parameter_sweep
-    from temsim.experiment_records import load_experiment, save_experiment
+    from temsim.experiments.sweep import execute_parameter_sweep
+    from temsim.experiments.records import load_experiment, save_experiment
     output = args.input if args.command == "resume" else args.output
     if args.command == "run" and output.exists():
         raise FileExistsError(f"Output already exists; use resume to continue it: {output}")
@@ -326,7 +326,7 @@ def _execute(args) -> int:
 
 
 def _export(args) -> int:
-    from temsim.experiment_records import load_experiment, export_experiment_table
+    from temsim.experiments.records import load_experiment, export_experiment_table
     from temsim.immutable_json import thaw_json
     recipe, sweep, result, _rules = load_experiment(args.input)
     if args.format == "csv":

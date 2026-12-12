@@ -164,7 +164,7 @@ def capture_instrument_electric_field(state):
         lower = min(lower, float(gun.emitter.mechanical_center_from_tip_mm)*1e-3)
     bounds = np.array(((-radius, -radius, lower), (radius, radius, upper)))
     bounds.setflags(write=False)
-    from temsim.diagnostic_field_identity import electric_field_identity
+    from temsim.diagnostic_electron.field_identity import electric_field_identity
     identity = electric_field_identity(provider)
     notes = [f"Shared instrument electric domain ends at the fixed mechanical boundary {end_mm:.6g} mm; observation cutoffs do not alter its solved field."]
     if r is not None and z is not None:

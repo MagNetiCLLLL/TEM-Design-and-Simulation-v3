@@ -14,10 +14,7 @@ from functools import lru_cache
 import json
 
 import numpy as np
-from scipy.sparse import coo_matrix, diags
-from scipy.sparse.linalg import spsolve
 
-from temsim.optics.electron_gun.tip_surface import TipSurfaceModel
 from temsim.physics.gun_accelerator_boundaries import apply_installed_stack, material_arguments, material_rows
 
 
@@ -87,69 +84,6 @@ def grounded_field(gun):
 @lru_cache(maxsize=8)
 def _cached_field(key):
     return GroundedTipField(json.loads(key))
-
-
-def solve_axisymmetric_laplace(r_m, z_m, fixed, fixed_v, *, tolerance=1e-9, tip_geometry=None):
-    """Solve on (r,z) nodes, with Neumann zero on unspecified outer faces.
-
-    Returns potential and row-scaled residual. Fixed voltages must include a
-    nonempty Dirichlet boundary; all axes and numerical failure are checked.
-    """
-    r, z = np.asarray(r_m, float), np.asarray(z_m, float)
-    shape = (r.size, z.size)
-    fixed, values = np.asarray(fixed, bool), np.asarray(fixed_v, float)
-    if (r.size < 3 or z.size < 3 or r[0] != 0 or not np.all(np.isfinite(r))
-            or not np.all(np.isfinite(z)) or np.any(np.diff(r) <= 0) or np.any(np.diff(z) <= 0)
-            or fixed.shape != shape or values.shape != shape or not fixed.any()
-            or not np.all(np.isfinite(values)) or not 0 < tolerance <= 1e-6):
-        raise ValueError("Invalid axisymmetric Laplace grid or boundary")
-    nr, nz = shape
-    ids = np.arange(nr*nz).reshape(shape)
-    rf = np.r_[0., .5*(r[1:]+r[:-1]), r[-1]]
-    zf = np.r_[z[0], .5*(z[1:]+z[:-1]), z[-1]]
-    area = .5*np.diff(rf**2)
-    radial = .5*(r[1:]+r[:-1])[:, None]*np.diff(zf)[None, :]/np.diff(r)[:, None]
-    axial = area[:, None]/np.diff(z)[None, :]
-    if tip_geometry is not None:
-        # Embedded Dirichlet boundary: shorten vacuum-to-metal edge lengths to
-        # the analytic spherical-cap/cone intersection. This avoids the false
-        # apex enhancement from treating the last metal node as an isolated
-        # point on a staircase. The remaining metric error is mesh tested.
-        metal_r = tip_geometry.radius_m(z)
-        crossing_r = (z[None, :] <= 0) & (r[:-1, None] <= metal_r) & (r[1:, None] > metal_r)
-        distance_r = r[1:, None]-metal_r
-        radial[crossing_r] *= np.broadcast_to(np.diff(r)[:, None], radial.shape)[crossing_r]/distance_r[crossing_r]
-        radius = tip_geometry.apex_radius_nm*1e-9
-        angle = np.deg2rad(tip_geometry.cone_half_angle_deg)
-        join_r, join_z = radius*np.cos(angle), -radius*(1-np.sin(angle))
-        surface_z = np.where(r <= join_r,
-            -radius+np.sqrt(np.maximum(0., radius**2-r**2)),
-            join_z-(r-join_r)/np.tan(angle))
-        crossing_z = (z[:-1][None, :] <= surface_z[:, None]) & (z[1:][None, :] > surface_z[:, None])
-        distance_z = z[1:][None, :]-surface_z[:, None]
-        axial[crossing_z] *= np.broadcast_to(np.diff(z)[None, :], axial.shape)[crossing_z]/distance_z[crossing_z]
-    left = np.r_[ids[:-1].ravel(), ids[:, :-1].ravel()]
-    right = np.r_[ids[1:].ravel(), ids[:, 1:].ravel()]
-    weights = np.r_[radial.ravel(), axial.ravel()]
-    rows = np.r_[left, right, left, right]
-    cols = np.r_[left, right, right, left]
-    data = np.r_[weights, weights, -weights, -weights]
-    matrix = coo_matrix((data, (rows, cols)), shape=(nr*nz, nr*nz)).tocsr()
-    known = fixed.ravel()
-    unknown = ~known
-    block = matrix[unknown][:, unknown]
-    rhs = -matrix[unknown][:, known] @ values.ravel()[known]
-    # Scaling each equation is conditioning, not a modification of the field.
-    scale = 1/block.diagonal()
-    block = diags(scale) @ block
-    rhs = scale*rhs
-    solved = spsolve(block.tocsc(), rhs)
-    residual = float(np.max(np.abs(block@solved-rhs), initial=0)/max(1., np.max(np.abs(values))))
-    if not np.all(np.isfinite(solved)) or residual > tolerance:
-        raise ValueError(f"Laplace solve failed: scaled residual {residual:.3g} > {tolerance:.3g}")
-    result = values.copy().ravel()
-    result[unknown] = solved
-    return result.reshape(shape), residual
 
 
 def _axis(endpoint, minimum, count):

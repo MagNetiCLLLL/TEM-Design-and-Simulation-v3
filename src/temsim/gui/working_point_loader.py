@@ -36,7 +36,7 @@ class ArchiveLoader(QRunnable):
             if self.cancelled.is_set():
                 return
             if self.portable_inputs:
-                from temsim.working_point_export import make_portable_inputs
+                from temsim.working_point.export import make_portable_inputs
                 point = make_portable_inputs(self.record)
             else:
                 point = self.record.load()

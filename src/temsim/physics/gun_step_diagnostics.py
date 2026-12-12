@@ -5,7 +5,6 @@ decision. Snapshots are independent immutable copies of pre-boundary DG states,
 not transport restart records. Default transport has no observer allocations.
 """
 from collections import Counter, deque
-from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from time import perf_counter
@@ -178,14 +177,3 @@ class GunStepDiagnostics:
             attempt_records_dropped=max(0, self.counts["attempts"]-len(self.attempts)),
             snapshot_stride=self.snapshot_stride, snapshot_capacity=self.maximum_snapshots,
             scope="Read-only timing and copies of actual pre-boundary DG steps. No aperture/stop processing, no restart-state admission, no field replacement, tolerance change or source modification.")
-
-
-@contextmanager
-def observe_gun_steps(diagnostics):
-    if type(diagnostics) is not GunStepDiagnostics:
-        raise TypeError("Use the closed gun-step diagnostics observer")
-    token = _ACTIVE.set(diagnostics)
-    try:
-        yield diagnostics
-    finally:
-        _ACTIVE.reset(token)

@@ -97,17 +97,6 @@ def resolve_wire_cross_section_mm2(data: Mapping) -> float | None:
     return area
 
 
-def has_winding_definition(data: Mapping) -> bool:
-    """Return whether any optional winding field is explicitly present.
-
-    A partial declaration returns True so that callers cannot silently treat it
-    as legacy geometry.  Use :func:`validate_winding_definition` for completeness.
-    """
-    if not isinstance(data, Mapping):
-        raise ValueError("Winding definition must be a mapping")
-    return bool(WINDING_FIELDS.intersection(data))
-
-
 def validate_interval_turn_counts(data: Mapping, interval_count=None) -> tuple[int, ...] | None:
     """Validate optional fixed physical counts, without length redistribution.
 
@@ -442,29 +431,3 @@ def resolve_allocated_winding_layout(allocations, turn_count, wire_diameter_mm, 
     witness = WindingAreaWitness(area, conductor_area, area-conductor_area,
                                 volume, conductor_volume, volume-conductor_volume)
     return WindingLayout(count, diameter, pitch, tuple(turns), tuple(resolved), witness)
-
-
-def resolve_winding_layout(inner_diameter_mm, outer_diameter_mm, intervals_mm,
-                           turn_count, wire_diameter_mm, *,
-                           interval_turn_counts=None,
-                           maximum_layout_turns=MAXIMUM_LAYOUT_TURNS) -> WindingLayout:
-    """Pack a constant-ID/OD winding without changing any axial interval."""
-    # Check before consuming a possibly large/generator interval collection.
-    count = _turn_count(turn_count)
-    budget = _turn_count(maximum_layout_turns)
-    if count > budget:
-        raise ValueError(f"Winding layout needs {count} turns but its preallocation resource budget is {budget}; "
-                         "no turns were generated or dropped")
-    intervals = _sequence(intervals_mm, "Winding intervals")
-    allocations = []
-    for interval in intervals:
-        pair = _sequence(interval, "Winding interval")
-        if len(pair) != 2:
-            raise ValueError("Each winding interval requires (start, end) in millimetres")
-        allocations.append((inner_diameter_mm, outer_diameter_mm, *pair))
-    if interval_turn_counts is not None:
-        interval_turn_counts = validate_interval_turn_counts(
-            {"winding_turn_count": count, INTERVAL_TURNS_FIELD: interval_turn_counts}, len(allocations))
-    return resolve_allocated_winding_layout(allocations, count, wire_diameter_mm,
-                                           allocation_turn_counts=interval_turn_counts,
-                                           maximum_layout_turns=budget)

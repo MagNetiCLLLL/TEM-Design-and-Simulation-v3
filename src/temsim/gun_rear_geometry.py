@@ -71,7 +71,7 @@ def rear_gun_solids(part):
     dimensions = rear_part_dimensions(part)
     if dimensions is None or part.get("model_3d", {}).get("base", {}).get("kind", "existing") != "existing":
         return None
-    from temsim.cad_geometry import SolidSpec, annulus
+    from temsim.cad.geometry import SolidSpec, annulus
     material = "insulator" if part["rear_gun_role"] == "insulator" else "electrode"
     return (SolidSpec(part["key"], "body", material, annulus(*dimensions), (SOURCE,), "configured_geometry",
         "Axisymmetric rear gun engineering adaptation with tip at Z=0. Undisclosed dimensions and wiring "

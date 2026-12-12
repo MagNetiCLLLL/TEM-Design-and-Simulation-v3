@@ -138,37 +138,3 @@ def admit_requested_wave_products(state):
     if tem_wave_imaging_enabled(state) or (scan is not None and scan.enabled and scan.scan_enabled
                                          and bool(getattr(sample, "stem_wave_enabled", False))):
         require_gun_wave_source(state, product="Wave imaging")
-
-
-def launch_emittance_audit(gun, *, count=4096):
-    """Audit a possible literal quantum interpretation of the CLASSICAL source.
-
-    This is not a coherence reconstruction. For each Cartesian pair, a quantum
-    covariance must satisfy sqrt(var(x)var(px)-cov(x,px)^2) >= hbar/2.
-    The ratio below is a necessary test, not sufficient quantum validation.
-    The launch plane is z=0 of tracing.trace_feg_to_exit. No lens is adjusted.
-    """
-    from temsim.physics.relativistic_lorentz import momentum_from_kinetic_energy_ev
-    emitted = gun.emit(count)
-    energy = float(gun.emitter.emission_energy_ev) + emitted.energy_offset_ev
-    direction = np.column_stack((emitted.tx_rad, emitted.ty_rad, np.ones(energy.size)))
-    if getattr(gun.emitter, "surface_model", None) is not None:
-        energy, direction = emitted.surface_energy_ev, emitted.surface_direction
-    momentum = momentum_from_kinetic_energy_ev(energy, direction)
-    weight = np.asarray(emitted.weight, float)
-    weight = weight / weight.sum()
-    values = np.column_stack((emitted.x_m, emitted.y_m, momentum[:, 0], momentum[:, 1]))
-    mean = weight @ values
-    centred = values - mean
-    covariance = (centred.T * weight) @ centred
-    minimum_action = PLANCK_J_S / (4*np.pi)
-    action = [float(np.sqrt(max(0., covariance[k, k]*covariance[k+2, k+2]-covariance[k, k+2]**2))) for k in (0, 1)]
-    surface = getattr(gun.emitter, "surface_model", None) is not None
-    return {"schema": "classical-launch-emittance-audit-v1", "sample_count": int(count),
-            "reference_plane": "curved tip surface; Cartesian projection" if surface else "gun launch z=0 mm",
-            "energy_min_ev": float(energy.min()), "energy_max_ev": float(energy.max()),
-            "action_rms_j_s": action, "quantum_minimum_action_j_s": minimum_action,
-            "quantum_bound_ratio_xy": [v/minimum_action for v in action],
-            "necessary_quantum_covariance_condition": ("NOT_APPLICABLE_CURVED_CLASSICAL_SURFACE" if surface
-                                                       else "PASS" if min(action) >= minimum_action else "FAIL"),
-            "scope": "Classical model interpretation audit only; does not create or validate coherent modes"}

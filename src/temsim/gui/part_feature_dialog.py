@@ -1,10 +1,11 @@
 """Create or edit one parametric material-removal feature."""
 
 from PySide6.QtWidgets import (
-    QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLabel, QVBoxLayout,
+    QDialog, QDialogButtonBox, QFormLayout, QLabel, QVBoxLayout,
 )
 
 from temsim.gui.input_policy import WheelSafeComboBox
+from temsim.gui._cad_quantity import StoredQuantity
 
 
 class PartFeatureDialog(QDialog):
@@ -46,18 +47,18 @@ class PartFeatureDialog(QDialog):
         self.resize(400, 330)
 
     def _number(self, value, *, positive=False):
-        spin = QDoubleSpinBox()
-        spin.setDecimals(6)
-        spin.setRange(0.000001 if positive else -1e6, 1e6)
-        spin.setValue(float(value))
+        spin = StoredQuantity()
+        spin.setDecimals(9)
+        spin.setRange(1e-9 if positive else -1e6, 1e6)
+        spin.load_value(float(value))
         spin.setKeyboardTracking(False)
         return spin
 
     def feature(self):
         result = dict(self._feature)
         result["axis"] = self.axis.currentData()
-        result["center_mm"] = [self.values[("center_mm", index)].value() for index in range(3)]
+        result["center_mm"] = [self.values[("center_mm", index)].stored_value() for index in range(3)]
         for key, spin in self.values.items():
             if isinstance(key, str):
-                result[key] = spin.value()
+                result[key] = spin.stored_value()
         return result

@@ -226,7 +226,7 @@ def capture_posed_column_fields(state, *, include_hexapole=True, time_s=None, ar
         if key in prescribed_keys or key not in posed_keys or not any(hasattr(component, name) for name in
                 ("quadrupole_tensor_m2", "quadrupole_strength_m2", "hexapole_strength_components_m3")):
             continue
-        from temsim.diagnostic_particle_compiled_laws import multipole_is_supported, _MULTIPOLES
+        from temsim.diagnostic_electron.particle_compiled_laws import multipole_is_supported, _MULTIPOLES
         supported = multipole_is_supported(component)
         if not supported:
             # B-COR HP3 uses this exact unchanged Gaussian law for both aligned

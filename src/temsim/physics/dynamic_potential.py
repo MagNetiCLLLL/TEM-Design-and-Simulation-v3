@@ -406,13 +406,6 @@ class DynamicPotentialSnapshot:
             raise ValueError("Combined dynamic potential exceeds the finite numerical range")
         return result
 
-    def sample_dynamic_jet(self, positions_m, time_s):
-        result = self.dynamic_coils[0].sample_jet(positions_m, time_s)
-        for coil in self.dynamic_coils[1:]:
-            for key, value in coil.sample_jet(positions_m, time_s).items():
-                result[key] += value
-        return result
-
     def require_time_interval(self, start_s, stop_s):
         for coil in self.dynamic_coils:
             coil.require_time_interval(start_s, stop_s)

@@ -11,7 +11,7 @@ from temsim.artifact_store import ArtifactIntegrityError
 from temsim.calculation_manifest import capture_calculation_manifest
 from temsim.instrument_snapshot import InstrumentSnapshot
 from temsim.physics.gun_wave_transport import (
-    GunWaveCheckpoint, _prepare_gun_wave_plan, _execute_gun_wave_plan,
+    GunWaveCheckpoint, _prepare_gun_wave_plan,
 )
 from temsim.physics.multiplane_wave import PlaneWave
 from temsim.physics.wave_flux import BeamState, WaveMode
@@ -20,10 +20,6 @@ from temsim.optics.electron_gun.effective_source import _reconstruct_historical_
 PRODUCT = "gun_wave_incident"
 CODEC = "gun-wave-modes-v1"
 FIELDS = ("amplitude", "basis_m", "origin_m", "curvature_m1", "tilt_rad")
-
-
-def gun_wave_manifest(state):
-    return _capture_gun_wave_request(state)[0]
 
 
 def _capture_gun_wave_request(state):
@@ -149,23 +145,3 @@ def load_gun_wave_checkpoint(store, manifest, *, _prepared=None):
                                   parent.plane_z_mm, execution)
     except (ValueError, KeyError, TypeError) as error:
         raise ArtifactIntegrityError(f"Invalid gun-wave cache: {error}") from error
-
-
-def cached_gun_wave_checkpoint(state, store, *, cancelled=lambda: False, progress_callback=None):
-    """Return (checkpoint, reused); cancellation never publishes a partial result."""
-    if cancelled():
-        raise InterruptedError("Gun-wave request cancelled")
-    manifest, prepared = _capture_gun_wave_request(state)
-    checkpoint = load_gun_wave_checkpoint(store, manifest, _prepared=prepared)
-    if cancelled():
-        raise InterruptedError("Gun-wave request cancelled during cache loading")
-    if checkpoint is not None:
-        if progress_callback is not None:
-            progress_callback(1, 1, "Gun coherent checkpoint: exact incident-operator cache hit")
-        return checkpoint, True
-    # Restore captured inputs, so subsequent live edits cannot affect this job.
-    checkpoint = _execute_gun_wave_plan(prepared, cancelled=cancelled, progress_callback=progress_callback)
-    if cancelled():
-        raise InterruptedError("Gun-wave request cancelled before cache publication")
-    save_gun_wave_checkpoint(store, manifest, checkpoint)
-    return checkpoint, False

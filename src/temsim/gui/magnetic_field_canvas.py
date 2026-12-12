@@ -163,20 +163,12 @@ class MagneticFieldCanvas(QWidget):
         return len(self._segments_m)
 
     @property
-    def transverse_gain(self) -> float:
-        return self._transverse_gain
-
-    @property
     def projection_angle_deg(self) -> float:
         return self._projection_angle_deg
 
     @property
     def electron_point_count(self) -> int:
         return sum(len(path.positions_m) for path in self._electron_paths)
-
-    @property
-    def electron_path_count(self) -> int:
-        return len(self._electron_paths)
 
     def set_electron_paths(self, paths: Iterable[ElectronPath]) -> None:
         """Show the supplied independent electrons in their original time order.
@@ -331,15 +323,6 @@ class MagneticFieldCanvas(QWidget):
         projected = QPointF((float(z_mm) * 1e-3 - self._centre_m[2]) / self._display_scale_m,
                             -(float(u_mm) * 1e-3 - centre_u) * self._transverse_gain / self._display_scale_m)
         return self._screen_transform().map(projected)
-
-    def set_transverse_gain(self, gain: float) -> None:
-        gain = float(gain)
-        if not math.isfinite(gain) or gain <= 0.0:
-            raise ValueError("transverse display gain must be positive and finite")
-        if gain != self._transverse_gain:
-            self._transverse_gain = gain
-            self._rebuild_projection()
-            self.update()
 
     def set_projection_angle(self, angle_deg: float) -> None:
         """Use the Ray Diagram's U = X cos(theta) + Y sin(theta) projection.

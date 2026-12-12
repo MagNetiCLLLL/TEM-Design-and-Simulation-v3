@@ -1,0 +1,982 @@
+{
+  "preserve-trial": {
+    "schema": "hard-edge-column-study-v1",
+    "reference": {
+      "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+      "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+      "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+      "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+    },
+    "basis": {
+      "solution": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "basis": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+      "table": "7e51df03cbb13e53ba6b4ac06f7543f929056651b8d4b43641aca592720a989f",
+      "c2_unit": "887f677fef063c7dccf89ff6f070050668b323a97418204dc2a96a09a3d184b0"
+    },
+    "current_A": {
+      "probe_hp2_hexapole": 7.545623347373197,
+      "probe_hp1_hexapole": 7.0405454572528265,
+      "probe_tl22_lens": -149.5652414745985,
+      "probe_tl21_lens": 155.74834758018204,
+      "adapter_lens": -43.565805272644994,
+      "probe_tl12_lens": -87.15042690452555,
+      "probe_hpol_hexapole_x": -62.735716238978426,
+      "probe_hpol_hexapole_y": 20.972941249294035,
+      "condenser_lens_1/physical-pack-0": -10.0,
+      "condenser_lens_3/physical-pack-2": -4.231866258144527,
+      "mini_condenser/physical-pack-3": 137.3816999792904,
+      "objective_lens/physical-pack-4": -11.712430401988117,
+      "objective_lens/physical-pack-5": -11.712430401988117,
+      "probe_hpc_hexapole_x": -43.558284069195814,
+      "probe_hpc_hexapole_y": -47.80378264218506,
+      "qpolx": 0.01876072051269372,
+      "qpoly": 0.0007712652615877999,
+      "condenser_lens_2/physical-pack-1": 0.0
+    },
+    "mode": "nano_probe",
+    "residual_fraction": 0.001,
+    "smoothing_mm": 0.0,
+    "qualification": "Numerical study only. Verify held-out source, conjugacy and throughput separately. No material saturation or physical calibration."
+  },
+  "preserve-heldout": {
+    "seed": 531,
+    "emitted": 16384,
+    "sample": 5624,
+    "field_sha": "ba13b5bb94bd9d8cfbb03e1a7a32b4010b8cb2fb1ea48966609db883cf6b2722",
+    "source": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "source_population": {
+      "method": "angular_quadrature",
+      "runs": [
+        {
+          "emitted": 16384,
+          "seed": 531
+        }
+      ]
+    },
+    "screen": {
+      "(0, 3)": {
+        "sample": 5624,
+        "sample_pA": 130.92883994820096,
+        "effective_rays": 2298.590833249027,
+        "effective_source_pairs": 273.82465161439853,
+        "rms_radius_nm": 0.14334645355386294,
+        "d95_nm": 0.5516387176867023,
+        "alpha95_mrad": 27.11711727718456,
+        "linear_focus": {
+          "rms_offset_nm": 1.9132738767959534,
+          "rms_radius_nm": 0.13821873633002488,
+          "d95_offset_nm": 2.2000091036879468,
+          "d95_nm": 0.517500302115008
+        }
+      },
+      "(0.3, 0.5)": {
+        "sample": 2146,
+        "sample_pA": 47.24498223381407,
+        "effective_rays": 1406.6883601029572,
+        "effective_source_pairs": 91.96235446382396,
+        "rms_radius_nm": 0.11519714805670071,
+        "d95_nm": 0.45272312819563537,
+        "alpha95_mrad": 27.259388555406456,
+        "linear_focus": {
+          "rms_offset_nm": 0.2940004824794108,
+          "rms_radius_nm": 0.11504529226750705,
+          "d95_offset_nm": 0.3328725040165761,
+          "d95_nm": 0.44712360611090873
+        }
+      },
+      "(0.4, 0.55)": {
+        "sample": 1252,
+        "sample_pA": 30.853978956004745,
+        "effective_rays": 795.8279191127566,
+        "effective_source_pairs": 42.180482796842405,
+        "rms_radius_nm": 0.11958436554958167,
+        "d95_nm": 0.46270931651085345,
+        "alpha95_mrad": 27.26852981370336,
+        "linear_focus": {
+          "rms_offset_nm": 1.5846400805447323,
+          "rms_radius_nm": 0.11517894707677073,
+          "d95_offset_nm": 2.0509910150554376,
+          "d95_nm": 0.44094965380759577
+        }
+      }
+    }
+  },
+  "rk3-trial": {
+    "schema": "hard-edge-column-study-v1",
+    "reference": {
+      "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+      "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+      "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+      "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+    },
+    "basis": {
+      "solution": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "basis": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+      "table": "7e51df03cbb13e53ba6b4ac06f7543f929056651b8d4b43641aca592720a989f",
+      "c2_unit": "887f677fef063c7dccf89ff6f070050668b323a97418204dc2a96a09a3d184b0"
+    },
+    "current_A": {
+      "probe_hp2_hexapole": 4.341941887358837,
+      "probe_hp1_hexapole": 3.634853880843297,
+      "probe_tl22_lens": -144.38898789285548,
+      "probe_tl21_lens": 149.77922127917506,
+      "adapter_lens": -2.960585451814674,
+      "probe_tl12_lens": -99.11853527533192,
+      "probe_hpol_hexapole_x": -21.292206099085718,
+      "probe_hpol_hexapole_y": 6.58159272375516,
+      "condenser_lens_1/physical-pack-0": -10.0,
+      "condenser_lens_3/physical-pack-2": -4.368338184201226,
+      "mini_condenser/physical-pack-3": 164.9577160913164,
+      "objective_lens/physical-pack-4": -11.768385530966468,
+      "objective_lens/physical-pack-5": -11.768385530966468,
+      "probe_hpc_hexapole_x": -18.058613810222965,
+      "probe_hpc_hexapole_y": -13.863764108457268,
+      "qpolx": 0.006861401427430459,
+      "qpoly": -0.003747855883346415,
+      "condenser_lens_2/physical-pack-1": 0.0
+    },
+    "mode": "nano_probe",
+    "residual_fraction": 0.001,
+    "smoothing_mm": 0.0,
+    "qualification": "Numerical study only. Verify held-out source, conjugacy and throughput separately. No material saturation or physical calibration."
+  },
+  "rk3-valid": {
+    "field_sha": "55aa6741dd79d7020a2ba81b1abf46d2e9ed2b7eec8c768cbb5b6d710212cc9b",
+    "settings": {
+      "probe_hp2_hexapole": 4.341941887358837,
+      "probe_hp1_hexapole": 3.634853880843297,
+      "probe_tl22_lens": -144.38898789285548,
+      "probe_tl21_lens": 149.77922127917506,
+      "adapter_lens": -2.960585451814674,
+      "probe_tl12_lens": -99.11853527533192,
+      "probe_hpol_hexapole_x": -21.292206099085718,
+      "probe_hpol_hexapole_y": 6.58159272375516,
+      "condenser_lens_1/physical-pack-0": -10.0,
+      "condenser_lens_3/physical-pack-2": -4.368338184201226,
+      "mini_condenser/physical-pack-3": 164.9577160913164,
+      "objective_lens/physical-pack-4": -11.768385530966468,
+      "objective_lens/physical-pack-5": -11.768385530966468,
+      "probe_hpc_hexapole_x": -18.058613810222965,
+      "probe_hpc_hexapole_y": -13.863764108457268,
+      "qpolx": 0.006861401427430459,
+      "qpoly": -0.003747855883346415,
+      "condenser_lens_2/physical-pack-1": 0.0
+    },
+    "seed": 1331,
+    "launches": 16384,
+    "energies": {
+      "(0, 3)": {
+        "sample": 5632,
+        "sample_pA": 133.55198053052715,
+        "effective_rays": 1882.5309205512506,
+        "effective_source_pairs": 268.58950925339184,
+        "rms_radius_nm": 0.11700427411746467,
+        "d95_nm": 0.4373935624684943,
+        "alpha95_mrad": 27.097178256878028,
+        "linear_focus": {
+          "rms_offset_nm": 0.9473603482942734,
+          "rms_radius_nm": 0.115532495168581,
+          "d95_offset_nm": 1.2788476923823708,
+          "d95_nm": 0.43059354732758687
+        }
+      },
+      "(0.3, 0.5)": {
+        "sample": 2124,
+        "sample_pA": 45.09719374289378,
+        "effective_rays": 1418.453223794097,
+        "effective_source_pairs": 89.35556642012487,
+        "rms_radius_nm": 0.06141925377208161,
+        "d95_nm": 0.2234129600246325,
+        "alpha95_mrad": 27.217239790792995,
+        "linear_focus": {
+          "rms_offset_nm": -1.147241690029549,
+          "rms_radius_nm": 0.05711580544306364,
+          "d95_offset_nm": -0.37341861175700153,
+          "d95_nm": 0.2071008789902726
+        }
+      },
+      "(0.4, 0.55)": {
+        "sample": 1204,
+        "sample_pA": 28.5829660486504,
+        "effective_rays": 770.0821971867796,
+        "effective_source_pairs": 42.37333416469548,
+        "rms_radius_nm": 0.053940819671885076,
+        "d95_nm": 0.1941484937604119,
+        "alpha95_mrad": 27.079509164183275,
+        "linear_focus": {
+          "rms_offset_nm": 0.24770657221287112,
+          "rms_radius_nm": 0.05371391740054785,
+          "d95_offset_nm": 0.523866036848494,
+          "d95_nm": 0.1894281653541696
+        }
+      },
+      "(0.435, 0.515)": {
+        "sample": 594,
+        "sample_pA": 14.410467423683546,
+        "effective_rays": 378.396995802542,
+        "effective_source_pairs": 22.603567429559995,
+        "rms_radius_nm": 0.052849995311265066,
+        "d95_nm": 0.189810540426082,
+        "alpha95_mrad": 27.117320688152887,
+        "linear_focus": {
+          "rms_offset_nm": 0.29015051576722894,
+          "rms_radius_nm": 0.05251876591927625,
+          "d95_offset_nm": 1.1715729896602647,
+          "d95_nm": 0.17932695826998604
+        }
+      },
+      "(0.45, 0.5)": {
+        "sample": 344,
+        "sample_pA": 8.96254020912034,
+        "effective_rays": 217.96241736603102,
+        "effective_source_pairs": 14.059552904350271,
+        "rms_radius_nm": 0.0479680723223475,
+        "d95_nm": 0.17971011567497033,
+        "alpha95_mrad": 26.366354288121165,
+        "linear_focus": {
+          "rms_offset_nm": 0.6642446441545096,
+          "rms_radius_nm": 0.04607265499136106,
+          "d95_offset_nm": 0.6957031827714086,
+          "d95_nm": 0.15442651476429564
+        }
+      },
+      "(0.46, 0.49)": {
+        "sample": 234,
+        "sample_pA": 5.586398703163081,
+        "effective_rays": 149.4936593728965,
+        "effective_source_pairs": 8.319860827699289,
+        "rms_radius_nm": 0.04910242784920112,
+        "d95_nm": 0.18404697818673443,
+        "alpha95_mrad": 26.462662441048774,
+        "linear_focus": {
+          "rms_offset_nm": 0.505734929381821,
+          "rms_radius_nm": 0.04805810345245852,
+          "d95_offset_nm": 0.9948053613718852,
+          "d95_nm": 0.16717869329557739
+        }
+      },
+      "(0.465, 0.485)": {
+        "sample": 196,
+        "sample_pA": 4.2735628716603555,
+        "effective_rays": 129.05387220214268,
+        "effective_source_pairs": 6.649657258199826,
+        "rms_radius_nm": 0.046140141965077396,
+        "d95_nm": 0.17638381603815392,
+        "alpha95_mrad": 26.536823135745525,
+        "linear_focus": {
+          "rms_offset_nm": 0.5762072685313704,
+          "rms_radius_nm": 0.04487442750051039,
+          "d95_offset_nm": 0.9283162584317277,
+          "d95_nm": 0.15165344151699214
+        }
+      }
+    },
+    "conjugacy": {
+      "schema": "probe-corrector-conjugacy-report-v1",
+      "method": "Symmetric principal-ray differences. Images minimise the norm of the position-per-angle block B.",
+      "position_step_m": 1e-06,
+      "angle_step_rad": 1e-05,
+      "diagnostics": "Line foci are det(B) zeros. Split is given only for two roots. The one-sided difference is the Frobenius norm of the forward minus backward B estimate at the image. These diagnostics and principal magnifications do not set pass/fail criteria.",
+      "relations": {
+        "hp2_to_hp1": {
+          "source_plane_mm": 1144.5,
+          "target_plane_mm": 1300.85,
+          "images": [
+            {
+              "z_mm": 1307.0996922379823,
+              "residual_m_per_rad": 4.1830291651985684e-11,
+              "relative_residual": 2.736326352358755e-10,
+              "line_foci_mm": [
+                1307.0996922212278,
+                1307.099692250467
+              ],
+              "line_focus_split_mm": 2.9239117793622427e-08,
+              "one_sided_difference_m_per_rad": 4.419880343994887e-06,
+              "magnification_magnitude": 1.0524190990167093,
+              "principal_magnifications": [
+                1.0524191859807017,
+                1.052419012052724
+              ],
+              "major_object_axis_rad": 2.428953366766681,
+              "major_image_axis_rad": 2.460338453007783,
+              "rotation_rad": -3.110207567348691,
+              "determinant": 1.107585959975142
+            },
+            {
+              "z_mm": 1568.0187574498693,
+              "residual_m_per_rad": 9.904983375539414e-06,
+              "relative_residual": 6.479339722432291e-05,
+              "line_foci_mm": [
+                1568.0158845536137,
+                1568.0216259941442
+              ],
+              "line_focus_split_mm": 0.0057414405305280525,
+              "one_sided_difference_m_per_rad": 1.801852042648339e-06,
+              "magnification_magnitude": 0.4098755956211173,
+              "principal_magnifications": [
+                0.40999901659973537,
+                0.4097522117956077
+              ],
+              "major_object_axis_rad": 0.8234341213705022,
+              "major_image_axis_rad": 1.1308947333233736,
+              "rotation_rad": 0.30746061195287155,
+              "determinant": 0.16799800388576566
+            }
+          ],
+          "image": {
+            "z_mm": 1307.0996922379823,
+            "residual_m_per_rad": 4.1830291651985684e-11,
+            "relative_residual": 2.736326352358755e-10,
+            "line_foci_mm": [
+              1307.0996922212278,
+              1307.099692250467
+            ],
+            "line_focus_split_mm": 2.9239117793622427e-08,
+            "one_sided_difference_m_per_rad": 4.419880343994887e-06,
+            "magnification_magnitude": 1.0524190990167093,
+            "principal_magnifications": [
+              1.0524191859807017,
+              1.052419012052724
+            ],
+            "major_object_axis_rad": 2.428953366766681,
+            "major_image_axis_rad": 2.460338453007783,
+            "rotation_rad": -3.110207567348691,
+            "determinant": 1.107585959975142
+          },
+          "plane_offset_mm": 6.2496922379823445,
+          "magnification_error": 0.05241909901670927,
+          "status": "FAIL"
+        },
+        "hp1_to_coma_free": {
+          "source_plane_mm": 1300.85,
+          "images": [
+            {
+              "z_mm": 1567.0563074690865,
+              "residual_m_per_rad": 1.2978777269329244e-05,
+              "relative_residual": 8.340112507313427e-05,
+              "line_foci_mm": [
+                1567.0526756650386,
+                1567.0599334686926
+              ],
+              "line_focus_split_mm": 0.007257803654056261,
+              "one_sided_difference_m_per_rad": 2.411455097699549e-07,
+              "magnification_magnitude": 0.3954179333382015,
+              "principal_magnifications": [
+                0.39556203269200674,
+                0.3952738864783721
+              ],
+              "major_object_axis_rad": 0.9120572232095814,
+              "major_image_axis_rad": 1.1881438931345325,
+              "rotation_rad": -2.865505983664842,
+              "determinant": 0.15635534200545437
+            }
+          ],
+          "coma_free_planes_mm": [
+            1443.1922218124123,
+            1522.6659361666632,
+            1591.378394759911
+          ],
+          "coma_scan": [
+            {
+              "pivot_mm": 1400.0,
+              "radial_m_per_rad3": 0.018737465722340828,
+              "anisotropic_m_per_rad3": -0.030226383064012437,
+              "fit_rms_m": 1.0454550386027208e-12
+            },
+            {
+              "pivot_mm": 1405.0,
+              "radial_m_per_rad3": 0.01657881351813998,
+              "anisotropic_m_per_rad3": -0.025921965878143605,
+              "fit_rms_m": 9.295691739576373e-13
+            },
+            {
+              "pivot_mm": 1410.0,
+              "radial_m_per_rad3": 0.014409455196032685,
+              "anisotropic_m_per_rad3": -0.021626171340672292,
+              "fit_rms_m": 8.142231156130812e-13
+            },
+            {
+              "pivot_mm": 1415.0,
+              "radial_m_per_rad3": 0.012239596573772736,
+              "anisotropic_m_per_rad3": -0.01733235381419827,
+              "fit_rms_m": 6.992704383052305e-13
+            },
+            {
+              "pivot_mm": 1420.0,
+              "radial_m_per_rad3": 0.01006932982699058,
+              "anisotropic_m_per_rad3": -0.013040124117497923,
+              "fit_rms_m": 5.848794924433774e-13
+            },
+            {
+              "pivot_mm": 1425.0,
+              "radial_m_per_rad3": 0.007898746908676818,
+              "anisotropic_m_per_rad3": -0.008749093323915652,
+              "fit_rms_m": 4.713965623637393e-13
+            },
+            {
+              "pivot_mm": 1430.0,
+              "radial_m_per_rad3": 0.0057279396031444,
+              "anisotropic_m_per_rad3": -0.00445887270699552,
+              "fit_rms_m": 3.5962096491753585e-13
+            },
+            {
+              "pivot_mm": 1435.0,
+              "radial_m_per_rad3": 0.003556999578740257,
+              "anisotropic_m_per_rad3": -0.00016907368807165586,
+              "fit_rms_m": 2.517789606673484e-13
+            },
+            {
+              "pivot_mm": 1440.0,
+              "radial_m_per_rad3": 0.0013860184402286944,
+              "anisotropic_m_per_rad3": 0.004120692218675248,
+              "fit_rms_m": 1.561957736745188e-13
+            },
+            {
+              "pivot_mm": 1445.0,
+              "radial_m_per_rad3": -0.0007849122182227376,
+              "anisotropic_m_per_rad3": 0.008410813459465358,
+              "fit_rms_m": 1.1109418943874343e-13
+            },
+            {
+              "pivot_mm": 1450.0,
+              "radial_m_per_rad3": -0.002955700760537675,
+              "anisotropic_m_per_rad3": 0.01270167849465293,
+              "fit_rms_m": 1.6505569856853716e-13
+            },
+            {
+              "pivot_mm": 1455.0,
+              "radial_m_per_rad3": -0.005126255455675838,
+              "anisotropic_m_per_rad3": 0.016993675852378688,
+              "fit_rms_m": 2.6293147102042763e-13
+            },
+            {
+              "pivot_mm": 1460.0,
+              "radial_m_per_rad3": -0.007296484425281818,
+              "anisotropic_m_per_rad3": 0.021287194181941617,
+              "fit_rms_m": 3.7156052573535426e-13
+            },
+            {
+              "pivot_mm": 1465.0,
+              "radial_m_per_rad3": -0.009466295590525527,
+              "anisotropic_m_per_rad3": 0.025582622307944627,
+              "fit_rms_m": 4.838160305872626e-13
+            },
+            {
+              "pivot_mm": 1470.0,
+              "radial_m_per_rad3": -0.011635596619410155,
+              "anisotropic_m_per_rad3": 0.02988034928375674,
+              "fit_rms_m": 5.977224369685721e-13
+            },
+            {
+              "pivot_mm": 1475.0,
+              "radial_m_per_rad3": -0.013804294873832898,
+              "anisotropic_m_per_rad3": 0.034180764444984385,
+              "fit_rms_m": 7.125531846506349e-13
+            },
+            {
+              "pivot_mm": 1480.0,
+              "radial_m_per_rad3": -0.015972297356306314,
+              "anisotropic_m_per_rad3": 0.03848425746372808,
+              "fit_rms_m": 8.279887949427496e-13
+            },
+            {
+              "pivot_mm": 1485.0,
+              "radial_m_per_rad3": -0.018139510656856046,
+              "anisotropic_m_per_rad3": 0.042791218401808544,
+              "fit_rms_m": 9.438726174264434e-13
+            },
+            {
+              "pivot_mm": 1490.0,
+              "radial_m_per_rad3": -0.02027428762865439,
+              "anisotropic_m_per_rad3": 0.04711561684250706,
+              "fit_rms_m": 1.0601335406695185e-12
+            },
+            {
+              "pivot_mm": 1495.0,
+              "radial_m_per_rad3": -0.02231207326968279,
+              "anisotropic_m_per_rad3": 0.0514861457518905,
+              "fit_rms_m": 1.1767138396709728e-12
+            },
+            {
+              "pivot_mm": 1500.0,
+              "radial_m_per_rad3": -0.02419442603395942,
+              "anisotropic_m_per_rad3": 0.05592847357751018,
+              "fit_rms_m": 1.2935020282168063e-12
+            },
+            {
+              "pivot_mm": 1505.0,
+              "radial_m_per_rad3": -0.02564607014126139,
+              "anisotropic_m_per_rad3": 0.06055623906370247,
+              "fit_rms_m": 1.4096531980724272e-12
+            },
+            {
+              "pivot_mm": 1510.0,
+              "radial_m_per_rad3": -0.025694775300171762,
+              "anisotropic_m_per_rad3": 0.06572022463239602,
+              "fit_rms_m": 1.5215020595957744e-12
+            },
+            {
+              "pivot_mm": 1515.0,
+              "radial_m_per_rad3": -0.021423236211174954,
+              "anisotropic_m_per_rad3": 0.07200118410368517,
+              "fit_rms_m": 1.6389242873680355e-12
+            },
+            {
+              "pivot_mm": 1520.0,
+              "radial_m_per_rad3": -0.009116843836435842,
+              "anisotropic_m_per_rad3": 0.0777625080512421,
+              "fit_rms_m": 1.783349921517481e-12
+            },
+            {
+              "pivot_mm": 1525.0,
+              "radial_m_per_rad3": 0.008019292576270345,
+              "anisotropic_m_per_rad3": 0.07771299365259725,
+              "fit_rms_m": 1.84333852861997e-12
+            },
+            {
+              "pivot_mm": 1530.0,
+              "radial_m_per_rad3": 0.02092235544997867,
+              "anisotropic_m_per_rad3": 0.07147599395623006,
+              "fit_rms_m": 1.7360859669395404e-12
+            },
+            {
+              "pivot_mm": 1535.0,
+              "radial_m_per_rad3": 0.02585439566078846,
+              "anisotropic_m_per_rad3": 0.06414061117214737,
+              "fit_rms_m": 1.5938695859889413e-12
+            },
+            {
+              "pivot_mm": 1540.0,
+              "radial_m_per_rad3": 0.024476171841663386,
+              "anisotropic_m_per_rad3": 0.05863410605834651,
+              "fit_rms_m": 1.472209008540368e-12
+            },
+            {
+              "pivot_mm": 1545.0,
+              "radial_m_per_rad3": 0.02210006779063271,
+              "anisotropic_m_per_rad3": 0.053541711795015344,
+              "fit_rms_m": 1.3471529168316034e-12
+            },
+            {
+              "pivot_mm": 1550.0,
+              "radial_m_per_rad3": 0.01971020493719683,
+              "anisotropic_m_per_rad3": 0.04846040270781202,
+              "fit_rms_m": 1.2160264462801486e-12
+            },
+            {
+              "pivot_mm": 1555.0,
+              "radial_m_per_rad3": 0.017325294727954698,
+              "anisotropic_m_per_rad3": 0.04338184201152659,
+              "fit_rms_m": 1.0850921678940852e-12
+            },
+            {
+              "pivot_mm": 1560.0,
+              "radial_m_per_rad3": 0.01494498144062197,
+              "anisotropic_m_per_rad3": 0.03830566816673029,
+              "fit_rms_m": 9.544208007127457e-13
+            },
+            {
+              "pivot_mm": 1565.0,
+              "radial_m_per_rad3": 0.012568738821347653,
+              "anisotropic_m_per_rad3": 0.03323159134842688,
+              "fit_rms_m": 8.240126598167483e-13
+            },
+            {
+              "pivot_mm": 1570.0,
+              "radial_m_per_rad3": 0.010196044956998633,
+              "anisotropic_m_per_rad3": 0.02815932173464722,
+              "fit_rms_m": 6.938855756084259e-13
+            },
+            {
+              "pivot_mm": 1575.0,
+              "radial_m_per_rad3": 0.007826331396755738,
+              "anisotropic_m_per_rad3": 0.0230885883991536,
+              "fit_rms_m": 5.640974080690165e-13
+            },
+            {
+              "pivot_mm": 1580.0,
+              "radial_m_per_rad3": 0.005459030536641862,
+              "anisotropic_m_per_rad3": 0.018019120341458302,
+              "fit_rms_m": 4.34805182705555e-13
+            },
+            {
+              "pivot_mm": 1585.0,
+              "radial_m_per_rad3": 0.0030935754606972324,
+              "anisotropic_m_per_rad3": 0.012950646503749202,
+              "fit_rms_m": 3.064724927278153e-13
+            },
+            {
+              "pivot_mm": 1590.0,
+              "radial_m_per_rad3": 0.0007044476035205277,
+              "anisotropic_m_per_rad3": 0.007886619532579386,
+              "fit_rms_m": 1.818357939694464e-13
+            },
+            {
+              "pivot_mm": 1595.0,
+              "radial_m_per_rad3": -0.002322485643563897,
+              "anisotropic_m_per_rad3": 0.002595940256783744,
+              "fit_rms_m": 6.80316497708421e-14
+            },
+            {
+              "pivot_mm": 1598.1999974999999,
+              "radial_m_per_rad3": -0.0003940779206436564,
+              "anisotropic_m_per_rad3": -0.0004070489254813667,
+              "fit_rms_m": 3.887843113896382e-15
+            }
+          ],
+          "probe_semi_angle_mrad": 20.0,
+          "tilt_mrad": 1.0,
+          "search_interval_mm": [
+            1400.0,
+            1598.1999974999999
+          ],
+          "image": {
+            "z_mm": 1567.0563074690865,
+            "residual_m_per_rad": 1.2978777269329244e-05,
+            "relative_residual": 8.340112507313427e-05,
+            "line_foci_mm": [
+              1567.0526756650386,
+              1567.0599334686926
+            ],
+            "line_focus_split_mm": 0.007257803654056261,
+            "one_sided_difference_m_per_rad": 2.411455097699549e-07,
+            "magnification_magnitude": 0.3954179333382015,
+            "principal_magnifications": [
+              0.39556203269200674,
+              0.3952738864783721
+            ],
+            "major_object_axis_rad": 0.9120572232095814,
+            "major_image_axis_rad": 1.1881438931345325,
+            "rotation_rad": -2.865505983664842,
+            "determinant": 0.15635534200545437
+          },
+          "coma_free_plane_mm": 1591.378394759911,
+          "plane_offset_mm": -24.322087290824584,
+          "status": "FAIL"
+        }
+      },
+      "status": "FAIL"
+    }
+  },
+  "compare": {
+    "notes": "All fixed plane at z 1599.1999975 mm. Same launch population (16384 angular seed 1331) with identical C1 and C2. Production fields and integrator downstream, zero additional losses. t=(tx+i ty)/.030. Fitted nth-order terms are transverse landing offsets in nm, not wave coefficients. Complex coefficient given as [real,imag]. 5th radial is t*abs(t)^4. 5th sixfold is conj(t)^5. Energy offsets use gun exit eV above 300 keV. No changes to installed settings.",
+    "base": {
+      "(0, 3)": {
+        "scores": {
+          "sample": 5632,
+          "sample_pA": 133.55198053052715,
+          "effective_rays": 1882.5309205512506,
+          "effective_source_pairs": 268.58950925339184,
+          "rms_radius_nm": 0.15931807186378838,
+          "d95_nm": 0.611879588377582,
+          "alpha95_mrad": 28.600155357507347,
+          "linear_focus": {
+            "rms_offset_nm": -0.3076318290060183,
+            "rms_radius_nm": 0.15919165783132555,
+            "d95_offset_nm": -1.3479042294932562,
+            "d95_nm": 0.5863840034384901
+          }
+        },
+        "harmonics": {
+          "rms_after_4th_nm": 0.12957994501765477,
+          "rms_after_5th_nm": 0.08890395972668381,
+          "rms_after_5th_and_chromatic_nm": 0.0054954555200728335,
+          "sixfold_5th_nm": [
+            0.25973038473932347,
+            0.03927228676105118
+          ],
+          "radial_5th_nm": [
+            0.2206734338545743,
+            -0.01176024391476024
+          ],
+          "chromatic_nm_per_eV": [
+            -0.4237658485631497,
+            -0.000577935823038194
+          ]
+        }
+      },
+      "(0.3, 0.5)": {
+        "scores": {
+          "sample": 2124,
+          "sample_pA": 45.09719374289378,
+          "effective_rays": 1418.453223794097,
+          "effective_source_pairs": 89.35556642012487,
+          "rms_radius_nm": 0.1408579067845113,
+          "d95_nm": 0.5577784635357057,
+          "alpha95_mrad": 28.71549207698811,
+          "linear_focus": {
+            "rms_offset_nm": -1.7725209691994128,
+            "rms_radius_nm": 0.13595016337988572,
+            "d95_offset_nm": -2.1722537600487293,
+            "d95_nm": 0.5350273114701263
+          }
+        },
+        "harmonics": {
+          "rms_after_4th_nm": 0.10034797817146672,
+          "rms_after_5th_nm": 0.01720036645537591,
+          "rms_after_5th_and_chromatic_nm": 0.004080897150958902,
+          "sixfold_5th_nm": [
+            0.2585124954965621,
+            0.06428757728480142
+          ],
+          "radial_5th_nm": [
+            0.33285462849798864,
+            -0.0019152345533602773
+          ],
+          "chromatic_nm_per_eV": [
+            -0.42523815010531,
+            -0.001395854875370065
+          ]
+        }
+      },
+      "(0.4, 0.55)": {
+        "scores": {
+          "sample": 1204,
+          "sample_pA": 28.5829660486504,
+          "effective_rays": 770.0821971867796,
+          "effective_source_pairs": 42.37333416469548,
+          "rms_radius_nm": 0.13361581055322047,
+          "d95_nm": 0.5179127788872027,
+          "alpha95_mrad": 28.541042500729635,
+          "linear_focus": {
+            "rms_offset_nm": -0.6335133640005166,
+            "rms_radius_nm": 0.13294710779381572,
+            "d95_offset_nm": -0.16975736951863674,
+            "d95_nm": 0.5113302030620277
+          }
+        },
+        "harmonics": {
+          "rms_after_4th_nm": 0.09633032555905305,
+          "rms_after_5th_nm": 0.013950646304023057,
+          "rms_after_5th_and_chromatic_nm": 0.004466874112671916,
+          "sixfold_5th_nm": [
+            0.25639565578799656,
+            0.06273376840346208
+          ],
+          "radial_5th_nm": [
+            0.2740529802149384,
+            -0.003302027128193425
+          ],
+          "chromatic_nm_per_eV": [
+            -0.4381987434192467,
+            -0.0010830735939916561
+          ]
+        }
+      }
+    },
+    "preserve": {
+      "(0, 3)": {
+        "scores": {
+          "sample": 5632,
+          "sample_pA": 133.55198053052715,
+          "effective_rays": 1882.5309205512506,
+          "effective_source_pairs": 268.58950925339184,
+          "rms_radius_nm": 0.1417145122307177,
+          "d95_nm": 0.522903637508355,
+          "alpha95_mrad": 27.045065489688636,
+          "linear_focus": {
+            "rms_offset_nm": 2.007192650669212,
+            "rms_radius_nm": 0.1361907445893621,
+            "d95_offset_nm": 1.8887886287991087,
+            "d95_nm": 0.48688235111116024
+          }
+        },
+        "harmonics": {
+          "rms_after_4th_nm": 0.1112511934914195,
+          "rms_after_5th_nm": 0.08611892912406144,
+          "rms_after_5th_and_chromatic_nm": 0.005647995061299139,
+          "sixfold_5th_nm": [
+            0.2550250143123066,
+            0.04139731112603807
+          ],
+          "radial_5th_nm": [
+            0.20974401080724348,
+            -0.015954527811842437
+          ],
+          "chromatic_nm_per_eV": [
+            -0.4336616324106715,
+            -0.0005834105736796899
+          ]
+        }
+      },
+      "(0.3, 0.5)": {
+        "scores": {
+          "sample": 2124,
+          "sample_pA": 45.09719374289378,
+          "effective_rays": 1418.453223794097,
+          "effective_source_pairs": 89.35556642012487,
+          "rms_radius_nm": 0.11020960337558351,
+          "d95_nm": 0.43065167101539625,
+          "alpha95_mrad": 27.157848431160822,
+          "linear_focus": {
+            "rms_offset_nm": 0.4873303341115568,
+            "rms_radius_nm": 0.10979158246594506,
+            "d95_offset_nm": 0.7027855541543779,
+            "d95_nm": 0.42064284790101325
+          }
+        },
+        "harmonics": {
+          "rms_after_4th_nm": 0.07697929640229441,
+          "rms_after_5th_nm": 0.016742047597204417,
+          "rms_after_5th_and_chromatic_nm": 0.004272132016618438,
+          "sixfold_5th_nm": [
+            0.25627210536465533,
+            0.07324341784623664
+          ],
+          "radial_5th_nm": [
+            0.3528370462827311,
+            -0.002670351180163324
+          ],
+          "chromatic_nm_per_eV": [
+            -0.43532529627626054,
+            -0.0015469351018447697
+          ]
+        }
+      },
+      "(0.4, 0.55)": {
+        "scores": {
+          "sample": 1204,
+          "sample_pA": 28.5829660486504,
+          "effective_rays": 770.0821971867796,
+          "effective_source_pairs": 42.37333416469548,
+          "rms_radius_nm": 0.11243570211209365,
+          "d95_nm": 0.4458787653782068,
+          "alpha95_mrad": 27.01955070667098,
+          "linear_focus": {
+            "rms_offset_nm": 1.6470344940356338,
+            "rms_radius_nm": 0.10753037926105068,
+            "d95_offset_nm": 2.256532719016718,
+            "d95_nm": 0.40873246004021174
+          }
+        },
+        "harmonics": {
+          "rms_after_4th_nm": 0.07346977446413425,
+          "rms_after_5th_nm": 0.01366917758062672,
+          "rms_after_5th_and_chromatic_nm": 0.004688087706181018,
+          "sixfold_5th_nm": [
+            0.2533612569735148,
+            0.07147702209218457
+          ],
+          "radial_5th_nm": [
+            0.27712844195215913,
+            -0.0044511712307851135
+          ],
+          "chromatic_nm_per_eV": [
+            -0.4498682200512065,
+            -0.001207972950377116
+          ]
+        }
+      },
+      "conjugacy": "PASS",
+      "field_sha": "ba13b5bb94bd9d8cfbb03e1a7a32b4010b8cb2fb1ea48966609db883cf6b2722"
+    },
+    "rk3": {
+      "(0, 3)": {
+        "scores": {
+          "sample": 5632,
+          "sample_pA": 133.55198053052715,
+          "effective_rays": 1882.5309205512506,
+          "effective_source_pairs": 268.58950925339184,
+          "rms_radius_nm": 0.11700427411746467,
+          "d95_nm": 0.4373935624684943,
+          "alpha95_mrad": 27.097178256878028,
+          "linear_focus": {
+            "rms_offset_nm": 0.9473603482942734,
+            "rms_radius_nm": 0.115532495168581,
+            "d95_offset_nm": 1.2788476923823708,
+            "d95_nm": 0.43059354732758687
+          }
+        },
+        "harmonics": {
+          "rms_after_4th_nm": 0.10810183863468861,
+          "rms_after_5th_nm": 0.10098770182653911,
+          "rms_after_5th_and_chromatic_nm": 0.005311955044468005,
+          "sixfold_5th_nm": [
+            0.07095190000064003,
+            0.09473252972202943
+          ],
+          "radial_5th_nm": [
+            0.7162544724442301,
+            -0.024053658157040747
+          ],
+          "chromatic_nm_per_eV": [
+            -0.508670152386633,
+            -0.00034887482268605664
+          ]
+        }
+      },
+      "(0.3, 0.5)": {
+        "scores": {
+          "sample": 2124,
+          "sample_pA": 45.09719374289378,
+          "effective_rays": 1418.453223794097,
+          "effective_source_pairs": 89.35556642012487,
+          "rms_radius_nm": 0.06141925377208161,
+          "d95_nm": 0.2234129600246325,
+          "alpha95_mrad": 27.217239790792995,
+          "linear_focus": {
+            "rms_offset_nm": -1.147241690029549,
+            "rms_radius_nm": 0.05711580544306364,
+            "d95_offset_nm": -0.37341861175700153,
+            "d95_nm": 0.2071008789902726
+          }
+        },
+        "harmonics": {
+          "rms_after_4th_nm": 0.0412554086697407,
+          "rms_after_5th_nm": 0.01944068381018164,
+          "rms_after_5th_and_chromatic_nm": 0.004225378658142016,
+          "sixfold_5th_nm": [
+            0.035231856871430316,
+            0.08446278168070216
+          ],
+          "radial_5th_nm": [
+            0.8830534921282442,
+            -0.011448718066955035
+          ],
+          "chromatic_nm_per_eV": [
+            -0.510141236937881,
+            -0.0008298993686546406
+          ]
+        }
+      },
+      "(0.4, 0.55)": {
+        "scores": {
+          "sample": 1204,
+          "sample_pA": 28.5829660486504,
+          "effective_rays": 770.0821971867796,
+          "effective_source_pairs": 42.37333416469548,
+          "rms_radius_nm": 0.053940819671885076,
+          "d95_nm": 0.1941484937604119,
+          "alpha95_mrad": 27.079509164183275,
+          "linear_focus": {
+            "rms_offset_nm": 0.24770657221287112,
+            "rms_radius_nm": 0.05371391740054785,
+            "d95_offset_nm": 0.523866036848494,
+            "d95_nm": 0.1894281653541696
+          }
+        },
+        "harmonics": {
+          "rms_after_4th_nm": 0.03681377928447202,
+          "rms_after_5th_nm": 0.015681493565781378,
+          "rms_after_5th_and_chromatic_nm": 0.004644689299673293,
+          "sixfold_5th_nm": [
+            0.0381123282803788,
+            0.08215529573991795
+          ],
+          "radial_5th_nm": [
+            0.797097672566222,
+            -0.011681178949496725
+          ],
+          "chromatic_nm_per_eV": [
+            -0.5245537242665014,
+            -0.002503550287063041
+          ]
+        }
+      },
+      "conjugacy": "FAIL",
+      "field_sha": "55aa6741dd79d7020a2ba81b1abf46d2e9ed2b7eec8c768cbb5b6d710212cc9b"
+    }
+  }
+}

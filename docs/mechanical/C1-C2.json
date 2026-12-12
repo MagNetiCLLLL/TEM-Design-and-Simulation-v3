@@ -1,0 +1,2147 @@
+{
+  "schema": "temsim-condenser-mechanics-v1",
+  "scope": "Local 0 to 300 mm. Concept study only. The tube and winding packs are envelopes.",
+  "inputs": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "geometry_sha256": "9c27ed33c4743e76f28d2710d2702b7c924a9ef274a259db6efffb01b6fac880",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "packs_mm": [
+      {
+        "start": 5.0,
+        "stop": 95.0,
+        "inner": 48.0,
+        "outer": 78.0,
+        "turns": 300
+      },
+      {
+        "start": 119.00000000000011,
+        "stop": 281.0,
+        "inner": 48.0,
+        "outer": 78.0,
+        "turns": 540
+      }
+    ],
+    "trial_gaps_local_mm": [
+      [
+        40.0,
+        60.0
+      ],
+      [
+        190.0,
+        210.0
+      ]
+    ]
+  },
+  "column_sha256": "b759f51cabc5ae6db43e22c2c7a0ac835c78942e4e969fbfeaa92f08fe3c0bc9",
+  "references": {
+    "cartridge": "https://patents.google.com/patent/PL141550B2/en",
+    "stack": "https://patents.google.com/patent/US2468403A/en",
+    "condenser": "https://patents.google.com/patent/US6365898B1/en",
+    "spacers": "https://patents.google.com/patent/US4585942A/en",
+    "former": "https://patents.google.com/patent/JP2920390B2/en",
+    "insulation": "https://patents.google.com/patent/JP2967966B2/en"
+  },
+  "design_mm": {
+    "pole_bore_diameter": 20.0,
+    "back_relief_radius": 30.0,
+    "shank_land": 12.0,
+    "middle_waist_radius": 40.0,
+    "middle_land": 6.0,
+    "pilot_radius": 42.0,
+    "pilot_depth": 1.5,
+    "lip_length": 1.35,
+    "pilot_radial_play": 0.02,
+    "stop_radial_relief": 0.3,
+    "lip_radial_error": 0.005,
+    "pilot_radial_error": 0.005,
+    "bore_radial_error": 0.025,
+    "tube_radial_error": 0.025,
+    "datum_offset": 0.03,
+    "face_error": 0.02,
+    "entry_insulator": 0.5,
+    "bobbin_inner_radius": 46.0,
+    "flange_width": 4.0,
+    "trim_shim": 2.0
+  },
+  "clearances_mm": {
+    "tube_radial_nominal": 0.40000000000000036,
+    "tube_radial_allowance": 0.22999999999999998,
+    "tube_radial_remaining": 0.17000000000000037,
+    "pilot_play_min": 0.01,
+    "pilot_play_max": 0.03,
+    "lip_axial_relief_min": 0.1099999999999999,
+    "outlet_radial_remaining": 0.10999999999999716,
+    "outlet_land_remaining": 2.885000000000003,
+    "former_radial_nominal": 0.625,
+    "former_after_register_offsets": 0.44499999999999995,
+    "winding_seat_span": 291.5,
+    "end_plate_web": 4.5,
+    "clearance_to_aperture": 5.0,
+    "installed_tube_radial_nominal": 0.0
+  },
+  "narrow_bore_clearances_mm": {
+    "tube_radial_nominal": 0.25,
+    "tube_radial_allowance": 0.22999999999999998,
+    "tube_radial_remaining": 0.020000000000000018,
+    "pilot_play_min": 0.01,
+    "pilot_play_max": 0.03,
+    "lip_axial_relief_min": 0.1099999999999999,
+    "outlet_radial_remaining": 0.10999999999999716,
+    "outlet_land_remaining": 2.885000000000003,
+    "former_radial_nominal": 0.625,
+    "former_after_register_offsets": 0.44499999999999995,
+    "winding_seat_span": 291.5,
+    "end_plate_web": 4.5,
+    "clearance_to_aperture": 5.0,
+    "installed_tube_radial_nominal": 0.0
+  },
+  "iron_volume_cm3": {
+    "installed": 2030.8078075529509,
+    "solid_back": 2282.7692244048458,
+    "end_relief_only": 2121.417025716474,
+    "bore_19_7": 2020.981262414553,
+    "candidate": 2019.1497311762696
+  },
+  "magnetic_check": {
+    "exit_mm": 450.0,
+    "foil_mm": 765.0,
+    "energy_ev": 300000.0,
+    "operating_points": [
+      [
+        -10.0,
+        0.0
+      ],
+      [
+        -10.0,
+        -0.5
+      ]
+    ],
+    "window_mm": [
+      12.424423690103783,
+      237.5755763098962
+    ],
+    "relative_permeability": 18302.818457984533,
+    "padding_mm": 170.0,
+    "meshes": [
+      {
+        "pitch_mm": 1.0,
+        "nodes_rz": [
+          125,
+          373
+        ],
+        "results": {
+          "installed": {
+            "native_peak_mm_from_tip": [
+              550.0,
+              550.25
+            ],
+            "native_peak_T_per_A": [
+              0.01563801135626489,
+              0.02800121848694433
+            ],
+            "native_cosine": 0.9999953859911792,
+            "omitted_norm_fraction": [
+              0.0005605311972922788,
+              0.0014041832245488362
+            ],
+            "relative_residuals": [
+              6.945503473198935e-12,
+              1.6094500537231218e-11
+            ],
+            "transfer": [
+              {
+                "currents_A": [
+                  -10.0,
+                  0.0
+                ],
+                "aperture_row": [
+                  -3.82882688352823,
+                  -0.5394747668146224
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.8773870185390366,
+                    1.5708859873309415
+                  ],
+                  [
+                    0.28139604808007146,
+                    0.5039154391032912
+                  ]
+                ],
+                "singular_values_per_A": [
+                  1.8896045271374817,
+                  4.644140616605006e-05
+                ],
+                "condition_number": 40687.92663988789
+              },
+              {
+                "currents_A": [
+                  -10.0,
+                  -0.5
+                ],
+                "aperture_row": [
+                  -4.634526118737097,
+                  -0.7982394037880313
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.9213184535010199,
+                    1.6495388494445664
+                  ],
+                  [
+                    0.2962011599694064,
+                    0.5304294258673382
+                  ]
+                ],
+                "singular_values_per_A": [
+                  1.9846653645107066,
+                  4.993169791817497e-05
+                ],
+                "condition_number": 39747.60417246487
+              }
+            ]
+          },
+          "solid_back": {
+            "native_peak_mm_from_tip": [
+              500.0,
+              650.25
+            ],
+            "native_peak_T_per_A": [
+              0.012233586546093782,
+              0.02086741486201537
+            ],
+            "native_cosine": 0.5490350299634658,
+            "omitted_norm_fraction": [
+              0.000546651963854402,
+              0.0007916736114007855
+            ],
+            "relative_residuals": [
+              3.8986691576627725e-12,
+              5.930321445902595e-12
+            ],
+            "transfer": [
+              {
+                "currents_A": [
+                  -10.0,
+                  0.0
+                ],
+                "aperture_row": [
+                  -2.6580909753016693,
+                  0.3582017201821941
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.6389343673524314,
+                    0.19990279020814417
+                  ],
+                  [
+                    0.11431394410769823,
+                    0.10677358749920737
+                  ]
+                ],
+                "singular_values_per_A": [
+                  0.6843031288054204,
+                  0.06630049795494879
+                ],
+                "condition_number": 10.321236640943551
+              },
+              {
+                "currents_A": [
+                  -10.0,
+                  -0.5
+                ],
+                "aperture_row": [
+                  -2.7353487271597237,
+                  0.3025636505187352
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.6031822494699779,
+                    0.10615990188797676
+                  ],
+                  [
+                    0.11232344792843953,
+                    0.11523623144227282
+                  ]
+                ],
+                "singular_values_per_A": [
+                  0.626536082274064,
+                  0.09190883768574692
+                ],
+                "condition_number": 6.816929666941335
+              }
+            ]
+          },
+          "end_relief_only": {
+            "native_peak_mm_from_tip": [
+              500.0,
+              650.25
+            ],
+            "native_peak_T_per_A": [
+              0.01223330735169341,
+              0.020863775103716117
+            ],
+            "native_cosine": 0.5490359189961613,
+            "omitted_norm_fraction": [
+              0.0006535608053994508,
+              0.0008828560288098614
+            ],
+            "relative_residuals": [
+              3.990522159573146e-12,
+              6.004738989304368e-12
+            ],
+            "transfer": [
+              {
+                "currents_A": [
+                  -10.0,
+                  0.0
+                ],
+                "aperture_row": [
+                  -2.657968114114349,
+                  0.3582342722195594
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.6389267860967914,
+                    0.19993125558291774
+                  ],
+                  [
+                    0.11431009964059567,
+                    0.10675677967696826
+                  ]
+                ],
+                "singular_values_per_A": [
+                  0.6843030880160869,
+                  0.06627999373434014
+                ],
+                "condition_number": 10.324428978657922
+              },
+              {
+                "currents_A": [
+                  -10.0,
+                  -0.5
+                ],
+                "aperture_row": [
+                  -2.7352501501348856,
+                  0.30260501939642914
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.60319060068229,
+                    0.10622988877303242
+                  ],
+                  [
+                    0.11232112386710565,
+                    0.11521802625064446
+                  ]
+                ],
+                "singular_values_per_A": [
+                  0.6265567928318251,
+                  0.091877656785282
+                ],
+                "condition_number": 6.8194685710813
+              }
+            ]
+          },
+          "bore_19_7": {
+            "native_peak_mm_from_tip": [
+              500.0,
+              650.25
+            ],
+            "native_peak_T_per_A": [
+              0.012127234291204948,
+              0.020695566988723917
+            ],
+            "native_cosine": 0.5766738791685544,
+            "omitted_norm_fraction": [
+              0.0006103933071026345,
+              0.0008495619053360601
+            ],
+            "relative_residuals": [
+              6.1341113423547945e-12,
+              9.353828600512536e-12
+            ],
+            "transfer": [
+              {
+                "currents_A": [
+                  -10.0,
+                  0.0
+                ],
+                "aperture_row": [
+                  -2.5740373163796875,
+                  0.3648719737973793
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.6192607690958244,
+                    0.20902585913599986
+                  ],
+                  [
+                    0.11247068007782894,
+                    0.11165683527245288
+                  ]
+                ],
+                "singular_values_per_A": [
+                  0.6690592165890872,
+                  0.06820833795160802
+                ],
+                "condition_number": 9.809053213754698
+              },
+              {
+                "currents_A": [
+                  -10.0,
+                  -0.5
+                ],
+                "aperture_row": [
+                  -2.656063694030882,
+                  0.30688989035007225
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.5827041687262945,
+                    0.11603000922497989
+                  ],
+                  [
+                    0.11051290345150754,
+                    0.11971540714821349
+                  ]
+                ],
+                "singular_values_per_A": [
+                  0.6089415383924326,
+                  0.09349970400997604
+                ],
+                "condition_number": 6.512764343376542
+              }
+            ]
+          },
+          "candidate": {
+            "native_peak_mm_from_tip": [
+              500.0,
+              650.25
+            ],
+            "native_peak_T_per_A": [
+              0.012058985094189663,
+              0.02057900334007468
+            ],
+            "native_cosine": 0.5765985419467898,
+            "omitted_norm_fraction": [
+              0.0006551032069515891,
+              0.0008835248276959256
+            ],
+            "relative_residuals": [
+              6.094012982844225e-12,
+              9.450768911992946e-12
+            ],
+            "transfer": [
+              {
+                "currents_A": [
+                  -10.0,
+                  0.0
+                ],
+                "aperture_row": [
+                  -2.54894834816693,
+                  0.3694125188171724
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.6154871636107901,
+                    0.21035580992694564
+                  ],
+                  [
+                    0.11175993535823027,
+                    0.1112491630543959
+                  ]
+                ],
+                "singular_values_per_A": [
+                  0.665868596395457,
+                  0.06752545524170868
+                ],
+                "condition_number": 9.861001218162357
+              },
+              {
+                "currents_A": [
+                  -10.0,
+                  -0.5
+                ],
+                "aperture_row": [
+                  -2.6320978052291077,
+                  0.3116051906100965
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.5796895220856305,
+                    0.11923721329308438
+                  ],
+                  [
+                    0.10989368455592995,
+                    0.11943195785897422
+                  ]
+                ],
+                "singular_values_per_A": [
+                  0.6066610107198455,
+                  0.09252290303189155
+                ],
+                "condition_number": 6.556873928942076
+              }
+            ]
+          }
+        }
+      },
+      {
+        "pitch_mm": 0.75,
+        "nodes_rz": [
+          159,
+          480
+        ],
+        "results": {
+          "installed": {
+            "native_peak_mm_from_tip": [
+              550.0,
+              550.25
+            ],
+            "native_peak_T_per_A": [
+              0.015661783324097917,
+              0.028045163453311952
+            ],
+            "native_cosine": 0.9999955274111719,
+            "omitted_norm_fraction": [
+              0.0005603713829320174,
+              0.001402970860430781
+            ],
+            "relative_residuals": [
+              1.1611964086355017e-11,
+              2.7384327636018404e-11
+            ],
+            "transfer": [
+              {
+                "currents_A": [
+                  -10.0,
+                  0.0
+                ],
+                "aperture_row": [
+                  -3.834669074356203,
+                  -0.5408830649439786
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.8784679653668594,
+                    1.5729535381976842
+                  ],
+                  [
+                    0.28165797028076894,
+                    0.504424955454288
+                  ]
+                ],
+                "singular_values_per_A": [
+                  1.8920001441155752,
+                  4.559375101093524e-05
+                ],
+                "condition_number": 41496.91793644696
+              },
+              {
+                "currents_A": [
+                  -10.0,
+                  -0.5
+                ],
+                "aperture_row": [
+                  -4.641434004966905,
+                  -0.7999106845741044
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.9224653472679266,
+                    1.651731143207153
+                  ],
+                  [
+                    0.29647988573911005,
+                    0.530971134799854
+                  ]
+                ],
+                "singular_values_per_A": [
+                  1.9872062682535407,
+                  4.901939177745372e-05
+                ],
+                "condition_number": 40539.18655856413
+              }
+            ]
+          },
+          "solid_back": {
+            "native_peak_mm_from_tip": [
+              500.0,
+              650.0
+            ],
+            "native_peak_T_per_A": [
+              0.012246548715151927,
+              0.02089012483163027
+            ],
+            "native_cosine": 0.5493703607575791,
+            "omitted_norm_fraction": [
+              0.0005480384317456817,
+              0.0007877014404938839
+            ],
+            "relative_residuals": [
+              5.656189811427056e-12,
+              9.61315710355857e-12
+            ],
+            "transfer": [
+              {
+                "currents_A": [
+                  -10.0,
+                  0.0
+                ],
+                "aperture_row": [
+                  -2.66076472119892,
+                  0.3579268052473103
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.6392553687247461,
+                    0.19969507109105197
+                  ],
+                  [
+                    0.11434213761145884,
+                    0.10688609865803496
+                  ]
+                ],
+                "singular_values_per_A": [
+                  0.6845492017502692,
+                  0.06645826332694384
+                ],
+                "condition_number": 10.30043771054631
+              },
+              {
+                "currents_A": [
+                  -10.0,
+                  -0.5
+                ],
+                "aperture_row": [
+                  -2.7378485111261046,
+                  0.3022346573389845
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.6033661502631024,
+                    0.10566412943057765
+                  ],
+                  [
+                    0.11234086783953211,
+                    0.11533895971774774
+                  ]
+                ],
+                "singular_values_per_A": [
+                  0.6266210863342971,
+                  0.09211503627842321
+                ],
+                "condition_number": 6.8025928409808945
+              }
+            ]
+          },
+          "end_relief_only": {
+            "native_peak_mm_from_tip": [
+              500.0,
+              650.0
+            ],
+            "native_peak_T_per_A": [
+              0.012246270010057667,
+              0.020886482518322754
+            ],
+            "native_cosine": 0.5493712502534618,
+            "omitted_norm_fraction": [
+              0.0006542728471615678,
+              0.0008791458250100876
+            ],
+            "relative_residuals": [
+              5.764641533542963e-12,
+              9.654211153726471e-12
+            ],
+            "transfer": [
+              {
+                "currents_A": [
+                  -10.0,
+                  0.0
+                ],
+                "aperture_row": [
+                  -2.660642298802196,
+                  0.3579593227989593
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.6392479195300121,
+                    0.19972377309949962
+                  ],
+                  [
+                    0.11433830587305172,
+                    0.10686926988554989
+                  ]
+                ],
+                "singular_values_per_A": [
+                  0.684549348057839,
+                  0.06643769467649233
+                ],
+                "condition_number": 10.303628856948484
+              },
+              {
+                "currents_A": [
+                  -10.0,
+                  -0.5
+                ],
+                "aperture_row": [
+                  -2.73775052037918,
+                  0.3022760017041142
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.603374686819295,
+                    0.10573447311905051
+                  ],
+                  [
+                    0.11233856094868566,
+                    0.1153207361190621
+                  ]
+                ],
+                "singular_values_per_A": [
+                  0.6266420000550861,
+                  0.0920837647040503
+                ],
+                "condition_number": 6.805130112447751
+              }
+            ]
+          },
+          "bore_19_7": {
+            "native_peak_mm_from_tip": [
+              500.0,
+              650.0
+            ],
+            "native_peak_T_per_A": [
+              0.012140023515453227,
+              0.020718067672571023
+            ],
+            "native_cosine": 0.5770303517198139,
+            "omitted_norm_fraction": [
+              0.0006108846459110574,
+              0.0008461439572772858
+            ],
+            "relative_residuals": [
+              6.864197725294083e-12,
+              1.164920102694336e-11
+            ],
+            "transfer": [
+              {
+                "currents_A": [
+                  -10.0,
+                  0.0
+                ],
+                "aperture_row": [
+                  -2.576560043082263,
+                  0.3645893852408861
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.6195328411300784,
+                    0.20882109290493664
+                  ],
+                  [
+                    0.11249765236588706,
+                    0.11177711809432568
+                  ]
+                ],
+                "singular_values_per_A": [
+                  0.6692551292106758,
+                  0.06837110517777084
+                ],
+                "condition_number": 9.788566785201937
+              },
+              {
+                "currents_A": [
+                  -10.0,
+                  -0.5
+                ],
+                "aperture_row": [
+                  -2.658413260992879,
+                  0.30654965507695836
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.582834531957252,
+                    0.11553415115010093
+                  ],
+                  [
+                    0.11052879318833504,
+                    0.11982458723771515
+                  ]
+                ],
+                "singular_values_per_A": [
+                  0.6089635224484982,
+                  0.09371342423196077
+                ],
+                "condition_number": 6.4981461027524
+              }
+            ]
+          },
+          "candidate": {
+            "native_peak_mm_from_tip": [
+              500.0,
+              650.0
+            ],
+            "native_peak_T_per_A": [
+              0.012071726175106216,
+              0.020601376024400805
+            ],
+            "native_cosine": 0.5769551676811734,
+            "omitted_norm_fraction": [
+              0.0006557662341350545,
+              0.0008798438120024082
+            ],
+            "relative_residuals": [
+              6.976719146530959e-12,
+              1.1535876749554847e-11
+            ],
+            "transfer": [
+              {
+                "currents_A": [
+                  -10.0,
+                  0.0
+                ],
+                "aperture_row": [
+                  -2.5514684803807577,
+                  0.36913038659608277
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.6157622257857561,
+                    0.2101619455516613
+                  ],
+                  [
+                    0.11178728720689159,
+                    0.11136968642082136
+                  ]
+                ],
+                "singular_values_per_A": [
+                  0.6660700659272019,
+                  0.06768629087909112
+                ],
+                "condition_number": 9.84054610285872
+              },
+              {
+                "currents_A": [
+                  -10.0,
+                  -0.5
+                ],
+                "aperture_row": [
+                  -2.6344513771595524,
+                  0.31126519623001536
+                ],
+                "jacobian_per_A": [
+                  [
+                    0.57982530388402,
+                    0.11875696009511905
+                  ],
+                  [
+                    0.10991021661020516,
+                    0.11954177467672135
+                  ]
+                ],
+                "singular_values_per_A": [
+                  0.6066889485259942,
+                  0.09273408186753944
+                ],
+                "condition_number": 6.542243545286656
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "step": {
+    "verified": true,
+    "solid_count": 23,
+    "reimported_solid_count": 23,
+    "interference_pairs_checked": 253,
+    "occ_intersections": 8,
+    "parts": [
+      {
+        "label": "S001_liner_Vacuum_liner",
+        "key": "liner",
+        "region": "Vacuum liner",
+        "material": "vacuum_tube",
+        "analytic_volume_mm3": 79041.46585467004,
+        "centroid_mm": [
+          -1.2427075678489931e-15,
+          1.6169262558119697e-17,
+          149.99999999999997
+        ],
+        "occ_volume_mm3": 79041.46585467005,
+        "reimported_volume_mm3": 79041.46585466914
+      },
+      {
+        "label": "S002_housing1_C1_outer_shell",
+        "key": "housing1",
+        "region": "C1 outer shell",
+        "material": "nonmagnetic_housing",
+        "analytic_volume_mm3": 166818.569905618,
+        "centroid_mm": [
+          4.912905476442506e-13,
+          -7.001053848393296e-15,
+          50.000000000000014
+        ],
+        "occ_volume_mm3": 166818.56990561867,
+        "reimported_volume_mm3": 166818.5699056182
+      },
+      {
+        "label": "S003_winding1_C1_winding_pack",
+        "key": "winding1",
+        "region": "C1 winding pack",
+        "material": "copper_winding",
+        "analytic_volume_mm3": 1068769.8207512475,
+        "centroid_mm": [
+          -4.3569838731077e-16,
+          -3.0430110061523676e-15,
+          50.00000000000003
+        ],
+        "occ_volume_mm3": 1068769.8207512475,
+        "reimported_volume_mm3": 1068769.8207512419
+      },
+      {
+        "label": "S004_yoke1_C1_outer_yoke",
+        "key": "yoke1",
+        "region": "C1 outer yoke",
+        "material": "soft_magnetic",
+        "analytic_volume_mm3": 208601.75219836226,
+        "centroid_mm": [
+          4.464596125395294e-14,
+          -7.57489920855381e-14,
+          49.999999999999964
+        ],
+        "occ_volume_mm3": 208601.7521983625,
+        "reimported_volume_mm3": 208601.75219836226
+      },
+      {
+        "label": "S005_housing2_C2_outer_shell",
+        "key": "housing2",
+        "region": "C2 outer shell",
+        "material": "nonmagnetic_housing",
+        "analytic_volume_mm3": 333637.139811236,
+        "centroid_mm": [
+          4.912905476442506e-13,
+          -7.001053848393296e-15,
+          200.00000000000006
+        ],
+        "occ_volume_mm3": 333637.13981123734,
+        "reimported_volume_mm3": 333637.1398112364
+      },
+      {
+        "label": "S006_winding2_C2_winding_pack",
+        "key": "winding2",
+        "region": "C2 winding pack",
+        "material": "copper_winding",
+        "analytic_volume_mm3": 1923785.6773522457,
+        "centroid_mm": [
+          1.3555060938557286e-14,
+          -3.9986072095632734e-15,
+          199.99999999999997
+        ],
+        "occ_volume_mm3": 1923785.677352246,
+        "reimported_volume_mm3": 1923785.6773522361
+      },
+      {
+        "label": "S007_yoke2_C2_outer_yoke",
+        "key": "yoke2",
+        "region": "C2 outer yoke",
+        "material": "soft_magnetic",
+        "analytic_volume_mm3": 417203.5043967245,
+        "centroid_mm": [
+          4.464596125395294e-14,
+          -7.57489920855381e-14,
+          199.99999999999986
+        ],
+        "occ_volume_mm3": 417203.504396725,
+        "reimported_volume_mm3": 417203.5043967245
+      },
+      {
+        "label": "S008_core1_Upstream_core",
+        "key": "core1",
+        "region": "Upstream core",
+        "material": "soft_magnetic",
+        "analytic_volume_mm3": 204845.30732006443,
+        "centroid_mm": [
+          6.393470212655124e-15,
+          -2.5044364840585836e-15,
+          20.664961395767136
+        ],
+        "occ_volume_mm3": 204845.30732006446,
+        "reimported_volume_mm3": 204845.30732006324
+      },
+      {
+        "label": "S009_core2_Double-ended_middle_core",
+        "key": "core2",
+        "region": "Double-ended middle core",
+        "material": "soft_magnetic",
+        "analytic_volume_mm3": 659959.8722536132,
+        "centroid_mm": [
+          -5.710871528108094e-15,
+          -3.321525700793208e-15,
+          125.0501913239522
+        ],
+        "occ_volume_mm3": 659959.8722536132,
+        "reimported_volume_mm3": 659959.872253641
+      },
+      {
+        "label": "S010_core3_Downstream_core",
+        "key": "core3",
+        "region": "Downstream core",
+        "material": "soft_magnetic",
+        "analytic_volume_mm3": 393250.3821220439,
+        "centroid_mm": [
+          3.0250932332210573e-15,
+          -2.8682973245252637e-15,
+          250.6665955581608
+        ],
+        "occ_volume_mm3": 393250.3821220439,
+        "reimported_volume_mm3": 393250.38212202175
+      },
+      {
+        "label": "S011_spacer1_C1_nonmagnetic_spacer",
+        "key": "spacer1",
+        "region": "C1 nonmagnetic spacer",
+        "material": "nonmagnetic_housing",
+        "analytic_volume_mm3": 75302.34261608866,
+        "centroid_mm": [
+          2.3189581714698637e-14,
+          -5.342644318899403e-15,
+          50.00000000000001
+        ],
+        "occ_volume_mm3": 75302.34261608869,
+        "reimported_volume_mm3": 75302.34261608869
+      },
+      {
+        "label": "S012_spacer2_C2_nonmagnetic_spacer",
+        "key": "spacer2",
+        "region": "C2 nonmagnetic spacer",
+        "material": "nonmagnetic_housing",
+        "analytic_volume_mm3": 75302.34261608866,
+        "centroid_mm": [
+          3.2851907429156404e-14,
+          -3.912634931155435e-15,
+          200.0
+        ],
+        "occ_volume_mm3": 75302.34261608869,
+        "reimported_volume_mm3": 75302.34261608869
+      },
+      {
+        "label": "S013_end1_Recessed_inlet_stop",
+        "key": "end1",
+        "region": "Recessed inlet stop",
+        "material": "soft_magnetic",
+        "analytic_volume_mm3": 65249.17517958525,
+        "centroid_mm": [
+          4.794944557517947e-15,
+          -2.463016869818242e-15,
+          2.2335843446638126
+        ],
+        "occ_volume_mm3": 65249.17517958524,
+        "reimported_volume_mm3": 65249.17517958457
+      },
+      {
+        "label": "S014_end2_Outlet_stop",
+        "key": "end2",
+        "region": "Outlet stop",
+        "material": "soft_magnetic",
+        "analytic_volume_mm3": 70039.73770587618,
+        "centroid_mm": [
+          -3.739798044512489e-15,
+          3.2125958764784904e-16,
+          297.5820572481042
+        ],
+        "occ_volume_mm3": 70039.73770587618,
+        "reimported_volume_mm3": 70039.73770587501
+      },
+      {
+        "label": "S015_inlet_pad_C1_inlet_insulator",
+        "key": "inlet_pad",
+        "region": "C1 inlet insulator",
+        "material": "insulator",
+        "analytic_volume_mm3": 6479.534848028948,
+        "centroid_mm": [
+          -3.7617604626247375e-14,
+          -4.213303107076862e-15,
+          4.750000000000001
+        ],
+        "occ_volume_mm3": 6479.534848028947,
+        "reimported_volume_mm3": 6479.53484802891
+      },
+      {
+        "label": "S016_bobbin1_C1_inner_former",
+        "key": "bobbin1",
+        "region": "C1 inner former",
+        "material": "insulator",
+        "analytic_volume_mm3": 53155.747698739295,
+        "centroid_mm": [
+          1.3140477957723742e-13,
+          -4.35001653820601e-14,
+          49.99999999999998
+        ],
+        "occ_volume_mm3": 53155.747698739346,
+        "reimported_volume_mm3": 53155.74769873929
+      },
+      {
+        "label": "S017_flange1_C1_exit_flange",
+        "key": "flange1",
+        "region": "C1 exit flange",
+        "material": "insulator",
+        "analytic_volume_mm3": 51836.27878423158,
+        "centroid_mm": [
+          -3.7617604626247375e-14,
+          -4.213303107076862e-15,
+          97.00000000000001
+        ],
+        "occ_volume_mm3": 51836.278784231574,
+        "reimported_volume_mm3": 51836.27878423128
+      },
+      {
+        "label": "S018_bobbin2_C2_inner_former",
+        "key": "bobbin2",
+        "region": "C2 inner former",
+        "material": "insulator",
+        "analytic_volume_mm3": 95680.34585773073,
+        "centroid_mm": [
+          3.8934749504366684e-14,
+          -3.6457076157830266e-14,
+          200.0000000000002
+        ],
+        "occ_volume_mm3": 95680.34585773072,
+        "reimported_volume_mm3": 95680.34585773083
+      },
+      {
+        "label": "S019_flange2_C2_exit_flange",
+        "key": "flange2",
+        "region": "C2 exit flange",
+        "material": "insulator",
+        "analytic_volume_mm3": 51836.27878423158,
+        "centroid_mm": [
+          -3.7617604626247375e-14,
+          -4.213303107076862e-15,
+          283.0
+        ],
+        "occ_volume_mm3": 51836.278784231574,
+        "reimported_volume_mm3": 51836.27878423128
+      },
+      {
+        "label": "S020_inlet2_C2_inlet_flange",
+        "key": "inlet2",
+        "region": "C2 inlet flange",
+        "material": "insulator",
+        "analytic_volume_mm3": 51836.27878423158,
+        "centroid_mm": [
+          -3.7617604626247375e-14,
+          -4.213303107076862e-15,
+          117.00000000000001
+        ],
+        "occ_volume_mm3": 51836.278784231574,
+        "reimported_volume_mm3": 51836.27878423128
+      },
+      {
+        "label": "S021_intercoil_Intercoil_thrust_ring",
+        "key": "intercoil",
+        "region": "Intercoil thrust ring",
+        "material": "nonmagnetic_housing",
+        "analytic_volume_mm3": 24378.758991856794,
+        "centroid_mm": [
+          7.162915175408691e-14,
+          -2.1536037558089613e-15,
+          106.99999999999994
+        ],
+        "occ_volume_mm3": 24378.758991856812,
+        "reimported_volume_mm3": 24378.75899185677
+      },
+      {
+        "label": "S022_rear_support_Rear_support_collar",
+        "key": "rear_support",
+        "region": "Rear support collar",
+        "material": "nonmagnetic_housing",
+        "analytic_volume_mm3": 13713.051932919447,
+        "centroid_mm": [
+          8.489380948632517e-14,
+          -6.291518152835701e-15,
+          289.49999999999994
+        ],
+        "occ_volume_mm3": 13713.051932919465,
+        "reimported_volume_mm3": 13713.051932919436
+      },
+      {
+        "label": "S023_shim_Selective_closing_shim",
+        "key": "shim",
+        "region": "Selective closing shim",
+        "material": "nonmagnetic_housing",
+        "analytic_volume_mm3": 3047.344873982099,
+        "centroid_mm": [
+          7.162915175408691e-14,
+          -2.1536037558089613e-15,
+          295.0000000000003
+        ],
+        "occ_volume_mm3": 3047.3448739821015,
+        "reimported_volume_mm3": 3047.344873982096
+      }
+    ],
+    "analytic_volume_mm3": 6093770.710639416,
+    "occ_volume_mm3": 6093770.710639419,
+    "reimported_volume_mm3": 6093770.710639402,
+    "sha256": "b564c37d4442d2325107500a1f8a37d20c708835d7f5538662085c61911c7a1c"
+  },
+  "parts": [
+    {
+      "key": "liner",
+      "region": "Vacuum liner",
+      "material": "vacuum_tube",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            0.0,
+            2.88
+          ],
+          [
+            0.0,
+            9.6
+          ],
+          [
+            300.0,
+            9.6
+          ],
+          [
+            300.0,
+            2.88
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Local segment of the continuous tube. No change to the beam aperture.",
+      "parameters": {}
+    },
+    {
+      "key": "housing1",
+      "region": "C1 outer shell",
+      "material": "nonmagnetic_housing",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            0,
+            87.0
+          ],
+          [
+            0,
+            90.0
+          ],
+          [
+            100,
+            90.0
+          ],
+          [
+            100,
+            87.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Installed housing envelope.",
+      "parameters": {}
+    },
+    {
+      "key": "winding1",
+      "region": "C1 winding pack",
+      "material": "copper_winding",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            5.0,
+            48.0
+          ],
+          [
+            5.0,
+            78.0
+          ],
+          [
+            95.0,
+            78.0
+          ],
+          [
+            95.0,
+            48.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Unchanged 300-turn insulated pack represented by its envelope.",
+      "parameters": {}
+    },
+    {
+      "key": "yoke1",
+      "region": "C1 outer yoke",
+      "material": "soft_magnetic",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            0.0,
+            81.0
+          ],
+          [
+            0.0,
+            85.0
+          ],
+          [
+            100.0,
+            85.0
+          ],
+          [
+            100.0,
+            81.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Retained cylindrical return path.",
+      "parameters": {}
+    },
+    {
+      "key": "housing2",
+      "region": "C2 outer shell",
+      "material": "nonmagnetic_housing",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            100,
+            87.0
+          ],
+          [
+            100,
+            90.0
+          ],
+          [
+            300,
+            90.0
+          ],
+          [
+            300,
+            87.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Installed housing envelope.",
+      "parameters": {}
+    },
+    {
+      "key": "winding2",
+      "region": "C2 winding pack",
+      "material": "copper_winding",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            119.0,
+            48.0
+          ],
+          [
+            119.0,
+            78.0
+          ],
+          [
+            281.0,
+            78.0
+          ],
+          [
+            281.0,
+            48.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Unchanged 540-turn insulated pack represented by its envelope.",
+      "parameters": {}
+    },
+    {
+      "key": "yoke2",
+      "region": "C2 outer yoke",
+      "material": "soft_magnetic",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            100.0,
+            81.0
+          ],
+          [
+            100.0,
+            85.0
+          ],
+          [
+            300.0,
+            85.0
+          ],
+          [
+            300.0,
+            81.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Retained cylindrical return path.",
+      "parameters": {}
+    },
+    {
+      "key": "core1",
+      "region": "Upstream core",
+      "material": "soft_magnetic",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            9.0,
+            10.0
+          ],
+          [
+            9.0,
+            30.0
+          ],
+          [
+            0.0,
+            30.0
+          ],
+          [
+            0.0,
+            42.0
+          ],
+          [
+            1.5,
+            42.0
+          ],
+          [
+            1.5,
+            45.375
+          ],
+          [
+            38.5,
+            45.375
+          ],
+          [
+            38.5,
+            42.0
+          ],
+          [
+            40.0,
+            42.0
+          ],
+          [
+            40.0,
+            30.0
+          ],
+          [
+            21.0,
+            30.0
+          ],
+          [
+            40.0,
+            20.0
+          ],
+          [
+            40.0,
+            10.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md",
+        "https://patents.google.com/patent/PL141550B2/en",
+        "https://patents.google.com/patent/US2468403A/en"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Integral pole and carrier. Through bore with an annular recess at each active face.",
+      "parameters": {}
+    },
+    {
+      "key": "core2",
+      "region": "Double-ended middle core",
+      "material": "soft_magnetic",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            60.0,
+            10.0
+          ],
+          [
+            60.0,
+            20.0
+          ],
+          [
+            79.0,
+            30.0
+          ],
+          [
+            60.0,
+            30.0
+          ],
+          [
+            60.0,
+            42.0
+          ],
+          [
+            61.5,
+            42.0
+          ],
+          [
+            61.5,
+            45.375
+          ],
+          [
+            85.0,
+            45.375
+          ],
+          [
+            90.375,
+            40.0
+          ],
+          [
+            155.825,
+            40.0
+          ],
+          [
+            161.2,
+            45.375
+          ],
+          [
+            188.5,
+            45.375
+          ],
+          [
+            188.5,
+            42.0
+          ],
+          [
+            190.0,
+            42.0
+          ],
+          [
+            190.0,
+            30.0
+          ],
+          [
+            167.2,
+            30.0
+          ],
+          [
+            190.0,
+            20.0
+          ],
+          [
+            190.0,
+            10.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md",
+        "https://patents.google.com/patent/PL141550B2/en",
+        "https://patents.google.com/patent/US2468403A/en"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Integral pole and carrier. Through bore with an annular recess at each active face. External waist between the two taper roots with 45-degree transitions.",
+      "parameters": {}
+    },
+    {
+      "key": "core3",
+      "region": "Downstream core",
+      "material": "soft_magnetic",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            210.0,
+            10.0
+          ],
+          [
+            210.0,
+            20.0
+          ],
+          [
+            232.8,
+            30.0
+          ],
+          [
+            210.0,
+            30.0
+          ],
+          [
+            210.0,
+            42.0
+          ],
+          [
+            211.5,
+            42.0
+          ],
+          [
+            211.5,
+            45.375
+          ],
+          [
+            298.5,
+            45.375
+          ],
+          [
+            298.5,
+            42.0
+          ],
+          [
+            300.0,
+            42.0
+          ],
+          [
+            300.0,
+            30.0
+          ],
+          [
+            244.8,
+            30.0
+          ],
+          [
+            244.8,
+            10.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md",
+        "https://patents.google.com/patent/PL141550B2/en",
+        "https://patents.google.com/patent/US2468403A/en"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Integral pole and carrier. Through bore with an annular recess at each active face.",
+      "parameters": {}
+    },
+    {
+      "key": "spacer1",
+      "region": "C1 nonmagnetic spacer",
+      "material": "nonmagnetic_housing",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            40.0,
+            30.0
+          ],
+          [
+            40.0,
+            42.02
+          ],
+          [
+            38.65,
+            42.02
+          ],
+          [
+            38.65,
+            45.375
+          ],
+          [
+            61.35,
+            45.375
+          ],
+          [
+            61.35,
+            42.02
+          ],
+          [
+            60.0,
+            42.02
+          ],
+          [
+            60.0,
+            30.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md",
+        "https://patents.google.com/patent/PL141550B2/en",
+        "https://patents.google.com/patent/US4585942A/en"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Two locating lips register on stepped cores. Flat shoulders set the working gap.",
+      "parameters": {}
+    },
+    {
+      "key": "spacer2",
+      "region": "C2 nonmagnetic spacer",
+      "material": "nonmagnetic_housing",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            190.0,
+            30.0
+          ],
+          [
+            190.0,
+            42.02
+          ],
+          [
+            188.65,
+            42.02
+          ],
+          [
+            188.65,
+            45.375
+          ],
+          [
+            211.35,
+            45.375
+          ],
+          [
+            211.35,
+            42.02
+          ],
+          [
+            210.0,
+            42.02
+          ],
+          [
+            210.0,
+            30.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md",
+        "https://patents.google.com/patent/PL141550B2/en",
+        "https://patents.google.com/patent/US4585942A/en"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Two locating lips register on stepped cores. Flat shoulders set the working gap.",
+      "parameters": {}
+    },
+    {
+      "key": "end1",
+      "region": "Recessed inlet stop",
+      "material": "soft_magnetic",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            0.0,
+            42.02
+          ],
+          [
+            0.0,
+            81.0
+          ],
+          [
+            5.0,
+            81.0
+          ],
+          [
+            5.0,
+            79.1
+          ],
+          [
+            4.5,
+            79.1
+          ],
+          [
+            4.5,
+            45.675
+          ],
+          [
+            1.5,
+            45.675
+          ],
+          [
+            1.5,
+            42.02
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md",
+        "https://patents.google.com/patent/US2468403A/en"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "C1 insulator occupies a recess in this plate. The outer winding envelope stays fixed.",
+      "parameters": {}
+    },
+    {
+      "key": "end2",
+      "region": "Outlet stop",
+      "material": "soft_magnetic",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            296.0,
+            45.675
+          ],
+          [
+            296.0,
+            51.1
+          ],
+          [
+            295.0,
+            51.1
+          ],
+          [
+            295.0,
+            81.0
+          ],
+          [
+            300.0,
+            81.0
+          ],
+          [
+            300.0,
+            42.3
+          ],
+          [
+            298.5,
+            42.3
+          ],
+          [
+            298.5,
+            45.675
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md",
+        "https://patents.google.com/patent/US2468403A/en"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Axial stop with a relieved bore. Only the inlet stop locates the stack radially.",
+      "parameters": {}
+    },
+    {
+      "key": "inlet_pad",
+      "region": "C1 inlet insulator",
+      "material": "insulator",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            4.5,
+            46.0
+          ],
+          [
+            4.5,
+            79.0
+          ],
+          [
+            5.0,
+            79.0
+          ],
+          [
+            5.0,
+            46.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md",
+        "https://patents.google.com/patent/JP2967966B2/en"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Thin dielectric seat inside the inlet plate recess.",
+      "parameters": {}
+    },
+    {
+      "key": "bobbin1",
+      "region": "C1 inner former",
+      "material": "insulator",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            5.0,
+            46.0
+          ],
+          [
+            5.0,
+            48.0
+          ],
+          [
+            95.0,
+            48.0
+          ],
+          [
+            95.0,
+            46.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md",
+        "https://patents.google.com/patent/JP2920390B2/en"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Electrically insulating inner support. Thermal properties remain unspecified.",
+      "parameters": {}
+    },
+    {
+      "key": "flange1",
+      "region": "C1 exit flange",
+      "material": "insulator",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            95.0,
+            46.0
+          ],
+          [
+            95.0,
+            79.0
+          ],
+          [
+            99.0,
+            79.0
+          ],
+          [
+            99.0,
+            46.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md",
+        "https://patents.google.com/patent/JP2920390B2/en",
+        "https://patents.google.com/patent/JP2967966B2/en"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Separate insulated end flange. No coolant passages are assumed.",
+      "parameters": {}
+    },
+    {
+      "key": "bobbin2",
+      "region": "C2 inner former",
+      "material": "insulator",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            119.0,
+            46.0
+          ],
+          [
+            119.0,
+            48.0
+          ],
+          [
+            281.0,
+            48.0
+          ],
+          [
+            281.0,
+            46.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md",
+        "https://patents.google.com/patent/JP2920390B2/en"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Electrically insulating inner support. Thermal properties remain unspecified.",
+      "parameters": {}
+    },
+    {
+      "key": "flange2",
+      "region": "C2 exit flange",
+      "material": "insulator",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            281.0,
+            46.0
+          ],
+          [
+            281.0,
+            79.0
+          ],
+          [
+            285.0,
+            79.0
+          ],
+          [
+            285.0,
+            46.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md",
+        "https://patents.google.com/patent/JP2920390B2/en",
+        "https://patents.google.com/patent/JP2967966B2/en"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Separate insulated end flange. No coolant passages are assumed.",
+      "parameters": {}
+    },
+    {
+      "key": "inlet2",
+      "region": "C2 inlet flange",
+      "material": "insulator",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            115.0,
+            46.0
+          ],
+          [
+            115.0,
+            79.0
+          ],
+          [
+            119.0,
+            79.0
+          ],
+          [
+            119.0,
+            46.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md",
+        "https://patents.google.com/patent/JP2920390B2/en"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Insulated winding seat.",
+      "parameters": {}
+    },
+    {
+      "key": "intercoil",
+      "region": "Intercoil thrust ring",
+      "material": "nonmagnetic_housing",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            99.0,
+            46.0
+          ],
+          [
+            99.0,
+            51.0
+          ],
+          [
+            115.0,
+            51.0
+          ],
+          [
+            115.0,
+            46.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md",
+        "https://patents.google.com/patent/US6365898B1/en",
+        "https://patents.google.com/patent/US2468403A/en"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Axial seating on the inner flange land. Adjust the shim after measuring the stack.",
+      "parameters": {}
+    },
+    {
+      "key": "rear_support",
+      "region": "Rear support collar",
+      "material": "nonmagnetic_housing",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            285.0,
+            46.0
+          ],
+          [
+            285.0,
+            51.0
+          ],
+          [
+            294.0,
+            51.0
+          ],
+          [
+            294.0,
+            46.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md",
+        "https://patents.google.com/patent/US6365898B1/en",
+        "https://patents.google.com/patent/US2468403A/en"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Axial seating on the inner flange land. Adjust the shim after measuring the stack.",
+      "parameters": {}
+    },
+    {
+      "key": "shim",
+      "region": "Selective closing shim",
+      "material": "nonmagnetic_housing",
+      "shape": {
+        "kind": "revolve",
+        "section_zr_mm": [
+          [
+            294.0,
+            46.0
+          ],
+          [
+            294.0,
+            51.0
+          ],
+          [
+            296.0,
+            51.0
+          ],
+          [
+            296.0,
+            46.0
+          ]
+        ]
+      },
+      "evidence": [
+        "docs/references/cad-round-lenses.md",
+        "https://patents.google.com/patent/US6365898B1/en",
+        "https://patents.google.com/patent/US2468403A/en"
+      ],
+      "status": "engineering_reconstruction_not_oem",
+      "note": "Axial seating on the inner flange land. Adjust the shim after measuring the stack.",
+      "parameters": {}
+    }
+  ]
+}

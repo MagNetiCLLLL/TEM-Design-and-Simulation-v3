@@ -13,7 +13,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 import math
-from typing import Callable
 
 import numpy as np
 
@@ -128,15 +127,6 @@ class BeamSteeringSolution:
         expected = np.asarray(self.achieved)-np.asarray(self.target)
         if not np.array_equal(expected, np.asarray(self.residual)):
             raise ValueError("Steering residual does not match its actual endpoint and target")
-
-
-def reference_from_values(state, *, z_mm, phase_space, kinetic_energy_ev,
-                          flight_time_s, provenance, ray_id=None,
-                          include_initial_plane_kicks=False):
-    """Explicit caller-supplied boundary; never infer a chief from a centroid."""
-    return BeamSteeringReference(float(z_mm), tuple(phase_space), float(kinetic_energy_ev),
-        float(flight_time_s), str(provenance), beam_steering_state_identity(state), ray_id,
-        bool(include_initial_plane_kicks))
 
 
 def _pair_and_support(state):

@@ -49,7 +49,7 @@ def continuous_field_request(gun, *, liner_segments=None, cells_per_bore=None,
             or type(tip_nodes) is not int or not 32 <= tip_nodes <= 512
             or not np.isfinite(axis_core_fraction) or not 0 <= axis_core_fraction <= 0.05):
         raise ValueError("Invalid continuous gun mesh or axial regularisation budget")
-    geometry = ContinuousCurvatureConductor(**request["cathode_geometry"]).validate()
+    ContinuousCurvatureConductor(**request["cathode_geometry"]).validate()
     request.update(schema=SCHEMA, model_status="continuous_curvature_conductor_with_grounded_outlet")
     request["numerics"].update(apex_cells_per_radius=apex_cells_per_radius,
         tip_nodes=tip_nodes, axis_core_fraction=float(axis_core_fraction),

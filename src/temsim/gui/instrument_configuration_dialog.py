@@ -178,7 +178,7 @@ class InstrumentConfigurationDialog(QDialog):
         self.table.setCurrentCell(dict((k, i) for i, (k, _) in enumerate(UNITS))[key], 0)
 
     def _show_preview(self, state):
-        from temsim.assembly_model_3d import assembly_render_values
+        from temsim.assembly.model_3d import assembly_render_values
         self._assembly = state._resolved_assembly
         runtime = dict(self.review.assembly_3d._runtime_values)
         for key, values in assembly_render_values(state).items():

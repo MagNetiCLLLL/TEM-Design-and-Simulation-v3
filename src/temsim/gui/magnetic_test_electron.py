@@ -47,18 +47,15 @@ from PySide6.QtWidgets import (
 from temsim.gui.input_policy import WheelSafeDoubleSpinBox as QDoubleSpinBox
 from temsim.gui.input_policy import WheelSafeSpinBox as QSpinBox
 from temsim.gui.diagnostic_particle_types import ElectronPath
-from temsim.diagnostic_electron_record import (
+from temsim.diagnostic_electron.record import (
     ElectronRecord, record_request_key, request_matches_record, trajectory_is_current,
     trajectory_is_visible, progress_belongs_to_record, progress_is_current,
 )
 from temsim.gui.virtual_electron_panel import VirtualElectronPanel
-from temsim.diagnostic_particle_execution import ElectronExecutionBackend, RemoteElectronScene
+from temsim.diagnostic_electron.particle_execution import ElectronExecutionBackend, RemoteElectronScene
 
 if TYPE_CHECKING:
-    from temsim.magnetic_test_particle import (
-        TestElectronSettings,
-        TestElectronTrajectory,
-    )
+    pass
 
 
 class _Signals(QObject):
@@ -101,7 +98,7 @@ class _SceneWorker(QRunnable):
             from temsim.magnetic_field_scene import MagneticSceneField
             from temsim.optics.model import State
             from temsim.cpu_resources import numerical_job
-            from temsim.diagnostic_particle_scene import prepare_test_electron_scene
+            from temsim.diagnostic_electron.particle_scene import prepare_test_electron_scene
             if (self.backend is not None and isinstance(self.state, State)
                     and (self.magnetic_scene is None or isinstance(self.magnetic_scene, MagneticSceneField))):
                 scene = self.backend.prepare(self.state, self.magnetic_scene,
@@ -139,7 +136,7 @@ class _ElectronWorker(QRunnable):
         result, error = None, None
         try:
             from temsim.cpu_resources import numerical_job
-            from temsim.magnetic_test_particle import trace_test_electron
+            from temsim.diagnostic_electron.model import trace_test_electron
             if isinstance(self.scene, RemoteElectronScene):
                 if self.backend is None:
                     raise RuntimeError("The prepared diagnostic fields have no execution owner")
@@ -317,12 +314,12 @@ class TestElectronController(QObject):
         self.step.setSuffix(" mm")
         self.step.setToolTip("Maximum spatial step. Actual steps also resolve electric acceleration, field maps and hardware boundaries.")
         self.max_steps = QSpinBox()
-        self.max_steps.setRange(100, 200000)
+        self.max_steps.setRange(1, 200000)
         self.max_steps.setValue(100000)
         self.max_steps.setSingleStep(1000)
         self.relative_tolerance = QDoubleSpinBox()
-        self.relative_tolerance.setDecimals(8)
-        self.relative_tolerance.setRange(1e-8, 1e-2)
+        self.relative_tolerance.setDecimals(9)
+        self.relative_tolerance.setRange(1e-9, 1e-2)
         self.relative_tolerance.setValue(1e-4)
         self.relative_tolerance.setSingleStep(1e-4)
         self.relative_tolerance.setToolTip(
@@ -457,9 +454,6 @@ class TestElectronController(QObject):
         control.lineEdit().textEdited.connect(lambda _text: self._editing_started(("text", name)))
         control.editingFinished.connect(lambda: self._editing_finished(("text", name)))
 
-    def _is_editing(self, record):
-        return record is not None and record.key in self._editing_controls.values()
-
     def _is_typing(self, record):
         return record is not None and any(kind == "text" and key == record.key
             for (kind, _name), key in self._editing_controls.items())
@@ -517,11 +511,6 @@ class TestElectronController(QObject):
     @property
     def selected_record(self):
         return self._records.get(self._selected_key)
-
-    @property
-    def current_trajectory(self):
-        record = self.selected_record
-        return record.trajectory if record is not None and self._has_result(record) else None
 
     def settings(self):
         record = self.selected_record
@@ -617,7 +606,7 @@ class TestElectronController(QObject):
         return tuple(paths)
 
     def _tip_settings(self):
-        from temsim.magnetic_test_particle import TestElectronSettings
+        from temsim.diagnostic_electron.model import TestElectronSettings
         return TestElectronSettings(
             kinetic_energy_ev=float(self._scene.initial_energy_ev),
             position_m=tuple(float(v) for v in self._scene.initial_position_m),
@@ -839,13 +828,6 @@ class TestElectronController(QObject):
             self._refresh()
             self._schedule()
 
-    def set_scene(self, scene):
-        """Install an already prepared electromagnetic scene."""
-        if self._shutdown:
-            return
-        self.invalidate()
-        self._install_scene(scene)
-
     def _install_scene(self, scene):
         if self._shutdown:
             return
@@ -958,7 +940,7 @@ class TestElectronController(QObject):
         """Keep evidence after cancellation, record removal and later retries."""
         diagnostic = getattr(error, "diagnostic", None)
         if isinstance(diagnostic, dict):
-            from temsim.electron_execution_diagnostics import format_failure_report
+            from temsim.diagnostic_electron.execution_diagnostics import format_failure_report
             self._diagnostic = deepcopy(diagnostic)
             self.failure_details.setPlainText(format_failure_report(self._diagnostic))
             self.export_diagnostic_button.setEnabled(True)
@@ -973,7 +955,7 @@ class TestElectronController(QObject):
         """Export retained evidence independently of the current worker/run."""
         if self._diagnostic is None:
             raise ValueError("No execution diagnostic is available to export")
-        from temsim.electron_execution_diagnostics import export_failure_report
+        from temsim.diagnostic_electron.execution_diagnostics import export_failure_report
         return export_failure_report(destination, self._diagnostic)
 
     def _choose_diagnostic_export(self):

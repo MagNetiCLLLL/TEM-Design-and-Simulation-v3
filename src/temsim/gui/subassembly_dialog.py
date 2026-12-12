@@ -79,7 +79,7 @@ class SubassemblyPlacementDialog(QDialog):
         placement = entry["placement"]
         self.storage.setText(entry["file"])
         self.mode.setCurrentIndex(self.mode.findData(placement["mode"]))
-        self.origin.setText(format(resolved_origins(self.before)[entry["key"]], ".15g"))
+        self.origin.setText(str(resolved_origins(self.before)[entry["key"]]))
         self.reference.setCurrentIndex(max(0, self.reference.findData(placement.get("reference_part"))))
         self.point.setCurrentIndex(max(0, self.point.findData(placement.get("reference_point", "center"))))
         self.offset.setText(str(placement.get("offset_mm", 0)))

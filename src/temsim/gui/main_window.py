@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from temsim.gui.input_policy import (
     install_numeric_input_policy,
-    WheelSafeDoubleSpinBox as QDoubleSpinBox,
     WheelSafeComboBox as QComboBox,
     WheelSafeSpinBox as QSpinBox,
 )
@@ -40,25 +39,22 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from temsim.assembly_catalog import AssemblyCatalog
+from temsim.assembly.catalog import AssemblyCatalog
 from temsim.branding import APP_NAME, WINDOW_TITLE
 from temsim.column.state_layout import (
     apply_physical_layout_to_state,
     layout_configuration_from_state,
 )
 from temsim.component_keys import ENERGY_FILTER_INTERNAL_KEYS
-from temsim.assembly_model_3d import assembly_render_values
-from temsim.calculation_cache import external_model_signature
+from temsim.assembly.model_3d import assembly_render_values
 from temsim.cache_preferences import load_cache_preferences
-from temsim.design_explorer import (
+from temsim.experiments.explorer import (
     HighAccuracyRequest,
 )
 from temsim.gui.assembly_panel import AssemblyPanel
 from temsim.gui.calculation_request import HIGH_ACCURACY_MAXIMUM_STEP_MM
 from temsim.gui.calculation_controller import (
     CalculationController,
-    estimate_calculation_memory_bytes,
-    format_memory_size,
 )
 from temsim.gui.direct_alignment_controller import (
     DirectAlignmentController,
@@ -79,8 +75,8 @@ from temsim.operating_modes import (
     apply_projector_mode,
     compatible_modes,
     condenser_mode_key,
-    direct_alignment_by_key,
     has_two_condenser_hardware,
+    operating_catalog_key,
 )
 from temsim.profile_io import apply_profile_values, read_profile, save_profile
 from temsim.physics.compute_backend import (
@@ -90,7 +86,8 @@ from temsim.physics.compute_backend import (
 )
 from temsim.physics.optical_tuning import MINIMUM_TUNING_SOURCE_PARTICLES, TUNING_PROFILES
 from temsim.runtime_parameters import editable_parameters, runtime_targets
-from temsim.simulation_modes import MODE_BY_KEY, mode_key, mode_display_label, switch_mode, promote_custom_mode, is_unified
+from temsim.simulation_modes import MODE_BY_KEY, mode_key, mode_display_label, promote_custom_mode, is_unified
+from temsim.editable_optics import select_optics_mode
 from temsim.gui.simulation_menu import SimulationMenu, OPTICS_LABELS, editor_optics_mode
 from temsim.instrument_snapshot import capture_instrument_snapshot
 from temsim.alignment_transaction import AlignmentCommitGate
@@ -209,7 +206,6 @@ class MainWindow(QMainWindow):
         super().__init__(parent)
         self._startup_working_point = startup_working_point
         self._joint_fem_startup = joint_fem_startup
-        self._editor_fem_profile = None
         self.fem_page = None
         self._material_fields_active = False
         self._fem_disabled_controls = []
@@ -240,15 +236,13 @@ class MainWindow(QMainWindow):
         self.assembly = self.catalog.apply(self.state, self.selection)
         # Source defaults are owned by the tip / assembly loader, not a
         # GUI-only override. Explicit profile and model choices remain separate.
+        select_optics_mode(self.state, "thin")
         if not self.result_files.hold_automatic_preview:
-            switch_mode(self.state, "unified")
             if self._apply_state_operating_modes(self.state, self.selection) is None:
                 raise ValueError(
                     "The default assembly has no compatible operating-mode pair"
                 )
             self.state.step_mm = 0.05
-        from temsim.editable_optics import select_optics_mode
-        select_optics_mode(self.state, "thin")
         self._runtime_targets = {}
         self._anchors_by_key = {}
         self._selected_component_key = None
@@ -360,6 +354,7 @@ class MainWindow(QMainWindow):
             artifact_store=self.calculations.artifact_store,
         )
         self.direct_alignments = DirectAlignmentController(self)
+        self._transport_help = self.workspace.match_transport.toolTip()
         self.workspace.match_transport.clicked.connect(
             lambda: self.apply_direct_alignment("column_transport", .01)
         )
@@ -629,6 +624,7 @@ class MainWindow(QMainWindow):
         if self.fem_page is None:
             self.fem_page = JointFEMPage(self.workspace.ray_models)
             self.fem_page.status_changed.connect(self._fem_status_changed)
+            self.fem_page.profile_changed.connect(self.workspace.set_fem_profile)
         self._cancel_calculations()
         if self._direct_alignment_state_token is not None or self._preset_state_token is not None:
             self._invalidate_direct_alignment()
@@ -725,7 +721,7 @@ class MainWindow(QMainWindow):
             state = default_state()
             selection = self.catalog.default_selection()
             self.catalog.apply(state, selection)
-            switch_mode(state, "unified")
+            select_optics_mode(state, "thin")
             if self._apply_state_operating_modes(state, selection) is None:
                 raise ValueError("The default assembly has no compatible operating-mode pair")
             state.step_mm = 0.05
@@ -802,6 +798,36 @@ class MainWindow(QMainWindow):
         self.help_action.setShortcut("F1")
         self.help_action.triggered.connect(self._show_help)
         help_menu.addAction(self.help_action)
+        register = help_menu.addAction("Instrument mechanics...")
+        register.setObjectName("instrumentMechanicsAction")
+        register.triggered.connect(self._show_mechanical_register)
+        study = help_menu.addAction("C1/C2 mechanical study...")
+        study.setObjectName("condenserMechanicalStudyAction")
+        study.triggered.connect(self._show_condenser_study)
+
+    def _show_mechanical_register(self) -> None:
+        from temsim.gui.mechanical_register import MechanicalRegister
+
+        dialog = getattr(self, "_mechanical_register", None)
+        if dialog is None:
+            try:
+                dialog = self._mechanical_register = MechanicalRegister(self)
+            except (OSError, ValueError, KeyError, EOFError) as exc:
+                QMessageBox.warning(self, "Instrument mechanics", f"Unable to read the mechanical register.\n{exc}")
+                return
+        dialog.show()
+        dialog.raise_()
+        dialog.activateWindow()
+
+    def _show_condenser_study(self) -> None:
+        """Open the frozen comparison without rebuilding the current instrument."""
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+        from temsim.paths import bundled_root
+
+        page = bundled_root() / "docs/mechanical/C1-C2.html"
+        if not page.is_file() or not QDesktopServices.openUrl(QUrl.fromLocalFile(str(page))):
+            QMessageBox.warning(self, "C1/C2 mechanical study", f"Could not open the local study at {page}.")
 
     def _show_help(self) -> None:
         from temsim.gui.help_page import HelpDialog
@@ -879,10 +905,10 @@ class MainWindow(QMainWindow):
         self.result_files.refresh_actions()
         if scanning:
             self.simulation_mode_label.setText("Lens current scan · FEM")
-            self.simulation_mode_label.setToolTip("Independent material-field solutions at the selected lens currents")
+            self.simulation_mode_label.setToolTip("Rescale independently solved winding fields at the selected currents.")
         elif single:
             self.simulation_mode_label.setText("Single electron · FEM")
-            self.simulation_mode_label.setToolTip("Nanoprobe Normal · fixed pole-piece and electrode fields")
+            self.simulation_mode_label.setToolTip("Trace in the selected FEM working point's magnetic and electrode fields.")
         elif self._material_fields_active:
             self.simulation_mode_label.setText(OPTICS_LABELS["hard_edge_lens_fem"])
             self.simulation_mode_label.setToolTip("Ray Diagram uses the selected Hard-Edge Lens FEM working point: "
@@ -946,13 +972,10 @@ class MainWindow(QMainWindow):
         if key == "hard_edge_lens_fem":
             self._open_joint_fem()
             return
-        from temsim.editable_optics import select_optics_mode
         leaving_fem = self._material_fields_active
-        if leaving_fem:
-            self._editor_fem_profile = self.fem_page.profile
         try:
             original = editor_optics_mode(self.state)
-            select_optics_mode(self.state, key, fem_profile=self._editor_fem_profile)
+            select_optics_mode(self.state, key)
         except (KeyError, OSError, ValueError) as exc:
             self._refresh_simulation_mode()
             self._show_error(str(exc))
@@ -974,7 +997,7 @@ class MainWindow(QMainWindow):
         condenser_key, projector_key = self._state_operating_mode_keys(self.state)
         self.assembly_panel.load_operating_modes(
             self.selection, condenser_key, projector_key,
-            nanoprobe_range=self.state.nanoprobe_range, simulation_mode=mode_key(self.state),
+            nanoprobe_range=self.state.nanoprobe_range, simulation_mode=operating_catalog_key(self.state),
         )
         self.workspace.model_inspector.set_state(self.state)
         self.parameter_panel.refresh_runtime_values()
@@ -1271,9 +1294,9 @@ class MainWindow(QMainWindow):
         self.assembly_panel.load_operating_modes(
             self.selection, condenser_key, projector_key,
             nanoprobe_range=getattr(self.state, "nanoprobe_range", "normal"),
-            simulation_mode=mode_key(self.state),
+            simulation_mode=operating_catalog_key(self.state),
         )
-        self.assembly_panel.set_direct_alignment_state(self.state)
+        self._refresh_alignment_access()
         energy_filter_selections = self._energy_filter_selections()
         available_energy_filter_keys = {
             selection.key for selection in energy_filter_selections
@@ -2270,6 +2293,15 @@ class MainWindow(QMainWindow):
         self.assembly_panel.set_direct_alignment_busy(None)
         self._set_progress_active("operating_preset", False)
 
+    def _refresh_alignment_access(self) -> None:
+        from temsim.gui.transport_access import transport_issue
+
+        self.assembly_panel.set_direct_alignment_state(self.state)
+        issue = transport_issue(self.state)
+        button = self.workspace.match_transport
+        button.setEnabled(not issue and self._direct_alignment_state_token is None)
+        button.setToolTip(issue or self._transport_help)
+
     def apply_direct_alignment(self, key: str, target: float) -> None:
         """Submit one transactional user-level coupled lens adjustment."""
         if self.workspace.interactive_calculation.busy:
@@ -2457,8 +2489,8 @@ class MainWindow(QMainWindow):
         )
 
     def _direct_alignment_finished(self, _key: str) -> None:
-        self.workspace.match_transport.setEnabled(True)
         self._direct_alignment_state_token = None
+        self._refresh_alignment_access()
         self.assembly_panel.set_direct_alignment_busy(None)
         self._set_progress_active("direct_alignment", False)
 
@@ -2700,7 +2732,7 @@ class MainWindow(QMainWindow):
         was_running = self._direct_alignment_state_token is not None
         self.direct_alignments.invalidate_pending()
         self._direct_alignment_state_token = None
-        self.workspace.match_transport.setEnabled(True)
+        self._refresh_alignment_access()
         self.assembly_panel.set_direct_alignment_busy(None)
         if was_running:
             self._set_progress_active("direct_alignment", False)

@@ -87,14 +87,6 @@ class TipCoherence:
             return np.full_like(np.asarray(energy_ev, dtype=float), self.incoherent_angle_rms_mrad*1e-3)
         return wavelength_m(energy_ev)/(2*math.pi*self.transverse_coherence_length_nm*1e-9)
 
-    def degree_of_coherence(self, separation_m, energy_ev):
-        """Magnitude of the tip mutual coherence, separate from mean phase."""
-        separation = np.asarray(separation_m, dtype=float)
-        if not np.isfinite(separation).all():
-            raise ValueError("Coherence separations must be finite")
-        inverse_length = 2*math.pi*self.incoherent_angle_rms_rad(energy_ev)/wavelength_m(energy_ev)
-        return np.exp(-.5*np.square(separation*inverse_length))
-
     def to_dict(self):
         """Omit an absent optional length, including for historical TOML files."""
         return {key: value for key, value in asdict(self).items() if value is not None}

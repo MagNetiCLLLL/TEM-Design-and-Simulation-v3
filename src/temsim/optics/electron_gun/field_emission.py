@@ -920,11 +920,6 @@ class FieldEmissionGun:
             self.local_wien_reference_energy_ev
         )
 
-    def match_monochromator_to_current_ht(self):
-        """Compatibility alias; the upstream Wien matches its local energy."""
-
-        return self.match_monochromator_to_local_energy()
-
     def install_monochromator(self):
         """Load the installed FEG geometry from its TOML module."""
 

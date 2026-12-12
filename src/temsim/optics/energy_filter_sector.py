@@ -96,11 +96,6 @@ class SectorMagnetElement:
         return float(self.radius_m) * float(self.bend_angle_rad)
 
     @property
-    def effective_field_length_m(self):
-        # Symmetric smoothstep transitions integrate to half their width.
-        return self.arc_length_m - self.fringe_length_m
-
-    @property
     def centre_m(self):
         return self.entrance_point_m + np.array(
             [0.0, 0.0, -self.radius_m]
@@ -466,19 +461,6 @@ class EnergyFilterMagneticField:
                 np.zeros_like(np.asarray(positions_m, dtype=float)),
             )
         )
-
-    def component_fields_t(self, positions_m):
-        fields = {
-            "sector": self.sector.field_at_global_positions_t(
-                positions_m
-            ),
-        }
-        fields.update({
-            element.key: element.field_at_global_positions_t(positions_m)
-            for element in self.multipoles
-        })
-        return fields
-
 
 def magnetic_field_from_energy_filter(energy_filter):
     return EnergyFilterMagneticField(

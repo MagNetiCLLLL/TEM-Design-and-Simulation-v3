@@ -15,7 +15,6 @@ from dataclasses import asdict, dataclass
 import math
 
 import numpy as np
-from scipy.special import ndtri
 
 from temsim.immutable_json import freeze_json, json_digest
 from temsim.physics.multiplane_wave import PlaneWave
@@ -82,12 +81,6 @@ def gun_binding_digest(gun):
     isolated.emitter.ray_count = 0
     vars(isolated.emitter).pop("_tuning_boundary_probes", None)
     return json_digest(encode_instrument(isolated))
-
-
-def bind_effective_source(gun, parameters):
-    """Retired API: binding a label cannot replace upstream physics."""
-    from temsim.optics.electron_gun.source_policy import UnsupportedSourceModel, EXIT_SOURCE_REJECTION
-    raise UnsupportedSourceModel(EXIT_SOURCE_REJECTION)
 
 
 def validate_binding(gun, parameters):
@@ -194,26 +187,6 @@ class GunEmissionState:
                     yield WaveMode(wave, float(prior)*(1-ratio)**2*ratio**(nx+ny),
                                    REFERENCE_ID, f"{source_id}:E{ei}:HG{nx},{ny}", float(energy)*1e-3)
 
-    def particle_samples(self, count):
-        """Positive Gaussian Wigner samples, carrying continuous energy labels."""
-        from temsim.optics.electron_gun.base import EmissionBundle
-        from temsim.optics.electron_gun.emitter import _halton_dimensions
-        if isinstance(count, bool) or int(count) != count or count < 9:
-            raise ValueError("Effective gun sampling requires at least nine particles")
-        p = self.source_parameters
-        normal = [ndtri(u) for u in _halton_dimensions(int(count), (2, 3, 5, 7, 11))]
-        mean = float(self.record["mean_energy_ev"])
-        delta = normal[4] * p.energy_fwhm_ev / math.sqrt(8*math.log(2))
-        energies = mean + delta
-        sigma = p.source_fwhm_nm*1e-9 / math.sqrt(8*math.log(2))
-        quantum_angles = np.array([wavelength_m(e)/(4*math.pi*sigma) for e in energies])
-        angles = np.hypot(quantum_angles, p.incoherent_angle_rms_mrad*1e-3)
-        return EmissionBundle(*[_readonly(v) for v in (
-            sigma*normal[0] + p.dispersion_nm_per_ev*delta*1e-9,
-            sigma*normal[1], angles*normal[2] + p.angular_dispersion_mrad_per_ev*delta*1e-3,
-            angles*normal[3], delta, np.full(int(count), 1/int(count)), np.arange(int(count)))])
-
-
 def generate_gun_emission(gun, parameters=None):
     """Retired producer; never synthesize a new beam at the gun exit."""
     from temsim.optics.electron_gun.source_policy import UnsupportedSourceModel, EXIT_SOURCE_REJECTION
@@ -253,9 +226,3 @@ def _reconstruct_historical_emission(gun, parameters=None):
         "energy_quadrature_convergence": "NOT_VALIDATED", "physical_calibration": "PHENOMENOLOGICAL_NOT_MEASURED",
         "particle_relation": "Full Gaussian Wigner distribution; modal truncation is separately recorded",
         "gun_internal_scope": "Bound effective exit model, not a resolved quantum gun calculation"})
-
-
-def trace_effective_source(state, count=None):
-    """Retired API: every particle must traverse the physical gun."""
-    from temsim.optics.electron_gun.source_policy import UnsupportedSourceModel, EXIT_SOURCE_REJECTION
-    raise UnsupportedSourceModel(EXIT_SOURCE_REJECTION)

@@ -5,7 +5,6 @@ import json
 import math
 import os
 from pathlib import Path
-from temsim import input_io
 import re
 import tempfile
 import tomllib
@@ -691,7 +690,7 @@ def stage_manifest_text(text, updates, *, validate=True, source_path=None):
     from temsim.coil_winding import WINDING_FIELDS
     from temsim.coil_reference_metadata import OWNER_CURRENT_FIELD
     optional_fields.update(WINDING_FIELDS)
-    from temsim.cad_probe_winding import FIELDS as PROBE_WINDING_FIELDS
+    from temsim.cad.probe_winding import FIELDS as PROBE_WINDING_FIELDS
     from temsim.transverse_winding import FIELDS as TRANSVERSE_WINDING_FIELDS
     from temsim.transverse_current import FIELDS as TRANSVERSE_CURRENT_FIELDS
     from temsim.multipole_winding import FIELDS as MULTIPOLE_WINDING_FIELDS
@@ -706,7 +705,7 @@ def stage_manifest_text(text, updates, *, validate=True, source_path=None):
     optional_fields.add("parameter_metadata")
     optional_fields.add('hexapole_support_outer_insulation_thickness_mm')
     text = _stage_part_structure(text, updates)
-    from temsim.part_model_apertures import has_optional_plate_thickness
+    from temsim.assembly.part_model_apertures import has_optional_plate_thickness
     optional_plate_keys = {part["key"] for part in tomllib.loads(text).get("parts", ())
                            if has_optional_plate_thickness(part)}
     lines = text.splitlines(keepends=True)
@@ -769,7 +768,7 @@ def stage_manifest_text(text, updates, *, validate=True, source_path=None):
 def validate_document(document):
     from temsim.gun_rear_geometry import validate_rear_gun_document
     validate_rear_gun_document(document)
-    from temsim.cad_auxiliary import validate_gun_electrode_geometry
+    from temsim.cad.auxiliary import validate_gun_electrode_geometry
     from temsim.pole_geometry import validate_pole_face_land_geometry
     from temsim.ordinary_deflector_geometry import validate_ordinary_deflector_part
     from temsim.corrector_model_3d import validate_deflector_coil_part
@@ -779,23 +778,23 @@ def validate_document(document):
     from temsim.optics.electron_gun.tip_assembly import validate_tip_part, validate_electrical_defaults
     from temsim.magnetic_circuits import is_custom_mechanical_part
     from temsim.lens_pose import validate_physical_lens_pose
-    from temsim.part_model_apertures import validate_optional_plate_thickness
-    from temsim.cad_recording_planes import validate_detector_footprint
-    from temsim.cad_gun_stigmator import gun_stigmator_dimensions
-    from temsim.cad_condenser_cartridge import validate_cartridge_geometry
-    from temsim.cad_stigmator_support import stigmator_support_dimensions
-    from temsim.cad_aperture_support import validate_aperture_support
-    from temsim.cad_c3_lens_hardware import validate_c3_lens_hardware
-    from temsim.cad_adapter_lens_hardware import validate_adapter_lens_hardware
-    from temsim.cad_probe_transfer_lens_hardware import validate_probe_transfer_lens_hardware
-    from temsim.cad_tl22_lens_hardware import validate_tl22_lens_hardware
-    from temsim.cad_objective_upper_hardware import validate_objective_upper_hardware
-    from temsim.cad_probe_hexapole_support import validate_hexapole_support
-    from temsim.cad_probe_winding import validate_probe_winding
+    from temsim.assembly.part_model_apertures import validate_optional_plate_thickness
+    from temsim.cad.recording_planes import validate_detector_footprint
+    from temsim.cad.gun_stigmator import gun_stigmator_dimensions
+    from temsim.cad.condenser_cartridge import validate_cartridge_geometry
+    from temsim.cad.stigmator_support import stigmator_support_dimensions
+    from temsim.cad.aperture_support import validate_aperture_support
+    from temsim.cad.c3_lens_hardware import validate_c3_lens_hardware
+    from temsim.cad.adapter_lens_hardware import validate_adapter_lens_hardware
+    from temsim.cad.probe_transfer_lens_hardware import validate_probe_transfer_lens_hardware
+    from temsim.cad.tl22_lens_hardware import validate_tl22_lens_hardware
+    from temsim.cad.objective_upper_hardware import validate_objective_upper_hardware
+    from temsim.cad.probe_hexapole_support import validate_hexapole_support
+    from temsim.cad.probe_winding import validate_probe_winding
     from temsim.transverse_winding import validate_transverse_winding
     from temsim.transverse_current import validate_transverse_current_inputs
     from temsim.multipole_winding import validate_multipole_winding
-    from temsim.cad_multipoles import pole_root_sleeve_solids, validate_auxiliary_return_sleeve
+    from temsim.cad.multipoles import pole_root_sleeve_solids, validate_auxiliary_return_sleeve
     from temsim.magnetic_geometry import validate_corrector_return_extent
     from temsim.magnetic_return_fits import validate_magnetic_return_fits
     from temsim.multipole_current import validate_multipole_current_inputs
@@ -826,7 +825,7 @@ def validate_document(document):
     if len(set(part_orders)) != len(part_orders):
         raise ValueError("Duplicate part order in module TOML")
     _validate_custom_mechanical_parts(parts)
-    from temsim.cad_objective_sleeves import validate_objective_sleeves
+    from temsim.cad.objective_sleeves import validate_objective_sleeves
     validate_objective_sleeves(parts)
     validate_electrical_defaults(parts)
     for part in parts:
@@ -998,8 +997,8 @@ def validate_document(document):
             raise ValueError("An independent mechanical document cannot declare optical hardware")
         from temsim.part_materials import validate_part_materials
         validate_part_materials(parts)
-        from temsim.part_model_features import validate_model_3d
-        from temsim.part_model_3d import part_model_from_document
+        from temsim.assembly.part_model_features import validate_model_3d
+        from temsim.assembly.part_model_3d import part_model_from_document
         for part in parts:
             validate_model_3d(part)
             part_model_from_document(document, part["key"], include_children=False)
@@ -1029,7 +1028,7 @@ def validate_document(document):
     physical_parts = tuple(part for part in parts if not is_custom_mechanical_part(part))
     from temsim.coil_reference_metadata import validate_coil_references
     validate_coil_references(physical_parts)
-    from temsim.cad_round_winding import resolve_round_winding_geometry
+    from temsim.cad.round_winding import resolve_round_winding_geometry
     winding_context = {part["key"]: part for part in parts}
     for part in parts:
         resolve_round_winding_geometry(part, winding_context)
@@ -1041,7 +1040,7 @@ def validate_document(document):
     from temsim.magnetic_circuits import validate_circuit_declarations
     validate_circuit_declarations(physical_parts)
     _validate_accelerator_stack_metadata(physical_parts)
-    from temsim.cad_detectors import validate_detector_material_geometry
+    from temsim.cad.detectors import validate_detector_material_geometry
     detector_context = {part["key"]: part for part in physical_parts}
     for part in physical_parts:
         validate_detector_material_geometry(part, detector_context)
@@ -1088,8 +1087,8 @@ def validate_document(document):
             f"length_mm={length}, port_span={exit_z - entrance}"
         )
     if any("model_3d" in part or is_custom_mechanical_part(part) for part in parts):
-        from temsim.part_model_features import validate_model_3d
-        from temsim.part_model_3d import part_model_from_document
+        from temsim.assembly.part_model_features import validate_model_3d
+        from temsim.assembly.part_model_3d import part_model_from_document
 
         for part in parts:
             if "model_3d" not in part and not is_custom_mechanical_part(part):
@@ -4144,7 +4143,7 @@ def _validate_shared_lens_housings(parts):
 def _validate_c1_c2_cartridge_and_vacuum_tube(parts, geometry):
     """Validate the photo-scaled shared pole cartridge and vacuum tube."""
 
-    from temsim.cad_vacuum_tube import validate_material_tube_geometry
+    from temsim.cad.vacuum_tube import validate_material_tube_geometry
 
     validate_material_tube_geometry(parts, geometry)
 

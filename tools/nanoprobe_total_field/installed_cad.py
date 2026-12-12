@@ -6,8 +6,10 @@ import json
 import numpy as np
 
 from native_paths import ROOT
-from temsim.cad_catalog import part_solids
-from temsim.cad_round_winding import round_winding_envelope
+from temsim.cad.catalog import part_solids
+from temsim.cad.round_lenses import round_lens_solids
+from temsim.cad.stage_holder import is_objective_bridge
+from temsim.cad.round_winding import round_winding_envelope
 from temsim.module_manifest import read_document
 from temsim.multipole_winding import multipole_winding_definition
 from temsim.part_materials import material_for_region, material_region_key
@@ -16,6 +18,17 @@ from temsim.transverse_winding import transverse_winding_definition
 
 def digest(recipe):
     return hashlib.sha256(json.dumps(recipe, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
+def hard_edge_solids(row, parts):
+    """Omit the lateral mounting port only where the round return was cut for access.
+
+    Use the current uncut section so edits to iron radii and axial spans still
+    invalidate an old recipe. Preserve functional bores and multipole geometry.
+    """
+    if is_objective_bridge(row):
+        return round_lens_solids(row, parts)
+    return part_solids(row, parts)
 
 
 def installed_gun_magnetic_regions():
@@ -90,7 +103,7 @@ def installed_cad(recipe, region_names, *, refresh=False):
                                                [bundle["inner_diameter_mm"], bundle["outer_diameter_mm"], turns],
                                                atol=1e-8, rtol=0)
                     checked.add(k)
-            for body in part_solids(row, parts):
+            for body in hard_edge_solids(row, parts):
                 full = key + "/" + body.region
                 assignment = (material_for_region(row, body.region)
                               if material_region_key(row, body.region) is not None else None)

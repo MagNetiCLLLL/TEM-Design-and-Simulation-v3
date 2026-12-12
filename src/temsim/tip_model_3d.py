@@ -9,7 +9,7 @@ def tip_dimension_overrides(part, specs, runtime):
     from temsim.tip_emission_view import emission_dimensions
     dimensions = emission_dimensions(part, runtime)
     if dimensions is not None:
-        from temsim.part_model_3d import DimensionSpec
+        from temsim.assembly.part_model_3d import DimensionSpec
         from temsim.optics.electron_gun.tip_assembly import PART_FIELDS
         specs = tuple(replace(spec, label="Reference: " + spec.label,
             reason="Saved tip definition. The active analytic emission uses the operating curvature and source FWHM below.")
@@ -26,7 +26,7 @@ def tip_dimension_overrides(part, specs, runtime):
     model = (runtime or {}).get("tip_surface_model")
     if not model or not part.get("tip_particle_model"):
         return specs
-    from temsim.part_model_3d import DimensionSpec
+    from temsim.assembly.part_model_3d import DimensionSpec
     fields = {"tip_radius_nm": ("geometry", "apex_radius_nm", 1.),
               "tip_cone_half_angle_deg": ("geometry", "cone_half_angle_deg", 1.),
               "length_mm": ("geometry", "shank_length_um", .001),
@@ -52,8 +52,8 @@ def tip_meshes(part, count, runtime=None):
     from temsim.optics.electron_gun.tip_assembly import model_from_part, tip_apex_z_mm
     from temsim.optics.electron_gun.tip_surface import TipSurfaceModel
     from temsim.optics.electron_gun.tip_patch import patch_dimensions
-    from temsim.part_model_3d import revolve_section
-    from temsim.part_model_features import annotate_legacy_mesh
+    from temsim.assembly.part_model_3d import revolve_section
+    from temsim.assembly.part_model_features import annotate_legacy_mesh
     model = model_from_part(part)
     active = not part.get("mechanical_only", False)
     if runtime is not None and "tip_surface_model" in runtime:

@@ -5,15 +5,31 @@ schema = "relative-crossover-rules-v3"
 # The specimen surface is an observation endpoint.
 [feg_c3_probe_corrector_nanoprobe]
 interpretation = "Intermediate two-dimensional beam waists relative to the installed optical elements."
+# Probe-mode C2-C3 zoom (Titan condenser manual, Sec. 3.4.3): in the normal range C2 is
+# almost off and the C2-C3 source image is only virtual; the large range adds a real
+# image between C2 and C3. The C1-C2 image is always real (spot number).
+# User decision 2026-12-07: Normal has its waist between C3 and ADL instead of between
+# C2 and C3; Large angle keeps the C3-ADL waist and adds the C2-C3 waist.
+# The C1-C2 image moves with the spot number and C2 is almost off in probe mode, so its
+# interval runs from the C1 exit to the C2 aperture plane, and the C2-C3 interval starts
+# there (user decision 2026-12-07; the earlier C2-entrance bound forced the C1 image into
+# the shared C1/C2 gap, i.e. permanent maximum demagnification).
+# These instrument intervals test the sampled beam envelope only. In particular
+# the C2 foil is a proxy, not the principal plane of the C2 lens. A shared
+# C1/C2 magnetic gap cannot establish independent C1/C2 zoom by waist count.
+# For the corrected column, the output source image is near virtual DP12
+# between TL12 and TL11 (Mini). Requiring it AFTER the lower scan coil would
+# exclude DP12 itself. Retain the offset to DP12 as a separate diagnostic.
+# See docs/nanoprobe/nanoprobe_optical_review.md for the scope of these design rules.
 # name, upstream face, downstream face, Normal count, Large-angle count
 rules = [
-  ["c1_to_c2", "c1_exit", "c2_entrance", 1, 1],
-  ["c2_to_c3", "c2_exit", "c3_entrance", 1, 1],
-  ["c3_to_adl", "c3_exit", "adl_entrance", 0, 1],
+  ["c1_to_c2", "c1_exit", "c2_aperture", 1, 1],
+  ["c2_to_c3", "c2_aperture", "c3_entrance", 0, 1],
+  ["c3_to_adl", "c3_exit", "adl_entrance", 1, 1],
   ["adl_to_tl22", "adl_entrance", "tl22_exit", 0, 0],
   ["corrector_internal", "tl22_exit", "tl21_entrance", 1, 1],
-  ["tl21_to_scan_exit", "tl21_entrance", "lower_scan_exit", 0, 0],
-  ["downstream_output", "lower_scan_exit", "mini_entrance", 1, 1],
+  ["tl21_to_tl12", "tl21_entrance", "tl12_plane", 0, 0],
+  ["downstream_output", "tl12_plane", "mini_entrance", 1, 1],
   ["mini_to_specimen", "mini_entrance", "specimen_surface", 0, 0],
 ]
 

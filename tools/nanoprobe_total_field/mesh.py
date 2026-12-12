@@ -1,7 +1,6 @@
 """Conforming 3-D mesh of pole materials and the support of volumetric winding sources."""
 
 from common import DEFAULTS, OUT, excitation_file, inputs, refinement_arguments, write, sha
-import sys
 import gmsh
 import numpy as np
 from temsim.physics.probe_corrector_fem import _occ_solid

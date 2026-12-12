@@ -28,12 +28,10 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QLineEdit,
-    QMessageBox,
     QPushButton,
     QScrollArea,
     QSplitter,
     QTableWidget,
-    QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -1117,7 +1115,7 @@ class SamplePage(QWidget):
                 "sampleWaveDefocus", -1.0e9, 1.0e9, suffix=" nm"
             ),
             "wave_bandwidth_fraction": self._double_control(
-                "sampleWaveBandwidth", 1.0e-6, 1.0, decimals=5
+                "sampleWaveBandwidth", 1.0e-6, 1.0, decimals=6
             ),
             "wave_probe_padding_factor": self._double_control(
                 "sampleWaveProbePadding", 0.0, 1.0e6, decimals=4
@@ -1164,13 +1162,15 @@ class SamplePage(QWidget):
         self.tail_maximum.setDecimals(6)
         self.tail_maximum.setSuffix(" mrad")
         wave_form.addRow("Calculate", self.tem_wave_enabled)
-        stem_location = QLabel("STEM imaging: Scanning Image → Scanning Parameters")
+        stem_location = QLabel("Choose the STEM method in Scanning Image → Scanning Parameters. "
+                               "Mixed CUDA scans use their own material grid and bandwidth.")
         stem_location.setObjectName("sampleStemImageLocation")
         stem_location.setWordWrap(True)
         stem_location.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         stem_location.setToolTip(
-            "Enable STEM detector images in Scanning Image. "
-            "The wave-propagation settings below are shared by TEM and STEM."
+            "The wave controls below configure specimen wave propagation. "
+            "Particle scans have no wave grid. Mixed CUDA scans use the Electron beam "
+            "coherence settings and a separate adaptive material calculation."
         )
         wave_form.addRow(stem_location)
         wave_form.addRow(self.multislice_enabled)
@@ -1588,6 +1588,8 @@ class SamplePage(QWidget):
                 raise ValueError("Per-element RMS values must be a JSON object.")
             converted = {}
             for symbol, value in values.items():
+                if isinstance(value, bool):
+                    raise ValueError(f"Frozen-phonon RMS for {symbol} must be numeric.")
                 sigma = float(value)
                 if not math.isfinite(sigma) or sigma <= 0.0:
                     raise ValueError(
@@ -1595,6 +1597,10 @@ class SamplePage(QWidget):
                     )
                 converted[str(symbol)] = sigma
         except Exception as exc:
+            self.element_sigma.setText(json.dumps(
+                self._state.sample.wave_frozen_phonon_sigma_by_element_angstrom,
+                sort_keys=True,
+            ))
             self.error.emit(str(exc))
             return
         self._state.sample.wave_frozen_phonon_sigma_by_element_angstrom = converted
@@ -1638,11 +1644,6 @@ class SamplePage(QWidget):
         self.source_note.setToolTip(f"{note}\n{path}" if path else note)
 
     def _update_wave_controls(self):
-        illumination = str(
-            getattr(self._state, "illumination_mode", "TEM")
-            if self._state is not None
-            else "TEM"
-        ).upper()
         structure_available = bool(self._structure_path())
         self.tem_wave_enabled.setEnabled(self.tem_wave_enabled.isChecked())
         self.tem_wave_enabled.setToolTip(

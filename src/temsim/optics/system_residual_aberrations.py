@@ -197,7 +197,7 @@ def _measure(work, system, alpha, cancelled, reference=None, reference_only=Fals
             raise ValueError("Fixed system residual reference does not match system, pupil, energy or planes")
         if reference_only:
             return reference
-        matrix, normalise, inputs = reference.matrix, reference.normalise, reference.inputs
+        normalise, inputs = reference.normalise, reference.inputs
         training, holdout, linear = reference.training, reference.holdout, reference.linear
         pupil_reference = reference.pupil_reference
         transfer_condition = reference.transfer_condition

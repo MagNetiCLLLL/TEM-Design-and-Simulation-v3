@@ -65,22 +65,6 @@ def trace_feg_to_exit(gun, count=None, *, cancelled=None) -> GunTraceResult:
         return _trace_feg_to_exit(gun, count, cancelled=cancelled)
 
 
-def trace_feg_with_observations(gun, planes_mm, count=None, *, cancelled=None):
-    """Observe actual geometry-field crossings without changing normal tracing.
-
-    Bind the same instrument gun field context as the source dispatcher. This
-    explicit audit bypasses ordinary caches because observation planes are not
-    part of their historical payload; it never changes the emitted population.
-    """
-    from temsim.optics.electron_gun.observations import ExactGunPlaneObserver
-    from temsim.physics.grounded_particle_step import gun_step_workers
-    observer = ExactGunPlaneObserver(planes_mm, gun.exit_plane_z_mm)
-    gun.validate()
-    with gun_step_workers():
-        traced = _trace_feg_to_exit(gun, count, cancelled=cancelled, observer=observer)
-    return traced, observer.result()
-
-
 def _diagnostic_emission(gun, bundle):
     """Copy validated zero-current probes without sampling or changing a source.
 
@@ -131,28 +115,6 @@ def _diagnostic_emission(gun, bundle):
     elif float(getattr(gun.emitter, "curvature_nm_inv", 0.)) != 0:
         raise ValueError("Diagnostic curved sources require their actual launch frame")
     return result
-
-
-def trace_feg_diagnostic_to_exit(gun, emitted_bundle, *, cancelled=None) -> GunTraceResult:
-    """Trace explicit zero-current launch probes through unchanged gun physics.
-
-    This bypasses the ordinary emission/cache entry point, not any electrode,
-    aperture, bore, energy or time integration. Bind the instrument magnetic
-    environment on a private gun/state before calling, as for ordinary traces.
-    No nominal mechanical pupil or source reachability is inferred here.
-    """
-    from dataclasses import replace
-    from temsim.physics.grounded_particle_step import gun_step_workers
-    if cancelled is not None and cancelled():
-        raise RuntimeError("Superseded optical tuning request")
-    emitted = _diagnostic_emission(gun, emitted_bundle)
-    gun.validate()
-    with gun_step_workers():
-        result = _trace_feg_to_exit(gun, cancelled=cancelled, emitted_bundle=emitted)
-    return replace(result, emitted_current_a=0., dpa_transmitted_current_a=0.,
-                   c1_transmitted_current_a=0.,
-                   monochromator_transmitted_current_a=(
-                       None if result.monochromator_transmitted_current_a is None else 0.))
 
 
 def _trace_feg_to_exit(gun, count=None, *, cancelled=None, emitted_bundle=None, observer=None) -> GunTraceResult:

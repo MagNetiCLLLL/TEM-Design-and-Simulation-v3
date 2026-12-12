@@ -344,7 +344,7 @@ def _gun_vacuum_anchors(gun):
 
 def boundary_anchors(state):
     from temsim.component_keys import PROJECTION_CHAMBER_DPA_APERTURE
-    from temsim.assembly_navigation import assembly_sections, component_anchor
+    from temsim.assembly.navigation import assembly_sections, component_anchor
     gun = state.electron_gun
     # Accelerator entrance comes from the installed physical electrode object.
     anchors = {**_gun_vacuum_anchors(gun), "axis_origin": 0.0, "source": 0.0,

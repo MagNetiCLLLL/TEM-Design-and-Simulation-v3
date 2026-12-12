@@ -9,7 +9,6 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 import math
 from numbers import Real
-from pathlib import Path
 import re
 
 
@@ -168,7 +167,7 @@ def resized_copied_axial_fields(part, length_mm, *, center_z_mm=None):
         for name in ("mechanical_cartridge_spacer_start_local_z_mm",
                      "mechanical_cartridge_spacer_end_local_z_mm"):
             fields[name] = absolute(part[name], name)
-    from temsim.cad_round_lens_end_hardware import FAMILY_PREFIXES
+    from temsim.cad.round_lens_end_hardware import FAMILY_PREFIXES
     for prefix in FAMILY_PREFIXES:
         if part.get(prefix + "structure"):
             for suffix in ("upper_contact_local_z_mm", "lower_contact_local_z_mm"):
@@ -324,7 +323,7 @@ def copied_component_document(document, source, key, new_key, center_z_mm, *, pa
     source = source_document(source)
     source_by_key = validate_component_graph(source)
     selected = component_subtree(source, key, include_children=include_children)
-    from temsim.part_model_3d import part_model_from_document
+    from temsim.assembly.part_model_3d import part_model_from_document
 
     def has_solid(part_key):
         from collections import Counter

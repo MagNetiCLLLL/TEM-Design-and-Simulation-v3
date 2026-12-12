@@ -5,7 +5,6 @@ This column integrator owns finite magnetic/electric action and captured
 absorbing mechanics exactly once. It never applies empirical Cs/Cc or an
 equivalent Image map. RK4 accuracy and chord contact require step refinement.
 """
-from dataclasses import dataclass
 import math
 import weakref
 
@@ -119,19 +118,6 @@ def build_unified_plan(state, z0, z1, events=(), *, save_z_mm=(), checkpoint_z_m
         solver_signature="unified-potential-rk4-v1:"+runtime.digest, signature=numerical,
         dipole_bx_t=_frozen_array(np.zeros(3*(len(z)-1))), dipole_by_t=_frozen_array(np.zeros(3*(len(z)-1))),
         reference_momentum_kg_m_s=electron(state)[1], physics_contract=contract, unified_runtime=runtime)
-
-
-def _active_pieces(geometry, lower, upper):
-    result = []
-    for host in geometry.boundaries:
-        for piece in host.pieces:
-            r = piece.registration.rotation_array
-            if np.array_equal(r[2], (0.,0.,1.)) and np.array_equal(r[:,2], (0.,0.,1.)):
-                offset = piece.registration.origin_array_m[2]
-                if upper < piece.local_start_z_mm*.001+offset or lower > piece.local_end_z_mm*.001+offset:
-                    continue
-            result.append((host.host_key,piece))
-    return result
 
 
 def _contact(pieces, before, after):

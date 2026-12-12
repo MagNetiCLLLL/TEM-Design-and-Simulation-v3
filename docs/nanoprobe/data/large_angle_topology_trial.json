@@ -1,0 +1,40 @@
+{
+  "schema": "hard-edge-column-study-v1",
+  "reference": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+  },
+  "basis": {
+    "solution": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "table": "7e51df03cbb13e53ba6b4ac06f7543f929056651b8d4b43641aca592720a989f",
+    "c2_unit": "887f677fef063c7dccf89ff6f070050668b323a97418204dc2a96a09a3d184b0"
+  },
+  "current_A": {
+    "probe_hp2_hexapole": 7.643434255222829,
+    "probe_hp1_hexapole": 6.9469594504849645,
+    "probe_tl22_lens": -149.56421280485023,
+    "probe_tl21_lens": 155.74801988053602,
+    "adapter_lens": -40.346205096048145,
+    "probe_tl12_lens": -87.3582234328619,
+    "probe_hpol_hexapole_x": -62.22780713509487,
+    "probe_hpol_hexapole_y": 28.45042403032338,
+    "condenser_lens_1/physical-pack-0": -10.0,
+    "condenser_lens_3/physical-pack-2": -4.8,
+    "mini_condenser/physical-pack-3": 137.2488342480719,
+    "objective_lens/physical-pack-4": -11.714532203379145,
+    "objective_lens/physical-pack-5": -11.714532203379145,
+    "probe_hpc_hexapole_x": -43.8558968571169,
+    "probe_hpc_hexapole_y": -54.022612403928726,
+    "qpolx": 0.02045663747291129,
+    "qpoly": 0.000280403828112097,
+    "condenser_lens_2/physical-pack-1": -19.922
+  },
+  "mode": "nano_probe_large_angle",
+  "residual_fraction": 0.001,
+  "smoothing_mm": 0.0,
+  "qualification": "Exploratory interval-count test under linear magnetics only. Not a calibrated probe or hardware drive."
+}

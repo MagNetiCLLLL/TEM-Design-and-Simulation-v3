@@ -505,13 +505,3 @@ def aberration_phase_rad(
         wave_m += (getattr(coefficients, term.field) * 1e-3 / term.power * theta**term.power
                    * np.cos(term.harmonic * (phi - azimuth)))
     return (2.0 * math.pi / wavelength_m) * wave_m
-
-
-def chromatic_defocus_mm(cc_mm: float, energy_offset_ev: float, beam_voltage_kv: float) -> float:
-    """First-order chromatic defocus, using Δf = Cc ΔE/E0."""
-
-    cc = float(cc_mm)
-    energy = float(beam_voltage_kv) * 1000.0
-    if not math.isfinite(cc) or cc < 0.0 or not math.isfinite(energy) or energy <= 0.0:
-        raise ValueError("Cc and beam energy must define a finite physical scale.")
-    return cc * float(energy_offset_ev) / energy

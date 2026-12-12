@@ -714,15 +714,3 @@ def prepare_cuda_coil_potential(snapshot, *, execution_backend="Prefer GPU"):
 
 def prepare_cuda_instrument_magnetic(provider, *, execution_backend="Prefer GPU"):
     return _prepare(provider, execution_backend, "magnetic")
-
-
-def cuda_coil_cache_info():
-    with _LOCK:
-        return dict(entries=len(_CACHE), device_bytes=sum(row.device_bytes for row in _CACHE.values()),
-                    maximum_entries=MAX_CACHE_ENTRIES, maximum_device_bytes=MAX_CACHE_DEVICE_BYTES)
-
-
-def clear_cuda_coil_cache():
-    """Release only this cache's references; never drain another job's pool."""
-    with _LOCK:
-        _CACHE.clear()

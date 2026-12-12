@@ -277,12 +277,6 @@ class ObjectiveLensComponent:
             )
         return self
 
-    def sync_to_sample(self, sample):
-        del sample
-        # Mechanical and optical reference coordinates are manifest-owned.
-        # This compatibility method deliberately performs no positioning.
-        return self.validate()
-
     @staticmethod
     def _profile(z, center, half_width, terms):
         result = np.zeros_like(z, dtype=float)
@@ -812,27 +806,4 @@ def objective_lens_from_dict(data, sample_z_mm=None, sample_thickness_nm=None):
             object.__setattr__(component, attribute, values[attribute])
     object.__setattr__(component, "key", OBJECTIVE_LENS)
     object.__setattr__(component, "corrector", "objective")
-    return component.validate()
-
-
-def objective_lens_from_legacy_rows(
-    upper,
-    lower,
-    sample_z_mm=None,
-    sample_thickness_nm=None,
-):
-    component = create_objective_lens(sample_z_mm, sample_thickness_nm)
-    upper = dict(upper or {})
-    lower = dict(lower or {})
-    if upper:
-        component.percent = float(
-            upper.get("percent", component.percent)
-        )
-        component.enabled = bool(
-            upper.get("enabled", component.enabled)
-        )
-    if lower:
-        component.enabled = component.enabled and bool(
-            lower.get("enabled", True)
-        )
     return component.validate()

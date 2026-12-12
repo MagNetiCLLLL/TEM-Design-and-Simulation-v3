@@ -5,7 +5,7 @@ including the negative Nyquist bin of an even lattice. It adds no recovered
 physical detail and performs no filtering, fitting or probability correction.
 Analytical phase carriers stay factored and the physical period stays fixed.
 """
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 import math
 
 import numpy as np

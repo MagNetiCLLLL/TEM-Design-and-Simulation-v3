@@ -2,7 +2,7 @@
 import json
 from threading import Event
 
-from PySide6.QtCore import Qt, Signal, Slot, QThreadPool
+from PySide6.QtCore import Qt, Signal, Slot
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLineEdit, QTabWidget,
     QTreeWidget, QTreeWidgetItem, QTableWidget, QTableWidgetItem, QSplitter,
     QLabel, QPushButton, QToolButton, QScrollArea, QFileDialog, QAbstractItemView, QInputDialog)
@@ -157,7 +157,10 @@ class WorkingPointPanel(QWidget):
 
     @property
     def selected(self):
-        item = self.points.item(self.points.currentRow(), 0)
+        row = self.points.currentRow()
+        if row < 0 or self.points.isRowHidden(row):
+            return None
+        item = self.points.item(row, 0)
         identity = item.data(Qt.ItemDataRole.UserRole) if item is not None else None
         return next((point for point in self._points if point.digest == identity), None)
 
@@ -213,6 +216,7 @@ class WorkingPointPanel(QWidget):
         self.tree.clear()
         cp = self.selected
         if cp is None:
+            self.status.setText("No working point selected")
             self.values.setRowCount(0)
             self.observables.setRowCount(0)
             self.sampling.set_checkpoint(None)
@@ -316,6 +320,10 @@ class WorkingPointPanel(QWidget):
             text = " ".join(self.points.item(row, col).text() for col in range(self.points.columnCount()))
             text += " " + self.points.item(row, 0).data(Qt.ItemDataRole.UserRole)
             self.points.setRowHidden(row, query not in text.casefold())
+        # Hiding a row keeps Qt's current item. Clear it and its sampling
+        # controls so no action applies an invisible checkpoint.
+        if self.points.currentRow() >= 0 and self.points.isRowHidden(self.points.currentRow()):
+            self.points.setCurrentCell(-1, -1)
 
     def _pin(self, name):
         if self.selected is not None:
@@ -358,7 +366,7 @@ class WorkingPointPanel(QWidget):
         self._filter_rows()
 
     def _accept_imported_evidence(self, checkpoint, report):
-        from temsim.working_point_evidence import assess_evidence
+        from temsim.working_point.evidence import assess_evidence
         try:
             status, reason = assess_evidence(checkpoint, report, implementation=self._implementation)
             if status == "MATCHING_NUMERICAL_COMPARISON":
@@ -366,8 +374,9 @@ class WorkingPointPanel(QWidget):
             else:
                 for row in range(self.points.rowCount()):
                     if self.points.item(row, 0).data(Qt.ItemDataRole.UserRole) == checkpoint.digest:
-                        self.points.item(row, 8).setText(status)
-                        self.points.item(row, 8).setToolTip(reason)
+                        item = self.points.item(row, 8)
+                        item.setText(status)  # May move the row when sorted.
+                        item.setToolTip(reason)
                         break
         except Exception as exc:
             self.error.emit(str(exc))

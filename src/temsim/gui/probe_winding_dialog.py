@@ -6,12 +6,12 @@ from copy import deepcopy
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout, QLineEdit, QPlainTextEdit, QVBoxLayout
 
-from temsim.cad_probe_winding import (
+from temsim.cad.probe_winding import (
     AREA_FIELD, NOTE_FIELD, STATUS_FIELD, TURN_FIELD, probe_winding_dimensions,
 )
 from temsim.gui.coil_winding_dialog import _finite_number, _label, _number_text
 from temsim.probe_hexapole_geometry import probe_hexapole_dimensions
-from temsim.part_model_document import PROBE_WINDING_SOURCE_NOTE
+from temsim.assembly.part_model_document import PROBE_WINDING_SOURCE_NOTE
 
 
 SOURCE_NOTE = PROBE_WINDING_SOURCE_NOTE

@@ -11,12 +11,6 @@ from enum import Enum
 from typing import Optional, Tuple
 
 from temsim.mechanical_axis import MechanicalNestingPermission, resolve_mechanical_axis
-from temsim.component_names import (
-    APERTURE_NAMES,
-    DEFLECTOR_NAMES,
-    LENS_NAMES,
-    STIGMATOR_NAMES,
-)
 from temsim.optics.image_corrector import (
     image_corrector_definitions,
     image_corrector_keys,
@@ -176,18 +170,10 @@ from temsim.component_keys import (
     ENERGY_FILTER_ENTRANCE_APERTURE,
     FLUORESCENT_SCREEN,
     DIFFRACTION_LENS,
-    DIFFRACTION_LENS_LOWER_POLE,
-    DIFFRACTION_LENS_UPPER_POLE,
     DIFFRACTION_STIGMATOR,
     INTERMEDIATE_LENS,
-    INTERMEDIATE_LENS_LOWER_POLE,
-    INTERMEDIATE_LENS_UPPER_POLE,
     PROJECTOR_LENS_1,
-    PROJECTOR_LENS_1_LOWER_POLE,
-    PROJECTOR_LENS_1_UPPER_POLE,
     PROJECTOR_LENS_2,
-    PROJECTOR_LENS_2_LOWER_POLE,
-    PROJECTOR_LENS_2_UPPER_POLE,
     HAADF_DETECTOR,
     PROBE_DPH2_DEFLECTOR,
     PROBE_DPH1_DEFLECTOR,
@@ -301,11 +287,6 @@ class LayoutComponent:
     optical_interaction_planes_z_mm: Tuple[float, ...] = ()
     nested_parent_key: Optional[str] = None
     mechanical_overlap_reason: str = ""
-
-    @property
-    def mechanical_center_z_mm(self):
-        return self.rendered_z_center_mm
-
 
 class LayoutResult(tuple):
     """Sample-centered mechanical layout components."""
@@ -2411,7 +2392,6 @@ def _place_axis(specs, configuration, *, non_axial_keys=()):
     centers["sample_stage"] = 0.0
     # Composite modules own their internal mechanical coordinates. Optional
     # neighbours such as a monochromator must not compress those coordinates.
-    source_key = configuration.gun_components[0].key
     tip_center = float(configuration.sample_center_from_source_mm)
     if tip_center is not None:
         for component in configuration.gun_components:
@@ -3016,156 +2996,3 @@ def _resolve_physical_mechanical_axis(configuration, component_keys, *, optional
         components, key=lambda component: component.mechanical_center_from_tip_mm,
     ) if component.key not in nested_keys)
     return resolve_mechanical_axis(components, axis_order, nesting)
-
-
-def resolve_objective_entrance_mechanical_axis(configuration=None):
-    """Diagnose the entrance package relative to the source reference plane."""
-
-    if configuration is None:
-        configuration = LayoutConfiguration()
-    layout = build_optics_layout(configuration)
-    by_key = {component.key: component for component in layout}
-    component_keys = (
-        CONDENSER_STIGMATOR,
-        AC_DEFLECTOR,
-        MINI_CONDENSER,
-        "objective_upper_pole",
-        "sample",
-    )
-    components = tuple(
-        _SourceReferencedAxisComponent(
-            key,
-            (
-                layout.source_to_sample_mm
-                - by_key[key].local_s_center_mm
-            ),
-            (
-                by_key[key].mechanical.end_s_mm
-                - by_key[key].mechanical.start_s_mm
-            ),
-        )
-        for key in component_keys
-    )
-    # Selected column modules place AC and CLS in different orders. Inspect
-    # their resolved source-referenced positions without moving either part;
-    # the axis validator still rejects any actual envelope intersection.
-    axis_order = tuple(
-        component.key for component in sorted(
-            components,
-            key=lambda component: component.mechanical_center_from_tip_mm,
-        )
-    )
-    return resolve_mechanical_axis(components, axis_order)
-
-
-def resolve_objective_exit_mechanical_axis(configuration=None):
-    """Diagnose the sample/exit packages, counting shared Descan hardware once."""
-
-    if configuration is None:
-        configuration = LayoutConfiguration()
-    component_keys = (
-        "sample",
-        OBJECTIVE_APERTURE,
-        "objective_lower_pole",
-        DESCAN_DEFLECTOR,
-        "objective_stigmator",
-        IMAGE_DIFFRACTION_DEFLECTOR,
-    )
-    return _resolve_physical_mechanical_axis(configuration, component_keys)
-
-
-def resolve_post_objective_deflector_mechanical_axis(
-    configuration=None,
-):
-    """Diagnose the stigmator and the shared Descan/Image/Deflector host."""
-
-    if configuration is None:
-        configuration = LayoutConfiguration()
-    component_keys = (
-        DESCAN_DEFLECTOR,
-        "objective_stigmator",
-        IMAGE_DIFFRACTION_DEFLECTOR,
-    )
-    return _resolve_physical_mechanical_axis(configuration, component_keys)
-
-
-def resolve_installed_image_corrector_exit_mechanical_axis(
-    configuration=None,
-):
-    """Diagnose installed Image Corrector hardware through SAA, not channels."""
-
-    if configuration is None:
-        configuration = LayoutConfiguration(
-            corrector=CorrectorAssembly.IMAGE_CORRECTOR,
-        )
-    if configuration.corrector not in (
-        CorrectorAssembly.IMAGE_CORRECTOR,
-        CorrectorAssembly.DOUBLE_CORRECTOR,
-    ):
-        raise ValueError(
-            "The Image Corrector exit mechanical axis requires an "
-            "installed Image Corrector."
-        )
-    component_keys = (
-        IMAGE_DIFFRACTION_DEFLECTOR,
-        IMAGE_CORRECTOR_HPOL_HEXAPOLE,
-        IMAGE_CORRECTOR_QPOL_QUADRUPOLE,
-        IMAGE_CORRECTOR_DP11_DEFLECTOR,
-        IMAGE_CORRECTOR_TL11_LENS,
-        IMAGE_CORRECTOR_DP12_DEFLECTOR,
-        IMAGE_CORRECTOR_TL12_LENS,
-        IMAGE_CORRECTOR_DPH1_DEFLECTOR,
-        IMAGE_CORRECTOR_HP1_HEXAPOLE,
-        IMAGE_CORRECTOR_TL21_LENS,
-        IMAGE_CORRECTOR_DP21_DEFLECTOR,
-        IMAGE_CORRECTOR_DP22_DEFLECTOR,
-        IMAGE_CORRECTOR_TL22_LENS,
-        IMAGE_CORRECTOR_DPH2_DEFLECTOR,
-        IMAGE_CORRECTOR_HP2_HEXAPOLE,
-        IMAGE_CORRECTOR_TL31_LENS,
-        IMAGE_CORRECTOR_TL32_LENS,
-        IMAGE_CORRECTOR_HP3_HEXAPOLE,
-        IMAGE_CORRECTOR_ADAPTER_LENS,
-        IMAGE_CORRECTOR_ISH_DEFLECTOR,
-        IMAGE_CORRECTOR_DSH_DEFLECTOR,
-        IMAGE_CORRECTOR_DSTG_QUADRUPOLE,
-        SELECTED_AREA_APERTURE,
-    )
-    return _resolve_physical_mechanical_axis(configuration, component_keys, optional=True)
-
-
-def resolve_standalone_selected_area_aperture_mechanical_axis(
-    configuration=None,
-):
-    """Diagnose Image/Deflector-to-SAA without an Image Corrector."""
-
-    if configuration is None:
-        configuration = LayoutConfiguration(
-            corrector=CorrectorAssembly.NO_CORRECTOR,
-        )
-    if configuration.corrector in (
-        CorrectorAssembly.IMAGE_CORRECTOR,
-        CorrectorAssembly.DOUBLE_CORRECTOR,
-    ):
-        raise ValueError(
-            "The standalone Selected Area Aperture axis requires the "
-            "Image Corrector to be absent."
-        )
-    layout = build_optics_layout(configuration)
-    by_key = {component.key: component for component in layout}
-    axis_order = (
-        IMAGE_DIFFRACTION_DEFLECTOR,
-        SELECTED_AREA_APERTURE,
-    )
-    components = tuple(
-        _SourceReferencedAxisComponent(
-            key,
-            layout.source_to_sample_mm - by_key[key].local_s_center_mm,
-            (
-                by_key[key].mechanical.end_s_mm
-                - by_key[key].mechanical.start_s_mm
-            ),
-        )
-        for key in axis_order
-    )
-    return resolve_mechanical_axis(components, axis_order)

@@ -65,6 +65,8 @@ class CorrectorFieldDialog(QDialog):
         self.process.errorOccurred.connect(self._error)
 
     def start(self):
+        if self.process.state() != QProcess.ProcessState.NotRunning:
+            return
         path, _ = QFileDialog.getSaveFileName(
             self, "Save corrector magnetic solution", "probe-corrector.npz", "NumPy archive (*.npz)"
         )
@@ -88,11 +90,17 @@ class CorrectorFieldDialog(QDialog):
             self.backend.currentText().lower(),
         ]
         for name, spin in self.currents.items():
+            spin.interpretText()
             args.extend(["--" + name.lower(), str(spin.value())])
         self.output = path
-        self.log.setPlainText("Meshing the installed magnetic regions…")
-        self.calculate.setEnabled(False)
+        settings = ", ".join(f"{name} {spin.value()} A" for name, spin in self.currents.items())
+        self.log.setPlainText(f"{self.backend.currentText()} · {settings}\nMeshing the installed magnetic regions…")
+        self._set_running(True)
         self.process.start(sys.executable, args)
+
+    def _set_running(self, running):
+        for control in (self.calculate, self.backend, *self.currents.values()):
+            control.setEnabled(not running)
 
     def _read(self):
         text = bytes(self.process.readAllStandardOutput()).decode(errors="replace").strip()
@@ -101,13 +109,14 @@ class CorrectorFieldDialog(QDialog):
 
     def _finished(self, code, status):
         self._read()
-        self.calculate.setEnabled(True)
+        self._set_running(False)
         if code == 0 and status == QProcess.ExitStatus.NormalExit:
             self.log.appendPlainText(f"Saved {self.output}")
 
     def _error(self, _):
         self.log.appendPlainText(self.process.errorString())
-        self.calculate.setEnabled(True)
+        if self.process.state() == QProcess.ProcessState.NotRunning:
+            self._set_running(False)
 
     def reject(self):
         if self.process.state() != QProcess.ProcessState.NotRunning:

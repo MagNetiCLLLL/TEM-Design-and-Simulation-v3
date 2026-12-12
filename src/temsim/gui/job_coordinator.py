@@ -431,21 +431,6 @@ class JobCoordinator(QObject):
             job.adapter.finish_once()
             self._record(job, "cancelled")
 
-    def diagnostic_snapshot(self, *, include_stacks=False):
-        """Scalar ownership plus thread stacks for an observed timeout."""
-        result = dict(events=self.events.snapshot(), history=list(self.history),
-                      outstanding=[dict(job.metadata(), status=job.status)
-                                   for job in (*self.queue, *(pair[0] for pair in self.active.values()))])
-        collector = getattr(QCoreApplication.instance(), "_temsim_gui_gc", None)
-        if collector is not None:
-            result["gui_collections"] = list(collector.history)
-        if include_stacks:
-            import sys
-            import traceback
-            result["thread_stacks"] = {str(key): "".join(traceback.format_stack(frame))
-                                      for key, frame in sys._current_frames().items()}
-        return result
-
     def has_owner(self, owner):
         return any(job.owner is owner for job in self.queue) or any(job.owner is owner for job, _ in self.active.values())
 

@@ -80,8 +80,8 @@ def source_transform(base):
 
 def imported_meshes(part):
     """Source tessellation scaled into the part-local editing frame."""
-    from temsim.part_model_3d import _mesh
-    from temsim.part_model_features import _decorate
+    from temsim.assembly.part_model_3d import _mesh
+    from temsim.assembly.part_model_features import _decorate
     asset, matrix, offset = source_transform(part["model_3d"]["base"])
     dimensions = tuple(("parts", part["key"], "model_3d", "base", name)
                        for name in ("width_mm", "height_mm", "length_mm"))

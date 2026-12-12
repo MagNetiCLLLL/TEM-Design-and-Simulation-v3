@@ -5,8 +5,8 @@ from threading import Event
 
 from PySide6.QtCore import QCoreApplication, QObject, QRunnable, QThreadPool, Qt, Signal, Slot
 
-from temsim.assembly_model_3d import (
-    assembly_model_fingerprint, assembly_model_from_assembly,
+from temsim.assembly.model_3d import (
+    assembly_model_from_assembly,
 )
 
 
@@ -38,7 +38,7 @@ class GeometryTask(QRunnable):
         self.completion.finished.connect(finished, Qt.ConnectionType.QueuedConnection)
 
     def run(self):
-        from temsim.cad_mesh import isolate_winding_meshes
+        from temsim.cad.mesh import isolate_winding_meshes
         result = error = None
         try:
             if not self.stop.is_set():
@@ -92,18 +92,6 @@ class AssemblyGeometryCache(QObject):
                                                      winding_packs=True, parent=self)
         return self._pack_cache
 
-    def model_for(self, assembly, runtime_values=None):
-        """Keep direct, synchronous access available outside the interactive views."""
-        key = self.angular_segments, assembly_model_fingerprint(assembly, runtime_values)
-        if key != self._fingerprint:
-            from temsim.cad_winding_display import winding_pack_display
-            with winding_pack_display() if self.winding_packs else nullcontext():
-                model = assembly_model_from_assembly(
-                    assembly, runtime_values=runtime_values, angular_segments=self.angular_segments)
-            self._model, self._fingerprint = model, key
-            self.mesh_builds += 1
-        return self._model
-
     def request(self, fingerprint, assembly, runtime_values):
         """Return a retained model or notify both views when the latest one is ready."""
         key = self.angular_segments, fingerprint
@@ -125,7 +113,7 @@ class AssemblyGeometryCache(QObject):
                     if not stop.is_set():
                         signals.overview.emit(meshes)
 
-                from temsim.cad_winding_display import winding_pack_display
+                from temsim.cad.winding_display import winding_pack_display
                 with winding_pack_display() if packs else nullcontext():
                     return assembly_model_from_assembly(
                         assembly, runtime_values=runtime_values, angular_segments=segments, cancel=stop,

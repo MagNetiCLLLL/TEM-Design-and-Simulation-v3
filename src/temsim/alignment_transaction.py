@@ -34,6 +34,34 @@ def check_alignment_cancelled():
         raise AlignmentCancelled("Direct Alignment cancelled; previous working point retained")
 
 
+def round_alignment_issue(state, devices, *, joint=False):
+    """Return the reason a percentage-based lens search cannot run, if any."""
+    from temsim.simulation_modes import is_thin, is_unified
+
+    if is_thin(state):
+        return ("This search varies lens percentages. Thin lenses use independent "
+                "fields in tesla. Edit them in Model Inspector.")
+    if not joint:
+        # The transport and standard catalog searches both construct the
+        # canonical transfer model. Joint constraints use incident rays.
+        from temsim.optics.direct_alignment import _require_qualified_alignment
+        try:
+            _require_qualified_alignment(state)
+        except ValueError as exc:
+            return str(exc)
+    elif not devices:
+        return "Select at least one lens for the joint search."
+    elif is_unified(state) and state.round_lens_field_model == "copper_coil":
+        inputs = state.ideal_coil_inputs
+        fixed = [key for key in devices
+                 if {"current_a", "pack_currents_a"}.intersection(inputs.get(key, {}))]
+        if fixed:
+            return ("Prescribed currents override percentage changes. Uncheck these lenses "
+                    "in the joint search or edit their currents in Model Inspector. "
+                    + ", ".join(fixed))
+    return None
+
+
 @dataclass(frozen=True)
 class AlignmentRequest:
     request_id: str
@@ -85,6 +113,10 @@ class AlignmentRequest:
         lenses = {lens.key: lens for lens in state.lenses}
         if any(key not in lenses or not lenses[key].enabled for key in definition.devices):
             raise ValueError("A registered coupled lens is disabled or absent")
+        if options is None:
+            issue = round_alignment_issue(state, definition.devices)
+            if issue:
+                raise ValueError(issue)
         if options is not None:
             from temsim.alignment_constraints import ConstrainedAlignment
             if not isinstance(options, ConstrainedAlignment):
@@ -93,6 +125,9 @@ class AlignmentRequest:
                 raise ValueError("Joint incident constraints require a registered condenser target")
             if not set(options.bounds) <= set(definition.devices):
                 raise ValueError("Joint search may vary only this target's registered physical lenses")
+            issue = round_alignment_issue(state, options.bounds, joint=True)
+            if issue:
+                raise ValueError(issue)
             if state.vacuum_map.enabled:
                 raise ValueError("Joint incident alignment is unavailable with active vacuum scattering; its audit does not yet support that transport")
             if options.check_topology:

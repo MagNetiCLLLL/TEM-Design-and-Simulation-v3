@@ -280,7 +280,7 @@ def _rasterize(triangles, colors, mesh_id, face_offset, pixels, depth, ids, face
 def warm_mesh_renderer():
     """Load driver bindings and compile the fallback kernel without a window or GL context."""
     try:
-        from OpenGL.GL import shaders
+        from OpenGL.GL import shaders  # noqa: F401 - warm-up import
     except Exception:
         # The renderer reports driver errors on its first real context attempt.
         pass
@@ -551,21 +551,9 @@ class PartModelView(QWidget):
         self.set_topology_selection((), emit=True)
 
     @property
-    def section_enabled(self):
-        return self._section
-
-    @property
-    def camera_rotation(self):
-        return self._rotation.copy()
-
-    @property
     def camera_state(self):
         """Comparable view transform for preserving navigation during a progressive load."""
         return (tuple(self._rotation.flat), tuple(self._center), tuple(self._pan), self._zoom, self._radius)
-
-    @property
-    def zoom_factor(self):
-        return self._zoom
 
     def set_meshes(self, records, *, preserve_view=False):
         """Read a fresh snapshot, including edits to previously supplied records."""
@@ -700,12 +688,6 @@ class PartModelView(QWidget):
         self._interactive = False
         self._settle_timer.stop()
         self._rotation = _view_rotation([1.0, -1.5, 0.85])
-        self._invalidate()
-
-    def set_front_view(self):
-        self._interactive = False
-        self._settle_timer.stop()
-        self._rotation = _view_rotation([0.0, -1.0, 0.0])
         self._invalidate()
 
     def set_axial_view(self):

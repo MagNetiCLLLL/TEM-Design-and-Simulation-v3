@@ -12,8 +12,7 @@ import math
 import numpy as np
 
 from temsim.physics.occupied_axial_refinement import (
-    _Work, _refine_intervals, evaluate_interval, apply_two_port)
-from temsim.physics.scattering_load import compose
+    _Work, _refine_intervals, apply_two_port)
 from temsim.physics.liouville_wave import PhysicalCoordinateLoad
 from temsim.physics.radial_mask_ledger import physical_to_chart
 
@@ -84,10 +83,6 @@ def boundary_difference_details(first, second):
         raise ValueError("Nonfinite full complex-boundary comparison")
     return {"maximum_relative_difference": max(row["relative_difference"] for row in rows),
             "worst_boundaries": rows}
-
-
-def boundary_difference(first, second):
-    return boundary_difference_details(first, second)["maximum_relative_difference"]
 
 
 def refine_global_mode(plan, boundary_solver, settings, *, cancelled, progress_callback):

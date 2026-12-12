@@ -27,6 +27,7 @@ from temsim.operating_modes import (
     OperatingModeCatalog,
     condenser_mode_key,
     load_operating_mode_catalog,
+    operating_catalog_key,
 )
 
 
@@ -89,7 +90,8 @@ class DirectAlignmentPanel(QWidget):
     ) -> None:
         super().__init__(parent)
         self.setObjectName("directAlignmentPanel")
-        self._catalog = catalog or load_operating_mode_catalog()
+        self._follow_state_catalog = catalog is None
+        self._catalog = catalog or load_operating_mode_catalog("ideal_thin")
         self._state = None
         self._available_mode_keys: set[str] | None = None
         self._selected_mode_keys: set[str] | None = None
@@ -204,6 +206,9 @@ class DirectAlignmentPanel(QWidget):
     def set_catalog(self, catalog: OperatingModeCatalog) -> None:
         """Rebuild controls from the currently loaded TOML-backed catalog."""
 
+        if self._controls and self._catalog.direct_alignments == catalog.direct_alignments:
+            self._catalog = catalog
+            return
         self._catalog = catalog
         while self._control_layout.count():
             item = self._control_layout.takeAt(0)
@@ -281,6 +286,8 @@ class DirectAlignmentPanel(QWidget):
             from temsim.gui.alignment_constraints import AlignmentConstraintsEditor
             editor = AlignmentConstraintsEditor(definition.devices)
             self._joint_editors[definition.key] = editor
+            editor.enabled.toggled.connect(self._update_mode_gating)
+            editor.controls.itemChanged.connect(self._update_mode_gating)
             form.addRow(editor)
         form.addRow(apply_button)
         form.addRow(availability)
@@ -343,6 +350,8 @@ class DirectAlignmentPanel(QWidget):
         """Update mode gating from the applied microscope state."""
 
         self._state = state
+        if self._follow_state_catalog and state is not None:
+            self.set_catalog(load_operating_mode_catalog(operating_catalog_key(state)))
         self.beam_alignment_editor.set_state(state)
         self.stigmator_alignment_editor.set_state(state)
         self._available_mode_keys = (
@@ -403,6 +412,9 @@ class DirectAlignmentPanel(QWidget):
         return {value for value in (probe_value, projector_value) if value}
 
     def _update_mode_gating(self) -> None:
+        from temsim.alignment_transaction import round_alignment_issue
+        from temsim.simulation_modes import is_thin
+
         active_modes = self._applied_mode_keys(self._state)
         pending_mode_change = (
             self._selected_mode_keys is not None
@@ -464,6 +476,16 @@ class DirectAlignmentPanel(QWidget):
                 and self._busy_key is None
                 and not pending_mode_change
             )
+            editor = self._joint_editors.get(control.definition.key)
+            joint = editor is not None and editor.enabled.isChecked()
+            devices = control.definition.devices
+            if editor is not None:
+                editor.setEnabled(active and not is_thin(self._state))
+                if joint:
+                    devices = tuple(key for row, key in enumerate(devices)
+                                    if editor.controls.item(row, 0).checkState() == Qt.CheckState.Checked)
+            issue = round_alignment_issue(self._state, devices, joint=joint) if active else None
+            active = active and not issue
             control.target.setEnabled(active)
             control.apply_button.setEnabled(active)
             mode_label = " or ".join(
@@ -484,6 +506,11 @@ class DirectAlignmentPanel(QWidget):
                 control.availability.setStyleSheet(
                     "font-weight: 600;"
                 )
+            elif issue:
+                if editor is not None and editor.isEnabled() and not joint:
+                    issue += " Select joint constraints to search with incident rays."
+                control.availability.setText(issue)
+                control.availability.setStyleSheet("font-weight: 600;")
             elif active:
                 control.availability.setText(f"Active in {mode_label} mode.")
                 control.availability.setStyleSheet(

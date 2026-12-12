@@ -9,7 +9,6 @@ from typing import ClassVar
 from temsim import module_manifest
 from temsim.component_keys import MINI_CONDENSER, require_current_lens_key
 from temsim.operating_modes import (
-    MINI_CONDENSER_MODE_CONTROL_SCHEMA,
     load_mini_condenser_default_excitation_percent,
 )
 from temsim.optics.condenser_lens import AxialFieldTerm
@@ -154,11 +153,6 @@ class MiniCondenserComponent(RoundLensComponent):
                 "Mini Condenser excitation is outside its configured drive range"
             )
         return magnitude if mode_key == "micro_probe" else -magnitude
-
-    def set_probe_mode(self, mode_key: str):
-        """Apply the requested preset polarity while preserving drive magnitude."""
-        self.signed_excitation_percent = self.validate_probe_mode(mode_key)
-        return self
 
     def __setattr__(self, name, value):
         ready = self.__dict__.get("_position_coupling_ready", False)

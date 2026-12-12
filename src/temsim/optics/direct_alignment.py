@@ -1606,18 +1606,6 @@ def _optimise_projector(
     return vector, iterations
 
 
-def _validate_projector(
-    state,
-    definition: DirectAlignmentDefinition,
-    vector: np.ndarray,
-    step_mm: float,
-) -> DirectAlignmentMeasurement:
-    model = _ProjectorMeasurementModel(
-        state, definition, step_mm=step_mm
-    )
-    return model.measure(vector)[0]
-
-
 def _pre_sample_kick_events(state) -> tuple[tuple[float, float, float], ...]:
     """Use the production magnetic commands, including boundary-straddling coils."""
     return events_overlapping_interval(

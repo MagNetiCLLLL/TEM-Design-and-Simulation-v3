@@ -17,11 +17,10 @@ import numpy as np
 from scipy.linalg import expm
 
 from temsim.immutable_json import freeze_json, json_digest
-from temsim.instrument_snapshot import capture_instrument_snapshot
 from temsim.optics.electron_gun.effective_source import generate_gun_emission, wavelength_m
 from temsim.physics.canonical_phase import validate_canonical_map
 from temsim.physics.canonical_action import CanonicalPath
-from temsim.physics.multiplane_wave import PlaneWave, propagate_plane_wave
+from temsim.physics.multiplane_wave import propagate_plane_wave
 from temsim.physics.wave_flux import BeamState, WaveMode
 
 
@@ -219,14 +218,6 @@ def _prepare_gun_wave_plan(snapshot):
     endpoints.discard(0)  # The calibrated exit boundary is already the source.
     return _GunWavePlan(snapshot, working, emission, plan, tuple(apertures), stops,
                         wall_radii, frozenset(endpoints), tuple(owners))
-
-
-def build_gun_wave_checkpoint(state, *, cancelled=lambda: False, progress_callback=None):
-    """Execute from gun inputs; callers cannot supply an intermediate wave."""
-    if cancelled():
-        raise InterruptedError("Gun phase propagation cancelled; no partial checkpoint published")
-    prepared = _prepare_gun_wave_plan(capture_instrument_snapshot(state))
-    return _execute_gun_wave_plan(prepared, cancelled=cancelled, progress_callback=progress_callback)
 
 
 def _execute_gun_wave_plan(prepared, *, cancelled=lambda: False, progress_callback=None):

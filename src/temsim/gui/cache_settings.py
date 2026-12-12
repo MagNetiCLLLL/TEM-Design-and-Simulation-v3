@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import replace
 
-from PySide6.QtCore import QByteArray, Qt, Signal
+from PySide6.QtCore import QByteArray, QSignalBlocker, Qt, Signal
 from PySide6.QtWidgets import (
     QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QGroupBox,
     QHBoxLayout, QLabel, QPushButton, QVBoxLayout,
@@ -90,8 +90,17 @@ class CacheSettingsDialog(QDialog):
         self.buttons.button(QDialogButtonBox.StandardButton.RestoreDefaults).clicked.connect(self.restore_defaults)
         self.buttons.rejected.connect(self.close)
         layout.addWidget(self.buttons)
-        for control in (self.high_cache, self.tuning_cache, self.ray_display_cache,
-                        self.prepared_specimen_cache, self.sample_display_cache, self.input_asset_cache, self.disk_cache):
+        self._budget_fields = (
+            ("high_cache_budget_bytes", self.high_cache, GIB),
+            ("tuning_cache_budget_bytes", self.tuning_cache, GIB),
+            ("ray_display_cache_budget_bytes", self.ray_display_cache, MIB),
+            ("prepared_specimen_cache_budget_bytes", self.prepared_specimen_cache, MIB),
+            ("sample_display_cache_budget_bytes", self.sample_display_cache, MIB),
+            ("input_asset_cache_budget_bytes", self.input_asset_cache, MIB),
+            ("disk_cache_budget_bytes", self.disk_cache, GIB),
+            ("job_ram_budget_bytes", self.job_ram, GIB),
+        )
+        for _, control, _ in self._budget_fields:
             control.valueChanged.connect(self._update_summary)
         self._populate(self.preferences)
         geometry = settings.value(f"{SETTINGS_ROOT}/dialog_geometry")
@@ -115,46 +124,39 @@ class CacheSettingsDialog(QDialog):
         return spin
 
     def _populate(self, prefs: CachePreferences) -> None:
-        self.high_cache.setValue(prefs.high_cache_budget_bytes / GIB)
-        self.tuning_cache.setValue(prefs.tuning_cache_budget_bytes / GIB)
-        self.ray_display_cache.setValue(prefs.ray_display_cache_budget_bytes / MIB)
-        self.prepared_specimen_cache.setValue(prefs.prepared_specimen_cache_budget_bytes / MIB)
-        self.sample_display_cache.setValue(prefs.sample_display_cache_budget_bytes / MIB)
-        self.input_asset_cache.setValue(prefs.input_asset_cache_budget_bytes / MIB)
-        self.disk_cache.setValue(prefs.disk_cache_budget_bytes / GIB)
-        self.job_ram.setValue(prefs.job_ram_budget_bytes / GIB)
+        self._displayed_budgets = {}
+        for name, control, unit in self._budget_fields:
+            exact = getattr(prefs, name)
+            with QSignalBlocker(control):
+                control.setValue(exact / unit)
+            self._displayed_budgets[name] = (control.value(), exact)
         self._update_summary()
 
     def _draft(self) -> CachePreferences:
-        return replace(
-            self.preferences,
-            high_cache_budget_bytes=round(self.high_cache.value() * GIB),
-            tuning_cache_budget_bytes=round(self.tuning_cache.value() * GIB),
-            ray_display_cache_budget_bytes=round(self.ray_display_cache.value() * MIB),
-            prepared_specimen_cache_budget_bytes=round(self.prepared_specimen_cache.value() * MIB),
-            sample_display_cache_budget_bytes=round(self.sample_display_cache.value() * MIB),
-            input_asset_cache_budget_bytes=round(self.input_asset_cache.value() * MIB),
-            disk_cache_budget_bytes=round(self.disk_cache.value() * GIB),
-            job_ram_budget_bytes=round(self.job_ram.value() * GIB),
-        )
+        # A 75% hardware default can round up past the admission cap in GiB.
+        # Convert edited controls only. Untouched fields keep their exact bytes.
+        values = {}
+        for name, control, unit in self._budget_fields:
+            shown, exact = self._displayed_budgets[name]
+            values[name] = exact if control.value() == shown else round(control.value() * unit)
+        return replace(self.preferences, **values)
 
     def _update_summary(self, *_args) -> None:
-        used = self._draft().managed_ram_budget_bytes / GIB
+        draft = self._draft()
+        used = draft.managed_ram_budget_bytes / GIB
+        shared = draft.job_ram_budget_bytes / GIB
         if self.total_memory_bytes is None:
-            self.ram_summary.setText(f"Managed RAM limit: {used:.3g} GiB. Physical RAM unavailable.")
+            self.ram_summary.setText(f"Managed caches {used:g} GiB. Shared jobs and data {shared:g} GiB. "
+                                     "Physical RAM unavailable.")
         else:
             total = self.total_memory_bytes / GIB
-            self.ram_summary.setText(f"Managed RAM limit: {used:.3g} / {total / 2:.3g} GiB allowed ({total:.3g} GiB physical RAM).")
+            self.ram_summary.setText(f"Managed caches {used:g} / {total / 2:g} GiB allowed. "
+                                     f"Shared jobs and data {shared:g} / {total * .75:g} GiB allowed "
+                                     f"({total:g} GiB physical RAM).")
 
     def restore_defaults(self) -> None:
         self._populate(default_cache_preferences(self.total_memory_bytes))
         self.feedback.setText("Defaults selected. Apply to use them.")
-
-    def set_preferences(self, prefs: CachePreferences) -> None:
-        """Reflect externally applied preferences without persistence or signals."""
-        validate_cache_preferences(prefs, self.total_memory_bytes)
-        self.preferences = prefs
-        self._populate(prefs)
 
     def apply_preferences(self) -> bool:
         try:
@@ -165,6 +167,7 @@ class CacheSettingsDialog(QDialog):
             self.feedback.setText(str(error))
             return False
         self.preferences = prefs
+        self._populate(prefs)
         self.preferencesChanged.emit(prefs)
         self.feedback.setText("Cache limits applied. No calculation started.")
         self.refresh_statistics()

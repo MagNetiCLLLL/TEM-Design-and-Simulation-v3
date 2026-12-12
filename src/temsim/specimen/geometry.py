@@ -226,16 +226,6 @@ def set_sample_orientation(sample, quaternion) -> None:
     sample.specimen_orientation_quaternion_wxyz = canonical
 
 
-def sample_orientation_euler_xyz_deg(sample) -> tuple[float, float, float]:
-    """Return derived XYZ Euler angles for the physical quaternion."""
-    return quaternion_to_euler_xyz_deg(sample_orientation_quaternion(sample))
-
-
-def set_sample_orientation_euler_xyz_deg(sample, angles) -> None:
-    """Apply explicit XYZ angle controls to the sole physical orientation."""
-    set_sample_orientation(sample, quaternion_from_euler_xyz_deg(angles))
-
-
 def quaternion_from_zone_axes(
     cell_vectors,
     zone_axis_uvw,
@@ -290,49 +280,6 @@ def calculation_roi_bounds_nm(
         raise ValueError("Probe padding must be finite and non-negative.")
     x0, x1, y0, y1 = scan_bounds_nm
     return x0 - padding, x1 + padding, y0 - padding, y1 + padding
-
-
-def _region_snapshots(sample) -> tuple[SampleRegionSnapshot, ...]:
-    result = []
-    for index, raw in enumerate(getattr(sample, "virtual_regions", ()) or ()):
-        if not isinstance(raw, dict):
-            raise ValueError("Each virtual-sample region must be a table.")
-        kind = str(raw.get("kind", "rectangle")).strip().lower()
-        if kind not in {"rectangle", "ellipse", "map"}:
-            raise ValueError(f"Virtual region {index + 1}: unsupported kind {kind!r}.")
-        density = float(raw.get("density", 1.0))
-        if not math.isfinite(density) or not 0.0 <= density <= 1.0:
-            raise ValueError(
-                f"Virtual region {index + 1}: density must be in [0, 1]."
-            )
-        centre = (
-            float(raw.get("centre_x_nm", 0.0)),
-            float(raw.get("centre_y_nm", 0.0)),
-        )
-        size = (
-            float(raw.get("size_x_nm", getattr(sample, "size_x_nm", 0.0))),
-            float(raw.get("size_y_nm", getattr(sample, "size_y_nm", 0.0))),
-        )
-        if not all(math.isfinite(value) for value in (*centre, *size)) or min(size) <= 0.0:
-            raise ValueError(
-                f"Virtual region {index + 1}: centre and positive size must be finite."
-            )
-        map_path = str(raw.get("map_path", "")).strip() or None
-        if kind == "map" and map_path is None:
-            raise ValueError(f"Virtual region {index + 1}: map path is required.")
-        result.append(
-            SampleRegionSnapshot(
-                name=str(raw.get("name", f"Region {index + 1}")),
-                kind=kind,
-                enabled=bool(raw.get("enabled", True)),
-                density=density,
-                centre_nm=centre,
-                size_nm=size,
-                rotation_deg=float(raw.get("rotation_deg", 0.0)),
-                map_path=map_path,
-            )
-        )
-    return tuple(result)
 
 
 def read_cif_preview(

@@ -18,7 +18,6 @@ import math
 from numbers import Real
 
 import numpy as np
-from scipy.constants import e, hbar
 
 from temsim.immutable_json import json_digest, thaw_json
 from temsim.physics.physical_scene import PhysicalSceneSnapshot
@@ -147,14 +146,6 @@ class StaticPolynomialGauge:
         if not np.isfinite(result).all():
             raise ValueError("Gauge gradient exceeds the finite numerical range")
         return result
-
-    def electron_phase_factor(self, positions_m):
-        """Return exp(-i*e*chi/hbar), with the source phase otherwise retained."""
-        angle = (-e/hbar)*self.chi_t_m2(positions_m)
-        if not np.isfinite(angle).all():
-            raise ValueError("Gauge phase exceeds the finite numerical range")
-        return np.exp(1j*angle)
-
 
 @dataclass(frozen=True, slots=True)
 class PotentialContribution:

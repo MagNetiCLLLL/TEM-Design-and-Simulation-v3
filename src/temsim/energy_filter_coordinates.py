@@ -18,11 +18,6 @@ def column_to_filter_vectors(vectors):
     return np.asarray(vectors, dtype=float) @ np.asarray(FILTER_TO_COLUMN_ROTATION)
 
 
-def filter_to_column_vectors(vectors):
-    """Rotate branch vectors into the column, without an origin translation."""
-    return np.asarray(vectors, dtype=float) @ np.asarray(FILTER_TO_COLUMN_ROTATION).T
-
-
 def entrance_phase_space_vectors(x_m, y_m, tx_rad, ty_rad):
     """Map column entrance offsets/slopes to branch position and direction.
 

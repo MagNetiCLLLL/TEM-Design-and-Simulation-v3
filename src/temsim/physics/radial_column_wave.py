@@ -10,7 +10,6 @@ import math
 
 import numpy as np
 from scipy.fft import fhtoffset
-from scipy.signal import resample
 
 from temsim.physics.wave_grid import WaveSamplingError, WaveMemoryBudgetError
 from temsim.physics.wave_execution import check_available_memory
@@ -192,26 +191,6 @@ def _check_hankel_edges(value):
     xp = _array_module(value)
     if bool(xp.maximum(mass[:strip].sum(), mass[-strip:].sum()) > 1e-12*mass.sum()):
         raise RadialDomainError("The reciprocal Hankel interval reaches non-negligible boundary amplitude; expand the input domain")
-
-
-def refine_radial(wave, scale, *, maximum_samples=4_194_304):
-    count = 2**math.ceil(math.log2(max(len(wave.radius_m)+1, len(wave.radius_m)*scale*1.1)))
-    if count > maximum_samples:
-        raise ValueError(f"Radial wave needs {count} samples, above its {maximum_samples} budget")
-    old = wave.probability
-    xp = _array_module(wave.amplitude)
-    radius = wave.radius_m[0]*xp.exp(xp.arange(count)*wave.dln*len(wave.radius_m)/count)
-    # Fourier interpolation of the log-coordinate flux amplitude. The
-    # negative Nyquist component is retained by scipy's periodic resampler.
-    if xp is np:
-        value = resample(wave.radius_m*wave.amplitude, count)
-    else:
-        from cupyx.scipy.signal import resample as device_resample
-        value = device_resample(wave.radius_m*wave.amplitude, count)
-    result = RadialWave(radius, value/radius, wave.curvature_m1, wave.angular_order)
-    if not math.isclose(old, result.probability, rel_tol=1e-9, abs_tol=1e-14):
-        raise ValueError("Radial grid refinement changed represented probability")
-    return result
 
 
 class RadialExecution:

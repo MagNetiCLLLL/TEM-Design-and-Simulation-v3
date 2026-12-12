@@ -50,6 +50,22 @@ from temsim.physics.stem_sampling import frame_sampling_report
 from temsim.parameter_registry import parameter_definition
 
 
+def _same_diffraction_cube(first, second):
+    """An open path may have been overwritten since the frame was calculated."""
+    if first is None or second is None:
+        return False
+    if first is second:
+        return True
+    if first.path is None or second.path is None:
+        return False
+    if Path(first.path).resolve() != Path(second.path).resolve():
+        return False
+    for key in ("calibration_sha256", "completed_frame_sha256"):
+        if not first.metadata.get(key) or first.metadata[key] != second.metadata.get(key):
+            return False
+    return True
+
+
 class ScanControlView(QWidget):
     """Edit STEM scan drives and display geometry or detector images."""
 
@@ -321,7 +337,7 @@ class ScanControlView(QWidget):
             ("dark_electrons_per_pixel", "Dark electrons / pixel", 0.0, 1.0e9, 0.0, 4),
             ("read_noise_electrons_rms", "Read noise RMS", 0.0, 1.0e9, 0.0, 4),
             ("saturation_electrons", "Saturation (0 = off)", 0.0, 1.0e15, 0.0, 4),
-            ("gain_counts_per_electron", "Gain counts / electron", 1.0e-9, 1.0e9, 1.0, 6),
+            ("gain_counts_per_electron", "Gain counts / electron", 1.0e-9, 1.0e9, 1.0, 9),
             ("offset_counts", "Offset counts", -1.0e12, 1.0e12, 0.0, 4),
         )
         for field, label, minimum, maximum, value, decimals in response_specs:
@@ -329,8 +345,8 @@ class ScanControlView(QWidget):
             control.setObjectName(
                 "stemFourDSTEM" + "".join(part.title() for part in field.split("_"))
             )
-            control.setRange(minimum, maximum)
             control.setDecimals(decimals)
+            control.setRange(minimum, maximum)
             control.setValue(value)
             control.setKeyboardTracking(False)
             control.valueChanged.connect(
@@ -1315,16 +1331,20 @@ class ScanControlView(QWidget):
 
     def _sync_fourdstem_control_state(self) -> None:
         capture_enabled = self.fourdstem_enabled.isChecked()
+        self.fourdstem_host_budget.setEnabled(capture_enabled)
         for widget in (
             self.fourdstem_path,
             self.fourdstem_browse,
             self.fourdstem_overwrite,
             self.fourdstem_resume,
-            self.fourdstem_response_mode,
         ):
             widget.setEnabled(capture_enabled)
+        # A stored raw cube also accepts a deferred detector response. Opening
+        # one should not require enabling file output on the next calculation.
+        response_enabled = capture_enabled or self._fourdstem_artifact is not None
+        self.fourdstem_response_mode.setEnabled(response_enabled)
         adjustable = bool(
-            capture_enabled
+            response_enabled
             and self.fourdstem_response_mode.currentData() == "adjustable"
         )
         for widget in self.fourdstem_response_controls.values():
@@ -1455,18 +1475,20 @@ class ScanControlView(QWidget):
         if frame_artifact is not None:
             self._fourdstem_artifact = frame_artifact
         artifact = self._fourdstem_artifact
+        self._sync_fourdstem_control_state()
         if artifact is not None:
-            path = str(Path(artifact.path).resolve())
+            location = "In memory" if artifact.path is None else f"Saved: {Path(artifact.path).resolve()}"
             shape = " × ".join(str(int(value)) for value in artifact.data.shape)
             self.fourdstem_summary.setText(
-                f"Saved: {path}\nShape: {shape} (scan Y × X × detector Y × X)"
+                f"{location}\nShape: {shape} (scan Y × X × detector Y × X)"
             )
             self.fourdstem_summary.setToolTip(
-                "Completed out-of-core diffraction cube."
+                "Completed diffraction cube. Virtual detectors operate on stored frames."
             )
         elif self.fourdstem_enabled.isChecked():
             self.fourdstem_summary.setText(
-                "Enabled; click Calculate STEM to save the diffraction cube."
+                "Cube output requires a supported wave-STEM calculation. "
+                "Particle and mixed STEM scans do not save a diffraction cube."
             )
             self.fourdstem_summary.setToolTip(
                 "Requires STEM illumination and wave / multislice detector signal."
@@ -1532,21 +1554,14 @@ class ScanControlView(QWidget):
             or not isinstance(metrics, dict)
         ):
             return
-        try:
-            same_path = (
-                Path(frame_artifact.path).resolve()
-                == Path(artifact.path).resolve()
-            )
-        except (AttributeError, OSError, TypeError):
-            same_path = frame_artifact is artifact
-        if not same_path:
+        if not _same_diffraction_cube(frame_artifact, artifact):
             return
         from temsim.calculation_cache import calculation_signatures
 
         signature = calculation_signatures(self._state)[stage_key]
         metrics[f"{stage_key}_signature"] = signature
         metrics[f"{stage_key}_provenance"] = {
-            "artifact_path": str(Path(artifact.path).resolve()),
+            "artifact_path": None if artifact.path is None else str(Path(artifact.path).resolve()),
             **details,
         }
 
@@ -1566,39 +1581,26 @@ class ScanControlView(QWidget):
         if not raw_probability or self._state is None:
             return None, 1.0, "stored detector values"
 
-        from temsim.detector.stem_signal import (
-            ELEMENTARY_CHARGE_C,
-            _configured_fourdstem_response,
-            source_current_pa,
-        )
+        from temsim.detector.stem_signal import _configured_fourdstem_response
 
         response = _configured_fourdstem_response(self._state.sample)
         frame = self._stem_frame
         frame_artifact = getattr(frame, "fourdstem_artifact", None)
-        same_artifact = False
-        if frame_artifact is not None:
-            try:
-                same_artifact = (
-                    Path(frame_artifact.path).resolve()
-                    == Path(artifact.path).resolve()
-                )
-            except (AttributeError, OSError, TypeError):
-                same_artifact = frame_artifact is artifact
-        if not same_artifact:
+        metrics = (getattr(frame, "metrics", {}) or {}) if _same_diffraction_cube(frame_artifact, artifact) else {}
+        # The cube records probabilities per incident electron. Use the
+        # frame's own exposure, including any explicit dose reweighting.
+        emitted = metrics.get("source_electrons_per_pixel")
+        incident = metrics.get("incident_sample_fraction")
+        if emitted is None or incident is None:
+            if (response.poisson_enabled or response.dark_electrons_per_pixel
+                    or response.read_noise_electrons_rms or response.saturation_electrons is not None
+                    or response.offset_counts or response.gain_counts_per_electron != 1.):
+                raise ValueError("This cube has no matching exposure. Use ideal response or only "
+                                 "quantum efficiency and charge spread to integrate probabilities.")
             return response, 1.0, "response-weighted probability"
-        metrics = getattr(frame, "metrics", {}) or {}
-        incident_fraction = float(metrics.get("incident_sample_fraction", 1.0))
-        dwell_time_s = float(getattr(frame, "dwell_time_s", 0.0) or 0.0)
-        if dwell_time_s <= 0.0:
-            return response, 1.0, "response-weighted probability"
-        electron_dose = (
-            source_current_pa(self._state)
-            * 1.0e-12
-            * incident_fraction
-            * dwell_time_s
-            / ELEMENTARY_CHARGE_C
-        )
-        return response, electron_dose, "detector counts"
+        if not np.isfinite(emitted) or emitted < 0 or not 0. <= incident <= 1. + 1e-10:
+            raise ValueError("The frame has invalid emitted dose or incident sample fraction.")
+        return response, float(emitted) * min(float(incident), 1.), "detector counts"
 
     def _display_fourdstem_image(self, image, calibration) -> None:
         values = np.asarray(image, dtype=float)

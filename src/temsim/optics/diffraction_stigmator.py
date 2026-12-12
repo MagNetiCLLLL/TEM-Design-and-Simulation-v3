@@ -9,7 +9,6 @@ from temsim.optics.component_position import (
     InstallationReferencedPosition, STANDALONE_INSTALLATION, IMAGE_CORRECTED_INSTALLATION,
 )
 
-import numpy as np
 
 from temsim import module_manifest
 from temsim.component_keys import (

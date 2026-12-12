@@ -8,7 +8,7 @@ from threading import Event
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal, Qt, QRectF
+from PySide6.QtCore import QObject, QRunnable, Signal, Qt, QRectF
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QProgressBar,
     QTableWidget, QTableWidgetItem, QTabWidget, QFileDialog, QSplitter, QCheckBox,

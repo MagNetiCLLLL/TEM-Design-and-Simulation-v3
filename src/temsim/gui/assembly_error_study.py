@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
     QTableWidget, QVBoxLayout, QWidget,
 )
 
-from temsim.assembly_error_study import (
+from temsim.assembly.error_study import (
     AssemblyError, AssemblyErrorCase, AssemblyStudyOptions, THIRD_ORDER_NAMES,
     capture_study, run_study, save_study, supported_error_parts,
 )

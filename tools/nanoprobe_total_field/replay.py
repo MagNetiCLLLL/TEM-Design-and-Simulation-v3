@@ -2,13 +2,40 @@
 
 from common import read
 import argparse
+from contextlib import contextmanager
 from pathlib import Path
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 import numpy as np
 from trial import gun, column
 from report import summarize
-from temsim.joint_fem import current_total_profile, input_file, validate_gun_handoff
-from temsim.fem_ray_paths import representative_indices, write_fem_ray_paths
+from temsim.fem.profiles import default_fem_profile, input_file, validate_active_fem_profile, validate_gun_handoff
+from temsim.fem.ray_paths import representative_indices, write_fem_ray_paths
+
+
+@contextmanager
+def transport_directory(point):
+    """Assemble the verified inputs when working points share a magnetic field."""
+    name = point["case"]
+    files = {"source_profile": "tip-source.json", "original_source": "tip-source.npz",
+             "electric_fem": "electrostatic.npz", "electrodes": "electrostatic.json",
+             "geometry_recipe": "magnetic-input.json", "solution_receipt": name + ".json",
+             "table_receipt": name + "-bore.json", "gun_table": name + "-gun.npz",
+             "column_table": name + "-column.npz"}
+    assets = {filename: input_file(point, key) for key, filename in files.items()}
+    base = assets["tip-source.json"].parent
+    if all(path == base / filename for filename, path in assets.items()):
+        yield base
+        return
+    with TemporaryDirectory(prefix="temsim-fem-inputs-") as directory:
+        staged = Path(directory)
+        for filename, path in assets.items():
+            dest = staged / filename
+            try:
+                dest.hardlink_to(path)
+            except OSError:
+                copyfile(path, dest)
+        yield staged
 
 
 def replay_display_paths(destination, manifest):
@@ -20,7 +47,6 @@ def replay_display_paths(destination, manifest):
         if key != "ray_paths":
             input_file(point, key)
     case = point["case"]
-    base = input_file(point, "source_profile").parent
     result = read(input_file(point, "result"))
     population = result["emitted"]
     between = result["gun_exit"] - result["C2_transmitted"]
@@ -28,7 +54,7 @@ def replay_display_paths(destination, manifest):
     with np.load(input_file(point, "specimen_data")) as landings:
         landed = landings["source_ids"]
         selected = np.union1d(np.linspace(0, population-1, count, dtype=int), representative_indices(landed, 48))
-        with TemporaryDirectory(prefix="temsim-fem-display-") as temp:
+        with TemporaryDirectory(prefix="temsim-fem-display-") as temp, transport_directory(point) as base:
             partial = Path(temp)
             gun(case, partial, base, source_ids=selected)
             column(case, partial, base)
@@ -43,10 +69,11 @@ def replay_display_paths(destination, manifest):
 
 def replay(destination, manifest=None):
     if manifest is None:
-        manifest = current_total_profile()
+        manifest = default_fem_profile()
     point = read(manifest)
     if point["format"] != "nanoprobe-total-field-v1":
         raise ValueError("Unsupported total-field working point")
+    validate_active_fem_profile(point)
     validate_gun_handoff(point)
     for key in point["assets"]:
         input_file(point, key)
@@ -55,10 +82,10 @@ def replay(destination, manifest=None):
     if any(destination.iterdir()):
         raise ValueError("A fresh destination is required for a full tip replay")
     case = point["case"]
-    base = input_file(point, "source_profile").parent
-    gun(case, destination, base)
-    column(case, destination, base)
-    summarize(case, destination, base)
+    with transport_directory(point) as base:
+        gun(case, destination, base)
+        column(case, destination, base)
+        summarize(case, destination, base)
 
 
 if __name__ == "__main__":
@@ -69,6 +96,6 @@ if __name__ == "__main__":
                         help="Write a numerical display NPZ by replaying representative original source IDs.")
     args = parser.parse_args()
     if args.display_only:
-        replay_display_paths(args.destination, args.profile or current_total_profile())
+        replay_display_paths(args.destination, args.profile or default_fem_profile())
     else:
         replay(args.destination, args.profile)

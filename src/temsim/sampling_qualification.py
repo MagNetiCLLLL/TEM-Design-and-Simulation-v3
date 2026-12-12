@@ -5,7 +5,7 @@ Time cancellation is cooperative at existing solver boundaries, not a hard kill.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
 import math
@@ -175,7 +175,7 @@ def _verify_digest(record):
 
 def _verify_completed(plan, report, axis, level, expected_design):
     """Recompute numerical verdicts, not a trusted saved PASS label."""
-    from temsim.working_point_evidence import assess_evidence
+    from temsim.working_point.evidence import assess_evidence
     from temsim.topology_evidence import compare_topology
     verdict, _ = assess_evidence(plan.checkpoint, report,
                                 implementation=plan.checkpoint.snapshot.implementation)

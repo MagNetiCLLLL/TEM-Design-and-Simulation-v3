@@ -24,39 +24,29 @@ def _active_drives(state):
 
 
 def initialize_thin_stations(state):
-    """Translate existing calibration to plane integrals only on first selection."""
-    from temsim.physics.core import electron
-    from temsim.physics.posed_column_fields import capture_posed_column_fields
+    """Install unexcited transverse sheets without importing finite-field strengths."""
+    from temsim.physics.instrument_magnetic import column_deflector_drives
 
     rows = state.thin_lens_planes.setdefault(_STATIONS, {})
-    components = _components(state)
-    missing = {key for key, c in components.items() if c.enabled and key not in rows and any(
-        hasattr(c, name) for name in ("quadrupole_tensor_m2", "quadrupole_strength_m2",
-                                      "hexapole_strength_components_m3"))}
-    fields = capture_posed_column_fields(state, include_aligned=True, dipoles=(),
-                                         component_keys=missing) if missing else ()
-    for field in fields:
-        entries = field.polynomial_terms
-        order = max(i+j for i, j, _ in entries)
-        lower, upper = np.array(field.native_support_mm)*.001
-        denominator = math.sqrt(2)*field.sigma_m
-        integral_mm = 1000*field.sigma_m*math.sqrt(math.pi/2)*(
-            math.erf((upper-field.center_z_m)/denominator)-math.erf((lower-field.center_z_m)/denominator))
-        bx = sum(v*REFERENCE_RADIUS_M**i for i, j, v in entries if j == 1)
-        by = -sum(i*v*REFERENCE_RADIUS_M**(i-1) for i, j, v in entries if j == 0 and i)
-        if order == 3:
-            # Thin-lens round lenses have no spherical aberration to correct, so
-            # hexapoles start switched off instead of inheriting finite-field strengths.
-            bx = by = 0.
-        rows[field.key] = dict(owner=field.component_key, z_mm=float(components[field.component_key].z_mm),
-                               order=order, x=bx*integral_mm, y=by*integral_mm)
-    charge, momentum, _ = electron(state)
-    for key, (z, dx, dy) in _active_drives(state).items():
-        if key not in rows:
-            factor = 1000*momentum/charge
-            rows[key] = dict(owner=key.rsplit(":", 1)[0], z_mm=float(z), order=1,
-                             x=dy*factor, y=-dx*factor,
-                             reference_dx_rad=dx, reference_dy_rad=dy)
+    for key, component in _components(state).items():
+        if key in rows or not component.enabled:
+            continue
+        if hasattr(component, "hexapole_strength_components_m3"):
+            order = 3
+        elif hasattr(component, "quadrupole_tensor_m2") or hasattr(component, "quadrupole_strength_m2"):
+            order = 2
+        else:
+            continue
+        rows[key] = dict(owner=key, z_mm=float(component.z_mm), order=order, x=0., y=0.)
+    # The scan/wobble command remains live. Do not bake the current raster
+    # phase into the sheet or carry a static alignment into a new method.
+    for component, events, _, dynamic, _ in column_deflector_drives(state):
+        for i, (z, dx, dy) in enumerate(events):
+            key = f"{component.key}:{i}"
+            if key not in rows:
+                rows[key] = dict(owner=component.key, z_mm=float(z), order=1, x=0., y=0.,
+                                 reference_dx_rad=0. if dynamic else dx,
+                                 reference_dy_rad=0. if dynamic else dy)
 
 
 def _dipole_at_command(state, row, event):
@@ -67,7 +57,7 @@ def _dipole_at_command(state, row, event):
             row["y"]-(event[1]-row["reference_dx_rad"])*factor)
 
 
-def thin_station_actions(state, events, *, include_hexapole):
+def thin_station_actions(state, events, *, include_hexapole, diagnostic_dipoles=None):
     """Generate q/p gradients of the harmonic integrated A_z for each sheet."""
     from temsim.lens_pose import lens_pose_registration
     from temsim.physics.core import electron
@@ -79,6 +69,8 @@ def thin_station_actions(state, events, *, include_hexapole):
     charge, momentum, _ = electron(state)
     actions = []
     remaining = [tuple(event) for event in events]
+    diagnostics = None if diagnostic_dipoles is None else {f.key: f for f in diagnostic_dipoles}
+    consumed = []
     for key, row in rows.items():
         owner = row["owner"]
         if owner not in components or not components[owner].enabled:
@@ -87,10 +79,23 @@ def thin_station_actions(state, events, *, include_hexapole):
         if order == 3 and not include_hexapole:
             continue
         bx, by = row["x"], row["y"]
+        z = float(row["z_mm"])
         if order == 1:
             if key not in drives:
                 continue
             event = tuple(drives[key])
+            if diagnostics is not None:
+                # A local response probe changes the command (and optionally
+                # centre) of one station. Keep the other edited sheets intact.
+                if key not in diagnostics:
+                    continue
+                field = diagnostics[key]
+                if field.event_z_mm != event[0]:
+                    z = float(field.event_z_mm)
+                event = (field.event_z_mm, field.event_dx_rad, field.event_dy_rad)
+                if event not in remaining:
+                    continue
+                consumed.append(field)
             if event in remaining:
                 remaining.remove(event)
             bx, by = _dipole_at_command(state, row, event)
@@ -101,9 +106,11 @@ def thin_station_actions(state, events, *, include_hexapole):
             basis = 1j**j
             value = math.comb(order, j)*(-by*basis.real+bx*basis.imag)*scale
             terms.append((order-j, j, value))
-        z = float(row["z_mm"])
         actions.append(ThinOpticalAction(key, owner, z*.001, lens_pose_registration(state, owner),
                                          polynomial=tuple(terms), native_reference_z_mm=z))
+    if consumed:
+        from temsim.physics.plan_contract import reject_repeated_physical_events
+        reject_repeated_physical_events(consumed, remaining)
     return actions, remaining
 
 
@@ -147,44 +154,14 @@ def _set_pack(potential, row):
     return tuple(coils)
 
 
-def _fem_station_currents(state, key):
-    receipt = getattr(state,"ideal_coil_inputs",{}).get("_fem_excitation")
-    if receipt is None:
-        return None
-    if key in ("probe_hp1_hexapole", "probe_hp2_hexapole"):
-        keys = (key,None)
-    elif key.startswith("beam_deflector:"):
-        station = key.split(":")[1]
-        keys = tuple(f"entrance{station}{axis}" for axis in "xy")
-    elif key.startswith("ac_deflector:"):
-        station = key.split(":")[1]
-        keys = tuple(f"ac/{station}/{axis}" for axis in "xy")
-    elif key == "probe_qpol_quadrupole":
-        keys = ("qpolx", "qpoly")
-    else:
-        keys = (key+"_x", key+"_y")
-    values = receipt["current_A"]
-    matched = any(k in values for k in keys)
-    return (tuple(values.get(k,0.) for k in keys),
-            "FEM winding" if matched else "No matching FEM winding (0 A)")
-
-
 def apply_station_input(state, field):
     row = getattr(state, "ideal_coil_inputs", {}).get(_STATIONS, {}).get(field.key)
     if row is None:
-        fem = _fem_station_currents(state, field.key)
-        if fem is None:
-            return field
-        currents = fem[0]
-        if field.dynamic:
-            baseline = state.ideal_coil_inputs["_fem_excitation"]["native_reference_a"].get(field.key, (0.,0.))
-            currents = tuple(target+(native-ref) for target,native,ref in
-                             zip(currents,field.potential.currents_a,baseline,strict=True))
-        return replace(field,potential=replace(field.potential,currents_a=currents,current_segments=None))
+        return field
     p = field.potential
     if field.dynamic:
         ref = row["reference_currents_a"]
-        currents = (row["x"]+p.currents_a[0]-ref[0], row["y"]+p.currents_a[1]-ref[1])
+        currents = (row["x"]+(p.currents_a[0]-ref[0]), row["y"]+(p.currents_a[1]-ref[1]))
     else:
         currents = (row["x"], row["y"])
     if not any(c["group"] == "y" for c in p.coils) and currents[1] != 0:
@@ -242,8 +219,7 @@ def auxiliary_controls(state,key):
     inner, outer, length = _pack_dimensions(p)
     order = p.provenance.get("multipole_order", 1 if p.coils[0]["family"]=="saddle" else 2)
     row = state.ideal_coil_inputs.get(_STATIONS,{}).get(key,{})
-    fem = _fem_station_currents(state,key)
-    source = row.get("current_source", fem[1] if fem else "Installed winding")
+    source = row.get("current_source", "Installed winding")
     return dict(z_mm=z,order=order,x=p.currents_a[0],y=p.currents_a[1],unit="A", current_source=source,
                 has_y=any(c["group"]=="y" for c in p.coils), turns=p.turn_count_per_coil,
                 field_x_t=float(b[0]),field_y_t=float(b[1]),field_z_t=float(b[2]),
@@ -261,7 +237,12 @@ def set_auxiliary_strength(state,key,*,x,y,z_mm=None,turns=None,inner_diameter_m
         z = row["z_mm"] if z_mm is None else _finite(z_mm,"Thin station position (mm)")
         if z < 0:
             raise ValueError("Thin plane position must be nonnegative")
-        row.update(x=row["x"]+x-current["x"], y=row["y"]+y-current["y"],z_mm=z)
+        # Only the live dipole command is relative to the stored sheet.
+        # Subtract its contribution before writing a new (possibly tiny) drive.
+        if row["order"] == 1:
+            x = row["x"] if x == current["x"] else x - (current["x"] - row["x"])
+            y = row["y"] if y == current["y"] else y - (current["y"] - row["y"])
+        row.update(x=x, y=y, z_mm=z)
     else:
         if z_mm is not None:
             raise ValueError("Ideal winding stations use their installed axial centres")
@@ -273,7 +254,7 @@ def set_auxiliary_strength(state,key,*,x,y,z_mm=None,turns=None,inner_diameter_m
         if y and not any(c["group"]=="y" for c in p.coils):
             raise ValueError("This physical station has one current channel")
         inner, outer, length = _pack_dimensions(p)
-        saved = state.ideal_coil_inputs.setdefault(_STATIONS,{})
+        saved = state.ideal_coil_inputs.get(_STATIONS,{})
         reference = saved.get(key,{}).get("reference_currents_a",list(p.currents_a))
         if field.dynamic:
             from temsim.physics.transverse_coil_field import capture_transverse_coil_fields
@@ -286,5 +267,5 @@ def set_auxiliary_strength(state,key,*,x,y,z_mm=None,turns=None,inner_diameter_m
                    reference_currents_a=reference)
         # Validate the candidate against the closed-loop potential before committing the edit.
         replace(p,turn_count_per_coil=n,currents_a=(x,y),coils=_set_pack(p,row),current_segments=None)
-        saved[key]=row
+        state.ideal_coil_inputs.setdefault(_STATIONS, {})[key] = row
     _reset_caches(state)

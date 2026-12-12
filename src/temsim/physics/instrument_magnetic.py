@@ -199,7 +199,7 @@ class InstrumentMagneticField:
 
     def identity_for_axial_range(self, lower_m, upper_m):
         """Bind exactly the possible contributors, including currently zero ones."""
-        from temsim.diagnostic_field_identity import identity_digest
+        from temsim.diagnostic_electron.field_identity import identity_digest
         if not np.isfinite((lower_m, upper_m)).all() or upper_m <= lower_m:
             raise ValueError("Magnetic dependency range must be finite and increasing")
         sources = tuple(source for source in self._sources
@@ -249,7 +249,7 @@ def capture_instrument_magnetic_field(state):
                 native = state.condenser_system[lens.key] if lens.key in CONDENSER_LENS_KEYS else lens
                 resolve_runtime_lens_field_provider(state, lens.key, native)
     scene = prepare_magnetic_scene(state)
-    from temsim.diagnostic_field_identity import identity_digest
+    from temsim.diagnostic_electron.field_identity import identity_digest
     numerical = (identity_digest("instrument-magnetic-numerical-v1", {
         "source_graph": scene.numerical_identity, "implementation": _implementation_identity(),
     }) if scene.numerical_identity is not None else None)

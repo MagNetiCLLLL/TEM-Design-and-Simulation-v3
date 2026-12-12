@@ -32,19 +32,21 @@ def _regions(landmarks, large_angle=False):
 def state_landmarks(state):
     lenses = {part.key:part for part in state.lenses if getattr(part, "installed", True)}
     keys = ("condenser_lens_1", "condenser_lens_2", "condenser_lens_3", "adapter_lens",
-            "probe_tl22_lens", "probe_tl21_lens", "mini_condenser")
+            "probe_tl22_lens", "probe_tl21_lens", "probe_tl12_lens", "mini_condenser")
     if not set(keys) <= lenses.keys():
         raise ValueError("The relative Nanoprobe reference requires the three-condenser probe-corrector column")
-    c1, c2, c3, adl, tl22, tl21, mini = keys
+    c1, c2, c3, adl, tl22, tl21, tl12, mini = keys
     surface = float(state.sample.upper_surface_z_mm)
+    from temsim.optics.beam_path_audit import optical_component_planes
+    c2_aperture = float(dict(optical_component_planes(state))["condenser_aperture_2"])
     if state.simulation_mode == "ideal_thin":
         planes = state.thin_lens_planes
         def plane(key):
             return float(planes.get(key, {}).get("z_mm", lenses[key].z_mm))
         lower = planes.get("_transverse_stations", {}).get("ac_deflector:1", {})
-        return dict(c1_exit=plane(c1), c2_entrance=plane(c2), c2_exit=plane(c2),
+        return dict(c1_exit=plane(c1), c2_entrance=plane(c2), c2_exit=plane(c2), c2_aperture=c2_aperture,
                     c3_entrance=plane(c3), c3_exit=plane(c3), adl_entrance=plane(adl),
-                    tl22_exit=plane(tl22), tl21_entrance=plane(tl21),
+                    tl22_exit=plane(tl22), tl21_entrance=plane(tl21), tl12_plane=plane(tl12),
                     lower_scan_exit=lower.get("z_mm", state.ac_deflector.lower_z_mm),
                     mini_entrance=plane(mini), specimen_surface=surface)
     assembly = state._resolved_assembly
@@ -63,10 +65,10 @@ def state_landmarks(state):
             return min(a for a,_ in intervals), max(b for _,b in intervals)
         lower = inputs.get("_transverse_stations", {}).get("ac_deflector:1", {})
         length = lower.get("length_mm", state.ac_deflector.mechanical_coil_length_mm)
-        c1_pack, c2_pack, c3_pack, adl_pack, tl22_pack, tl21_pack, mini_pack = map(pack, keys)
-        return dict(c1_exit=c1_pack[1], c2_entrance=c2_pack[0], c2_exit=c2_pack[1],
+        c1_pack, c2_pack, c3_pack, adl_pack, tl22_pack, tl21_pack, tl12_pack, mini_pack = map(pack, keys)
+        return dict(c1_exit=c1_pack[1], c2_entrance=c2_pack[0], c2_exit=c2_pack[1], c2_aperture=c2_aperture,
                     c3_entrance=c3_pack[0], c3_exit=c3_pack[1], adl_entrance=adl_pack[0],
-                    tl22_exit=tl22_pack[1], tl21_entrance=tl21_pack[0],
+                    tl22_exit=tl22_pack[1], tl21_entrance=tl21_pack[0], tl12_plane=sum(tl12_pack)/2,
                     lower_scan_exit=float(state.ac_deflector.lower_z_mm) + .5*length,
                     mini_entrance=mini_pack[0], specimen_surface=surface)
     def face(key, right=False):
@@ -74,8 +76,9 @@ def state_landmarks(state):
         return part.end_z_mm if right else part.start_z_mm
     return dict(c1_exit=face("condenser_lens_1_excitation_coil",True),
                 c2_entrance=face("condenser_lens_2_upper_pole"), c2_exit=face(c2,True),
+                c2_aperture=c2_aperture,
                 c3_entrance=face(c3), c3_exit=face(c3,True), adl_entrance=face(adl),
-                tl22_exit=face(tl22,True), tl21_entrance=face(tl21),
+                tl22_exit=face(tl22,True), tl21_entrance=face(tl21), tl12_plane=float(lenses[tl12].z_mm),
                 lower_scan_exit=face("ac_deflector",True), mini_entrance=face(mini),
                 specimen_surface=surface)
 
@@ -87,14 +90,18 @@ def _microprobe_regions(state):
             or str(installed.get("column", "")).replace(chr(92), "/") != "column/C3_ProbeCorrector.toml"
             or "beam_blanker" in installed):
         raise ValueError("No scoped relative Microprobe reference for the selected instrument")
-    with (OPERATING_MODE_CONFIG_ROOT / "illumination_targets.toml").open("rb") as stream:
-        target = tomllib.load(stream)["crossover_baselines"]["feg_c3_probe_corrector_microprobe"]
     planes = dict(optical_component_planes(state))
     if state.simulation_mode == "ideal_thin":
         for key, row in state.thin_lens_planes.items():
             if key in planes and "z_mm" in row:
                 planes[key] = row["z_mm"]
-    surface = float(state.sample.upper_surface_z_mm)
+    return _microprobe_plane_regions(planes, float(state.sample.upper_surface_z_mm))
+
+
+def _microprobe_plane_regions(planes, surface):
+    """Apply the same optical-centre rules to the editor and the FEM instrument."""
+    with (OPERATING_MODE_CONFIG_ROOT / "illumination_targets.toml").open("rb") as stream:
+        target = tomllib.load(stream)["crossover_baselines"]["feg_c3_probe_corrector_microprobe"]
     rows = {}
     previous = "gun_exit"
     z0 = planes[previous]
@@ -128,12 +135,52 @@ def state_regions(state):
     return _regions(state_landmarks(state), mode == "nano_probe_large_angle")
 
 
-def fem_regions(geometry, gun_exit_mm, surface_mm):
-    """Read the column-local coordinates of the solids and sources in the actual solved mesh."""
+def _fem_recipe(geometry, gun_exit_mm, c2_aperture_mm):
+    if c2_aperture_mm is None:
+        raise ValueError("The C2 aperture plane is required for the relative crossover regions")
     recipe = geometry["recipe"]
     # Archived format v1 uses a 450 mm origin when the field is omitted (magnetic_coordinates.py).
     if not np.isclose(float(recipe.get("gun_exit_from_tip_mm", 450.0)), gun_exit_mm, atol=1e-8, rtol=0):
         raise ValueError("The archived mesh and observed gun exit have different origins")
+    return recipe
+
+
+def fem_microprobe_regions(geometry, gun_exit_mm, surface_mm, c2_aperture_mm=None):
+    """Microprobe regions for a validated FEG / C3 probe-corrector FEM profile.
+
+    DP22 and DP11 are absent from the magnetic mesh. Use the active profile's
+    manifest optical planes, including the virtual objective reference, and
+    the actual C2 plane from the solved electrode request. Coordinates are
+    millimetres from the tip.
+    """
+    from temsim.module_manifest import MODULE_ROOT, read_document
+
+    recipe = _fem_recipe(geometry, gun_exit_mm, c2_aperture_mm)
+    sources = {key.split("/")[0] for key in recipe["sources"]}
+    if not {"condenser_lens_1", "condenser_lens_2", "condenser_lens_3",
+            "probe_tl22_lens", "mini_condenser", "objective_lens"} <= sources:
+        raise ValueError("Microprobe FEM requires the three-condenser probe-corrector column")
+    if not np.isfinite([gun_exit_mm, c2_aperture_mm, surface_mm]).all():
+        raise ValueError("Microprobe reference planes must be finite")
+    column = read_document(MODULE_ROOT / "column/C3_ProbeCorrector.toml")
+    origin = gun_exit_mm - float(column["ports"]["entrance"]["local_z_mm"])
+    planes = {}
+    for part in column["parts"]:
+        key = part["key"]
+        field = "virtual_reference_local_z_mm" if key == "objective_lens" else "optical_reference_local_z_mm"
+        if field in part:
+            planes[key] = origin + float(part[field])
+    planes.update(gun_exit=gun_exit_mm, condenser_aperture_2=float(c2_aperture_mm))
+    return _microprobe_plane_regions(planes, surface_mm)
+
+
+def fem_regions(geometry, gun_exit_mm, surface_mm, c2_aperture_mm=None, *, large_angle=False):
+    """Read Nanoprobe reference faces from the solved mesh for the selected range.
+
+    The C2 aperture is not a magnetic solid; pass its plane (mm from the tip) from the
+    solved electrode request.
+    """
+    recipe = _fem_recipe(geometry, gun_exit_mm, c2_aperture_mm)
     solids = {geometry["region_names"][int(s["name"][1:])]:s for s in recipe["solids"]}
     def face(region, right=False):
         shape = solids[region + "/body"]["shape"]
@@ -143,18 +190,19 @@ def fem_regions(geometry, gun_exit_mm, surface_mm):
         return gun_exit_mm + (max(z) if right else min(z))
     sources = recipe["sources"]
     c1_spans = [span for key, s in sources.items() if key.split("/")[0] == "condenser_lens_1" for span in s["intervals"]]
-    lower_coils = [c for key,s in sources.items() if key.startswith("ac/1/") for c in s["coils"]]
+    tl12 = sources["probe_tl12_lens"]["intervals"]
     return _regions(dict(c1_exit=gun_exit_mm+max(b for _,b in c1_spans),
                          c2_entrance=face("condenser_lens_2_upper_pole"),
                          c2_exit=face("condenser_lens_2_yoke",True),
+                         c2_aperture=float(c2_aperture_mm),
                          c3_entrance=face("condenser_lens_3_yoke"),
                          c3_exit=face("condenser_lens_3_yoke",True),
                          adl_entrance=face("adapter_lens_upper_pole"),
                          tl22_exit=face("probe_tl22_lens_lower_pole",True),
                          tl21_entrance=face("probe_tl21_lens_upper_pole"),
-                         lower_scan_exit=gun_exit_mm+max(c["end_z_mm"] for c in lower_coils),
+                         tl12_plane=gun_exit_mm+.5*(min(a for a,_ in tl12)+max(b for _,b in tl12)),
                          mini_entrance=face("mini_condenser_upper_pole"),
-                         specimen_surface=surface_mm))
+                         specimen_surface=surface_mm), large_angle=large_angle)
 
 
 def _unresolved(message):
@@ -382,9 +430,36 @@ def gun_crossover_report(z_mm, xy_m, weights, *, gun_exit_mm):
                        "own exit direction, with 2 % hysteresis; current-weighted median over the beam.")
 
 
-def fem_relative_crossover_report(z_mm, xy_m, weights, *, geometry, gun_exit_mm, surface_mm):
+def fem_relative_crossover_report(z_mm, xy_m, weights, *, geometry, gun_exit_mm, surface_mm,
+                                  c2_aperture_mm=None, large_angle=False):
     try:
-        regions = fem_regions(geometry, gun_exit_mm, surface_mm)
+        regions = fem_regions(geometry, gun_exit_mm, surface_mm, c2_aperture_mm, large_angle=large_angle)
     except (KeyError, ValueError, TypeError, IndexError) as exc:
         return _unresolved(f"Could not resolve the optical boundaries from the solved instrument: {exc}")
-    return sampled_relative_crossover_report(z_mm, xy_m, weights, regions=regions)
+    report = sampled_relative_crossover_report(z_mm, xy_m, weights, regions=regions)
+    if report["intervals"]:
+        report["relay_diagnostics"] = fem_relay_diagnostics(report["intervals"], gun_exit_mm)
+    return report
+
+
+def fem_relay_diagnostics(intervals, gun_exit_mm):
+    """Compare beam minima with design references without inventing distance tolerances."""
+    from temsim.module_manifest import part_data
+
+    def plane(key):
+        part = part_data("column/C3_ProbeCorrector.toml", key)
+        return gun_exit_mm + float(part["optical_reference_local_z_mm"])
+
+    refs = {
+        "corrector_internal": ("TL22/TL21 midpoint", .5*(plane("probe_tl22_lens") + plane("probe_tl21_lens"))),
+        "downstream_output": ("virtual DP12", plane("probe_dp12_scan_deflector")),
+    }
+    positions = {}
+    for key, (label, reference) in refs.items():
+        row = intervals[key]
+        waists = row["waist_z_mm"]
+        positions[key] = dict(reference=label, reference_mm=reference,
+                              waist_offset_mm=[z-reference for z in waists],
+                              brackets_mm=row["waist_brackets_mm"])
+    return dict(positions=positions, qualification="Diagnostic only. A sampled envelope minimum "
+                "does not establish a conjugate source image, zoom calibration or specimen focus.")

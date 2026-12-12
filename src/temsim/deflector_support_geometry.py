@@ -12,7 +12,7 @@ from numbers import Real
 
 import numpy as np
 
-from temsim.cad_geometry import SolidSpec, annulus, difference
+from temsim.cad.geometry import SolidSpec, annulus, difference
 from temsim.component_representation import non_material_role
 from temsim.mechanical_profiles import DEFLECTOR_COIL_PROFILES
 
@@ -228,7 +228,7 @@ def deflector_support_solids(part, windings=None):
     if not part.get(GAP_FILL_FIELD, False):
         return result
     if windings is None:
-        from temsim.cad_multipoles import deflector_insert_winding_solids
+        from temsim.cad.multipoles import deflector_insert_winding_solids
         windings = deflector_insert_winding_solids(part)
     for axis, low, high in (("x", inner, inner+layer), ("y", outer-layer, outer)):
         tools = tuple(s.shape for s in windings if s.region.startswith(axis+"_winding_"))
@@ -251,7 +251,7 @@ def support_mesh_segments(solids, angular_segments):
     This refines only the newly added support display. The existing native
     copper mesh is unchanged, and analytic solids remain the contact authority.
     """
-    from temsim.part_model_3d import _segments
+    from temsim.assembly.part_model_3d import _segments
 
     count = _segments(angular_segments)
     for solid in solids:
@@ -270,7 +270,7 @@ def support_mesh_segments(solids, angular_segments):
 
 def annotate_support_mesh(mesh, part):
     """Expose real support dimensions on selectable faces without changing coils."""
-    from temsim.part_model_features import _decorate, _normal_data
+    from temsim.assembly.part_model_features import _decorate, _normal_data
 
     centers, normals = _normal_data(mesh.vertices, mesh.faces)
     if mesh.region in GAP_REGIONS:

@@ -20,7 +20,6 @@ from temsim.optics.energy_filter_m12 import (
     MINIMUM_MATCH_VOLTAGE_KV,
     create_energy_filter_multipoles,
     energy_filter_multipole_from_dict,
-    magnetic_rigidity_t_m,
     rigidity_scale,
     serialise_energy_filter_m12,
 )
@@ -428,23 +427,6 @@ def match_energy_filter_to_voltage(state, voltage_kv=None):
             else None
         ),
         diagnostic_message=diagnostic_message,
-    )
-
-
-def energy_filter_voltage_match_status(state):
-    ensure_energy_filter(state)
-    current = float(state.beam_voltage_kv)
-    matched = float(state.energy_filter.matched_voltage_kv)
-    if math.isclose(current, matched, abs_tol=1.0e-12, rel_tol=0.0):
-        return f"Energy Filter matched to {matched:g} kV"
-    recommended = rigidity_scale(
-        current,
-        float(state.energy_filter.voltage_reference_kv),
-    )
-    return (
-        f"HT is {current:g} kV; Energy Filter remains matched to "
-        f"{matched:g} kV. Recommended rigidity scale "
-        f"{recommended:.6g}; use Match filter to current HT."
     )
 
 

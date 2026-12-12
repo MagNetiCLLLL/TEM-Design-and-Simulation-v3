@@ -15,7 +15,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
-from typing import Protocol
 
 import numpy as np
 from scipy.integrate import solve_ivp
@@ -24,16 +23,6 @@ from scipy.integrate import solve_ivp
 ELEMENTARY_CHARGE_C = 1.602176634e-19
 ELECTRON_MASS_KG = 9.1093837015e-31
 SPEED_OF_LIGHT_M_PER_S = 299_792_458.0
-
-
-class MagneticFieldProvider(Protocol):
-    def field_at_global_positions_t(self, positions_m):
-        ...
-
-
-class ElectricFieldProvider(Protocol):
-    def field_at_global_positions_v_per_m(self, positions_m):
-        ...
 
 
 @dataclass(frozen=True)
@@ -382,68 +371,6 @@ def rk4_step(
         position_after,
         momentum_after,
         state.time_s + time_step,
-    )
-
-
-def integrate_fixed_steps(
-    initial_state,
-    time_step_s,
-    step_count,
-    magnetic_field,
-    *,
-    method="boris",
-    electric_field=None,
-    species=ELECTRON,
-):
-    """Return synchronized history for a fixed number of time steps."""
-
-    if not isinstance(initial_state, RelativisticPhaseSpace):
-        raise TypeError(
-            "Trajectory integration requires RelativisticPhaseSpace."
-        )
-    time_step = _validate_time_step(time_step_s)
-    if isinstance(step_count, bool) or not isinstance(
-        step_count, (int, np.integer)
-    ):
-        raise TypeError("Step count must be an integer.")
-    step_count = int(step_count)
-    if step_count < 0:
-        raise ValueError("Step count must not be negative.")
-    method_key = str(method).strip().lower()
-    steppers = {
-        "boris": boris_step,
-        "rk4": rk4_step,
-    }
-    if method_key not in steppers:
-        raise ValueError("Method must be 'boris' or 'rk4'.")
-
-    state = initial_state.copy()
-    times = np.empty(step_count + 1, dtype=float)
-    positions = np.empty(
-        (step_count + 1,) + state.position_m.shape,
-        dtype=float,
-    )
-    momenta = np.empty_like(positions)
-    times[0] = state.time_s
-    positions[0] = state.position_m
-    momenta[0] = state.momentum_kg_m_per_s
-    stepper = steppers[method_key]
-    for index in range(1, step_count + 1):
-        state = stepper(
-            state,
-            time_step,
-            magnetic_field,
-            electric_field=electric_field,
-            species=species,
-        )
-        times[index] = state.time_s
-        positions[index] = state.position_m
-        momenta[index] = state.momentum_kg_m_per_s
-    return TrajectoryHistory(
-        time_s=times,
-        position_m=positions,
-        momentum_kg_m_per_s=momenta,
-        method=method_key,
     )
 
 

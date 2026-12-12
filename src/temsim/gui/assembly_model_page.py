@@ -14,8 +14,8 @@ from PySide6.QtWidgets import (
     QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
-from temsim.assembly_model_3d import assembly_model_fingerprint
-from temsim.assembly_optical_visibility import OPTICAL_VISIBILITY_HELP, optical_mesh_visible
+from temsim.assembly.model_3d import assembly_model_fingerprint
+from temsim.assembly.optical_visibility import OPTICAL_VISIBILITY_HELP, optical_mesh_visible
 from temsim.component_representation import belongs_to_material_selection
 from temsim.gui.assembly_geometry_cache import AssemblyGeometryCache, GeometryTask
 from temsim.gui.part_model_view import PartModelView
@@ -280,7 +280,7 @@ class AssemblyModelPage(QWidget):
         self._editable_keys = set(self._parts)
         self._parts.update({part.key: part for part in self._cell_context.parts()})
         self._editable_keys.update(r.key for r in self._cell_context.layers)
-        from temsim.cad_stage_holder import physical_liner_rows
+        from temsim.cad.stage_holder import physical_liner_rows
         for liner in physical_liner_rows(self._assembly):
             self._parts.setdefault(liner["key"], SimpleNamespace(
                 key=liner["key"], name=liner["name"],

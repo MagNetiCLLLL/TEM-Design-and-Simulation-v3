@@ -15,7 +15,7 @@ from typing import Union, get_args, get_origin, get_type_hints
 
 import tomli_w
 
-from temsim.assembly_catalog import AssemblySelection
+from temsim.assembly.catalog import AssemblySelection
 from temsim.energy_filter_coordinates import ENTRANCE_COORDINATE_CONVENTION
 from temsim.runtime_parameters import (
     SAMPLE_SOURCE_FIELDS,
@@ -191,7 +191,7 @@ def save_profile(path: str | Path, state, selection: AssemblySelection) -> None:
 
 def _validate_profile_assembly(state, selection):
     """Refuse an unreadable mixture of installed hardware and another catalog choice."""
-    from temsim.assembly_catalog import AssemblyCatalog
+    from temsim.assembly.catalog import AssemblyCatalog
     from temsim.paths import INSTRUMENT_CONFIG_ROOT
     catalog = AssemblyCatalog(getattr(state.electron_gun, "_manifest_catalog_root", None) or INSTRUMENT_CONFIG_ROOT)
     selection = catalog.normalise_selection(selection)

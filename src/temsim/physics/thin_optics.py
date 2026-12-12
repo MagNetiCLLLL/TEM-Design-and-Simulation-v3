@@ -130,8 +130,9 @@ def capture_thin_actions(state, events=(), *, include_hexapole=True, diagnostic_
             lens_pose_registration(state, lens.key), (charge/(2*momentum))**2*square,
             -charge/(2*momentum)*integral, native_reference_z_mm=z_mm))
     from temsim.editable_auxiliary import _STATIONS, thin_station_actions
-    if _STATIONS in getattr(state, "thin_lens_planes", {}) and diagnostic_dipoles is None:
-        stations, remaining = thin_station_actions(state, events, include_hexapole=include_hexapole)
+    if _STATIONS in getattr(state, "thin_lens_planes", {}):
+        stations, remaining = thin_station_actions(state, events, include_hexapole=include_hexapole,
+                                                   diagnostic_dipoles=diagnostic_dipoles)
         actions.extend(stations)
         actions.extend(_external_actions(remaining))
         return tuple(actions)

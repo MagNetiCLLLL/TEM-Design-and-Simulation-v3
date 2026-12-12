@@ -250,11 +250,6 @@ class ObjectiveApertureComponent:
             )
         return self
 
-    def validate_nested_in(self, objective_lens):
-        """Backward-compatible alias for the pole-gap diagnostic."""
-
-        return self.validate_between_poles(objective_lens)
-
     def transmission_mask(self, x_mm, y_mm):
         radial_distance_mm = np.hypot(
             np.asarray(x_mm, dtype=float) - self.offset_x_mm,

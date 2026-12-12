@@ -46,7 +46,7 @@ def startup(directory, requested_cpus=None):
         "OpenMP team limit",
         os.environ["OMP_THREAD_LIMIT"],
         "process private-memory limit GiB",
-        psutil.virtual_memory().total / 2**31,
+        common.memory_budget / 2**30,
         flush=True,
     )
     return common
@@ -336,7 +336,7 @@ def solve_and_extract(common, parent, level, tables_only=False):
         raise ValueError(
             "The archived field does not match the current gun material mesh"
         )
-    if any(
+    if receipt.get("material_model") != "linear" and any(
         s["outside_table_fraction"] > 1e-14
         for s in receipt["constitutive_range"].values()
     ):
@@ -344,8 +344,17 @@ def solve_and_extract(common, parent, level, tables_only=False):
     bore_meta = out / (name + "-bore.json")
     if bore_meta.exists():
         b = common.read(bore_meta)
+        from temsim.physics.hard_edge_lens import hard_edge_settings
+        edge_settings = hard_edge_settings(common.DEFAULTS.get("hard_edge"))
+        edge = b.get("hard_edge_lens") or {}
+        basis = out / (name + "-windings.npz")
+        edge_current = (edge_settings is None and not edge) or (
+            edge_settings is not None and edge.get("decomposition") == "linear-winding-superposition-v1"
+            and basis.is_file() and common.sha(basis) == edge.get("basis_sha256")
+        )
         if (
             b.get("column_vacuum_continuation_radius_mm")
+            and edge_current
             and b["solution_sha256"] == receipt["solution_sha256"]
             and all(
                 common.sha(out / (name + "-" + part + ".npz"))
@@ -376,7 +385,7 @@ def main():
     from capture import capture_gun_geometry
     from native_model_limits import validate_installed_model
 
-    from temsim.joint_fem import input_file
+    from temsim.fem.profiles import input_file
 
     validate_installed_model()
     point = common.read(common.BASE_PROFILE)

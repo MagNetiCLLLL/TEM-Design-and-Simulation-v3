@@ -114,6 +114,11 @@ class GunSourceDialog(QDialog):
             "Recalculate only the three condenser lens strengths for this source. "
             "Physical dimensions, gun voltages and apertures are retained. "
             "Transport recovery does not calibrate probe focus or images.")
+        from temsim.gui.transport_access import transport_issue
+        self._transport_issue = transport_issue(instrument_state) if instrument_state is not None else None
+        if self._transport_issue:
+            self.match_transport.setChecked(False)
+            self.match_transport.setToolTip(self._transport_issue)
         surface_form.addRow(self.match_transport)
         self._reference_path = reference_path_for_gun(gun)
         from temsim.paths import INSTRUMENT_CONFIG_ROOT
@@ -360,6 +365,7 @@ class GunSourceDialog(QDialog):
         self.surface_panel.setVisible(self.surface_enabled.isChecked())
         self.analytic_tip_panel.setVisible(not self.surface_enabled.isChecked())
         self.match_transport.setEnabled(self._instrument_state is not None
+                                       and not self._transport_issue
                                        and not self._historical_reservoir
                                        and not self.surface_coherent.isChecked())
         enabled = self.coherence_enabled.isChecked()

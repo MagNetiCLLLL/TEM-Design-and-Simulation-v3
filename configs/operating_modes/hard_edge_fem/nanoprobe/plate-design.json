@@ -1,0 +1,170 @@
+{
+  "schema": "temsim-c2-plate-design-v1",
+  "reference": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+  },
+  "field_sha256": "86f047addb730b86e090a21b03aafe0dd3f9da6e3d5c9e29f3120a9686166229",
+  "relay": {
+    "schema": "nanoprobe-relay-trial-v1",
+    "reference": {
+      "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+      "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+      "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+      "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+    },
+    "current_A": {
+      "probe_tl12_lens": -87.34654067454956,
+      "mini_condenser/physical-pack-3": 137.34016661342469,
+      "objective_lens/physical-pack-4": -11.713839804107067,
+      "objective_lens/physical-pack-5": -11.713839804107067,
+      "qpolx": 0.019693648417442748,
+      "qpoly": 0.0005008400885642664,
+      "probe_hp1_hexapole": 6.985935090784951,
+      "probe_hp2_hexapole": 7.6083325850328,
+      "probe_hpol_hexapole_x": -62.602288086272345,
+      "probe_hpol_hexapole_y": 25.392684918450904,
+      "probe_hpc_hexapole_x": -42.29197624456473,
+      "probe_hpc_hexapole_y": -48.80973509496967
+    },
+    "fit": {
+      "seed": 209,
+      "launches": 4096,
+      "evaluations": 10,
+      "termination": "The maximum number of function evaluations is exceeded.",
+      "angle_weight_nm_per_mrad": 0.35,
+      "strata": 160,
+      "distinct_training_rays": 151,
+      "tail_weight_per_nm": 1.5,
+      "target_slope_scale": 0.975,
+      "before": {
+        "sample": 160,
+        "sample_pA": 137.1515197376068,
+        "effective_rays": 160.00000000000003,
+        "effective_source_pairs": 83.11688311688312,
+        "rms_radius_nm": 0.1791621132825195,
+        "d95_nm": 0.7872268848493558,
+        "alpha95_mrad": 28.88761823888003,
+        "linear_focus": {
+          "rms_offset_nm": 0.022910096566443598,
+          "rms_radius_nm": 0.1791614424411263,
+          "d95_offset_nm": 2.8518709929710138,
+          "d95_nm": 0.7138364177946724
+        }
+      },
+      "after": {
+        "sample": 160,
+        "sample_pA": 137.1515197376068,
+        "effective_rays": 160.00000000000003,
+        "effective_source_pairs": 83.11688311688312,
+        "rms_radius_nm": 0.16167903897201838,
+        "d95_nm": 0.6450909288496316,
+        "alpha95_mrad": 28.807986929008532,
+        "linear_focus": {
+          "rms_offset_nm": -0.08441001631418962,
+          "rms_radius_nm": 0.16166899695809644,
+          "d95_offset_nm": 0.0,
+          "d95_nm": 0.6450909288496316
+        }
+      }
+    },
+    "qualification": "Training result only. Check held-out rays and conjugacy independently."
+  },
+  "excitation": {
+    "mode": "Nanoprobe Normal",
+    "source_count": 100000,
+    "static_currents_A": {
+      "probe_hp1_hexapole": 6.985935090784951,
+      "probe_hp2_hexapole": 7.6083325850328,
+      "probe_hpol_hexapole_x": -62.602288086272345,
+      "probe_hpol_hexapole_y": 25.392684918450904,
+      "probe_tl21_lens": 155.74801988053602,
+      "probe_tl22_lens": -149.56421280485023,
+      "condenser_lens_1/physical-pack-0": -10.0,
+      "condenser_lens_2/physical-pack-1": 0.0,
+      "condenser_lens_3/physical-pack-2": -4.268727209361366,
+      "mini_condenser/physical-pack-3": 137.34016661342469,
+      "objective_lens/physical-pack-4": -11.713839804107067,
+      "objective_lens/physical-pack-5": -11.713839804107067,
+      "diffraction_lens/physical-pack-6": 28.96289606194065,
+      "intermediate_lens/physical-pack-7": 0.06188894277520134,
+      "projector_lens_1/physical-pack-8": 32.8252695494996,
+      "projector_lens_2/physical-pack-9": 7.514137300316783,
+      "ac/0/x": 0.0,
+      "ac/0/y": 0.0,
+      "ac/1/x": 0.0,
+      "ac/1/y": 0.0,
+      "adapter_lens": -40.346205096048145,
+      "probe_tl12_lens": -87.34654067454956,
+      "probe_hpc_hexapole_x": -42.29197624456473,
+      "probe_hpc_hexapole_y": -48.80973509496967,
+      "entrance0x": 0.0,
+      "entrance0y": 0.0,
+      "entrance1x": 0.0,
+      "entrance1y": 0.0,
+      "qpolx": 0.019693648417442748,
+      "qpoly": 0.0005008400885642664
+    },
+    "c2_aperture_diameter_um": 100.0,
+    "c1_aperture_diameter_um": 1000.0,
+    "c3_aperture_diameter_um": 4000.0,
+    "gun_lens_voltage_kv": 0.7
+  },
+  "plate": {
+    "order": 6,
+    "phase_rad": [
+      0.013656734700785685,
+      0.0014933546395378865,
+      1.7057343732128871,
+      3.213156893503539,
+      7.31703344397762,
+      0.5722570999429578,
+      -8.561317358652937,
+      -27.288521850237306,
+      -4.474817637250037,
+      -4.91700602717285,
+      -3.120228320626892,
+      -13.514745123377818,
+      -3.252645600752206,
+      -8.756018508409655,
+      -6.936955793127544,
+      2.7199544244742517,
+      13.799105039920544,
+      1.768120430265853,
+      20.348399429719464,
+      -1.0087157183629842,
+      8.16887258288432,
+      -12.345159338445761,
+      -30.835809617240262,
+      50.49667304706164,
+      59.707524922103715,
+      -12.701079881455737,
+      1.8005237151160698
+    ],
+    "clear_radius_m": 5e-05,
+    "z_m": 0.7651,
+    "derivative_step": 1e-08,
+    "condition_number": 60.34957281278709
+  },
+  "passband_eV": [
+    300000.3,
+    300000.5
+  ],
+  "calibration": {
+    "seed": 531,
+    "launches": 16384,
+    "rays_at_plate": 2146,
+    "scrambles": [
+      {
+        "emitted": 16384,
+        "seed": 531
+      }
+    ]
+  },
+  "method": "Ideal nondispersive energy slit at gun exit and unit-transmission scalar phase at C2 downstream face. Additional design elements, not installed hardware.",
+  "basis": "sum of phase_rad[k]*(x/R)^i*(y/R)^(n-i), n=1..order, i=0..n"
+}

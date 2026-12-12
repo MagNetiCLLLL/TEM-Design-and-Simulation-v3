@@ -20,7 +20,7 @@ from temsim.component_representation import (
     SHARED_DEFLECTOR_HOSTS, belongs_to_material_selection, non_material_role, representation_note,
 )
 from temsim.manifest_editor import format_toml_value
-from temsim.part_model_document import PartModelDocument
+from temsim.assembly.part_model_document import PartModelDocument
 
 
 class _DimensionDelegate(QStyledItemDelegate):
@@ -35,11 +35,12 @@ class PartModelEditorPage(QWidget):
     saved = Signal(str)
     tip_editor_requested = Signal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, fem_currents=None):
         super().__init__(parent)
         from temsim.gui.part_model_view import PartModelView
 
         self.setObjectName("partModelEditorPage")
+        self._fem_currents = fem_currents
         self.session = None
         self._project_root = None
         self._project_paths = ()
@@ -187,6 +188,7 @@ class PartModelEditorPage(QWidget):
         material_layout = QVBoxLayout(materials_page)
         self.region = QComboBox()
         self.material = QComboBox()
+        self.material.setPlaceholderText("Choose a material")
         self.material.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.material.setMinimumContentsLength(12)
         from temsim.part_materials import material_catalog
@@ -516,7 +518,7 @@ class PartModelEditorPage(QWidget):
                     parent_key=values["parent_key"], include_children=values["include_children"], name=values["name"])
             # A malformed or unsupported CAD operation keeps the review dialog
             # open, instead of accepting then clearing the previous viewport.
-            from temsim.part_model_3d import part_model_from_document
+            from temsim.assembly.part_model_3d import part_model_from_document
             part_model_from_document(candidate.document, selected,
                 runtime_values=self._model_runtime_values() if same_file else {})
             candidate.assert_source_current()
@@ -578,7 +580,7 @@ class PartModelEditorPage(QWidget):
         """Return an explicitly identified native material winding and drive."""
         if self.session is None or self._selected_key is None:
             return None
-        from temsim.cad_round_winding import round_winding_envelope
+        from temsim.cad.round_winding import round_winding_envelope
         from temsim.coil_reference_metadata import ROUND_LENS_PROFILES
 
         parts = {part["key"]: part for part in self.session.document["parts"]}
@@ -648,7 +650,8 @@ class PartModelEditorPage(QWidget):
             self._message(("Multipole winding and signed current biases staged as one undoable change. "
                            if multipole else "Radial winding CAD staged as one undoable change; native optical strength is unchanged. "
                            if probe else "Transverse winding and signed current biases staged as one undoable change. "
-                           if transverse else "Winding and owner current staged as one undoable change. ")
+                           if transverse else "Winding geometry staged. FEM excitation is unchanged. "
+                           if self._fem_currents is not None else "Winding and owner current staged as one undoable change. ")
                 + "Save writes the draft; the live instrument is unchanged."
                 + (" " + preview_notice if preview_notice else ""), error=bool(preview_notice))
 
@@ -667,7 +670,7 @@ class PartModelEditorPage(QWidget):
         else:
             dialog = WindingConfigurationDialog(part, owner, parts,
                 runtime_values=self._model_runtime_values().get(owner["key"], {}),
-                commit=commit, parent=self)
+                commit=commit, parent=self, fem_currents=self._fem_currents)
         self._winding_dialog = dialog
 
         def finished(_result):
@@ -692,7 +695,7 @@ class PartModelEditorPage(QWidget):
         """Track material openings separately from field-only operating values."""
         if self.session is None or self._selected_key is None:
             return ()
-        from temsim.part_model_apertures import _opening, is_strip_aperture
+        from temsim.assembly.part_model_apertures import _opening, is_strip_aperture
         from temsim.energy_filter_model_3d import slit_render_dependency, supports_energy_filter_part
         from temsim.multipole_winding import is_primary_multipole
 
@@ -830,6 +833,18 @@ class PartModelEditorPage(QWidget):
             from temsim.tip_emission_view import emission_parameter_information
             meaning, impact = emission_parameter_information(part, path,
                 self._model_runtime_values().get(part["key"]), meaning, impact)
+        if self._fem_currents is not None and self._document_is_active():
+            if tuple(path[:2]) == ("parts", "feg_tip"):
+                impact = replace(impact, status="unsupported", active=False, label="Fixed FEM tip",
+                    detail="The archived launch population requires the original emitting tip. "
+                           "The current FEM solver rejects changes to its geometry or emission model.")
+            elif path[-1] == "ideal_coil_current_a_at_100_percent":
+                impact = replace(impact, status="inactive", active=False, label="Ideal-coil calibration",
+                    detail="Use Rebuild fields to change the signed FEM winding current.")
+            elif impact.status == "unknown":
+                impact = replace(impact, label="Check during FEM rebuild",
+                    detail="The solver checks saved geometry against the supported instrument before solving. "
+                           "A successful CAD preview alone does not verify the FEM input.")
         if non_material_role(part):
             label = (field.label if field is not None else "Stored " + " / ".join(
                 str(piece).removesuffix("_" + meaning.unit).replace("_", " ") for piece in path[2:]))
@@ -873,6 +888,8 @@ class PartModelEditorPage(QWidget):
                          "configuration_required": "Setup", "unknown": "Check"}.get(impact.status, "Check")
                 if impact.label == "Reference tip definition":
                     short = "Reference"
+                elif impact.label == "Fixed FEM tip":
+                    short = "Fixed"
                 elif impact.label == "Derived from active emission":
                     short = "Derived"
                 parameter_part = parts_by_key.get(path[1], {}) if len(path) > 1 and path[0] == "parts" else {}
@@ -927,6 +944,10 @@ class PartModelEditorPage(QWidget):
                   "failed": "Calculation failed"}[self._calculation_status]
         lines = [mode_label]
         details = [self._calculation_detail]
+        fem = self._fem_currents is not None and self._document_is_active()
+        if fem:
+            lines = ["Hard-Edge Lens FEM"]
+            details = ["Save geometry, then use Rebuild fields to validate the edited instrument and trace it."]
         source_changed = False
         if self.session is not None and not self._saving:
             try:
@@ -935,7 +956,10 @@ class PartModelEditorPage(QWidget):
                 source_changed = True
                 lines.append("Source changed or unavailable · displayed dimensions need reload")
                 details.append(str(exc) + "\nResolve any draft, then reopen the source or reload the catalog.")
-        if self.session is not None and self._selected_key in parts:
+        if fem:
+            if self.session.dirty or self._invalid_inputs:
+                lines.append("Unsaved draft. The selected field solution remains unchanged.")
+        elif self.session is not None and self._selected_key in parts:
             from temsim.parameter_impact import component_impact_summary, describe_parameter_impact
             summary = component_impact_summary(parts[self._selected_key], by_key=parts,
                                                simulation_mode=mode, descriptors=descriptors,
@@ -1122,7 +1146,7 @@ class PartModelEditorPage(QWidget):
         if not self._material_editing_enabled():
             return
         from copy import deepcopy
-        from temsim.part_model_features import default_model_3d
+        from temsim.assembly.part_model_features import default_model_3d
         part = self.session.part(self._selected_key)
         model = deepcopy(part.get("model_3d") or default_model_3d(part))
         kind = self.base_shape.currentData()
@@ -1168,7 +1192,7 @@ class PartModelEditorPage(QWidget):
         center, axis, depth = [(inner + diameter) * 0.25, 0.0, 0.0], "z", length * 1.2
         hit = next((item for item in reversed(self._topology_selection) if item.get("key") == self._selected_key), None)
         if hit and hit.get("point") is not None:
-            from temsim.part_model_features import feature_placement
+            from temsim.assembly.part_model_features import feature_placement
             from temsim.energy_filter_model_3d import energy_filter_feature_hit, supports_energy_filter_part
             point, normal = hit["point"], hit.get("normal", [0, 0, 1])
             if supports_energy_filter_part(part):
@@ -1544,8 +1568,8 @@ class PartModelEditorPage(QWidget):
         self._render(preserve_view=preserve_view)
         self._sync_source_context()
         is_tip = bool(part.get("tip_particle_model"))
-        self.tip_emission_button.setVisible(is_tip and key == "feg_tip")
-        self.tip_emission_button.setEnabled(self._document_is_active())
+        self.tip_emission_button.setVisible(is_tip and key == "feg_tip" and self._fem_currents is None)
+        self.tip_emission_button.setEnabled(self._fem_currents is None and self._document_is_active())
         self.tip_detail_button.setVisible(is_tip)
         self._update_buttons()
         if emit:
@@ -1562,7 +1586,10 @@ class PartModelEditorPage(QWidget):
             self._fit_loaded_emission = True
             return
         if not self.view.fit_region(self._selected_key, "emitting_cap"):
-            self._message("No active curved emitting surface in this model. Use Tip model / emission to inspect the selected source.")
+            if self._fem_currents is not None:
+                self._message("The FEM calculation uses the fixed tip specified by its solved electrodes.")
+            else:
+                self._message("No active curved emitting surface in this model. Use Tip model / emission to inspect the selected source.")
 
     def _sync_view_selection(self):
         """A selected assembly highlights its material children as one component."""
@@ -1581,7 +1608,7 @@ class PartModelEditorPage(QWidget):
     def _load_parameters(self):
         if self.session is None or self._selected_key is None:
             return
-        from temsim.part_model_3d import part_dimension_specs
+        from temsim.assembly.part_model_3d import part_dimension_specs
         runtime_values = self._model_runtime_values()
         fields = part_dimension_specs(self.session.document, self._selected_key, runtime_values=runtime_values)
         base = self.session.part(self._selected_key).get("model_3d", {}).get("base", {})
@@ -1608,7 +1635,9 @@ class PartModelEditorPage(QWidget):
                 value = QTableWidgetItem(self._invalid_inputs.get(tuple(field.path), formatted))
                 value.setData(Qt.ItemDataRole.UserRole, field.path)
                 value.setData(Qt.ItemDataRole.UserRole + 2, field)
-                if not field.editable:
+                if not field.editable or (self._fem_currents is not None
+                                          and tuple(field.path[:2]) == ("parts", "feg_tip")
+                                          and self._document_is_active()):
                     value.setFlags(value.flags() & ~Qt.ItemFlag.ItemIsEditable)
                     value.setForeground(Qt.GlobalColor.gray)
                 for item in (label, value):
@@ -1738,6 +1767,8 @@ class PartModelEditorPage(QWidget):
         key = self.material.currentData()
         row = next((item for item in self._materials if item["material_key"] == key), {})
         self.material_hint.set_reference(row.get("scope", ""), row.get("bh_material", {}).get("source_url"))
+        self.assign_button.setEnabled(key is not None and self._preview_token is None
+                                      and self._region_material_editing_enabled())
 
     def _aperture_changed(self):
         if not self._loading and self.aperture.currentData() is not None:
@@ -1751,6 +1782,8 @@ class PartModelEditorPage(QWidget):
         from temsim.part_materials import material_for_region, material_application_scope
         self._selected_region = self.region.currentData() or "body"
         self._sync_view_selection()
+        # Never carry a previous selection into an unspecified or read-only part.
+        self.material.setCurrentIndex(-1)
         if non_material_role(self.session.part(self._selected_key)):
             self.material_current.setText(representation_note(self.session.part(self._selected_key)))
             return
@@ -1766,14 +1799,8 @@ class PartModelEditorPage(QWidget):
             return
         try:
             assignment = material_for_region(self.session.part(self._selected_key), self._selected_region)
-            current_class = self.session.part(self._selected_key).get("material_class", "").lower()
-            material_key = assignment["material_key"] if assignment else (
-                "copper" if "copper" in current_class or "winding" in current_class else
-                "nonmagnetic_stainless_steel" if "nonmagnetic" in current_class else "femm_pure_iron"
-            )
-            index = self.material.findData(material_key)
-            if index >= 0:
-                self.material.setCurrentIndex(index)
+            if assignment:
+                self.material.setCurrentIndex(self.material.findData(assignment["material_key"]))
             self.material_current.setText("Assigned: " + assignment["label"] if assignment else
                 "Current: " + self.session.part(self._selected_key).get("material_class", "Unspecified") + " (existing model default)")
             self.material_current.setText(self.material_current.text() + "\n\n" +
@@ -1783,7 +1810,7 @@ class PartModelEditorPage(QWidget):
         self._update_buttons()
 
     def assign_material(self):
-        if not self._region_material_editing_enabled():
+        if self.material.currentData() is None or not self._region_material_editing_enabled():
             return
         try:
             self.session.assign_material(self._selected_key, self.material.currentData(), self._selected_region)
@@ -1986,7 +2013,7 @@ class PartModelEditorPage(QWidget):
                             registration=values["registration"], key=values["key"], name=values["name"])
                     # Validate the mesh before replacing the current session.
                     # This only consumes the worker's tessellation, not OCC.
-                    from temsim.part_model_3d import part_model_from_document
+                    from temsim.assembly.part_model_3d import part_model_from_document
                     part_model_from_document(candidate.document, selected_key)
                     self.session = candidate
                     self._invalid_inputs = {}
@@ -2063,7 +2090,7 @@ class PartModelEditorPage(QWidget):
     def _geometry_aperture_indices(self):
         # Omitted indices already mean zero. Navigating to another component
         # must not invalidate an unchanged material check merely by its key.
-        from temsim.part_model_apertures import is_strip_aperture
+        from temsim.assembly.part_model_apertures import is_strip_aperture
         if (self.session is not None and self._selected_key is not None
                 and self._aperture_index and is_strip_aperture(self.session.part(self._selected_key))):
             return {self._selected_key: self._aperture_index}
@@ -2078,9 +2105,9 @@ class PartModelEditorPage(QWidget):
                 self._cad_geometry_dialog.show()
                 self._cad_geometry_dialog.raise_()
             return
-        from temsim.cad_assembly_edit import build_current_assembly_edit_catalog, assembly_edit_context_is_current
+        from temsim.cad.assembly_edit import build_current_assembly_edit_catalog, assembly_edit_context_is_current
         from temsim.gui.cad_geometry_job import CadGeometryJob, CadGeometryProgress
-        from temsim.cad_edit_validation import build_edit_validation_request, finalize_edit_validation
+        from temsim.cad.edit_validation import build_edit_validation_request, finalize_edit_validation
         try:
             # A physically buildable draft may intentionally intersect a
             # neighbour while being edited. Material checks must list those
@@ -2185,8 +2212,8 @@ class PartModelEditorPage(QWidget):
         dialog.show()
 
     def _geometry_report_is_current(self):
-        from temsim.cad_edit_validation import validation_is_current
-        from temsim.cad_assembly_edit import assembly_edit_context_is_current
+        from temsim.cad.edit_validation import validation_is_current
+        from temsim.cad.assembly_edit import assembly_edit_context_is_current
         return bool(self._cad_validation_report is not None and self.session is not None and
             str(self.session.path.resolve()) == self._cad_validation_request["catalog"].get(
                 "edit_context", {}).get("draft_path") and
@@ -2412,7 +2439,7 @@ class PartModelEditorPage(QWidget):
             control.setEnabled(material)
         self.region.setEnabled(material and self._preview_token is None)
         region_ready = self._preview_token is None and self._region_material_editing_enabled()
-        self.assign_button.setEnabled(region_ready)
+        self.assign_button.setEnabled(region_ready and self.material.currentData() is not None)
         self.material.setEnabled(region_ready)
         model = self.session.part(self._selected_key).get("model_3d", {}) if material else {}
         self.reset_model_button.setEnabled(material and bool(model))

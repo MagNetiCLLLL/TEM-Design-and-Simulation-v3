@@ -73,10 +73,6 @@ class HighOrderRoundLensPotential:
         object.__setattr__(self, "valid_radius_m", radius)
         object.__setattr__(self, "digest", json_digest(self.to_metadata()))
 
-    @classmethod
-    def from_native(cls, native, *, radial_order=3, valid_radius_m=None, axial_domain="native_support",remote_domain="strict"):
-        return cls(native, radial_order, valid_radius_m, axial_domain,remote_domain)
-
     @property
     def source_id(self):
         return self.native.lens_key
@@ -257,18 +253,5 @@ class HighOrderRoundLensPotential:
         return self._checked_values(local,{"A_t_m": a@rotation.T,
                 "jac_A_t": np.einsum("ai,...ij,bj->...ab", rotation, jac, rotation),
                 "hess_A_t_per_m": np.einsum("ai,...ijk,bj,ck->...abc", rotation, hess, rotation, rotation)})
-
-    def maxwell_residual(self, positions_m):
-        """Exact analytical truncation residual; no residual projection/removal."""
-        local = self._local(positions_m)
-        n = (self.radial_order-1)//2
-        d = self.axial_derivatives(local[..., 2], 2*n+2)[-1]
-        s = np.sum(local[..., :2]**2, axis=-1)
-        factor = (-1.)**(n+1)*s**n*d/(2.**(2*n+1)*math.factorial(n)*math.factorial(n+1))
-        # curl(B)_phi = -c_n r^(2n+1) B0^(2n+2).
-        curl = np.stack((-local[..., 1]*factor, local[..., 0]*factor, np.zeros_like(factor)), axis=-1)
-        return {"div_B_t_per_m": np.zeros(local.shape[:-1]),
-                "curl_B_t_per_m": curl@self.registration.rotation_array.T}
-
 
 __all__ = ("HighOrderRoundLensPotential",)

@@ -96,12 +96,13 @@ class ApproximationLensPanel(QGroupBox):
         self.error.clear()
         self.pages.setCurrentIndex(0 if mode == "thin" else 1)
         if mode == "thin":
-            self.plane.setText(f"{controls['z_mm']:.12g}")
-            self.field.setText(f"{controls['field_t']:.12g}")
+            # Apply submits the whole group, including untouched values.
+            self.plane.setText(str(controls["z_mm"]))
+            self.field.setText(str(controls["field_t"]))
             self.integrals.setText(f"∫B dz = {controls['field_integral_t_mm']:.8g} T·mm    "
                                    f"∫B² dz = {controls['focus_integral_t2_mm']:.8g} T²·mm")
         else:
-            self.current.setText(f"{controls['current_a']:.12g}")
+            self.current.setText(str(controls["current_a"]))
             self.current_source.setText(controls.get("current_source", "Editable instrument"))
             self.coil_plane.setText(f"{controls['z_mm']:.8g} mm")
             self.field_result.setText(f"{controls['field_t']:.9g} T")
@@ -123,9 +124,9 @@ class ApproximationLensPanel(QGroupBox):
             return
         row = self.windings[idx]
         self.turns.setText(str(row["turns"]))
-        self.inner.setText(f"{row['inner_diameter_mm']:.12g}")
-        self.outer.setText(f"{row['outer_diameter_mm']:.12g}")
-        self.intervals.setText(" | ".join(f"{a:.12g}, {b:.12g}" for a,b in row["axial_intervals_mm"]))
+        self.inner.setText(str(row["inner_diameter_mm"]))
+        self.outer.setText(str(row["outer_diameter_mm"]))
+        self.intervals.setText(" | ".join(f"{a}, {b}" for a, b in row["axial_intervals_mm"]))
 
     def _apply(self, callback, parameter):
         try:

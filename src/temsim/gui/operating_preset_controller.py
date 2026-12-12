@@ -6,7 +6,7 @@ from time import perf_counter
 from threading import Event
 from temsim import input_io
 
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
+from PySide6.QtCore import QObject, QRunnable, Signal
 
 from temsim.column.state_layout import apply_physical_layout_to_state
 from temsim.operating_modes import (

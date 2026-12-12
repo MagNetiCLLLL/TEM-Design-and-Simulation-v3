@@ -1,7 +1,7 @@
 # Hard-Edge Lens FEM
 
 Hard-Edge Lens FEM is one of the three calculation methods of the workbench (with Thin lens and Ideal coil).
-It traces electrons from the emitting tip to the detector through fields solved by the finite element method (FEM).
+It traces electrons from the emitting tip to the specimen entrance through fields solved by the finite element method (FEM). The [separate phase-plate study](nanoprobe/hybrid_probe.md) reconstructs diffraction there and tests a thin Si specimen with abTEM.
 The GUI key is `hard_edge_lens_fem`. The executor lives in `tools/nanoprobe_total_field/`.
 The column-side integration lives in `src/temsim/physics/joint_fem_column.py`.
 
@@ -13,28 +13,38 @@ The decisions behind the model were made on 2026-12-05 and 2026-12-06.
 The method answers this question: which beam does the designed column deliver when each lens is a real magnetic circuit, but each lens acts only near its own working gap?
 
 "Hard edge" means that every lens field is cut to an axial window around its gap. Outside the window the field is exactly zero.
-The lenses therefore cannot couple through stray field. Each lens can be adjusted and understood on its own, as in a real column where the lenses are magnetically shielded from one another.
+Truncation removes distant stray fields. Windings can still share a magnetic circuit or have overlapping windows. In particular, the present C1 and C2 responses peak in the same gap. See the [Nanoprobe optical review](nanoprobe/nanoprobe_optical_review.md) for the measured overlap, source-image checks and sampling limits.
 
 ## 2. Pipeline
+
+See [the current Nanoprobe relay trial](nanoprobe/nanoprobe_hexapole_validation.md) for the near-axis field correction and validation. The [earlier flux study](nanoprobe/nanoprobe_relay_optimisation.md) describes the round field. The [condenser study](nanoprobe/condenser_geometry_study.md) compares three C1/C2 geometries separately.
 
 `tools/nanoprobe_total_field/rebuild.py <new output dir> --settings <settings.json>` runs the stages in order:
 
 1. **Electrostatics** (`electric.py`, `gun_shield_electric.py`). The gun electrodes, the accelerator model (Section 6) and the grounded column liners are solved in an axisymmetric cut-cell FEM. The result is saved as a transport field.
 2. **Magnetostatics** (`magnetic.py`). The complete 3D magnetic circuits of the gun and column are solved: coils, pole pieces, yokes, cartridges and sleeves.
-3. **Bore tables** (`bore.py`). The field in the beam bore is sampled into polar tables for the gun and for the column, and the hard-edge mask (Section 4) is applied.
+3. **Bore tables** (`bore.py`). A common linear finite element matrix is reused to solve each excited winding. Each contribution is sampled in the beam bore and clipped to its own window before summation.
 4. **Tip transport and column trace.** Particles are emitted from the tip model and traced through the electric field and the bore tables to the gun exit, then through the column.
 5. **Checks and report** (`field_check.py`, `report.py`). They cover field continuity at the gun/column interface, the gun crossover rule (Section 8), the column crossover rules and the figures.
 
 Outputs are never overwritten. Every run writes into a new directory.
+
+The standalone FEM workers check CPU and memory headroom before admission. They reserve at least 25% of the host at launch and use at most half the logical CPUs, respecting lower thread limits. On Windows the rebuild job and common solver workers also cap committed memory. This limits the workbench's allocation. Other applications can change total system use while a run is in progress.
 
 ## 3. Magnetic model
 
 * **Complete circuits.** The FEM includes the whole iron path of each lens: pole pieces, yokes and the shared C1/C2 pole-piece cartridge. The objective circuit is closed through its pole gap. Lens strength per ampere is therefore that of the closed circuit, not of a bare coil.
 * **Linear iron** (`[magnetic] material_model = "linear"`). Saturation and B-H curves are not used. Each iron region has a constant relative permeability. By default this is the maximum secant `B / (mu0 H)` of its material curve (about 18300 for `armco_pure_iron`, about 96200 for `permenorm_5000_h2`). Material names are labels only. Values can be overridden per material in `[magnetic.relative_permeability]` and per named region in `[magnetic.region_relative_permeability]`.
 * **Rotationally symmetric round lenses** (`[bore] round_lens_symmetry = true`). Round lenses keep only the `m = 0` term. Multipoles keep their own excited order within `multipole_window_margin_mm` of their winding.
-* **Linear superposition.** With linear iron, the field is linear in the currents. Per-winding unit fields can therefore be scaled and added, which `excitation_field.py` uses.
+* **Linear superposition.** With linear iron, the field is linear in the currents. A current scan resizes the selected winding contributions in the verified basis of the active working point. Geometry, permeability and the electric field stay fixed during that scan.
 
 ## 4. Hard-edge windows
+
+### What counts as magnetic geometry
+
+Round lenses retain the rotationally symmetric return, pole tips, functional bore and working gap. The mechanical CAD includes the one-sided sample-holder opening through the objective housing and return bridge. For Hard-Edge, [the winding and material matcher](../tools/nanoprobe_total_field/installed_cad.py) reads the bridge's complete annulus directly from its current section before that lateral cut. A change in bore, radial profile, axial extent or assigned iron still reaches the geometry check. This simplification applies to local mounting access. It leaves the independent multipole orders, physical aperture stops and [mechanical collision checks](mechanical/instrument/README.md) intact.
+
+### Window definition
 
 Implemented in `src/temsim/physics/hard_edge_lens.py` and applied in `bore.py`. Settings are in `[hard_edge]` of `configs/physics/nanoprobe_total_field.toml`.
 
@@ -63,7 +73,7 @@ Higher multipole orders decay faster (first zero of `J_m`), so `j01` is the cons
 | Multipole or dipole winding | Axial extent of its coils | Its own part's bore, else the widest bore at its centre |
 
 The window is the gap extended by `L` on each side.
-Only excited sources (non-zero current) open a window. The mask is the union of the windows.
+Each excited source (non-zero current) has its own window. A source contributes zero outside that window, including inside any other source's window.
 Gaps and bores are read from the shared column manifest, so a geometry change applies here automatically.
 
 ### Shield planes and smoothing
@@ -71,17 +81,27 @@ Gaps and bores are read from the shared column manifest, so a geometry change ap
 * `shield_planes_from_tip_mm` lists hard planes that no window may cross. A window is cut at the nearest plane on either side of its gap. A plane inside a working gap is an error. The default plane is the gun exit (450 mm from the tip), so no column lens field enters the gun.
 * `edge_smoothing_mm = 0` gives a pure step. A positive value adds a raised-cosine ramp of that length outside each window edge. Cuts at shield planes stay hard.
 
+### Divergence-free edges
+
+The window multiplies each winding's vector potential, not its field: `B_w = curl(m A) = m B + m'(z) z_hat x A`, in the gauge `A_r = 0`, where `A_theta(r, theta) = (1/r) * integral_0^r r' B_z(r', theta) dr'` (`physics/hard_edge_lens.py: windowed_field`).
+
+* Inside a window and outside it, the table is the native field times `m`.
+* Where `m` changes, a radial field `B_r = -m' A_theta` is added. On the sample grid `m'` is the central difference of the sampled window, so at a hard edge the two nodes on either side of the step carry it, and its axial integral is `-A_theta` times the step.
+
+Multiplying the field alone would leave `div B = m' B_z` at each edge: `B_z` would step to zero with no radial field. That breaks Busch's theorem. Every ray crossing an edge would keep a spurious canonical angular momentum, and the probe would get a skew first-order landing term (about 8 um/rad on the Nanoprobe Normal design of 2026-12-09, with D95 0.44 um instead of 0.12 um).
+
+Receipts record this as `hard_edge_lens.windowing = "divergence-free-vector-potential-v1"`. The field check accepts contributions on the edge nodes only for receipts with that tag.
+
 ### Native and truncated tables
 
 | File | Content |
 | --- | --- |
 | `*-gun.npz`, `*-column.npz` | Hard-edged bore tables used for tracing |
 | `*-gun-native.npz`, `*-column-native.npz` | Complete-circuit field before masking, for comparison |
-| `*-bore.json` (`hard_edge_lens` record) | Windows, gaps, decay lengths and the fraction of on-axis `integral B^2` kept (`axial_B2_kept_gun`, `axial_B2_kept_column`) |
+| `*-windings.npz` | Individually clipped winding contributions used for scans |
+| `*-bore.json` (`hard_edge_lens` record) | Windows, gaps, decay lengths, basis checksum and superposition error against the full native potential |
 
-With the closed circuits, the windows keep more than 99.999 % of each lens's on-axis `integral B^2`.
-
-`field_check.py` applies the same mask before it compares fields, so the checks test the fields that are actually traced.
+`field_check.py` compares the native tables with the full native field and independently reconstructs the tracking tables from the checked winding basis. The field section shows the native pole-piece field. Its single-electron overlay uses the clipped transport field from the same working point.
 
 ## 5. Segmented accelerator sleeve
 
@@ -115,7 +135,7 @@ This mode is kept for the future non-uniform accelerator model.
 ## 7. FEM-own gun-lens excitation
 
 The gun-lens voltage (kV, relative to the tip) is a Hard-Edge Lens FEM excitation. It is not taken from the shared `FEG.toml` default, and the other methods do not read it.
-It is resolved in this order (`joint_fem.fem_gun_lens_voltage_kv`):
+It is resolved in this order (`temsim.fem.profiles.fem_gun_lens_voltage_kv`):
 
 1. the rebuild setting `gun_lens_voltage_kv`;
 2. the run's `excitation.json`;
@@ -150,6 +170,8 @@ The check is `optics/relative_crossovers.gun_crossover_report` (schema `gun-axis
 * The method reads only its own excitations: the saved working point, `excitation.json`, `[excitation]`, and the rebuild settings. It never reads the thin-lens or ideal-coil stores, and they never read it.
 * Physical geometry (coils, poles, yokes, cartridges, sleeves, electrodes) comes from the shared manifests. A geometry change applies to every method.
 * Method-only physics parameters stay in `configs/physics/nanoprobe_total_field.toml`: permeability, hard-edge windows, the accelerator field model and the gun-lens default.
+* Ray Diagram, single-electron emission and lens current scans use the same selected FEM working point. If the installed geometry or FEM configuration changes, rebuild the fields before tracing. The historical scan can still be opened for comparison.
+* The lens scan starts with a 0.1° launch cone at the gun. Use the aperture and specimen counts to check transmission before interpreting focus or aberrations.
 
 ## 10. Configuration keys
 

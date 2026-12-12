@@ -8,14 +8,15 @@ from pathlib import Path
 import subprocess
 import sys
 
-import psutil
-
 from native_paths import ROOT
-from temsim.joint_fem import (APERTURE_ELECTRODES, fem_aperture_openings, fem_gun_lens_voltage_kv,
-                              input_file, load_profile)
+from temsim.fem.profiles import (APERTURE_ELECTRODES, default_fem_profile, fem_aperture_openings, fem_gun_lens_voltage_kv,
+                                 input_file, load_profile, validate_objective_currents)
 
 
 def prepare_drives(point, settings):
+    if isinstance(settings, dict) and "schema" in settings:
+        from temsim.fem.relay import trial_currents
+        settings = {"current_A": trial_currents(point, settings)}
     if point.get("format") != "nanoprobe-total-field-v1":
         raise ValueError("Choose a native total-field working point.")
     if not isinstance(settings, dict) or set(settings) - {"current_A", "gun_lens_voltage_kv", *APERTURE_ELECTRODES}:
@@ -33,6 +34,7 @@ def prepare_drives(point, settings):
         if current and key.startswith(("entrance", "ac/")):
             raise ValueError(f"The native zero-scan model requires zero saddle-coil current for {key}.")
         drives[key] = float(current)
+    validate_objective_currents(drives)
     electrode = load_profile(input_file(point, "electrodes"))["request"]
     openings = fem_aperture_openings(electrode, settings)
     for key, value in openings.items():
@@ -71,6 +73,8 @@ def rebuild(destination, manifest, settings, prepare_only=False):
     run("electric", *electric_args)
     run("gun_shield_field", "--output", str(destination), "--level", "2")
     case = "magnetic2-p2"
+    run("pole_piece_field", str(destination), "--section-only",
+        "--output", str(destination / (case + "-section.npz")))
     run("trial", "gun", case)
     run("trial", "column", case)
     run("report", case)
@@ -81,12 +85,12 @@ def rebuild(destination, manifest, settings, prepare_only=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
-    parser.add_argument("--profile", type=Path, default=ROOT / "configs/operating_modes/nanoprobe_total_field/working-point.json")
+    parser.add_argument("--profile", type=Path, default=default_fem_profile())
     parser.add_argument("--settings", type=Path, help="JSON signed winding currents and C1/C2/C3 aperture diameters.")
     parser.add_argument("--prepare-only", action="store_true", help="Check geometry, excitation, source and electrode grid without solving.")
     args = parser.parse_args()
-    process = psutil.Process()
-    process.cpu_affinity(sorted(process.cpu_affinity())[:max(1, (os.cpu_count() or 2)//2)])
+    from temsim.fem.resources import limit_worker
+    _, memory_budget = limit_worker()
     if os.name == "nt":
         import win32api
         import win32job
@@ -95,7 +99,7 @@ def main():
         job = win32job.CreateJobObject(None, f"NanoprobeRebuild{os.getpid()}")
         policy = win32job.QueryInformationJobObject(job, win32job.JobObjectExtendedLimitInformation)
         policy["BasicLimitInformation"]["LimitFlags"] |= win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | win32job.JOB_OBJECT_LIMIT_JOB_MEMORY
-        policy["JobMemoryLimit"] = psutil.virtual_memory().total // 2
+        policy["JobMemoryLimit"] = memory_budget
         win32job.SetInformationJobObject(job, win32job.JobObjectExtendedLimitInformation, policy)
         win32job.AssignProcessToJobObject(job, win32api.GetCurrentProcess())
         global _worker_job

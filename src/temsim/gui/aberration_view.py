@@ -26,7 +26,6 @@ from PySide6.QtWidgets import (
 
 from temsim.optics.aberrations import (
     SYSTEM_COEFFICIENT_ROWS,
-    effective_aberration_comparison,
     _aberration_cache_signature,
 )
 from temsim.physics.beam_statistics import branch_sample_statistics

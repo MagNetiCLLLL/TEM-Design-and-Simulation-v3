@@ -1,0 +1,1423 @@
+{
+  "schema": "nanoprobe-hexapole-validation-v1",
+  "date": "2026-12-11",
+  "full_column": {
+    "previous_currents": {
+      "schema": "fem-angular-sampling-study-v1",
+      "method": "Independent scrambled Sobol quadrature of uniform emission-site and local tangent azimuths conditional on the paired archive's joint radius and energy distribution.",
+      "limits": "Angular refinement only. Effective counts are weight diagnostics, not independent sample counts. Radial, energy, field and coherent-wave convergence are untested.",
+      "metrics": "Current-weighted about the landing centroid. D95 is a diameter. Alpha95 uses atan of the magnitude of the slope relative to the mean slope. linear_focus projects these same rays along their surface tangents (positive downstream). These are separate RMS and D95 estimates, not field-traced focal planes.",
+      "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3",
+      "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+      "field_sha256": "ea13e620ef5403770ddfc7371fb04d032d9b2bd1e8639471692f155676e4cd21",
+      "base_solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "relay_trial": {
+        "schema": "nanoprobe-relay-trial-v1",
+        "reference": {
+          "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+          "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+          "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+          "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+          "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+        },
+        "current_A": {
+          "probe_hp1_hexapole": 2.3699079220550012,
+          "probe_hp2_hexapole": 3.207226209306049,
+          "probe_hpol_hexapole_x": -22.58805950999269,
+          "probe_hpol_hexapole_y": 39.86152846435709,
+          "mini_condenser/physical-pack-3": 137.24609784256376,
+          "objective_lens/physical-pack-4": -11.71304129094938,
+          "objective_lens/physical-pack-5": -11.71304129094938,
+          "probe_tl12_lens": -87.33199484789596,
+          "probe_hpc_hexapole_x": 26.67145518156103,
+          "probe_hpc_hexapole_y": -101.18217476084358,
+          "qpolx": 0.01441158648621078,
+          "qpoly": -0.005095373720621085
+        },
+        "qualification": "Old signed currents re-evaluated on v3 for the matched control. Search metadata dates to v2.",
+        "search": {
+          "training_seed": 51,
+          "training_launches": 1024,
+          "training_survivors": 364,
+          "final_evaluations": 5,
+          "termination": "Evaluation budget reached",
+          "objective": "Current-weighted geometric RMS with a 12 nm/mrad penalty on individual slope-magnitude changes. TL12 and Mini relative changes are regularised. No resolution threshold."
+        }
+      },
+      "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+      "specimen_mm": 1599.1999974999999,
+      "proposal_inward_mc_per_nm": 0.000302,
+      "band_edges_mc": [
+        4e-05,
+        7e-05,
+        0.00015
+      ],
+      "runs": [
+        {
+          "emitted": 1024,
+          "seed": 60,
+          "sample": 370,
+          "sample_pA": 134.2285352757871,
+          "effective_rays": 239.7128904621711,
+          "effective_source_pairs": 100.75994657118336,
+          "rms_radius_nm": 5.087762009568131,
+          "d95_nm": 20.250941266005082,
+          "alpha95_mrad": 28.66802196614802,
+          "linear_focus": {
+            "rms_offset_nm": -133.76597892766117,
+            "rms_radius_nm": 4.199442114448155,
+            "d95_offset_nm": -142.20693332959473,
+            "d95_nm": 12.662462176717161
+          },
+          "emitted_uA": 15.0,
+          "gun_exit": 900,
+          "landed_by_band": [
+            322,
+            48,
+            0,
+            0
+          ]
+        },
+        {
+          "emitted": 1024,
+          "seed": 61,
+          "sample": 342,
+          "sample_pA": 123.77812429976241,
+          "effective_rays": 221.75676044155762,
+          "effective_source_pairs": 99.21987588469639,
+          "rms_radius_nm": 4.629650448598023,
+          "d95_nm": 19.548835656781797,
+          "alpha95_mrad": 28.125283450749322,
+          "linear_focus": {
+            "rms_offset_nm": -98.6808765657156,
+            "rms_radius_nm": 4.165364737535816,
+            "d95_offset_nm": -125.036000948283,
+            "d95_nm": 12.530237578122872
+          },
+          "emitted_uA": 15.0,
+          "gun_exit": 902,
+          "landed_by_band": [
+            298,
+            44,
+            0,
+            0
+          ]
+        },
+        {
+          "emitted": 4096,
+          "seed": 62,
+          "sample": 1408,
+          "sample_pA": 136.7448178844734,
+          "effective_rays": 375.43705912687165,
+          "effective_source_pairs": 136.18799588538224,
+          "rms_radius_nm": 4.759407979279613,
+          "d95_nm": 20.707242580512276,
+          "alpha95_mrad": 28.638660766726925,
+          "linear_focus": {
+            "rms_offset_nm": -111.38457014331847,
+            "rms_radius_nm": 4.166729451052843,
+            "d95_offset_nm": -142.43555916660318,
+            "d95_nm": 12.90261408428493
+          },
+          "emitted_uA": 15.0,
+          "gun_exit": 3590,
+          "landed_by_band": [
+            1232,
+            172,
+            4,
+            0
+          ]
+        },
+        {
+          "emitted": 4096,
+          "seed": 63,
+          "sample": 1410,
+          "sample_pA": 143.25430251482743,
+          "effective_rays": 309.10928915412,
+          "effective_source_pairs": 121.6424063023384,
+          "rms_radius_nm": 4.559138277286299,
+          "d95_nm": 19.039385485823008,
+          "alpha95_mrad": 28.42545890181999,
+          "linear_focus": {
+            "rms_offset_nm": -97.42140256856815,
+            "rms_radius_nm": 4.09749472628388,
+            "d95_offset_nm": -129.58702201040393,
+            "d95_nm": 12.155492060945232
+          },
+          "emitted_uA": 15.0,
+          "gun_exit": 3586,
+          "landed_by_band": [
+            1228,
+            176,
+            6,
+            0
+          ]
+        }
+      ],
+      "comparison": [
+        {
+          "emitted": 1024,
+          "repeats": 2,
+          "metrics": {
+            "sample_pA": {
+              "mean": 129.00332978777476,
+              "minimum": 123.77812429976241,
+              "maximum": 134.2285352757871,
+              "change_from_previous_mean": null
+            },
+            "rms_radius_nm": {
+              "mean": 4.858706229083078,
+              "minimum": 4.629650448598023,
+              "maximum": 5.087762009568131,
+              "change_from_previous_mean": null
+            },
+            "d95_nm": {
+              "mean": 19.899888461393438,
+              "minimum": 19.548835656781797,
+              "maximum": 20.250941266005082,
+              "change_from_previous_mean": null
+            },
+            "alpha95_mrad": {
+              "mean": 28.39665270844867,
+              "minimum": 28.125283450749322,
+              "maximum": 28.66802196614802,
+              "change_from_previous_mean": null
+            },
+            "linear_rms_offset_nm": {
+              "mean": -116.22342774668837,
+              "minimum": -133.76597892766117,
+              "maximum": -98.6808765657156,
+              "change_from_previous_mean": null
+            },
+            "linear_d95_offset_nm": {
+              "mean": -133.62146713893887,
+              "minimum": -142.20693332959473,
+              "maximum": -125.036000948283,
+              "change_from_previous_mean": null
+            }
+          }
+        },
+        {
+          "emitted": 4096,
+          "repeats": 2,
+          "metrics": {
+            "sample_pA": {
+              "mean": 139.99956019965043,
+              "minimum": 136.7448178844734,
+              "maximum": 143.25430251482743,
+              "change_from_previous_mean": 10.996230411875672
+            },
+            "rms_radius_nm": {
+              "mean": 4.6592731282829565,
+              "minimum": 4.559138277286299,
+              "maximum": 4.759407979279613,
+              "change_from_previous_mean": -0.1994331008001211
+            },
+            "d95_nm": {
+              "mean": 19.87331403316764,
+              "minimum": 19.039385485823008,
+              "maximum": 20.707242580512276,
+              "change_from_previous_mean": -0.026574428225796254
+            },
+            "alpha95_mrad": {
+              "mean": 28.532059834273458,
+              "minimum": 28.42545890181999,
+              "maximum": 28.638660766726925,
+              "change_from_previous_mean": 0.13540712582478776
+            },
+            "linear_rms_offset_nm": {
+              "mean": -104.40298635594331,
+              "minimum": -111.38457014331847,
+              "maximum": -97.42140256856815,
+              "change_from_previous_mean": 11.82044139074506
+            },
+            "linear_d95_offset_nm": {
+              "mean": -136.01129058850356,
+              "minimum": -142.43555916660318,
+              "maximum": -129.58702201040393,
+              "change_from_previous_mean": -2.3898234495646875
+            }
+          }
+        }
+      ]
+    },
+    "new_trial": {
+      "schema": "fem-angular-sampling-study-v1",
+      "method": "Independent scrambled Sobol quadrature of uniform emission-site and local tangent azimuths conditional on the paired archive's joint radius and energy distribution.",
+      "limits": "Angular refinement only. Effective counts are weight diagnostics, not independent sample counts. Radial, energy, field and coherent-wave convergence are untested.",
+      "metrics": "Current-weighted about the landing centroid. D95 is a diameter. Alpha95 uses atan of the magnitude of the slope relative to the mean slope. linear_focus projects these same rays along their surface tangents (positive downstream). These are separate RMS and D95 estimates, not field-traced focal planes.",
+      "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3",
+      "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+      "field_sha256": "647384f0e60b2f4a3402a056669648be22540a21a0c7ae832b3d4230c9d5efd9",
+      "base_solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "relay_trial": {
+        "schema": "nanoprobe-relay-trial-v1",
+        "reference": {
+          "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+          "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+          "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+          "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+          "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+        },
+        "current_A": {
+          "probe_tl12_lens": -87.3582234328619,
+          "mini_condenser/physical-pack-3": 137.2488342480719,
+          "objective_lens/physical-pack-4": -11.714532203379145,
+          "objective_lens/physical-pack-5": -11.714532203379145,
+          "qpolx": 0.02045663747291129,
+          "qpoly": 0.000280403828112097,
+          "probe_hp1_hexapole": 6.9469594504849645,
+          "probe_hp2_hexapole": 7.643434255222829,
+          "probe_hpol_hexapole_x": -62.22780713509487,
+          "probe_hpol_hexapole_y": 28.45042403032338,
+          "probe_hpc_hexapole_x": -43.8558968571169,
+          "probe_hpc_hexapole_y": -54.022612403928726
+        },
+        "qualification": "Numerical relay trial for this 300 kV linear FEM basis only. No hardware or coherent-resolution calibration.",
+        "search": {
+          "training_seed": 71,
+          "training_launches": 2048,
+          "training_survivors": 698,
+          "final_current_strata": 128,
+          "final_evaluations": 9,
+          "termination": "Evaluation budget reached",
+          "objective": "Centroid-relative geometric RMS with uniform cumulative-current strata. Final slope magnitude penalty 1.5 nm/mrad. TL12 and Mini fractional changes regularised. No resolution threshold."
+        }
+      },
+      "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+      "specimen_mm": 1599.1999974999999,
+      "proposal_inward_mc_per_nm": 0.000302,
+      "band_edges_mc": [
+        4e-05,
+        7e-05,
+        0.00015
+      ],
+      "runs": [
+        {
+          "emitted": 1024,
+          "seed": 60,
+          "sample": 370,
+          "sample_pA": 134.2285352757871,
+          "effective_rays": 239.7128904621711,
+          "effective_source_pairs": 100.75994657118336,
+          "rms_radius_nm": 0.16786329936499467,
+          "d95_nm": 0.7024480651211241,
+          "alpha95_mrad": 28.781629924693085,
+          "linear_focus": {
+            "rms_offset_nm": -0.44724314800693393,
+            "rms_radius_nm": 0.16758772356203827,
+            "d95_offset_nm": 3.5704591525047373,
+            "d95_nm": 0.5786814210736886
+          },
+          "emitted_uA": 15.0,
+          "gun_exit": 900,
+          "landed_by_band": [
+            322,
+            48,
+            0,
+            0
+          ]
+        },
+        {
+          "emitted": 1024,
+          "seed": 61,
+          "sample": 342,
+          "sample_pA": 123.77812429976241,
+          "effective_rays": 221.75676044155762,
+          "effective_source_pairs": 99.21987588469639,
+          "rms_radius_nm": 0.15061180349541092,
+          "d95_nm": 0.5641131125462269,
+          "alpha95_mrad": 28.187914131572363,
+          "linear_focus": {
+            "rms_offset_nm": -1.3719552270404867,
+            "rms_radius_nm": 0.1479622819888473,
+            "d95_offset_nm": -2.2241769357646284,
+            "d95_nm": 0.5290263256285546
+          },
+          "emitted_uA": 15.0,
+          "gun_exit": 902,
+          "landed_by_band": [
+            298,
+            44,
+            0,
+            0
+          ]
+        },
+        {
+          "emitted": 4096,
+          "seed": 62,
+          "sample": 1408,
+          "sample_pA": 136.7448178844734,
+          "effective_rays": 375.43705912687165,
+          "effective_source_pairs": 136.18799588538224,
+          "rms_radius_nm": 0.16675704073661618,
+          "d95_nm": 0.6553544666758456,
+          "alpha95_mrad": 28.703929799309417,
+          "linear_focus": {
+            "rms_offset_nm": -0.5810106820079586,
+            "rms_radius_nm": 0.1663238898490613,
+            "d95_offset_nm": 2.3675378058579426,
+            "d95_nm": 0.6350275543956947
+          },
+          "emitted_uA": 15.0,
+          "gun_exit": 3590,
+          "landed_by_band": [
+            1232,
+            172,
+            4,
+            0
+          ]
+        },
+        {
+          "emitted": 4096,
+          "seed": 63,
+          "sample": 1410,
+          "sample_pA": 143.25430251482743,
+          "effective_rays": 309.10928915412,
+          "effective_source_pairs": 121.6424063023384,
+          "rms_radius_nm": 0.1641679764456958,
+          "d95_nm": 0.638356019505424,
+          "alpha95_mrad": 28.38168861704381,
+          "linear_focus": {
+            "rms_offset_nm": 0.0055244133684888615,
+            "rms_radius_nm": 0.1641679372188642,
+            "d95_offset_nm": 2.5516970693832377,
+            "d95_nm": 0.6260005934285405
+          },
+          "emitted_uA": 15.0,
+          "gun_exit": 3586,
+          "landed_by_band": [
+            1228,
+            176,
+            6,
+            0
+          ]
+        }
+      ],
+      "comparison": [
+        {
+          "emitted": 1024,
+          "repeats": 2,
+          "metrics": {
+            "sample_pA": {
+              "mean": 129.00332978777476,
+              "minimum": 123.77812429976241,
+              "maximum": 134.2285352757871,
+              "change_from_previous_mean": null
+            },
+            "rms_radius_nm": {
+              "mean": 0.1592375514302028,
+              "minimum": 0.15061180349541092,
+              "maximum": 0.16786329936499467,
+              "change_from_previous_mean": null
+            },
+            "d95_nm": {
+              "mean": 0.6332805888336754,
+              "minimum": 0.5641131125462269,
+              "maximum": 0.7024480651211241,
+              "change_from_previous_mean": null
+            },
+            "alpha95_mrad": {
+              "mean": 28.484772028132724,
+              "minimum": 28.187914131572363,
+              "maximum": 28.781629924693085,
+              "change_from_previous_mean": null
+            },
+            "linear_rms_offset_nm": {
+              "mean": -0.9095991875237103,
+              "minimum": -1.3719552270404867,
+              "maximum": -0.44724314800693393,
+              "change_from_previous_mean": null
+            },
+            "linear_d95_offset_nm": {
+              "mean": 0.6731411083700545,
+              "minimum": -2.2241769357646284,
+              "maximum": 3.5704591525047373,
+              "change_from_previous_mean": null
+            }
+          }
+        },
+        {
+          "emitted": 4096,
+          "repeats": 2,
+          "metrics": {
+            "sample_pA": {
+              "mean": 139.99956019965043,
+              "minimum": 136.7448178844734,
+              "maximum": 143.25430251482743,
+              "change_from_previous_mean": 10.996230411875672
+            },
+            "rms_radius_nm": {
+              "mean": 0.165462508591156,
+              "minimum": 0.1641679764456958,
+              "maximum": 0.16675704073661618,
+              "change_from_previous_mean": 0.006224957160953198
+            },
+            "d95_nm": {
+              "mean": 0.6468552430906348,
+              "minimum": 0.638356019505424,
+              "maximum": 0.6553544666758456,
+              "change_from_previous_mean": 0.013574654256959362
+            },
+            "alpha95_mrad": {
+              "mean": 28.542809208176614,
+              "minimum": 28.38168861704381,
+              "maximum": 28.703929799309417,
+              "change_from_previous_mean": 0.05803718004388969
+            },
+            "linear_rms_offset_nm": {
+              "mean": -0.28774313431973486,
+              "minimum": -0.5810106820079586,
+              "maximum": 0.0055244133684888615,
+              "change_from_previous_mean": 0.6218560532039754
+            },
+            "linear_d95_offset_nm": {
+              "mean": 2.45961743762059,
+              "minimum": 2.3675378058579426,
+              "maximum": 2.5516970693832377,
+              "change_from_previous_mean": 1.7864763292505357
+            }
+          }
+        }
+      ]
+    }
+  },
+  "historical_trial_reference": "nanoprobe_relay_validation.json#full_column.trial",
+  "conjugacy": {
+    "schema": "probe-corrector-conjugacy-report-v1",
+    "method": "Symmetric principal-ray differences. Images minimise the norm of the position-per-angle block B.",
+    "position_step_m": 1e-06,
+    "angle_step_rad": 1e-05,
+    "diagnostics": "Line foci are det(B) zeros. Split is given only for two roots. The one-sided difference is the Frobenius norm of the forward minus backward B estimate at the image. These diagnostics and principal magnifications do not set pass/fail criteria.",
+    "relations": {
+      "hp2_to_hp1": {
+        "source_plane_mm": 1144.5,
+        "target_plane_mm": 1300.85,
+        "images": [
+          {
+            "z_mm": 1300.723851591007,
+            "residual_m_per_rad": 1.2161183240880537e-12,
+            "relative_residual": 6.459859901236409e-12,
+            "line_foci_mm": [
+              1300.723851591303,
+              1300.723851591303
+            ],
+            "line_focus_split_mm": 0.0,
+            "one_sided_difference_m_per_rad": 1.128268540469526e-05,
+            "magnification_magnitude": 0.9999138237169795,
+            "principal_magnifications": [
+              0.999913833418062,
+              0.999913814015897
+            ],
+            "major_object_axis_rad": 1.5070051362995764,
+            "major_image_axis_rad": 1.5429045575365834,
+            "rotation_rad": -3.1056932323527864,
+            "determinant": 0.9998276548603107
+          },
+          {
+            "z_mm": 1591.5788306874174,
+            "residual_m_per_rad": 3.261520300186068e-05,
+            "relative_residual": 0.00017324765022383635,
+            "line_foci_mm": [
+              1591.5671588023527,
+              1591.5904638828226
+            ],
+            "line_focus_split_mm": 0.023305080469981476,
+            "one_sided_difference_m_per_rad": 6.306920753957753e-06,
+            "magnification_magnitude": 0.5052602842772966,
+            "principal_magnifications": [
+              0.5055197413345942,
+              0.505000960385846
+            ],
+            "major_object_axis_rad": 0.6636609519190744,
+            "major_image_axis_rad": 0.8898836031087427,
+            "rotation_rad": 0.22622265118966864,
+            "determinant": 0.25528795486797456
+          }
+        ],
+        "image": {
+          "z_mm": 1300.723851591007,
+          "residual_m_per_rad": 1.2161183240880537e-12,
+          "relative_residual": 6.459859901236409e-12,
+          "line_foci_mm": [
+            1300.723851591303,
+            1300.723851591303
+          ],
+          "line_focus_split_mm": 0.0,
+          "one_sided_difference_m_per_rad": 1.128268540469526e-05,
+          "magnification_magnitude": 0.9999138237169795,
+          "principal_magnifications": [
+            0.999913833418062,
+            0.999913814015897
+          ],
+          "major_object_axis_rad": 1.5070051362995764,
+          "major_image_axis_rad": 1.5429045575365834,
+          "rotation_rad": -3.1056932323527864,
+          "determinant": 0.9998276548603107
+        },
+        "plane_offset_mm": -0.1261484089930036,
+        "magnification_error": -8.617628302054481e-05,
+        "status": "PASS"
+      },
+      "hp1_to_coma_free": {
+        "source_plane_mm": 1300.85,
+        "images": [
+          {
+            "z_mm": 1591.6110462060478,
+            "residual_m_per_rad": 3.245691011190595e-05,
+            "relative_residual": 0.0001723786434784547,
+            "line_foci_mm": [
+              1591.5994278882408,
+              1591.6226260453636
+            ],
+            "line_focus_split_mm": 0.02319815712280615,
+            "one_sided_difference_m_per_rad": 9.368675105669673e-07,
+            "magnification_magnitude": 0.5053951656691756,
+            "principal_magnifications": [
+              0.5058590034073616,
+              0.5049317532381327
+            ],
+            "major_object_axis_rad": 0.7916165495889906,
+            "major_image_axis_rad": 0.9816009329342414,
+            "rotation_rad": -2.9516082702445425,
+            "determinant": 0.25542427348177354
+          }
+        ],
+        "coma_free_planes_mm": [
+          1521.2698602582902,
+          1591.1584669387053
+        ],
+        "coma_scan": [
+          {
+            "pivot_mm": 1400.0,
+            "radial_m_per_rad3": -0.007642991854209301,
+            "anisotropic_m_per_rad3": 0.03874003051735023,
+            "fit_rms_m": 6.461191182000759e-13
+          },
+          {
+            "pivot_mm": 1405.0,
+            "radial_m_per_rad3": -0.00835772438518549,
+            "anisotropic_m_per_rad3": 0.0403690855686502,
+            "fit_rms_m": 6.763429182323713e-13
+          },
+          {
+            "pivot_mm": 1410.0,
+            "radial_m_per_rad3": -0.009060785772639444,
+            "anisotropic_m_per_rad3": 0.04200085711762313,
+            "fit_rms_m": 7.202308694308428e-13
+          },
+          {
+            "pivot_mm": 1415.0,
+            "radial_m_per_rad3": -0.009763658712969194,
+            "anisotropic_m_per_rad3": 0.0436330856377154,
+            "fit_rms_m": 7.663431550761287e-13
+          },
+          {
+            "pivot_mm": 1420.0,
+            "radial_m_per_rad3": -0.010466372980808155,
+            "anisotropic_m_per_rad3": 0.045265777932606124,
+            "fit_rms_m": 8.128482855438553e-13
+          },
+          {
+            "pivot_mm": 1425.0,
+            "radial_m_per_rad3": -0.011168921178500286,
+            "anisotropic_m_per_rad3": 0.04689895084196597,
+            "fit_rms_m": 8.596873927040615e-13
+          },
+          {
+            "pivot_mm": 1430.0,
+            "radial_m_per_rad3": -0.011871295899533691,
+            "anisotropic_m_per_rad3": 0.04853262121267936,
+            "fit_rms_m": 9.06813418465172e-13
+          },
+          {
+            "pivot_mm": 1435.0,
+            "radial_m_per_rad3": -0.012573489726919443,
+            "anisotropic_m_per_rad3": 0.050166805897432484,
+            "fit_rms_m": 9.541884795749648e-13
+          },
+          {
+            "pivot_mm": 1440.0,
+            "radial_m_per_rad3": -0.013275495234162422,
+            "anisotropic_m_per_rad3": 0.051801521756818195,
+            "fit_rms_m": 1.0017817499419788e-12
+          },
+          {
+            "pivot_mm": 1445.0,
+            "radial_m_per_rad3": -0.013977304984504257,
+            "anisotropic_m_per_rad3": 0.05343678565895332,
+            "fit_rms_m": 1.0495679616232237e-12
+          },
+          {
+            "pivot_mm": 1450.0,
+            "radial_m_per_rad3": -0.014678911529307403,
+            "anisotropic_m_per_rad3": 0.05507261448062986,
+            "fit_rms_m": 1.0975262598610415e-12
+          },
+          {
+            "pivot_mm": 1455.0,
+            "radial_m_per_rad3": -0.015380307409114214,
+            "anisotropic_m_per_rad3": 0.056709025107725346,
+            "fit_rms_m": 1.1456392496385636e-12
+          },
+          {
+            "pivot_mm": 1460.0,
+            "radial_m_per_rad3": -0.016081485152261814,
+            "anisotropic_m_per_rad3": 0.05834603443535506,
+            "fit_rms_m": 1.1938924227984152e-12
+          },
+          {
+            "pivot_mm": 1465.0,
+            "radial_m_per_rad3": -0.01678243727445182,
+            "anisotropic_m_per_rad3": 0.05998365936898561,
+            "fit_rms_m": 1.242273565214578e-12
+          },
+          {
+            "pivot_mm": 1470.0,
+            "radial_m_per_rad3": -0.017483156278950744,
+            "anisotropic_m_per_rad3": 0.06162191682476396,
+            "fit_rms_m": 1.2907723319315008e-12
+          },
+          {
+            "pivot_mm": 1475.0,
+            "radial_m_per_rad3": -0.018183634655350105,
+            "anisotropic_m_per_rad3": 0.06326082373005808,
+            "fit_rms_m": 1.3393799226942654e-12
+          },
+          {
+            "pivot_mm": 1480.0,
+            "radial_m_per_rad3": -0.018883864879683986,
+            "anisotropic_m_per_rad3": 0.06490039702416293,
+            "fit_rms_m": 1.3880888552802595e-12
+          },
+          {
+            "pivot_mm": 1485.0,
+            "radial_m_per_rad3": -0.019583839413295997,
+            "anisotropic_m_per_rad3": 0.06654065365882522,
+            "fit_rms_m": 1.4368927143570915e-12
+          },
+          {
+            "pivot_mm": 1490.0,
+            "radial_m_per_rad3": -0.020245546705338777,
+            "anisotropic_m_per_rad3": 0.06819289429720127,
+            "fit_rms_m": 1.4857462008254348e-12
+          },
+          {
+            "pivot_mm": 1495.0,
+            "radial_m_per_rad3": -0.0208032424330546,
+            "anisotropic_m_per_rad3": 0.06987685781893596,
+            "fit_rms_m": 1.5345554232438033e-12
+          },
+          {
+            "pivot_mm": 1500.0,
+            "radial_m_per_rad3": -0.0212119523409952,
+            "anisotropic_m_per_rad3": 0.07160560594512269,
+            "fit_rms_m": 1.5827352176875871e-12
+          },
+          {
+            "pivot_mm": 1505.0,
+            "radial_m_per_rad3": -0.021215939300856145,
+            "anisotropic_m_per_rad3": 0.07345011239019592,
+            "fit_rms_m": 1.6272827838247052e-12
+          },
+          {
+            "pivot_mm": 1510.0,
+            "radial_m_per_rad3": -0.019942449935987205,
+            "anisotropic_m_per_rad3": 0.07561684065870053,
+            "fit_rms_m": 1.6610915773413255e-12
+          },
+          {
+            "pivot_mm": 1515.0,
+            "radial_m_per_rad3": -0.01494664311638987,
+            "anisotropic_m_per_rad3": 0.07835228152001252,
+            "fit_rms_m": 1.7190359098788936e-12
+          },
+          {
+            "pivot_mm": 1520.0,
+            "radial_m_per_rad3": -0.0036416163301190496,
+            "anisotropic_m_per_rad3": 0.08024021624397493,
+            "fit_rms_m": 1.839614590429769e-12
+          },
+          {
+            "pivot_mm": 1525.0,
+            "radial_m_per_rad3": 0.010704255981960148,
+            "anisotropic_m_per_rad3": 0.07777245772762992,
+            "fit_rms_m": 1.865624317162028e-12
+          },
+          {
+            "pivot_mm": 1530.0,
+            "radial_m_per_rad3": 0.0210650734031485,
+            "anisotropic_m_per_rad3": 0.07120937100929975,
+            "fit_rms_m": 1.7279512799748583e-12
+          },
+          {
+            "pivot_mm": 1535.0,
+            "radial_m_per_rad3": 0.024832711808390383,
+            "anisotropic_m_per_rad3": 0.06423128081746601,
+            "fit_rms_m": 1.5782098349100102e-12
+          },
+          {
+            "pivot_mm": 1540.0,
+            "radial_m_per_rad3": 0.02338602709418652,
+            "anisotropic_m_per_rad3": 0.05878818909621504,
+            "fit_rms_m": 1.461702235099737e-12
+          },
+          {
+            "pivot_mm": 1545.0,
+            "radial_m_per_rad3": 0.02110286284861838,
+            "anisotropic_m_per_rad3": 0.053679550612612786,
+            "fit_rms_m": 1.339357619937001e-12
+          },
+          {
+            "pivot_mm": 1550.0,
+            "radial_m_per_rad3": 0.018808771306462236,
+            "anisotropic_m_per_rad3": 0.0485805284935775,
+            "fit_rms_m": 1.2090227860902082e-12
+          },
+          {
+            "pivot_mm": 1555.0,
+            "radial_m_per_rad3": 0.01651956846420742,
+            "anisotropic_m_per_rad3": 0.04348430900610898,
+            "fit_rms_m": 1.0788557889006835e-12
+          },
+          {
+            "pivot_mm": 1560.0,
+            "radial_m_per_rad3": 0.014234878614896924,
+            "anisotropic_m_per_rad3": 0.03839053881594413,
+            "fit_rms_m": 9.489488183942199e-13
+          },
+          {
+            "pivot_mm": 1565.0,
+            "radial_m_per_rad3": 0.011954180041545002,
+            "anisotropic_m_per_rad3": 0.03329892328490948,
+            "fit_rms_m": 8.193025094223257e-13
+          },
+          {
+            "pivot_mm": 1570.0,
+            "radial_m_per_rad3": 0.009676954740916972,
+            "anisotropic_m_per_rad3": 0.02820916786104946,
+            "fit_rms_m": 6.899346866778836e-13
+          },
+          {
+            "pivot_mm": 1575.0,
+            "radial_m_per_rad3": 0.007402646054158257,
+            "anisotropic_m_per_rad3": 0.02312099298726457,
+            "fit_rms_m": 5.609028960297342e-13
+          },
+          {
+            "pivot_mm": 1580.0,
+            "radial_m_per_rad3": 0.005130698156898241,
+            "anisotropic_m_per_rad3": 0.018034119054235007,
+            "fit_rms_m": 4.3236311990070716e-13
+          },
+          {
+            "pivot_mm": 1585.0,
+            "radial_m_per_rad3": 0.0028605559022720052,
+            "anisotropic_m_per_rad3": 0.01294826641322442,
+            "fit_rms_m": 3.047756309377582e-13
+          },
+          {
+            "pivot_mm": 1590.0,
+            "radial_m_per_rad3": 0.0005665809484132347,
+            "anisotropic_m_per_rad3": 0.007866594855406516,
+            "fit_rms_m": 1.8092994059377962e-13
+          },
+          {
+            "pivot_mm": 1595.0,
+            "radial_m_per_rad3": -0.002361254399291373,
+            "anisotropic_m_per_rad3": 0.0025569559952225455,
+            "fit_rms_m": 6.77762198248304e-14
+          },
+          {
+            "pivot_mm": 1598.1999974999999,
+            "radial_m_per_rad3": -0.0003909912318837688,
+            "anisotropic_m_per_rad3": -0.0004067473211239452,
+            "fit_rms_m": 3.864600331619991e-15
+          }
+        ],
+        "probe_semi_angle_mrad": 20.0,
+        "tilt_mrad": 1.0,
+        "search_interval_mm": [
+          1400.0,
+          1598.1999974999999
+        ],
+        "image": {
+          "z_mm": 1591.6110462060478,
+          "residual_m_per_rad": 3.245691011190595e-05,
+          "relative_residual": 0.0001723786434784547,
+          "line_foci_mm": [
+            1591.5994278882408,
+            1591.6226260453636
+          ],
+          "line_focus_split_mm": 0.02319815712280615,
+          "one_sided_difference_m_per_rad": 9.368675105669673e-07,
+          "magnification_magnitude": 0.5053951656691756,
+          "principal_magnifications": [
+            0.5058590034073616,
+            0.5049317532381327
+          ],
+          "major_object_axis_rad": 0.7916165495889906,
+          "major_image_axis_rad": 0.9816009329342414,
+          "rotation_rad": -2.9516082702445425,
+          "determinant": 0.25542427348177354
+        },
+        "coma_free_plane_mm": 1591.1584669387053,
+        "plane_offset_mm": 0.45257926734257126,
+        "status": "PASS"
+      }
+    },
+    "status": "PASS",
+    "source_relay": {
+      "source": "TL22/TL21 midpoint",
+      "source_plane_mm": 1208.15,
+      "target": "virtual DP12",
+      "target_plane_mm": 1384.0,
+      "search_interval_mm": [
+        1366.3,
+        1522.5
+      ],
+      "image": {
+        "z_mm": 1449.9298131803155,
+        "residual_m_per_rad": 7.222630939425408e-07,
+        "relative_residual": 1.2407084455125029e-05,
+        "line_foci_mm": [
+          1449.9283703987396,
+          1449.93125159818
+        ],
+        "line_focus_split_mm": 0.0028811994404804864,
+        "one_sided_difference_m_per_rad": 5.8169296519175355e-05,
+        "magnification_magnitude": 2.8207561245206914,
+        "principal_magnifications": [
+          2.822977299846369,
+          2.8185366968604395
+        ],
+        "major_object_axis_rad": 1.4631190397937728,
+        "major_image_axis_rad": 1.8502876068929655,
+        "rotation_rad": -2.7544240864906007,
+        "determinant": 7.956665114020989
+      },
+      "plane_offset_mm": 65.92981318031548,
+      "qualification": "Diagnostic only. No calibrated DP12 offset tolerance is assumed."
+    },
+    "coma_angle_diagnostic": [
+      {
+        "probe_semi_angle_mrad": 28.54,
+        "tilt_mrad": 1.0,
+        "coma_free_planes_mm": [
+          1521.2563098594212,
+          1591.1652872009436
+        ],
+        "image_mm": 1591.6110462060478,
+        "plane_offset_mm": 0.44575900510426436
+      },
+      {
+        "probe_semi_angle_mrad": 30.0,
+        "tilt_mrad": 1.0,
+        "coma_free_planes_mm": [
+          1521.2535146645325,
+          1591.1666918978592
+        ],
+        "image_mm": 1591.6110462060478,
+        "plane_offset_mm": 0.44435430818862187
+      }
+    ],
+    "relay_trial": {
+      "schema": "nanoprobe-relay-trial-v1",
+      "reference": {
+        "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+        "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+        "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+        "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+        "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+      },
+      "current_A": {
+        "probe_tl12_lens": -87.3582234328619,
+        "mini_condenser/physical-pack-3": 137.2488342480719,
+        "objective_lens/physical-pack-4": -11.714532203379145,
+        "objective_lens/physical-pack-5": -11.714532203379145,
+        "qpolx": 0.02045663747291129,
+        "qpoly": 0.000280403828112097,
+        "probe_hp1_hexapole": 6.9469594504849645,
+        "probe_hp2_hexapole": 7.643434255222829,
+        "probe_hpol_hexapole_x": -62.22780713509487,
+        "probe_hpol_hexapole_y": 28.45042403032338,
+        "probe_hpc_hexapole_x": -43.8558968571169,
+        "probe_hpc_hexapole_y": -54.022612403928726
+      },
+      "qualification": "Numerical relay trial for this 300 kV linear FEM basis only. No hardware or coherent-resolution calibration.",
+      "search": {
+        "training_seed": 71,
+        "training_launches": 2048,
+        "training_survivors": 698,
+        "final_current_strata": 128,
+        "final_evaluations": 9,
+        "termination": "Evaluation budget reached",
+        "objective": "Centroid-relative geometric RMS with uniform cumulative-current strata. Final slope magnitude penalty 1.5 nm/mrad. TL12 and Mini fractional changes regularised. No resolution threshold."
+      }
+    },
+    "transport_field_sha256": "647384f0e60b2f4a3402a056669648be22540a21a0c7ae832b3d4230c9d5efd9",
+    "working_point": "configs/operating_modes/hard_edge_fem/nanoprobe/working-point.json",
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "case": "magnetic2-p2",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "grid_planes": 28404
+  },
+  "downstream": {
+    "description": "Unchanged incident states at 1108 mm from angular seeds 72 and 73 with 2048 launches each. Refined means half integration step or degree seven with an extra radial ring respectively.",
+    "half_step": {
+      "72": {
+        "base": {
+          "sample": 710,
+          "sample_pA": 159.85836023401887,
+          "effective_rays": 110.99976803349891,
+          "effective_source_pairs": 51.97323059102113,
+          "rms_radius_nm": 0.1894679642558775,
+          "d95_nm": 0.6763683429664881,
+          "alpha95_mrad": 29.178598490748808,
+          "linear_focus": {
+            "rms_offset_nm": -1.1830830297873076,
+            "rms_radius_nm": 0.18761828956103366,
+            "d95_offset_nm": 1.025276620293818,
+            "d95_nm": 0.6472639938120908
+          }
+        },
+        "refined": {
+          "sample": 710,
+          "sample_pA": 159.85836023401887,
+          "effective_rays": 110.99976803349891,
+          "effective_source_pairs": 51.97323059102113,
+          "rms_radius_nm": 0.18982181046765134,
+          "d95_nm": 0.6696293999204965,
+          "alpha95_mrad": 29.178601250667004,
+          "linear_focus": {
+            "rms_offset_nm": -1.3195975094810604,
+            "rms_radius_nm": 0.1875222163806142,
+            "d95_offset_nm": 0.7098617511057519,
+            "d95_nm": 0.6435095951324752
+          }
+        },
+        "max_landing_change_nm": 0.004767906597375583
+      },
+      "73": {
+        "base": {
+          "sample": 730,
+          "sample_pA": 160.06560230988916,
+          "effective_rays": 111.88715242867855,
+          "effective_source_pairs": 53.1168404406829,
+          "rms_radius_nm": 0.22232265315003405,
+          "d95_nm": 0.7667951638762284,
+          "alpha95_mrad": 29.14293217105708,
+          "linear_focus": {
+            "rms_offset_nm": 2.575641075485593,
+            "rms_radius_nm": 0.21476628275848736,
+            "d95_offset_nm": 1.2183849147853572,
+            "d95_nm": 0.6994235871896203
+          }
+        },
+        "refined": {
+          "sample": 730,
+          "sample_pA": 160.06560230988916,
+          "effective_rays": 111.88715242867855,
+          "effective_source_pairs": 53.1168404406829,
+          "rms_radius_nm": 0.2216925113232024,
+          "d95_nm": 0.7587391856044803,
+          "alpha95_mrad": 29.1429349272168,
+          "linear_focus": {
+            "rms_offset_nm": 2.4391221702216774,
+            "rms_radius_nm": 0.21490836902877006,
+            "d95_offset_nm": 1.0795759271455552,
+            "d95_nm": 0.6990044409532784
+          }
+        },
+        "max_landing_change_nm": 0.004742946313251334
+      }
+    },
+    "degree_seven": {
+      "72": {
+        "base": {
+          "sample": 710,
+          "sample_pA": 159.85836023401887,
+          "effective_rays": 110.99976803349891,
+          "effective_source_pairs": 51.97323059102113,
+          "rms_radius_nm": 0.1894679642558775,
+          "d95_nm": 0.6763683429664881,
+          "alpha95_mrad": 29.178598490748808,
+          "linear_focus": {
+            "rms_offset_nm": -1.1830830297873076,
+            "rms_radius_nm": 0.18761828956103366,
+            "d95_offset_nm": 1.025276620293818,
+            "d95_nm": 0.6472639938120908
+          }
+        },
+        "refined": {
+          "sample": 710,
+          "sample_pA": 159.85836023401887,
+          "effective_rays": 110.99976803349891,
+          "effective_source_pairs": 51.97323059102113,
+          "rms_radius_nm": 0.1894639914325535,
+          "d95_nm": 0.676957099910947,
+          "alpha95_mrad": 29.178597979167264,
+          "linear_focus": {
+            "rms_offset_nm": -1.1815813899433631,
+            "rms_radius_nm": 0.18761899323812745,
+            "d95_offset_nm": 1.0298467554087933,
+            "d95_nm": 0.6477658467485822
+          }
+        },
+        "max_landing_change_nm": 0.0008493159147220316
+      },
+      "73": {
+        "base": {
+          "sample": 730,
+          "sample_pA": 160.06560230988916,
+          "effective_rays": 111.88715242867855,
+          "effective_source_pairs": 53.1168404406829,
+          "rms_radius_nm": 0.22232265315003405,
+          "d95_nm": 0.7667951638762284,
+          "alpha95_mrad": 29.14293217105708,
+          "linear_focus": {
+            "rms_offset_nm": 2.575641075485593,
+            "rms_radius_nm": 0.21476628275848736,
+            "d95_offset_nm": 1.2183849147853572,
+            "d95_nm": 0.6994235871896203
+          }
+        },
+        "refined": {
+          "sample": 730,
+          "sample_pA": 160.06560230988916,
+          "effective_rays": 111.88715242867855,
+          "effective_source_pairs": 53.1168404406829,
+          "rms_radius_nm": 0.22228271935993343,
+          "d95_nm": 0.7667385498830087,
+          "alpha95_mrad": 29.142932195706905,
+          "linear_focus": {
+            "rms_offset_nm": 2.5769269436785076,
+            "rms_radius_nm": 0.21471726263199464,
+            "d95_offset_nm": 1.2215404612992202,
+            "d95_nm": 0.6992054286505197
+          }
+        },
+        "max_landing_change_nm": 0.0008490456564580615
+      }
+    },
+    "waists": {
+      "72": {
+        "schema": "relative-crossover-counts-v3",
+        "status": "PASS",
+        "intervals": {
+          "corrector_internal": {
+            "between": [
+              "tl22_exit",
+              "tl21_entrance"
+            ],
+            "bounds_mm": [
+              1179.1,
+              1237.2
+            ],
+            "expected_count": 1,
+            "waist_z_mm": [
+              1208.253605952
+            ],
+            "waist_brackets_mm": [
+              [
+                1208.0136143058999,
+                1208.5535955097
+              ]
+            ],
+            "boundary_or_directional_candidates_mm": [],
+            "support_gaps": 0,
+            "observation_planes": 234,
+            "maximum_sample_spacing_mm": 0.29998955770020075,
+            "status": "PASS"
+          },
+          "tl21_to_tl12": {
+            "between": [
+              "tl21_entrance",
+              "tl12_plane"
+            ],
+            "bounds_mm": [
+              1237.2,
+              1366.3
+            ],
+            "expected_count": 0,
+            "waist_z_mm": [],
+            "waist_brackets_mm": [],
+            "boundary_or_directional_candidates_mm": [],
+            "support_gaps": 0,
+            "observation_planes": 519,
+            "maximum_sample_spacing_mm": 0.29998955770020075,
+            "status": "PASS"
+          },
+          "downstream_output": {
+            "between": [
+              "tl12_plane",
+              "mini_entrance"
+            ],
+            "bounds_mm": [
+              1366.3,
+              1512.5
+            ],
+            "expected_count": 1,
+            "waist_z_mm": [
+              1451.0051560139
+            ],
+            "waist_brackets_mm": [
+              [
+                1450.7651643677998,
+                1451.3051455716
+              ]
+            ],
+            "boundary_or_directional_candidates_mm": [],
+            "support_gaps": 0,
+            "observation_planes": 586,
+            "maximum_sample_spacing_mm": 0.29998955770020075,
+            "status": "PASS"
+          },
+          "mini_to_specimen": {
+            "between": [
+              "mini_entrance",
+              "specimen_surface"
+            ],
+            "bounds_mm": [
+              1512.5,
+              1599.1999974999999
+            ],
+            "expected_count": 0,
+            "waist_z_mm": [],
+            "waist_brackets_mm": [],
+            "boundary_or_directional_candidates_mm": [],
+            "support_gaps": 0,
+            "observation_planes": 349,
+            "maximum_sample_spacing_mm": 0.29998955770020075,
+            "status": "PASS"
+          }
+        },
+        "message": "PASS at the recorded observation planes.",
+        "method": "A current-weighted radial minimum with transverse covariance growth in both directions on two measured sides in the same radial basin. Each bracket follows the same particle IDs.",
+        "relay": {
+          "positions": {
+            "corrector_internal": {
+              "reference": "TL22/TL21 midpoint",
+              "reference_mm": 1208.15,
+              "waist_offset_mm": [
+                0.1036059519999526
+              ],
+              "brackets_mm": [
+                [
+                  1208.0136143058999,
+                  1208.5535955097
+                ]
+              ]
+            },
+            "downstream_output": {
+              "reference": "virtual DP12",
+              "reference_mm": 1384.0,
+              "waist_offset_mm": [
+                67.00515601389998
+              ],
+              "brackets_mm": [
+                [
+                  1450.7651643677998,
+                  1451.3051455716
+                ]
+              ]
+            }
+          },
+          "qualification": "Diagnostic only. A sampled envelope minimum does not establish a conjugate source image, zoom calibration or specimen focus."
+        }
+      },
+      "73": {
+        "schema": "relative-crossover-counts-v3",
+        "status": "PASS",
+        "intervals": {
+          "corrector_internal": {
+            "between": [
+              "tl22_exit",
+              "tl21_entrance"
+            ],
+            "bounds_mm": [
+              1179.1,
+              1237.2
+            ],
+            "expected_count": 1,
+            "waist_z_mm": [
+              1208.253605952
+            ],
+            "waist_brackets_mm": [
+              [
+                1208.0136143058999,
+                1208.5535955097
+              ]
+            ],
+            "boundary_or_directional_candidates_mm": [],
+            "support_gaps": 0,
+            "observation_planes": 234,
+            "maximum_sample_spacing_mm": 0.29998955770020075,
+            "status": "PASS"
+          },
+          "tl21_to_tl12": {
+            "between": [
+              "tl21_entrance",
+              "tl12_plane"
+            ],
+            "bounds_mm": [
+              1237.2,
+              1366.3
+            ],
+            "expected_count": 0,
+            "waist_z_mm": [],
+            "waist_brackets_mm": [],
+            "boundary_or_directional_candidates_mm": [],
+            "support_gaps": 0,
+            "observation_planes": 519,
+            "maximum_sample_spacing_mm": 0.29998955770020075,
+            "status": "PASS"
+          },
+          "downstream_output": {
+            "between": [
+              "tl12_plane",
+              "mini_entrance"
+            ],
+            "bounds_mm": [
+              1366.3,
+              1512.5
+            ],
+            "expected_count": 1,
+            "waist_z_mm": [
+              1451.0051560139
+            ],
+            "waist_brackets_mm": [
+              [
+                1450.7651643677998,
+                1451.3051455716
+              ]
+            ],
+            "boundary_or_directional_candidates_mm": [],
+            "support_gaps": 0,
+            "observation_planes": 586,
+            "maximum_sample_spacing_mm": 0.29998955770020075,
+            "status": "PASS"
+          },
+          "mini_to_specimen": {
+            "between": [
+              "mini_entrance",
+              "specimen_surface"
+            ],
+            "bounds_mm": [
+              1512.5,
+              1599.1999974999999
+            ],
+            "expected_count": 0,
+            "waist_z_mm": [],
+            "waist_brackets_mm": [],
+            "boundary_or_directional_candidates_mm": [],
+            "support_gaps": 0,
+            "observation_planes": 349,
+            "maximum_sample_spacing_mm": 0.29998955770020075,
+            "status": "PASS"
+          }
+        },
+        "message": "PASS at the recorded observation planes.",
+        "method": "A current-weighted radial minimum with transverse covariance growth in both directions on two measured sides in the same radial basin. Each bracket follows the same particle IDs.",
+        "relay": {
+          "positions": {
+            "corrector_internal": {
+              "reference": "TL22/TL21 midpoint",
+              "reference_mm": 1208.15,
+              "waist_offset_mm": [
+                0.1036059519999526
+              ],
+              "brackets_mm": [
+                [
+                  1208.0136143058999,
+                  1208.5535955097
+                ]
+              ]
+            },
+            "downstream_output": {
+              "reference": "virtual DP12",
+              "reference_mm": 1384.0,
+              "waist_offset_mm": [
+                67.00515601389998
+              ],
+              "brackets_mm": [
+                [
+                  1450.7651643677998,
+                  1451.3051455716
+                ]
+              ]
+            }
+          },
+          "qualification": "Diagnostic only. A sampled envelope minimum does not establish a conjugate source image, zoom calibration or specimen focus."
+        }
+      }
+    }
+  },
+  "verification": {
+    "test_seed": 87,
+    "launches": 128,
+    "solver_split": {
+      "sample": 38,
+      "sample_pA": 104.36470795758788,
+      "effective_rays": 25.22725564387849,
+      "effective_source_pairs": 12.613627821939245,
+      "rms_radius_nm": 0.1566142042552366,
+      "d95_nm": 0.5217799418862634,
+      "alpha95_mrad": 29.658724429616328,
+      "linear_focus": {
+        "rms_offset_nm": 1.0034050877968514,
+        "rms_radius_nm": 0.1549503565249487,
+        "d95_offset_nm": 2.524330018518207,
+        "d95_nm": 0.4422716330076804
+      }
+    },
+    "full": {
+      "sample": 38,
+      "sample_pA": 104.36470795758788,
+      "effective_rays": 25.22725564387849,
+      "effective_source_pairs": 12.613627821939245,
+      "rms_radius_nm": 0.1566142042767254,
+      "d95_nm": 0.5217799420251799,
+      "alpha95_mrad": 29.65872442961629,
+      "linear_focus": {
+        "rms_offset_nm": 1.0034050880415502,
+        "rms_radius_nm": 0.15495035654585235,
+        "d95_offset_nm": 2.5243300231473906,
+        "d95_nm": 0.4422716330573263
+      }
+    },
+    "first_ring_relative_error_radial_tangential": {
+      "uniform": {
+        "raw": [
+          0.37452405676704714,
+          0.1246105919003111
+        ],
+        "regular": [
+          0.0,
+          -1.1102230246251565e-16
+        ]
+      },
+      "10.0": {
+        "raw": [
+          0.38135928690895926,
+          0.12974948157788302
+        ],
+        "regular": [
+          0.004333919322336621,
+          0.0045694836191148
+        ]
+      },
+      "2.0": {
+        "raw": [
+          0.8068445473385897,
+          0.4650172654101443
+        ],
+        "regular": [
+          0.2949594915545588,
+          0.3026884825392142
+        ]
+      }
+    }
+  }
+}

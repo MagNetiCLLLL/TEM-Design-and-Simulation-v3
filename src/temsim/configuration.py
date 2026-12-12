@@ -66,22 +66,3 @@ class TEMConfiguration:
             self.monochromator_installed = False
 
         return self
-
-
-
-def current_configuration(state):
-
-    return TEMConfiguration(
-
-        state.electron_gun.type_key,
-
-        corrector_mode_for_hardware(
-            getattr(state, "corrector_mode", "probe_corrector"),
-            getattr(state, "layout_c3_hardware", "three_condenser"),
-        ),
-
-        getattr(state, "energy_filter_mode", "energy_filter"),
-
-        bool(getattr(state, "monochromator_installed", False)),
-
-    ).validate()

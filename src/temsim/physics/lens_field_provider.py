@@ -574,7 +574,7 @@ def lens_geometry_binding(
         support = ()
     assembly = getattr(state, "_resolved_assembly", None)
     lens_assembly = _lens_assembly_payload(assembly, key, support)
-    from temsim.cad_vacuum_tube import terminal_field_part
+    from temsim.cad.vacuum_tube import terminal_field_part
     tube = terminal_field_part(assembly) if assembly is not None else None
     if tube is not None and key == "objective_lens":
         lens_assembly["parts"] = (*lens_assembly["parts"], tube)
@@ -1039,46 +1039,6 @@ def fit_axial_field_map_calibration(
         fitted_reference_polarity=(
             field_map.reference_polarity * polarity_sign
         ),
-    )
-
-
-def calibrated_field_map(
-    field_map: MagneticFieldMap,
-    calibration: AxialFieldCalibrationResult,
-) -> MagneticFieldMap:
-    """Return an in-memory calibrated map; never modify the source file."""
-
-    origin = list(field_map.registration.origin_global_m)
-    origin[2] += float(calibration.axial_shift_m)
-    note = field_map.provenance.source_note.strip()
-    calibration_note = (
-        "axial Bz calibration "
-        f"{calibration.measurement_fingerprint}; "
-        f"RMS residual {calibration.rms_residual_t:.9g} T; "
-        f"source {calibration.measurement_reference}"
-    )
-    return MagneticFieldMap(
-        map_type=field_map.map_type,
-        axes_m=field_map.axes_m,
-        components_t=field_map.components_t,
-        registration=CoordinateRegistration(
-            origin_global_m=tuple(origin),
-            rotation_local_to_global=(
-                field_map.registration.rotation_local_to_global
-            ),
-        ),
-        geometry_fingerprint=field_map.geometry_fingerprint,
-        reference_excitation_percent=(
-            calibration.fitted_reference_excitation_percent
-        ),
-        reference_polarity=calibration.fitted_reference_polarity,
-        provenance=FieldMapProvenance(
-            kind=field_map.provenance.kind,
-            source_path=field_map.provenance.source_path,
-            source_sha256=field_map.provenance.source_sha256,
-            source_note=f"{note}; {calibration_note}" if note else calibration_note,
-        ),
-        divergence_tolerance=field_map.divergence_tolerance,
     )
 
 

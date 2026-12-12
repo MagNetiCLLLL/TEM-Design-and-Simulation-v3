@@ -1,4 +1,3 @@
-import numpy as np
 from temsim.component_keys import (
     ADAPTER_LENS,
     CONDENSER_LENS_1,

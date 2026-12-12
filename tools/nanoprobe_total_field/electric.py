@@ -2,7 +2,7 @@
 
 from common import BASE_PROFILE, DEFAULTS, ROOT, read
 import numpy as np
-from temsim.joint_fem import APERTURE_ELECTRODES, fem_aperture_openings, input_file
+from temsim.fem.profiles import APERTURE_ELECTRODES, fem_aperture_openings, input_file
 from temsim.physics.continuous_gun_field import mesh_axes
 from temsim.physics.planar_gun_field import request_digest
 
@@ -133,7 +133,7 @@ if __name__ == "__main__":
         import sys
         import common
         from gun_shield_electric import installed_axes_and_request
-        from temsim.joint_fem import fem_gun_lens_voltage_kv
+        from temsim.fem.profiles import fem_gun_lens_voltage_kv
         lens_kv = fem_gun_lens_voltage_kv(excitation=common.read(common.excitation_file()))
         request, r, z, _ = installed_axes_and_request(sys.modules[__name__], opening_edits=edits,
                                                       gun_lens_voltage_kv=lens_kv)

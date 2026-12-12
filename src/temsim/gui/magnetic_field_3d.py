@@ -154,7 +154,7 @@ class MagneticField3DPage(QWidget):
         self.electron.session_actions.restore_view = self._restore_session_display
 
     def _session_display(self):
-        from temsim.electron_diagnostic_session import DiagnosticDisplayState
+        from temsim.diagnostic_electron.session import DiagnosticDisplayState
         axial, transverse = self.canvas.view_range_mm()
         return DiagnosticDisplayState(projection_degrees=self.canvas.projection_angle_deg,
                                       axial_limits_mm=axial, transverse_limits_mm=transverse)

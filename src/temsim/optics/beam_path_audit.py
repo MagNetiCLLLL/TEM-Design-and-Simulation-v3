@@ -5,7 +5,7 @@ Gun-plane interpolation is diagnostic, not a nanometre-focus acceptance test.
 Column planes are full-precision integration checkpoints. All sizes are radial
 RMS or 95%-current DIAMETER, never an unlabeled mixture of radius and diameter.
 """
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass
 import math
 from temsim import input_io
 
@@ -28,25 +28,6 @@ class SpotMeasurement:
     projected_emittance_y_m_rad: float
     population: str
     precision: str
-
-
-def uniform_cap_footprint(model):
-    """Exact projected sizes of the configured uniform-area spherical cap.
-
-    This is the physical emitting footprint, NOT a fitted virtual source or
-    an image-plane beam. It remains exact when a numerical rule concentrates
-    samples on a small optical acceptance and coarsely samples the outer cap.
-    """
-    model.validate()
-    theta = math.radians(model.emission.cap_half_angle_deg)
-    h = 2*math.sin(theta/2)**2
-    radius = model.geometry.apex_radius_nm
-    return dict(population="entire prescribed uniform-area emitting cap",
-        precision="analytic geometry; not a propagated waist",
-        edge_diameter_nm=2*radius*math.sin(theta),
-        diameter95_nm=2*radius*math.sqrt(2*.95*h-(.95*h)**2),
-        rms_radius_nm=radius*math.sqrt(h-h*h/3),
-        cap_depth_nm=radius*h)
 
 
 def spot_measurement(name, z_mm, coordinates, weights, alive, *,
@@ -85,57 +66,6 @@ under nonlinear transport. It must not be advertised as a brightness bound.
     return SpotMeasurement(name, z_mm, stats.surviving_rays, stats.surviving_fraction,
         stats.radius_rms_m*1e9, 2*stats.radius_95_m*1e9, stats.convergence_95_mrad,
         stats.waist_offset_m*1e3, emittance(x, tx), emittance(y, ty), population, precision)
-
-
-def emission_measurement(bundle, *, alive=None):
-    """Physical cap footprint; a curved emitting surface is not an image plane.
-
-Use full 3-D directions, including negative dz, rather than the ambiguous slope
-representation at emission. Do not infer a field-free waist inside the metal.
-"""
-    w = np.asarray(bundle.weight, float)
-    live = w > 0
-    if alive is not None:
-        alive = np.asarray(alive,bool)
-        if alive.shape != live.shape:
-            raise ValueError("Emission population must match the executed ray IDs")
-        live &= alive
-    zero = np.zeros_like(w)
-    row = spot_measurement("Tip emission footprint", None,
-        (bundle.x_m, bundle.y_m, zero, zero), w, live)
-    if not live.any():
-        return row
-    direction = getattr(bundle, "surface_direction", None)
-    if direction is None:
-        direction = np.stack((bundle.tx_rad, bundle.ty_rad, np.ones_like(w)), axis=1)
-    d = np.asarray(direction, float)[live]
-    if d.shape != (int(live.sum()), 3) or np.any(~np.isfinite(d)) or np.any(np.linalg.norm(d, axis=1) == 0):
-        raise ValueError("Invalid physical emission direction")
-    d = d/np.linalg.norm(d, axis=1)[:, None]
-    selected_w = w[live]/w[live].sum()
-    chief = selected_w@d
-    if np.linalg.norm(chief) < 1e-12:
-        alpha = math.nan  # Isotropic population has no unique chief direction.
-    else:
-        chief /= np.linalg.norm(chief)
-        angles = np.arctan2(np.linalg.norm(np.cross(d, chief), axis=1), np.clip(d@chief, -1, 1))
-        order = np.argsort(angles)
-        alpha = angles[order[min(np.searchsorted(np.cumsum(selected_w[order]), .95), len(order)-1)]]*1e3
-    return replace(row, alpha95_mrad=float(alpha), covariance_waist_offset_mm=math.nan,
-                   projected_emittance_x_m_rad=math.nan, projected_emittance_y_m_rad=math.nan,
-                   population=("physical emitting surface; not a common transverse plane"
-                               if getattr(bundle, "surface_direction", None) is not None
-                               else "historical tip emission reference plane"))
-
-
-def gun_plane_coordinates(trace, z_mm):
-    """First forward crossing in executed time histories, excluding prior stops.
-
-The result has the original ray-ID ordering; missing/stopped rays are masked,
-never replaced by central rays. A later stop must not erase an earlier plane.
-"""
-    coordinates, masks = gun_planes_coordinates(trace, [float(z_mm)])
-    return coordinates[0], masks[0]
 
 
 def gun_planes_coordinates(trace, planes_mm):
@@ -439,41 +369,6 @@ def require_same_topology(reference_mm, candidate_mm, component_planes, *, candi
     if reference != candidate:
         raise ValueError(f"Crossover topology changed: reference={reference}; candidate={candidate}")
     return reference
-
-
-def partition_surface_crossovers(crossovers, upper_surface_mm, *, tolerance_nm=1.):
-    """Separate a requested terminal focus from intermediate optical waists.
-
-    Apply the same declared surface-focus tolerance to reference and candidate.
-    Keep every raw root in the report. No other crossover may be discarded or
-    merged, including a near-surface root outside the physical focus tolerance.
-    This classification does not establish either focus or convergence.
-    """
-    if (not math.isfinite(upper_surface_mm) or not math.isfinite(tolerance_nm)
-            or tolerance_nm <= 0):
-        raise ValueError("A finite surface and positive focus tolerance are required")
-    intermediate, terminal = [], []
-    for row in crossovers:
-        z = float(row["z_mm"])
-        if not math.isfinite(z):
-            raise ValueError("Crossover positions must be finite")
-        (terminal if abs(z-upper_surface_mm)*1e6 <= tolerance_nm else intermediate).append(row)
-    return intermediate, terminal
-
-
-def probe_qualification(measurement, *, target_mrad=None, maximum_diameter95_nm=None,
-                        reference_crossovers_mm, candidate_crossovers_mm,
-                        component_planes, sampling_converged=None):
-    """Compare the relative ordering of observed waists; retain beam metrics."""
-    diameter = float(2*measurement.statistics.radius_95_m*1e9)
-    if reference_crossovers_mm is None:
-        return dict(status="UNRESOLVED", failures=["missing_crossover_reference"], diameter95_nm=diameter)
-    try:
-        require_same_topology(reference_crossovers_mm, candidate_crossovers_mm, component_planes)
-    except ValueError:
-        return dict(status="FAIL", failures=["crossover_topology"], diameter95_nm=diameter)
-    return dict(status="PASS", failures=[], diameter95_nm=diameter,
-                sampling_converged=sampling_converged)
 
 
 def crossover_candidates(checkpoints, masks, weights):

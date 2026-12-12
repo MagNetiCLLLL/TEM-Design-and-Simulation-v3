@@ -152,24 +152,6 @@ class M12VoltageCalibration:
             "Skew trim",
         )
 
-    def set_reference_from_field(self, multipole_field, voltage_kv):
-        if not isinstance(multipole_field, MultipoleField):
-            raise TypeError(
-                "M12 reference capture requires a MultipoleField."
-            )
-        voltage = float(voltage_kv)
-        magnetic_rigidity_t_m(voltage)
-        self.reference_voltage_kv = voltage
-        self.reference_normal_coefficients = (
-            multipole_field.normal_coefficients
-            - self.normal_trim_coefficients
-        )
-        self.reference_skew_coefficients = (
-            multipole_field.skew_coefficients
-            - self.skew_trim_coefficients
-        )
-        return self
-
     def coefficients_for_voltage(self, voltage_kv):
         scale = rigidity_scale(
             voltage_kv,

@@ -345,16 +345,6 @@ class ClosedGunField(PlanarGunField):
         return mask
 
 
-def build_closed_gun_field(gun, *, liner_segments=None,
-                           cells_per_bore=None, outer_factor=2.,
-                           exit_extension_mm=None, cache_dir=None):
-    """Solve or load the complete, dependency-bound scalar gun field."""
-    request = closed_field_request(gun, liner_segments=liner_segments,
-        cells_per_bore=cells_per_bore, outer_factor=outer_factor,
-        exit_extension_mm=exit_extension_mm)
-    return _build_request_field(request, cache_dir)
-
-
 def _build_request_field(request, cache_dir):
     if request["source_admission"] != "flat_classical_tip_only":
         raise ValueError("A curved cathode requires the continuous conductor field solver; no planar substitution")

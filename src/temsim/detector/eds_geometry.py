@@ -178,10 +178,6 @@ class EDSDetectorArrayGeometry:
     def analytical_holder_solid_angle_per_segment_sr(self) -> float:
         return self.analytical_holder_solid_angle_sr / self.segment_count
 
-    @property
-    def minimum_unshadowed_fraction_of_4pi(self) -> float:
-        return self.minimum_unshadowed_solid_angle_sr / (4.0 * math.pi)
-
     def equivalent_circular_cone_half_angle_deg(
         self, *, analytical_holder: bool = False
     ) -> float:
@@ -198,31 +194,6 @@ class EDSDetectorArrayGeometry:
         )
         cosine = 1.0 - solid_angle / (2.0 * math.pi)
         return math.degrees(math.acos(min(1.0, max(-1.0, cosine))))
-
-    def equivalent_circular_face_distance_mm(
-        self,
-        active_area_per_segment_mm2: float,
-        *,
-        analytical_holder: bool = False,
-    ) -> float:
-        """Return the distance for an equivalent circular, sample-facing disk.
-
-        This inverse is exact only for a circular disk whose normal points at
-        the sample.  It is deliberately not evaluated by the installed
-        installed definition because the production segment area and shape are
-        not public.
-        """
-
-        area = float(active_area_per_segment_mm2)
-        if not math.isfinite(area) or area <= 0.0:
-            raise ValueError("EDS active area must be finite and positive")
-        radius = math.sqrt(area / math.pi)
-        half_angle = math.radians(
-            self.equivalent_circular_cone_half_angle_deg(
-                analytical_holder=analytical_holder
-            )
-        )
-        return radius / math.tan(half_angle)
 
     @property
     def minimum_axis_separation_deg(self) -> float:
@@ -248,19 +219,6 @@ class EDSDetectorArrayGeometry:
                 )
         return min(separations) if separations else 180.0
 
-    @property
-    def equivalent_circular_cones_overlap(self) -> bool:
-        """Whether equal circular summaries overlap on the unit sphere.
-
-        An overlap demonstrates that the summaries cannot be literal,
-        disjoint physical segment apertures; it does not invalidate the
-        aggregate solid-angle measurement.
-        """
-
-        diameter = 2.0 * self.equivalent_circular_cone_half_angle_deg()
-        return self.minimum_axis_separation_deg < diameter
-
-
 @dataclass(frozen=True, slots=True)
 class AxisymmetricPoleCenterlineAssessment:
     """Meridional clearance of one EDS centre ray past one pole surface."""
@@ -272,11 +230,6 @@ class AxisymmetricPoleCenterlineAssessment:
     minimum_radial_clearance_mm: float
     maximum_tip_diameter_mm_for_margin: float
     minimum_nose_axial_length_mm_for_margin: float
-
-    @property
-    def clears_requested_margin(self) -> bool:
-        return self.minimum_radial_clearance_mm >= -1.0e-12
-
 
 def assess_axisymmetric_pole_centerline(
     *,

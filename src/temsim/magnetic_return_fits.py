@@ -6,7 +6,7 @@ from itertools import combinations, pairwise
 import manifold3d as manifold
 import numpy as np
 
-from temsim.cad_round_lenses import round_lens_solids
+from temsim.cad.round_lenses import round_lens_solids
 from temsim.magnetic_geometry import CORRECTOR_SPLIT_RETURNS, OBJECTIVE_SPLIT_RETURNS
 
 
@@ -46,7 +46,7 @@ def _revolved_joint(first, second, require_contact):
 
 
 def _as_solid(region):
-    from temsim.cad_mesh import _manifold
+    from temsim.cad.mesh import _manifold
     if isinstance(region, tuple):
         return _manifold({"kind": "revolve", "section_zr_mm": region}, _ANGULAR_SEGMENTS)
     return region
@@ -72,8 +72,8 @@ def _joint_error(first, second, *, require_contact=True):
 def _edited_round_meshes(part, by_key, azimuth_deg):
     from scipy.spatial.transform import Rotation
     from temsim.energy_filter_model_3d import rigid_mesh
-    from temsim.part_model_3d import unplaced_part_meshes
-    from temsim.part_model_features import apply_model_features
+    from temsim.assembly.part_model_3d import unplaced_part_meshes
+    from temsim.assembly.part_model_features import apply_model_features
 
     # Sample the round seed on the joint's azimuth grid after placement. The
     # editor still rotates each cut and offset in its original coordinate frame.
@@ -85,8 +85,8 @@ def _edited_round_meshes(part, by_key, azimuth_deg):
 
 
 def _material_by_region(part, by_key, split):
-    from temsim.part_model_3d import lens_shape_part, unplaced_part_meshes
-    from temsim.part_model_features import _input_solid
+    from temsim.assembly.part_model_3d import lens_shape_part, unplaced_part_meshes
+    from temsim.assembly.part_model_features import _input_solid
 
     shape_part = lens_shape_part(part)
     model = shape_part.get("model_3d", {})

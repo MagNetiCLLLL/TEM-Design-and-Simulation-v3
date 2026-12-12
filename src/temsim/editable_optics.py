@@ -3,9 +3,12 @@
 from copy import copy
 import json
 import math
+import tomllib
 from numbers import Integral, Real
 
 from temsim.component_keys import CONDENSER_LENS_KEYS
+from temsim import input_io
+from temsim.paths import OPERATING_MODE_CONFIG_ROOT
 
 
 def _finite(value, name):
@@ -28,12 +31,22 @@ def _reset_caches(state):
         vars(state).pop(name, None)
 
 
+@input_io.scoped_lru_cache(maxsize=4)
+def _initial_thin_fields():
+    path = OPERATING_MODE_CONFIG_ROOT / "thin_defaults.toml"
+    if input_io.active_archive() is not None and not input_io.is_file(path):
+        # Older snapshots carry their own planes. Any missing plane starts off.
+        return {}
+    with input_io.open_input(path) as stream:
+        return {k: _finite(v, k) for k, v in tomllib.load(stream)["field_t"].items()}
+
+
 def _initial_plane(lens, native):
     from temsim.physics.lens_field_provider import _analytic_gaussian_terms, _runtime_lens_state
     from temsim.physics.thin_optics import gaussian_integrals
 
-    # Capture the previous optical calibration exactly once. The resulting sheet
-    # has two optical moments per unit equivalent field and no mechanical length.
+    # Use only the installed unit profile to determine the two optical
+    # moments. The signed excitation belongs to the thin model.
     source = copy(_runtime_lens_state(native))
     strength = float(source.b0_t)
     if hasattr(source, "upper_b0_t"):
@@ -43,7 +56,7 @@ def _initial_plane(lens, native):
     elif strength == 0:
         source.b0_t = 1.
     scale = strength or 1.
-    field = strength * source.percent * .01 * source.polarity
+    field = _initial_thin_fields().get(lens.key, 0.)
     source.percent, source.enabled, source.polarity = 100., True, 1
     first, square = gaussian_integrals(_analytic_gaussian_terms(source))
     return dict(z_mm=float(lens.z_mm), field_t=field, first_moment_mm=first*1000/scale,
@@ -65,39 +78,19 @@ def _plane(state, lens, native):
                 focus_integral_t2_mm=_finite(b*b*second, "Integrated squared axial field"))
 
 
-def _initialize_coil_currents(state, profile):
-    from temsim.joint_fem import current_total_profile, input_file, load_profile
+def discard_imported_fem_currents(state):
+    """Migrate old editor inputs while preserving explicitly set coil currents and geometry."""
     saved = state.ideal_coil_inputs
-    if profile is None and "_fem_excitation" in saved:
-        return
-    profile = load_profile(current_total_profile()) if profile is None else profile
-    if profile.get("format") != "nanoprobe-total-field-v1":
-        raise ValueError("Ideal coil initialization requires a selected total-field FEM working point")
-    recipe = load_profile(input_file(profile, "geometry_recipe"))
-    currents = {key: _finite(value, f"{key} winding current (A)") for key, value in profile["current_A"].items()}
-    if currents != recipe["current_A"]:
-        raise ValueError("The FEM working point and its winding recipe specify different currents")
-    from temsim.physics.transverse_coil_field import capture_transverse_coil_fields
-    baseline = capture_transverse_coil_fields(state, include_gun=True, apply_edits=False)
-    saved["_fem_excitation"] = dict(solution_sha256=profile["solution_sha256"],
-                                    current_A=currents, case=profile["case"],
-                                    native_reference_a={f.key:list(f.potential.currents_a) for f in baseline})
-    for lens in state.lenses:
-        row = saved.setdefault(lens.key, {})
-        if "current_a" in row and row.get("current_source") not in ("FEM winding", "No matching FEM winding (0 A)"):
-            continue
-        channels = [key for key in currents if key.split("/", 1)[0] == lens.key]
-        channels.sort(key=lambda key: recipe["recipe"]["sources"][key]["intervals"][0][0])
-        values = [currents[k] for k in channels]
-        row.update(current_a=values[0] if values else 0.,
-                   current_source="FEM winding" if values else "No matching FEM winding (0 A)")
-        if len(set(values)) > 1:
-            row["pack_currents_a"] = values
-        else:
-            row.pop("pack_currents_a", None)
+    saved.pop("_fem_excitation", None)
+    for row in saved.values():
+        if isinstance(row, dict) and row.get("current_source") in (
+            "FEM winding", "No matching FEM winding (0 A)",
+        ):
+            for key in ("current_a", "pack_currents_a", "current_source"):
+                row.pop(key, None)
 
 
-def select_optics_mode(state, mode, *, fem_profile=None):
+def select_optics_mode(state, mode):
     """Enter the normal thin-plane or vacuum-coil executor and keep private edits."""
     from temsim.simulation_modes import switch_mode
     from temsim.round_lens_models import set_gaussian_geometry_coupling, set_round_lens_field_model
@@ -117,15 +110,14 @@ def select_optics_mode(state, mode, *, fem_profile=None):
         from temsim.editable_auxiliary import initialize_thin_stations
         initialize_thin_stations(state)
         if first_entry:
-            # A stored thin working point replaces the percent-derived planes,
-            # so the thin model does not start from another model's calibration.
+            # A stored thin working point takes precedence over standby values.
             from temsim.thin_working_points import apply_current_thin_working_point
             apply_current_thin_working_point(state)
     else:
         switch_mode(state, "unified")
         set_gaussian_geometry_coupling(state, "fixed_calibration")
         set_round_lens_field_model(state, "copper_coil")
-        _initialize_coil_currents(state, fem_profile)
+        discard_imported_fem_currents(state)
     _reset_caches(state)
 
 
@@ -140,6 +132,7 @@ def set_thin_lens(state, key, *, field_t=None, z_mm=None):
             raise ValueError("Thin plane z must be nonnegative")
     if field_t is not None:
         row["field_t"] = _finite(field_t, "Equivalent axial field (T)")
+    _finite(row["field_t"] * row["first_moment_mm"], "Integrated axial field")
     _finite(row["field_t"] * row["field_t"] * row["second_moment_mm"], "Thin focusing integral")
     state.thin_lens_planes[key] = {k:row[k] for k in ("field_t","z_mm","first_moment_mm","second_moment_mm")}
     _reset_caches(state)
@@ -218,14 +211,26 @@ def lens_controls(state, lens_key):
                 current_a=current, turns=count, ampere_turns=ampere_turns, windings=rows, current_source=source)
 
 
+def _commit_coil_input(state, key, row):
+    # Validate the combined current and winding against the same provider
+    # the inspector will read. A rejected edit must leave that page usable.
+    trial = copy(state)
+    trial.ideal_coil_inputs = {**state.ideal_coil_inputs, key: row}
+    _reset_caches(trial)
+    controls = lens_controls(trial, key)
+    _finite(controls["ampere_turns"], "Coil excitation")
+    _finite(controls["field_t"], "Axial field at the reference plane")
+    state.ideal_coil_inputs[key] = row
+    _reset_caches(state)
+
+
 def set_coil_current(state, key, current_a):
     _coil_mode(state)
     current = _finite(current_a, "Signed series current (A)")
-    _coil_geometry(state, key)
-    row = state.ideal_coil_inputs.setdefault(key, {})
+    row = dict(state.ideal_coil_inputs.get(key, {}))
     row.update(current_a=current, current_source="User")
     row.pop("pack_currents_a", None)
-    _reset_caches(state)
+    _commit_coil_input(state, key, row)
 
 
 def _validated_winding(turns, inner_diameter_mm, outer_diameter_mm, axial_intervals_mm):
@@ -263,5 +268,6 @@ def set_coil_winding(state, key, winding_key, *, turns, inner_diameter_mm, outer
         counts = [n*c//sum(counts) for c in counts]
     row = dict(turns=n, inner_diameter_mm=inner, outer_diameter_mm=outer,
                axial_intervals_mm=intervals, interval_turn_counts=counts)
-    state.ideal_coil_inputs.setdefault(key, {}).setdefault("windings", {})[winding_key] = row
-    _reset_caches(state)
+    candidate = dict(state.ideal_coil_inputs.get(key, {}))
+    candidate["windings"] = {**candidate.get("windings", {}), winding_key: row}
+    _commit_coil_input(state, key, candidate)

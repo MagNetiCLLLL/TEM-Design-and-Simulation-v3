@@ -676,39 +676,6 @@ AC_DEFLECTOR_DEFINITION = AcDeflectorDefinition(
 )
 
 
-def resolve_ac_scan_coil_installation(state, *, probe_installed):
-    """Resolve the AC coil as part of the upper-objective package."""
-
-    from temsim.optics.upper_objective_package import (
-        resolve_upper_objective_package,
-    )
-
-    resolve_upper_objective_package(
-        state,
-        probe_installed=probe_installed,
-    )
-    return state.ac_deflector.validate()
-
-
-def resolve_ac_downstream_anchors(state, *, probe_installed):
-    """Compatibility wrapper for the upper-objective package resolver.
-
-    AC does not own or reposition the downstream chain. The selected TOML
-    supplies its position and the adjacent Objective-package coordinates.
-    Beam Shift/Tilt uses the distinct beam_deflector, which is upstream of the
-    corrector in C3 + Probe Corrector; it is not an alias of these AC coils.
-    """
-
-    from temsim.optics.upper_objective_package import (
-        resolve_upper_objective_package,
-    )
-
-    return resolve_upper_objective_package(
-        state,
-        probe_installed=probe_installed,
-    )
-
-
 def create_ac_deflector():
     return AC_DEFLECTOR_DEFINITION.create_component()
 

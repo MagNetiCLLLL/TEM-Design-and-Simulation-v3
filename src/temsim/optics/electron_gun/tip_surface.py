@@ -585,7 +585,6 @@ def surface_bundle(model, count, *, support_probes=0, quadrature=None):
         if support_probes not in (1, 33) or count <= support_probes:
             raise ValueError("Surface tuning requires 1 or 33 diagnostic probes plus emission samples")
         from temsim.optics.electron_gun.tip_patch import sample_cap_frame
-        interior = count-support_probes
         # Diagnostic paths originate on the actual tip and traverse every gun
         # field/aperture. Zero weight prevents an axis probe inventing current
         # through an acceptance too small for the ordinary emission quadrature.

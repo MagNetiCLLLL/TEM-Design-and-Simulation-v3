@@ -263,9 +263,5 @@ def retained_prepared_specimen_roots():
     return _CACHE.retained_roots()
 
 
-def clear_prepared_specimen_cache():
-    _CACHE.clear()
-
-
 def cached_prepared_specimen(key, builder, *, still_valid=lambda: True):
     return _CACHE.get_or_build(key, builder, still_valid=still_valid)

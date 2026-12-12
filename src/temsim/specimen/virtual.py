@@ -215,12 +215,6 @@ def _legacy_interactions(sample) -> list[dict]:
     ]
 
 
-def legacy_virtual_interaction_rows(sample) -> list[dict]:
-    """Public V1-profile migration helper returning independent row tables."""
-
-    return [dict(row) for row in _legacy_interactions(sample)]
-
-
 def uses_legacy_virtual_controls(sample) -> bool:
     """Return true when a pre-table scalar was edited from its V64 default."""
 
@@ -683,50 +677,3 @@ def virtual_density_at_scan(
                 cval=0.0,
             )
     return np.clip(density, 0.0, 1.0)
-
-
-def virtual_scattering_branches(sample, beam_energy_kv: float = 300.0) -> tuple[VirtualScatteringBranch, ...]:
-    """Return a compact ray-diagram approximation of absolute channels."""
-
-    if uses_legacy_virtual_controls(sample):
-        return _legacy_scattering_branches(sample)
-
-    distribution = build_virtual_angular_distribution(
-        sample,
-        beam_energy_kv=beam_energy_kv,
-    )
-    branches = [
-        VirtualScatteringBranch(
-            "000",
-            0.0,
-            0.0,
-            distribution.direct_probability,
-            "transmitted",
-        )
-    ]
-    # Ray playback does not need thousands of quadrature branches.  Preserve
-    # exact total probability while representing each enabled component by at
-    # most 64 weighted angular samples. STEM integration uses the full grid.
-    offset = 0
-    for component in distribution.components:
-        if component.kind == "absorption" or component.probability <= 0.0:
-            continue
-        x, y, weights = _component_points(component)
-        stride = max(1, int(math.ceil(x.size / 64)))
-        groups = [np.arange(start, min(start + stride, x.size)) for start in range(0, x.size, stride)]
-        for index, group in enumerate(groups):
-            group_weight = float(np.sum(weights[group])) * component.probability
-            if group_weight <= 0.0:
-                continue
-            normalised = weights[group] / np.sum(weights[group])
-            branches.append(
-                VirtualScatteringBranch(
-                    f"virtual_{offset + index + 1:03d}",
-                    float(np.sum(normalised * x[group])) * 1.0e-3,
-                    float(np.sum(normalised * y[group])) * 1.0e-3,
-                    group_weight,
-                    component.kind,
-                )
-            )
-        offset += len(groups)
-    return tuple(branches)

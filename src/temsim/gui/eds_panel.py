@@ -690,39 +690,6 @@ class EDSPage(QWidget):
         if notify:
             self.sample_region_view_changed.emit()
 
-    def _store_specimen_interactions(self, interactions) -> bool:
-        """Share enrichment only when its scoped cache identities match."""
-
-        expected = getattr(self._result, "signatures", None) or {}
-        metrics = getattr(interactions, "metrics", None) or {}
-        actual = (
-            metrics.get("dependency_signatures", {})
-            if isinstance(metrics, Mapping)
-            else {}
-        )
-        mismatched = tuple(
-            key
-            for key in ("elastic", "eds", "wave", "wave_source")
-            if isinstance(expected, Mapping)
-            and isinstance(actual, Mapping)
-            and expected.get(key)
-            and expected.get(key) != actual.get(key)
-        )
-        if mismatched:
-            self.error.emit(
-                "Manual specimen result does not match the completed "
-                "calculation ("
-                + ", ".join(mismatched)
-                + "). Click Calculate EDS again."
-            )
-            return False
-
-        self._specimen_interactions = interactions
-        if self._result is not None:
-            self._result.specimen_interactions = interactions
-        self.specimen_interactions_updated.emit(interactions)
-        return True
-
     def _request_eds_calculation(self):
         """Send an explicit request; numerical execution belongs to the worker."""
         if self._state is None:

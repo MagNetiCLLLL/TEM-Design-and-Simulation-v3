@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from temsim.design_explorer import (
+from temsim.experiments.explorer import (
     ArtifactState,
     DesignDifference,
     DesignSnapshot,
@@ -33,24 +33,18 @@ from temsim.design_explorer import (
     ProductStageStatus,
     diff_design_snapshots,
 )
-from temsim.design_experiments import (
+from temsim.experiments.recipes import (
     DesignRecipe,
-    MetricObservation,
-    ParameterSweep,
-    SensitivityEstimate,
     StateHistory,
     SweepAxis,
-    ToleranceResult,
     ToleranceRule,
-    estimate_sensitivities,
-    evaluate_tolerances,
     plan_parameter_sweep,
     recipe_from_snapshot,
 )
-from temsim.design_sweep_execution import SWEEP_METRICS
+from temsim.experiments.sweep import SWEEP_METRICS
 from temsim.gui.experiment_tools import ExperimentTools
 from temsim.gui.input_policy import WheelSafeSpinBox
-from temsim.experiment_records import Perturbation, plan_robustness
+from temsim.experiments.records import Perturbation, plan_robustness
 
 
 _STATUS_PRESENTATION = {
@@ -81,7 +75,7 @@ class _CapturedDesign:
 
     def load(self):
         from temsim.instrument_snapshot import decode_instrument
-        from temsim.design_explorer import capture_design_snapshot, HighAccuracyRequest
+        from temsim.experiments.explorer import capture_design_snapshot, HighAccuracyRequest
         state = decode_instrument(self.request._instrument_graph, assets=self.request._input_assets)
         try:
             return capture_design_snapshot(state, self.selection, slot=self.slot,
@@ -575,12 +569,6 @@ class DesignExplorerPage(QWidget):
         ))
         self._refresh_comparison()
 
-    @property
-    def state_history(self) -> StateHistory:
-        """Expose capture history without retaining live states or results."""
-
-        return self._history
-
     def recipe_for_slot(self, slot: str, *, name: str = "") -> DesignRecipe:
         key = str(slot).strip().upper()
         try:
@@ -590,35 +578,6 @@ class DesignExplorerPage(QWidget):
         return recipe_from_snapshot(
             snapshot, name=name.strip() or f"Capture {key}"
         )
-
-    def plan_sweep(
-        self,
-        slot: str,
-        axes: Sequence[SweepAxis],
-        *,
-        maximum_points: int = 256,
-    ) -> ParameterSweep:
-        """Plan a bounded sweep from an existing A/B capture."""
-
-        return plan_parameter_sweep(
-            self.recipe_for_slot(slot),
-            axes,
-            maximum_points=maximum_points,
-        )
-
-    @staticmethod
-    def analyse_sweep(
-        sweep: ParameterSweep,
-        observations: Sequence[MetricObservation],
-    ) -> tuple[SensitivityEstimate, ...]:
-        return estimate_sensitivities(sweep, observations)
-
-    @staticmethod
-    def check_tolerances(
-        metrics: dict[str, float],
-        rules: Sequence[ToleranceRule],
-    ) -> tuple[ToleranceResult, ...]:
-        return evaluate_tolerances(metrics, rules)
 
     def clear_captures(self) -> None:
         if self._capture_worker is not None:

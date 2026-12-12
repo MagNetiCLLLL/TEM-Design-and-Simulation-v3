@@ -83,33 +83,6 @@ class ContinuousCurvatureConductor:
         physical = (z <= 0.0) & (z >= self.back_z_m)
         return np.where(physical, np.where(z >= join_z, cap, cone), 0.0)
 
-    def normal_at_positions(self, positions_m):
-        """Outward unit normal on the cap/cone graph, without altering positions."""
-        positions = np.asarray(positions_m, dtype=float)
-        if positions.shape[-1:] != (3,) or not np.all(np.isfinite(positions)):
-            raise ValueError("Conductor positions must be finite xyz metres")
-        radius = self.apex_radius_nm * 1e-9
-        r = np.hypot(positions[..., 0], positions[..., 1])
-        angle = math.radians(self.cone_half_angle_deg)
-        cap = r <= radius * math.cos(angle)
-        radial = np.where(cap, r / radius, math.cos(angle))
-        axial = np.where(cap, np.sqrt(np.maximum(0.0, 1.0 - (r / radius)**2)),
-                         math.sin(angle))
-        multiplier = np.divide(radial, r, out=np.zeros_like(r), where=r > 0)
-        normal = np.empty_like(positions)
-        normal[..., :2] = positions[..., :2] * multiplier[..., None]
-        normal[..., 2] = axial
-        return normal
-
-    def material_mask(self, positions_m):
-        """Exact finite-metal membership; the apex and cap boundary are metal."""
-        positions = np.asarray(positions_m, dtype=float)
-        if positions.shape[-1:] != (3,) or not np.all(np.isfinite(positions)):
-            raise ValueError("Conductor positions must be finite xyz metres")
-        r = np.hypot(positions[..., 0], positions[..., 1])
-        z = positions[..., 2]
-        return (z >= self.back_z_m) & (z <= self.surface_z_m(r))
-
     def to_dict(self):
         return asdict(self)
 

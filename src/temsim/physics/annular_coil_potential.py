@@ -225,9 +225,6 @@ class AnnularCoilPotential:
             raise ValueError("Annular axis derivative exceeded finite numerical range")
         return result
 
-    def axis_bz_t(self, local_z_m):
-        return self.axial_derivatives(local_z_m, 0)[0]
-
     def _near_axis(self, local):
         distance_z = np.maximum(np.abs(local[:, 2]-self.center_z_m)-self.length_m/2, 0.)
         return np.hypot(local[:, 0], local[:, 1]) < .01*np.hypot(self.inner_radius_m, distance_z)

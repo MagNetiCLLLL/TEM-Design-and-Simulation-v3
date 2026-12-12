@@ -6,7 +6,6 @@ unsafe numerical ranges retain the original evaluator. A and its derivatives
 remain owned by the reference potential.
 """
 from collections import OrderedDict
-import json
 import math
 from threading import RLock
 
@@ -37,7 +36,6 @@ def pack_transverse_source(provider):
 
 def pack_transverse_potential(potential):
     """Pack a pure winding potential; no fictitious particle/event inputs."""
-    from temsim.immutable_json import thaw_json
     from .transverse_coil_field import potential_weighted_nodes, transverse_potential_implementation_is_supported
     if (njit is None or not transverse_potential_implementation_is_supported(potential)
             or not _identity_registration(potential.registration)):

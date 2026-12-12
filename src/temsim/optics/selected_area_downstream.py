@@ -112,21 +112,3 @@ def downstream_optical_offset_mm(component_key):
     """Return the optical/signal-plane offset from the SAA centre."""
 
     return float(SELECTED_AREA_OPTICAL_DOWNSTREAM_OFFSETS_MM[component_key])
-
-
-def downstream_mechanical_center_mm(selected_area_geometry, component_key):
-    """Resolve a below-sample mechanical centre from the active SAA station."""
-
-    return (
-        float(selected_area_geometry.mechanical_center_below_sample_mm)
-        + downstream_offset_mm(component_key)
-    )
-
-
-def downstream_optical_reference_mm(selected_area_geometry, component_key):
-    """Resolve the TOML optical/signal reference independently of mechanics."""
-
-    return (
-        float(selected_area_geometry.optical_reference_z_mm)
-        + downstream_optical_offset_mm(component_key)
-    )

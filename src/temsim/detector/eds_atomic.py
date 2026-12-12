@@ -7,7 +7,6 @@ for Z=1..99. Cross sections are returned in square centimetres per atom.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import lru_cache
 import json
 import math
 from pathlib import Path

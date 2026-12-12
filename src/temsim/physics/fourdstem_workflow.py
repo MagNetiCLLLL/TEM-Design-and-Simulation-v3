@@ -15,8 +15,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
-from types import MappingProxyType
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 
 import numpy as np
 
@@ -27,9 +26,6 @@ from temsim.physics.fourdstem import (
     FourDSTEMCaptureSink,
     PixelatedDetectorResponse,
     RuntimeDetectorImages,
-    VirtualDetector,
-    integrate_runtime_recording_planes,
-    integrate_virtual_detectors,
 )
 from temsim.physics.record_plane import (
     RecordPlanePlan,
@@ -207,55 +203,4 @@ def prepare_fourdstem_capture(
         incident_fraction=incident_fraction,
         dwell_time_s=dwell_time_s,
         expected_electrons_per_frame=expected_electrons,
-    )
-
-
-def derive_fourdstem_products(
-    prepared: PreparedFourDSTEMCapture,
-    artifact: FourDSTEMArtifact,
-    *,
-    virtual_detectors: Sequence[VirtualDetector] = (),
-    chunk_scan_points: int = 1,
-) -> FourDSTEMProducts:
-    """Derive independently cacheable physical and arbitrary virtual images."""
-
-    provenance = artifact.metadata.get("provenance", {})
-    if provenance.get("cube_dependency_signature") != prepared.cube_dependency_signature:
-        raise ValueError("4D-STEM artifact belongs to a different source calculation")
-    physical = integrate_runtime_recording_planes(
-        artifact,
-        None,
-        prepared.record_plane_plan,
-        chunk_scan_points=chunk_scan_points,
-    )
-    virtual = integrate_virtual_detectors(
-        artifact,
-        virtual_detectors,
-        chunk_scan_points=max(int(chunk_scan_points), 1),
-    )
-    virtual_signature = _digest({
-        "cube": prepared.cube_dependency_signature,
-        "detectors": [
-            {
-                "key": detector.key,
-                "weights_sha256": hashlib.sha256(
-                    np.ascontiguousarray(detector.weights).view(np.uint8)
-                ).hexdigest(),
-            }
-            for detector in virtual_detectors
-        ],
-    })
-    physical_signature = _digest({
-        "cube": prepared.cube_dependency_signature,
-        "record_plane_plan": prepared.record_plane_plan.fingerprint,
-    })
-    return FourDSTEMProducts(
-        artifact=artifact,
-        physical_recording=physical,
-        virtual_detector_images=virtual,
-        signatures=MappingProxyType({
-            "fourdstem_cube": prepared.cube_dependency_signature,
-            "fourdstem_physical_recording": physical_signature,
-            "fourdstem_virtual_detectors": virtual_signature,
-        }),
     )

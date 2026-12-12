@@ -54,12 +54,27 @@ class BeamAlignmentOptions:
 
 
 def capability(state):
+    from temsim.editable_auxiliary import _STATIONS
+    from temsim.simulation_modes import is_thin, is_unified
+
     if state.electron_gun.source_representation != "classical_particles":
         return False, "Beam alignment currently requires classical tip particles; coherent development remains paused"
     component = getattr(state, "beam_deflector", None)
     if component is None or not component.enabled:
         return False, "The physical Beam Shift/Tilt Deflector is absent or disabled"
     planes = [float(component.upper_z_mm), float(component.lower_z_mm)]
+    keys = ("beam_deflector:0", "beam_deflector:1")
+    if is_thin(state):
+        stations = state.thin_lens_planes.get(_STATIONS, {})
+        planes = [float(stations.get(key, {}).get("z_mm", z))
+                  for key, z in zip(keys, planes, strict=True)]
+    elif is_unified(state) and state.round_lens_field_model == "copper_coil":
+        stations = state.ideal_coil_inputs.get(_STATIONS, {})
+        # Static inputs replace both currents at one station. Dynamic
+        # commands still add their changes to the stored reference.
+        dynamic = getattr(component, "scan_enabled", False) or getattr(component, "wobble_enabled", False)
+        if not dynamic and any(key in stations for key in keys):
+            return False, "Fixed beam-deflector currents override the kicks required for the four-control search."
     if not state.electron_gun.exit_plane_z_mm < planes[0] < planes[1] < state.sample.upper_surface_z_mm:
         return False, "Two distinct kick planes must precede the specimen entrance"
     if state.vacuum_map.enabled:

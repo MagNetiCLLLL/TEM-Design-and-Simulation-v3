@@ -22,10 +22,12 @@ RELAY = frozenset({
 def reference(profile):
     """Include the aperture and source identities even for a shared magnetic solution."""
     from temsim.physics.joint_fem_column import POLAR_INTERPOLATION
+    if profile.get("inputs_only") is True and "result" not in profile["assets"]:
+        raise ValueError("A source reference requires a new trace. Use mode fem, run and wait in the optics terminal.")
     return dict(solution_sha256=profile["solution_sha256"],
                 basis_sha256=profile["assets"]["winding_basis"]["sha256"],
                 electrode_request_sha256=profile["electrode_request_sha256"],
-                source_sha256=profile["source_phase_current_sha256"],
+                source_sha256=profile.get("seed_source_sha256", profile["source_phase_current_sha256"]),
                 column_interpolation=POLAR_INTERPOLATION)
 
 

@@ -1,15 +1,23 @@
 """Weighted, uncensored accounting and full-column plots for a matched FEM trace."""
 
 from common import OUT, read, sha
+from temsim.fem.front_focal_plane import native_front_focal_plane
+from temsim.fem.probe_screen import screen, validate_targets
+from temsim.fem.profiles import (
+    FEM_ILLUMINATION_LABELS, fem_beam_condition, fem_illumination_mode,
+)
 from temsim.physics.post_c2_acceptance import assess_post_c2
 import csv
 import sys
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
+
+
+def _plotter():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    return plt
 
 
 def profile(paths, weights, z):
@@ -43,6 +51,7 @@ def accelerator_profile(destination, request, electric_field):
     annuli = tuple(GunAnnulus(**row) for row in request.get("accelerator_stack", ()))
     if not annuli:
         return
+    plt = _plotter()
     from matplotlib.patches import Rectangle
     from matplotlib.ticker import MultipleLocator
 
@@ -98,14 +107,38 @@ def departures(rows):
     return out
 
 
-def summarize(name, destination=OUT, base=OUT):
+def column_crossovers(mode, z_mm, paths_m, weights, **planes):
+    """Score the same weighted particle history against the selected optical planes."""
+    from temsim.optics.relative_crossovers import (
+        fem_microprobe_regions, fem_relative_crossover_report, sampled_relative_crossover_report,
+    )
+    if mode == "micro_probe":
+        try:
+            regions = fem_microprobe_regions(**planes)
+        except (KeyError, ValueError, TypeError, IndexError) as exc:
+            return dict(status="UNRESOLVED", message=str(exc), intervals={})
+        return sampled_relative_crossover_report(z_mm, paths_m, weights, regions=regions)
+    return fem_relative_crossover_report(
+        z_mm, paths_m, weights, large_angle=mode == "nano_probe_large_angle", **planes)
+
+
+def summarize(name, destination=OUT, base=OUT, *, population=None, targets=None, plots=True):
+    excitation = base / "excitation.json"
+    if not excitation.is_file() and base == OUT:
+        from common import excitation_file
+        excitation = excitation_file()
+    settings = read(excitation) if excitation.is_file() else {}
+    mode = fem_illumination_mode(settings)
+    condition = fem_beam_condition(settings)
+    targets = validate_targets(condition, settings.get("targets") if targets is None else targets)
     # NPZ members are decompressed on every lookup. Reuse the large path
     # arrays for the plots, the crossover analysis and the display sample.
     with np.load(destination / (name + "-trace.npz")) as trace, np.load(
         destination / (name + "-tip.npz")
     ) as gun:
-        d = {key: trace[key] for key in trace.files}
-        tip = {key: gun[key] for key in gun.files}
+        # Local fields and gun stations are read by launch ID on demand.
+        d = {key: trace[key] for key in trace.files if key != "plane_B_T"}
+        tip = {key: gun[key] for key in gun.files if key != "gun_station_states"}
     source_metadata = {}
     if "source_sampling" in tip or "source_sampling" in d:
         from trial import source
@@ -114,7 +147,7 @@ def summarize(name, destination=OUT, base=OUT):
             "source_sampling", "source_sha"
         }.issubset(d):
             raise ValueError("Missing emission identity for a paired trace")
-        source_profile, paired = source(base, paired=True)
+        source_profile, paired = source(base, paired=True, population=population)
         for result in (tip, d):
             if (str(result["source_sampling"]) != source_profile["source_sampling"]
                     or str(result["source_sha"]) != source_profile["source_phase_current_sha256"]):
@@ -125,6 +158,9 @@ def summarize(name, destination=OUT, base=OUT):
             "source_phase_current_sha256": source_profile["source_phase_current_sha256"],
             "seed_archive_sha256": source_profile["source_file_sha256"],
         }
+        if "population" in source_profile:
+            source_metadata.update(population=source_profile["population"],
+                                   seed_source_sha256=source_profile["seed_source_sha256"])
     ids = d["ids"]
     loss = d["loss"]
     z = d["z"]
@@ -145,7 +181,7 @@ def summarize(name, destination=OUT, base=OUT):
                               radius_um=200.0)
     column_shift_m = gun_exit_m - 0.450
     section = (z >= start) & (z < 1.145 + column_shift_m)
-    rows = profile(paths[keep][:, section, :], weight[ids[keep]], z[section])
+    rows = profile(paths[np.ix_(keep, section)], weight[ids[keep]], z[section])
     header = "z_mm,live_particles,current_nA,centroid_x_um,centroid_y_um,displacement_um,dispersion_scale_x_um,dispersion_scale_y_um,effective_count"
     np.savetxt(
         destination / (name + "-centroid.csv"),
@@ -182,34 +218,36 @@ def summarize(name, destination=OUT, base=OUT):
         take[hit] = keys[owner[loss[hit]]] == part
         add(part, ids[take], grid[loss[take]], grid[loss[take] + 1])
     hits.sort(key=lambda row: row["first_mm"])
-    names = list(dict.fromkeys(row["part"] for row in hits))
-    fig, ax = plt.subplots(
-        figsize=(11, max(3.5, len(names) * 0.29 + 1.5)), layout="constrained"
-    )
-    for i, part in enumerate(names):
-        entries = [h for h in hits if h["part"] == part]
-        for row in entries:
-            ax.plot([row["first_mm"], row["last_mm"]], [i, i], lw=3, color="#9f5630")
-            ax.scatter([row["first_mm"]], [i], s=18, color="#9f5630")
-        last = max(h["last_mm"] for h in entries)
-        ax.annotate(
-            f"{sum(h['n'] for h in entries):,}  ·  {sum(h['nA'] for h in entries):.4g} nA",
-            (last, i),
-            xytext=(5, 0),
-            textcoords="offset points",
-            va="center",
-            fontsize=8,
+    if plots:
+        plt = _plotter()
+        names = list(dict.fromkeys(row["part"] for row in hits))
+        fig, ax = plt.subplots(
+            figsize=(11, max(3.5, len(names) * 0.29 + 1.5)), layout="constrained"
         )
-    ax.set_yticks(np.arange(len(names)), [part.replace("_", " ") for part in names])
-    ax.invert_yaxis()
-    ax.set_xlim(-10, max((h["last_mm"] for h in hits), default=800) * 1.22 + 10)
-    ax.grid(axis="x", alpha=0.2)
-    ax.set_xlabel("First physical intercept, distance from tip (mm)")
-    ax.set_title(
-        "Interception locations  |  Original primaries and absolute intercepted current"
-    )
-    fig.savefig(destination / (name + "-loss-map.png"), dpi=150)
-    plt.close(fig)
+        for i, part in enumerate(names):
+            entries = [h for h in hits if h["part"] == part]
+            for row in entries:
+                ax.plot([row["first_mm"], row["last_mm"]], [i, i], lw=3, color="#9f5630")
+                ax.scatter([row["first_mm"]], [i], s=18, color="#9f5630")
+            last = max(h["last_mm"] for h in entries)
+            ax.annotate(
+                f"{sum(h['n'] for h in entries):,}  ·  {sum(h['nA'] for h in entries):.4g} nA",
+                (last, i),
+                xytext=(5, 0),
+                textcoords="offset points",
+                va="center",
+                fontsize=8,
+            )
+        ax.set_yticks(np.arange(len(names)), [part.replace("_", " ") for part in names])
+        ax.invert_yaxis()
+        ax.set_xlim(-10, max((h["last_mm"] for h in hits), default=800) * 1.22 + 10)
+        ax.grid(axis="x", alpha=0.2)
+        ax.set_xlabel("First physical intercept, distance from tip (mm)")
+        ax.set_title(
+            "Interception locations  |  Original primaries and absolute intercepted current"
+        )
+        fig.savefig(destination / (name + "-loss-map.png"), dpi=150)
+        plt.close(fig)
     with (destination / (name + "-intercepts.csv")).open(
         "w", newline="", encoding="utf-8"
     ) as f:
@@ -221,9 +259,16 @@ def summarize(name, destination=OUT, base=OUT):
     on = loss == -1
     w = weight[ids[on]]
     land = d["end"][on, :2] * 1e6
+    # A source pair can contribute to multiple angular strata. Sampling
+    # statistics must group those repeats by their original emitter ID.
+    parent_ids = (paired["parent_ids"][ids[on]] if "population" in source_metadata
+                  else ids[on] // 2)
     np.savez_compressed(
         destination / (name + "-landings.npz"),
+        illumination_mode=mode,
+        beam_condition=condition,
         source_ids=ids[on],
+        parent_ids=parent_ids,
         current_nA=w,
         xy_um=land,
         slopes_dx_dz_dy_dz=d["end"][on, 2:],
@@ -235,9 +280,23 @@ def summarize(name, destination=OUT, base=OUT):
         raise ValueError("Incomplete physical current ledger")
     centre = None
     d95 = None
+    electrode_request = read(base / "electrostatic.json")["request"]
     if source_metadata:
         from temsim.physics.fem_source_sampling import landing_metrics
-        probe = landing_metrics(d["end"][on], source_weights_uA[ids[on]], ids[on] // 2)
+        axial = None
+        field_path = base / (name + "-column.npz")
+        if field_path.is_file():
+            from temsim.fem.front_focal_plane import specimen_field_T
+
+            receipt = read(base / (name + "-bore.json"))
+            if sha(field_path) != receipt["column_table_sha256"]:
+                raise ValueError("Specimen magnetic table changed after tracing")
+            with np.load(field_path) as column:
+                if str(column["field_sha"]) != str(d["field_sha"]):
+                    raise ValueError("Specimen field does not match the trace")
+                axial = specimen_field_T(column, z[-1])
+        probe = landing_metrics(d["end"][on], source_weights_uA[ids[on]], parent_ids,
+                                axial_field_T=axial, energy_eV=electrode_request.get("high_tension_v"))
     if len(w):
         centre = np.average(land, axis=0, weights=w)
         if source_metadata:
@@ -247,34 +306,35 @@ def summarize(name, destination=OUT, base=OUT):
             from temsim.physics.beam_statistics import _weighted_quantile
             d95 = 2 * _weighted_quantile(np.linalg.norm(land - centre, axis=1), w, .95)
         centre = centre.tolist()
-    fig, ax = plt.subplots(figsize=(5.5, 5.1), layout="constrained")
-    ax.set(
-        xlabel="Specimen x (µm)",
-        ylabel="Specimen y (µm)",
-        title=f"Specimen upper surface  |  {len(w):,} landings",
-    )
-    ax.set_aspect("equal")
-    if len(w):
-        dots = ax.scatter(land[:, 0], land[:, 1], c=w, cmap="viridis", s=21)
-        ax.add_patch(
-            plt.Circle(
-                centre, d95 / 2, fill=False, ls="--", color="#303030", label="D95"
+    if plots:
+        fig, ax = plt.subplots(figsize=(5.5, 5.1), layout="constrained")
+        ax.set(
+            xlabel="Specimen x (µm)",
+            ylabel="Specimen y (µm)",
+            title=f"Specimen upper surface  |  {len(w):,} landings",
+        )
+        ax.set_aspect("equal")
+        if len(w):
+            dots = ax.scatter(land[:, 0], land[:, 1], c=w, cmap="viridis", s=21)
+            ax.add_patch(
+                plt.Circle(
+                    centre, d95 / 2, fill=False, ls="--", color="#303030", label="D95"
+                )
             )
-        )
-        ax.scatter(*centre, marker="+", s=42, color="black", label="Current centroid")
-        ax.autoscale_view()
-        ax.legend(fontsize=8)
-        fig.colorbar(dots, ax=ax, label="Represented current (nA per primary)")
-    else:
-        ax.text(
-            0.5,
-            0.5,
-            "All primaries intercepted upstream",
-            ha="center",
-            transform=ax.transAxes,
-        )
-    fig.savefig(destination / (name + "-specimen.png"), dpi=155)
-    plt.close(fig)
+            ax.scatter(*centre, marker="+", s=42, color="black", label="Current centroid")
+            ax.autoscale_view()
+            ax.legend(fontsize=8)
+            fig.colorbar(dots, ax=ax, label="Represented current (nA per primary)")
+        else:
+            ax.text(
+                0.5,
+                0.5,
+                "All primaries intercepted upstream",
+                ha="center",
+                transform=ax.transAxes,
+            )
+        fig.savefig(destination / (name + "-specimen.png"), dpi=155)
+        plt.close(fig)
     actual = {}
     for label, target in [
         ("C2_exit", start),
@@ -286,7 +346,6 @@ def summarize(name, destination=OUT, base=OUT):
         row = rows[np.argmin(abs(rows[:, 0] - target * 1e3))]
         actual[label] = [None if not np.isfinite(v) else float(v) for v in row]
     from trial import foil_intervals
-    electrode_request = read(base / "electrostatic.json")["request"]
     c2, = (row for row in electrode_request["rings"] if row["key"] == "condenser_aperture_2")
     foil = foil_intervals(grid, c2)
     if int(foil[-1]) != int(d["last_foil"]):
@@ -310,11 +369,12 @@ def summarize(name, destination=OUT, base=OUT):
             ).tolist(),
         )
     finite = rows[:, 1] > 0
-    graphic(name, tip, d, keep, rows, hits, destination, c2["inner_m"] * 2e6)
+    if plots:
+        graphic(name, tip, d, keep, rows, hits, destination, c2["inner_m"] * 2e6, mode, condition)
     with np.load(base / "electrostatic.npz") as field:
         if not np.isclose(gun_exit_m, electrode_request["domain"]["gun_exit_m"], rtol=0, atol=1e-12):
             raise ValueError("The gun trace does not end at the solved electrode handoff")
-        if electrode_request.get("accelerator_stack"):
+        if plots and electrode_request.get("accelerator_stack"):
             accelerator_profile(destination, electrode_request, field)
     # Use the final relativistic momenta of actual gun survivors at the handoff.
     # The requested cathode-to-column voltage alone cannot verify acceleration.
@@ -329,7 +389,11 @@ def summarize(name, destination=OUT, base=OUT):
                            max_energy_balance_error_eV=float(gun[ids, 7].max()))
     data = dict(
         **source_metadata,
+        schema="temsim-fem-trace-v1",
         solution=name,
+        illumination_mode=mode,
+        beam_condition=condition,
+        crossover_role="diagnostic_only",
         field_sha256=str(d["field_sha"]),
         electrode_request_sha256=str(d["electric_sha"]),
         emitted=len(ev),
@@ -358,13 +422,15 @@ def summarize(name, destination=OUT, base=OUT):
         intercepts=hits,
         max_column_step_um=float(np.diff(grid).max() * 1e6),
     )
-    from temsim.optics.relative_crossovers import fem_relative_crossover_report, gun_crossover_report
+    from temsim.optics.relative_crossovers import gun_crossover_report
     data["gun_crossovers"] = gun_crossover_report(
         tip["z"] * 1000, tip["paths"], weight * (tip["events"] == -1), gun_exit_mm=gun_exit_m * 1000)
-    data["relative_crossovers"] = fem_relative_crossover_report(
-        z * 1000, paths, weight[ids], geometry=read(base / "magnetic-input.json"),
+    data["relative_crossovers"] = column_crossovers(
+        mode, z * 1000, paths, weight[ids], geometry=read(base / "magnetic-input.json"),
         gun_exit_mm=gun_exit_m * 1000, surface_mm=data["sample_z_mm"],
         c2_aperture_mm=500.0 * (c2["start_m"] + c2["stop_m"]))
+    for key in ("gun_crossovers", "relative_crossovers"):
+        data[key]["role"] = "diagnostic_only"
     import json
 
     if source_metadata:
@@ -376,13 +442,16 @@ def summarize(name, destination=OUT, base=OUT):
         ray_path = destination / (name + "-ray-paths.npz")
         write_fem_ray_paths(ray_path, tip, d)
         data["ray_paths_sha256"] = sha(ray_path)
+    data["front_focal_plane"] = native_front_focal_plane(base, name, d, source_weights_uA)
+    data["targets"] = targets
+    data["acceptance"] = screen(data, mode, beam_condition=condition, targets=data["targets"])
     (destination / (name + "-result.json")).write_text(
         json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )
     return data
 
 
-def graphic(name, tip, d, keep, rows, hits, destination, c2_diameter_um):
+def graphic(name, tip, d, keep, rows, hits, destination, c2_diameter_um, mode, condition):
     paths = d["xy"]
     ids = d["ids"]
     loss = d["loss"]
@@ -390,6 +459,7 @@ def graphic(name, tip, d, keep, rows, hits, destination, c2_diameter_um):
     gz = tip["z"] * 1000
     z = d["z"] * 1000
     column_shift_mm = float(gz[-1]) - 450.0
+    plt = _plotter()
     fig, axs = plt.subplots(2, 1, figsize=(14, 7.6), sharex=True, layout="constrained")
     groups = [
         (pick(np.where(events != -1)[0], 36), "#999999", 0.27),
@@ -472,7 +542,8 @@ def graphic(name, tip, d, keep, rows, hits, destination, c2_diameter_um):
         ax.grid(axis="y", alpha=0.15)
     axs[-1].set_xlabel("Axial distance from emitting tip (mm)")
     fig.suptitle(
-        "Nanoprobe Normal  |  Tip to specimen upper surface\n"
+        f"{FEM_ILLUMINATION_LABELS[mode]}  |  Requested {condition} beam  |  "
+        "Tip to specimen upper surface\n"
         f"{len(events):,} traced  ·  representative rays shown  ·  {c2_diameter_um:g} µm C2 aperture",
         fontsize=15,
     )

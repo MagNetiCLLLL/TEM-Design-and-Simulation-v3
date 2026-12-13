@@ -26,8 +26,12 @@ if os.name == "nt":
     # Allocate at most one solver, one transport and one report concurrently.
     allowance = {
         "magnetic.py": 10**6,
+        "winding_parity_solve.py": 16,
+        "projector_fields.py": 10**6,
         "gun_refinement.py": 10**6,
         "gun_shield_field.py": 10**6,
+        "shared_pole_field.py": 10**6,
+        "shared_pole_section_p2.py": 10**6,
         "pole_piece_field.py": 10**6,
         "lens_scan_field.py": 10**6,
         "excitation_field.py": 10**6,
@@ -35,9 +39,21 @@ if os.name == "nt":
         "mesh.py": 6,
         "trial.py": 12,
         "replay.py": 12,
+        "single_fan.py": 6,
+        "paired_study.py": 12,
+        "pair_alignment.py": 10,
+        "order_alignment.py": 10,
+        "energy_pairs.py": 10,
+        "threefold_response.py": 10,
+        "energy_alignment.py": 10,
+        "edge_alignment.py": 10,
+        "precision_beam.py": 12,
+        "tip_cell_check.py": 6,
         "bore.py": 12,
         "field_check.py": 7,
-        "report.py": 5,
+        # Angular quadrature retains the full live history of up to 100k
+        # rays for the weighted diagnostics and intercept accounting.
+        "report.py": 8,
     }.get(Path(sys.argv[0]).name, 3)
     limits["BasicLimitInformation"][
         "LimitFlags"

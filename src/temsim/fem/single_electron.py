@@ -12,7 +12,8 @@ from scipy.constants import c
 from scipy.interpolate import CubicHermiteSpline, CubicSpline
 
 from temsim.fem.profiles import (default_fem_profile, gun_inputs, input_file, load_profile,
-                              validate_active_fem_profile, validate_gun_handoff)
+                                 validate_fem_fields, validate_gun_handoff)
+from temsim.fem.transport_geometry import column_reference_grid, gun_transport_geometry
 from temsim.physics.fei_tip_transport import REST_EV, momentum_energy, transport
 from temsim.physics.fem_column_geometry import column_grid, column_stops
 from temsim.physics.bore_interpolation import column_samples
@@ -158,7 +159,7 @@ def trace_electrons(emissions, *, profile=None, field=None, progress=None, stage
             progress(completed_count, len(emissions))
 
     point = load_profile(default_fem_profile()) if profile is None else profile
-    validate_active_fem_profile(point)
+    validate_fem_fields(point)
     gun_exit_m = validate_gun_handoff(point, editor_exit_mm=installed_gun_exit_mm()) * .001
     request = load_profile(input_file(point, "electrodes"))["request"]
     cathode = request["cathode_geometry"]
@@ -166,10 +167,8 @@ def trace_electrons(emissions, *, profile=None, field=None, progress=None, stage
     # FEI time transport's absorbing cathode has this physical surface.
     if cathode["apex_radius_nm"] != 100. or cathode["cone_half_angle_deg"] != 5.:
         raise ValueError("The gun transport and solved cathode surfaces differ")
-    source_profile = load_profile(input_file(point, "source_profile"))
+    geometry = gun_transport_geometry(request)
     electric_sha = point["electrode_request_sha256"]
-    if source_profile["electric_request_sha256"] != electric_sha:
-        raise ValueError("The gun stops and electrostatic FEM request differ")
     field_meta = {"working_point": point["case"], "specimen_z_mm": point["specimen_upper_surface_z_mm"]}
 
     def load_table(kind):
@@ -184,7 +183,7 @@ def trace_electrons(emissions, *, profile=None, field=None, progress=None, stage
     with np.load(input_file(point, "electric_fem"), allow_pickle=False) as electric:
         if str(electric["sha"]) != electric_sha:
             raise ValueError("The electrostatic field and selected gun differ")
-        ef, bf, metal = gun_inputs(source_profile, electric, gun)
+        ef, bf, metal = gun_inputs(geometry, electric, gun)
         gun_steps = np.empty((100001, 3))
         for index, phase in enumerate(phases):
             if stage is not None and (index % 8 == 0 or index == len(phases)-1):
@@ -204,15 +203,15 @@ def trace_electrons(emissions, *, profile=None, field=None, progress=None, stage
                 gun_ends.append(end)
                 owners.append(None)
             else:
-                owners.append("emitter_tip" if event == -2 else source_profile["gun_stops"][event]["key"])
+                owners.append("emitter_tip" if event == -2 else geometry["gun_stops"][event]["key"])
                 finished(1)
         if entering:
             del gun, ef, bf, gun_steps
             table = load_table("column")
             if str(table["field_sha"]) != field_sha:
                 raise ValueError("The gun and column force tables come from different FEM solutions")
-            with np.load(input_file(point, "original_source"), allow_pickle=False) as tracker:
-                grid = column_grid(tracker["z"], gun_exit_m, magnetic_z_m=table["z_m"])
+            reference = column_reference_grid(request, point["specimen_upper_surface_z_mm"])
+            grid = column_grid(reference, gun_exit_m, magnetic_z_m=table["z_m"])
             if not np.isclose(grid[-1] * 1000, point["specimen_upper_surface_z_mm"], atol=1e-7, rtol=0):
                 raise ValueError("The column endpoint and specimen upper surface differ")
             stops, keys, ids = column_stops(grid, request)

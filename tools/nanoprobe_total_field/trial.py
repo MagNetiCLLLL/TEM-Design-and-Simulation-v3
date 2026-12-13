@@ -5,15 +5,15 @@ import sys
 
 import numpy as np
 from scipy.constants import c
-from temsim.fem.profiles import TIP_PAIR_SCHEMA, gun_inputs, paired_tip_population
+from temsim.fem.profiles import TIP_PAIR_SCHEMA, fem_illumination_mode, gun_inputs, paired_tip_population
 from temsim.gun_module_length import installed_gun_exit_mm
 from temsim.physics.fei_tip_transport import transport, REST_EV
 from temsim.physics.joint_fem_column import propagate
 from temsim.physics.fem_column_geometry import column_grid, column_landmarks, column_stops, foil_intervals
 
 
-def source(base=OUT, *, paired=False):
-    """Load the immutable source seed archive, optionally preparing a new emission."""
+def source(base=OUT, *, paired=False, population=None):
+    """Resolve a physical emission from immutable seeds and the selected sampling plan."""
     profile = read(base / "tip-source.json")
     track = base / "tip-source.npz"
     if sha(track) != profile["source_file_sha256"]:
@@ -36,6 +36,23 @@ def source(base=OUT, *, paired=False):
             data["phase"], data["weight_uA"], sampling=sampling
         )
         profile = dict(profile, source_sampling=TIP_PAIR_SCHEMA, source_phase_current_sha256=source_sha)
+        data["parent_ids"] = np.arange(len(data["phase"])) // 2
+        excitation = base / "excitation.json"
+        settings = read(excitation) if excitation.is_file() else {}
+        if population is None:
+            population = settings.get("population")
+        if population is not None:
+            from temsim.fem.population import launch_population, validate_population
+
+            population = validate_population(fem_illumination_mode(settings), len(data["phase"]), population)
+            radius = read(base / "electrostatic.json")["request"]["cathode_geometry"]["apex_radius_nm"]
+            phase, weights, parents = launch_population(data["phase"], data["weight_uA"], radius, population)
+            data["phase"], data["weight_uA"], actual_sha = paired_tip_population(
+                phase, weights, sampling=TIP_PAIR_SCHEMA
+            )
+            data["parent_ids"] = parents
+            profile.update(population=population, seed_source_sha256=source_sha,
+                           source_phase_current_sha256=actual_sha)
     return profile, data
 
 
@@ -51,8 +68,25 @@ def electric(base=OUT):
     return table
 
 
-def gun(name, destination=OUT, base=OUT, *, source_ids=None):
-    profile, data = source(base, paired=True)
+def _gun_stations(request, exit_m):
+    """Sparse z targets from the tip, including installed electrode faces."""
+    targets = [0., .00001, .0001, .001, .01, .1, 2., 4., 8., 10., 12.,
+               16., 18., 20., 26., 28., 30., 34., 38., 40., 50., 75.,
+               100., 130., 135., 136., 140., 160., 200., 250., 300.,
+               350., 365., 369., 371., 380., 400.]
+    for ring in request["rings"]:
+        if ring["key"] in ("extractor", "electrostatic_lens", "gun_aperture",
+                           "exit_anode", "C1_aperture"):
+            targets.extend([ring["start_m"] * 1000., ring["stop_m"] * 1000.])
+    model = request.get("accelerator_field_model") or {}
+    if model.get("mode") == "uniform":
+        targets.extend([model["start_m"] * 1000., model["stop_m"] * 1000.])
+    z = np.unique(np.round(targets, 9)) * .001
+    return np.r_[z[(z >= 0.) & (z < exit_m - 1.e-12)], exit_m]
+
+
+def gun(name, destination=OUT, base=OUT, *, source_ids=None, population=None, record_individual=False):
+    profile, data = source(base, paired=True, population=population)
     source_sha = profile["source_phase_current_sha256"]
     profile_stops = profile["gun_stops"]
     elec = read(base / "electrostatic.json")["request"]
@@ -110,6 +144,17 @@ def gun(name, destination=OUT, base=OUT, *, source_ids=None):
     # A display-only replay uses a private directory and retains the original
     # emission IDs. Full production checkpoints keep their original indexing.
     selected = {}
+    station_z = stations = None
+    if record_individual:
+        if source_ids is not None:
+            raise ValueError("Individual records require every ray in the newly emitted population")
+        # Store the actual quadrature launch, after resampling the surface.
+        # Source ID is its row index. Parent IDs identify the emitting pair.
+        station_z = _gun_stations(elec, gun_exit_m)
+        stations = np.empty((len(phase), len(station_z), 14), dtype=np.float64)
+        selected.update(launch_phase=phase, parent_ids=data["parent_ids"],
+                        gun_station_z_m=station_z, gun_station_states=stations,
+                        stop_keys=np.asarray([stop["key"] for stop in profile_stops]))
     if source_ids is not None:
         if any(destination.iterdir()):
             raise ValueError("A sampled replay requires a fresh destination")
@@ -133,6 +178,8 @@ def gun(name, destination=OUT, base=OUT, *, source_ids=None):
         for start in range(0, len(phase), 5000):
             chunk = destination / (name + f"-gun-{gun_sha[:12]}-E-{electric_sha[:12]}-source-{source_sha[:12]}-tip-{start:05d}.npz")
             if chunk.exists():
+                if record_individual:
+                    raise ValueError("Fresh emission cannot resume a previous gun chunk")
                 with np.load(chunk) as f:
                     if (
                         str(f["field_sha"]) != field_sha
@@ -147,7 +194,14 @@ def gun(name, destination=OUT, base=OUT, *, source_ids=None):
                 chunks.append(chunk)
                 continue
             block = phase[start : start + 5000]
-            ev, ends, paths = transport(block, ef, bf, metal, z, len(block), 0.5, gun_exit_m=gun_exit_m)
+            block_states = None if stations is None else stations[start:start+len(block)]
+            ev, ends, paths = transport(block, ef, bf, metal, z, len(block), 0.5, gun_exit_m=gun_exit_m,
+                                        station_z_m=station_z, station_states=block_states)
+            if block_states is not None:
+                if (not np.array_equal(block_states[:, 0, :6], block)
+                        or not np.array_equal(block_states[ev == -1, -1, :6], ends[ev == -1, :6])
+                        or not np.isnan(block_states[ev != -1, -1]).all()):
+                    raise ValueError("The measured gun states do not match their launch or handoff")
             if (ev < -2).any():
                 raise ValueError(
                     f"Gun transport unresolved: {np.unique(ev,return_counts=True)}"
@@ -187,8 +241,59 @@ def gun(name, destination=OUT, base=OUT, *, source_ids=None):
         )
 
 
-def column(name, destination=OUT, base=OUT):
-    profile, data = source(base, paired=True)
+def _individual_planes(z, request, receipt):
+    """Select existing integrator nodes using the installed gap and plate locations."""
+    labels = {0: "gun_exit", len(z) - 1: "specimen"}
+    for key, name in (("condenser_aperture_2", "C2"), ("condenser_aperture_3", "C3")):
+        ring, = (r for r in request["rings"] if r["key"] == key)
+        foil = foil_intervals(z, ring)
+        labels[int(foil[0])] = name + "_entry"
+        labels[int(foil[-1] + 1)] = name + "_exit"
+
+    def nearest(label, mm):
+        target = mm * 1.e-3
+        if z[0] < target < z[-1]:
+            slot = int(np.argmin(abs(z - target)))
+            labels.setdefault(slot, label)
+
+    # Both condenser packs share the same physical separator. Opposing
+    # multipoles, and the two objective packs, also share their axial planes.
+    names = {
+        "condenser_lens_3": "C3_gap", "adapter_lens": "ADL",
+        "probe_hp2_hexapole": "HP2", "probe_tl22_lens": "TL22",
+        "probe_hpc_hexapole_x": "HPC", "probe_hpc_hexapole_y": "HPC",
+        "probe_tl21_lens": "TL21", "probe_hp1_hexapole": "HP1",
+        "probe_hpol_hexapole_x": "HPOL", "probe_hpol_hexapole_y": "HPOL",
+        "qpolx": "QPOL", "qpoly": "QPOL", "probe_tl12_lens": "TL12",
+        "mini_condenser": "Mini",
+    }
+    for window in receipt["hard_edge_lens"]["windows"]:
+        part = window["source"].split("/")[0]
+        left, right = window["gap_from_tip_mm"]
+        if part in ("condenser_lens_1", "condenser_lens_2"):
+            nearest("C1_C2_gap_entry", left)
+            nearest("C1_C2_gap", (left + right) / 2)
+            nearest("C1_C2_gap_exit", right)
+            nearest("C1_C2_field_exit", window["window_from_tip_mm"][1])
+            # Resolve the fringe rotation on both sides of the shared gap.
+            # Sample original integration nodes without changing the transport.
+            lo, hi = window["window_from_tip_mm"]
+            for n in range(-8, 9):
+                mm = (left + right) / 2 + n * (right - left) / 8
+                if lo < mm < hi:
+                    nearest(f"C1_C2_{n:+d}", mm)
+        elif part == "objective_lens":
+            nearest("OL_field_entry", window["window_from_tip_mm"][0])
+            nearest("OL_gap_entry", left)
+        elif part in names:
+            nearest(names[part], (left + right) / 2)
+    indices = np.array(sorted(labels))
+    return indices, np.asarray([labels[i] for i in indices])
+
+
+def column(name, destination=OUT, base=OUT, *, population=None, record_individual=False, audit=None,
+           differential=None):
+    profile, data = source(base, paired=True, population=population)
     receipt = read(base / (name + "-bore.json"))
     col = base / (name + "-column.npz")
     if sha(col) != receipt["column_table_sha256"]:
@@ -222,26 +327,59 @@ def column(name, destination=OUT, base=OUT):
     request = read(base / "electrostatic.json")["request"]
     radius, keys, owner = column_stops(z, request)
     sample = z[-1]
-    nodes = np.empty(2 * len(z) - 1)
-    nodes[::2] = z
-    nodes[1::2] = (z[1:] + z[:-1]) / 2
     c2, = (ring for ring in request["rings"]
            if ring["key"] == "condenser_aperture_2")
     foil = foil_intervals(z, c2)
     last = int(foil[-1])
-    desired = np.r_[
-        np.arange(gun_exit_m, sample, 0.001),
-        np.arange(z[last + 1], 1.155 + shift, 0.00025),
-        landmarks,
-        sample,
-    ]
+    # Keep the historical display grid for older replays. A weighted
+    # population can put nearly the entire gun cohort through C2. Record
+    # the same common planes as the population tool, without decimating rays
+    # or changing the RK grid, apertures or final phase space.
+    desired = np.r_[np.arange(gun_exit_m, sample, 0.001), landmarks, sample]
+    incident = np.empty(0, dtype=int)
+    if "population" in profile and magnetic_nodes is not None:
+        from temsim.fem.front_focal_plane import incident_observations
+        try:
+            incident = incident_observations(receipt, magnetic_nodes, z)
+        except ValueError:
+            # An unexcited objective or a missing drift prevents a focal
+            # measurement, but need not prevent a trajectory calculation.
+            # The report will repeat the check and record the reason.
+            pass
+    else:
+        desired = np.r_[desired, np.arange(z[last + 1], 1.155 + shift, 0.00025)]
     obs = np.unique(
         np.clip(
-            np.r_[np.searchsorted(z, desired), foil[0], last + 1, len(z) - 1],
+            np.r_[np.searchsorted(z, desired), foil[0], last + 1, len(z) - 1, incident],
             0,
             len(z) - 1,
         )
     )
+    if record_individual or audit is not None:
+        indices, names = _individual_planes(z, request, receipt)
+    grid_report = None
+    if audit is not None:
+        from temsim.fem.edge_angles import EDGE_OFFSET_MM, edge_planes, subdivide
+        # Select all measurement coordinates before refinement. The native
+        # grid determines every aperture, material and observation position.
+        native = z
+        indices, names, edges = edge_planes(
+            native, receipt["hard_edge_lens"]["windows"], indices, names)
+        substeps = audit["substeps"]
+        z, radius, owner = subdivide(native, radius, owner, substeps)
+        obs = obs * substeps
+        incident = incident * substeps
+        indices = indices * substeps
+        last = (last + 1) * substeps - 1
+        grid_report = dict(
+            substeps=substeps, native_steps=len(native) - 1, integration_steps=len(z) - 1,
+            native_max_step_um=float(np.diff(native).max() * 1.e6),
+            max_step_um=float(np.diff(z).max() * 1.e6), observation_count=len(obs),
+            edge_offset_mm=EDGE_OFFSET_MM, edges=edges,
+        )
+    nodes = np.empty(2 * len(z) - 1)
+    nodes[::2] = z
+    nodes[1::2] = (z[1:] + z[:-1]) / 2
     with np.load(col) as table, electric(base) as el:
         if abs(float(table.get("gun_exit_m", .45)) - gun_exit_m) > 1e-14:
             raise ValueError("The column field was tabulated for another gun exit")
@@ -266,7 +404,23 @@ def column(name, destination=OUT, base=OUT):
         from temsim.physics.bore_interpolation import identify_column
         from temsim.physics.joint_fem_column import POLAR_INTERPOLATION
         verified = identify_column(table, receipt["column_table_sha256"])
-        end, loss, paths, oz = propagate(mesh, verified, ends[ids])
+        if differential is not None:
+            differential.weights = data["weight_uA"][ids]
+        if record_individual or audit is not None:
+            end, loss, paths, oz, records = propagate(
+                mesh, verified, ends[ids], plane_indices=indices,
+                record_magnetic=record_individual and "polar_field_T" in verified,
+                differential=differential)
+            records["plane_names"] = names
+            if grid_report is not None:
+                records["integration_substeps"] = grid_report["substeps"]
+            if not np.isfinite(records["contacts"][loss >= 0]).all():
+                raise ValueError("A physical column stop has no recorded contact point")
+            if not np.array_equal(np.isfinite(records["plane_states"][:, -1, 0]), loss == -1):
+                raise ValueError("Individual specimen records differ from the column survivors")
+        else:
+            records = {}
+            end, loss, paths, oz = propagate(mesh, verified, ends[ids])
     np.savez(
         destination / (name + "-trace.npz"),
         column_interpolation=POLAR_INTERPOLATION,
@@ -286,6 +440,8 @@ def column(name, destination=OUT, base=OUT):
         weights=data["weight_uA"][inp["source_ids"]] if "source_ids" in inp else data["weight_uA"],
         sample_z_m=sample,
         radius=radius,
+        **records,
+        **({"incident_indices": np.searchsorted(obs, incident)} if len(incident) else {}),
     )
     print(
         "gun exit",
@@ -296,6 +452,7 @@ def column(name, destination=OUT, base=OUT):
         (loss == -1).sum(),
         flush=True,
     )
+    return grid_report
 
 
 if __name__ == "__main__":

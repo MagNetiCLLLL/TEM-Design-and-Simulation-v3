@@ -1,6 +1,5 @@
 {
   "source_sampling": "fei-tip-diametric-equal-pairs-v1",
-  "source_phase_current_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
   "format": "nanoprobe-total-field-v1",
   "case": "magnetic2-p2",
   "source_count": 100000,
@@ -27,7 +26,7 @@
       "curvature_elements": 32,
       "minimum_circle_nodes": 36,
       "exterior_max_size_mm": 65.0,
-      "relative_residual": 2e-07,
+      "relative_residual": 2E-07,
       "material_model": "linear",
       "relative_permeability": {},
       "region_relative_permeability": {}
@@ -54,7 +53,7 @@
       "accelerator_field": "uniform",
       "exit_mm": 1650.0,
       "downstream_max_pitch_mm": 2.0,
-      "relative_residual": 1e-09,
+      "relative_residual": 1E-09,
       "maximum_vertices": 2000000
     },
     "excitation": {
@@ -70,7 +69,7 @@
       "C3"
     ],
     "vertices": 1985768,
-    "relative_residual": 2.1342809001604715e-15,
+    "relative_residual": 2.1342809001604715E-15,
     "outer_rings": 7,
     "high_tension_kV": 300.0,
     "installed_initial_source_uA": 15.0,
@@ -135,7 +134,7 @@
     "entrance0y": 0.0,
     "entrance1x": 0.0,
     "entrance1y": 0.0,
-    "qpolx": 9.004216413614675e-05,
+    "qpolx": 9.004216413614675E-05,
     "qpoly": 0.00019573775588477635
   },
   "installed_geometry": {
@@ -159,8 +158,7 @@
       "above_table_volume_fraction": 0.0
     }
   },
-  "qualification": "Numerical diagnostic. Mesh sensitivity limits interpretation of transverse offsets and interceptions.",
-  "mesh_comparison": [],
+  "qualification": "Installed field inputs only. Generate a fresh emission in the live optics terminal.",
   "assets": {
     "gun_manifest": {
       "path": "configs/instruments/gun/FEG.toml",
@@ -189,14 +187,6 @@
     "geometry_recipe": {
       "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic-input.json",
       "sha256": "3a939935c6bca5f2aa05a5459f5d6f14c576caaf9f69ac2adacfbb157bdbb755"
-    },
-    "original_source": {
-      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/tip-source.npz",
-      "sha256": "75bae507a39691501d12d7d26aa06e1e0713630d54fd7527201d7c42b190d23d"
-    },
-    "source_profile": {
-      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/tip-source.json",
-      "sha256": "9088e2322339f622a52feda05036c640e2ce1c452a85e5a56d938559b7bc549b"
     },
     "electric_fem": {
       "path": "configs/operating_modes/hard_edge_fem/nanoprobe/electrostatic.npz",
@@ -234,10 +224,6 @@
       "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-bore.json",
       "sha256": "6125f0bd913085558e47d449729a8cf2690ea9612ecb413f070c169853a18dbf"
     },
-    "result": {
-      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-result.json",
-      "sha256": "ecba08e2f5dd4ec86245eab378daed3417dbe7dc68458532d4c8c1752178cbc8"
-    },
     "armco_pure_iron": {
       "path": "configs/materials/magnetic/armco_pure_iron.toml",
       "sha256": "fee3024d0028bde2e32ad7bf19c06f7da06fc8d52b3f7ee9386ee46619c96185",
@@ -247,42 +233,6 @@
       "path": "configs/materials/magnetic/permenorm_5000_h2.toml",
       "sha256": "db09cd090b023b470c428d2a23a6dc4ab101dd1225968192e4e95a4ef0a448c1",
       "normalize_lf": true
-    },
-    "rays": {
-      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-full-column.png",
-      "sha256": "cc3d307eb660a66cf397bdf39424a134ef05214c164a4967704cfd83c0fcb77b"
-    },
-    "centroid": {
-      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-centroid.png",
-      "sha256": "0412c9bb24adb61efa6cce86a028910345a7540727ec2e3d7c0043f1cd792473"
-    },
-    "specimen": {
-      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-specimen.png",
-      "sha256": "2558d2660914404302696fc5e5173754ffbf2f91caf02f3dbf5c9499d2c7b23e"
-    },
-    "specimen_data": {
-      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-landings.npz",
-      "sha256": "4d559dadfc7f56411ed3ea9189a3714ba1319b1b4d7af954adf7f388ee8b9664"
-    },
-    "loss_map": {
-      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-loss-map.png",
-      "sha256": "9289ec502e96e99750403ee1a465d1cf894b80a27f56ff7e6f22722a994e135c"
-    },
-    "losses": {
-      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-intercepts.csv",
-      "sha256": "7d46bc58b7487646f57229bfb77443b69cb91a6cac3844bc3da82ff9f09a4609"
-    },
-    "centroid_data": {
-      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-centroid.csv",
-      "sha256": "4e8f3d46de92e752c74bee77ef4d5829491d6d4078da367eda13dfe4c109542f"
-    },
-    "field_sampling_check": {
-      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-native-vs-bore.csv",
-      "sha256": "47fc41e3d775c9d244b1ab5c968e1d26840ca8fc420ce4a02125840a8ee06cb4"
-    },
-    "gun_sampling_check": {
-      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-gun-interpolation-check.json",
-      "sha256": "2dc6ecf3b7f88d1353b5c029682740ac792ac4999c33cabc81d3711db15a43ba"
     },
     "winding_basis": {
       "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-windings.npz",
@@ -296,10 +246,6 @@
       "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-section.json",
       "sha256": "20d6e67131b62ef0a070f48711a189c61824432b7a04e544bdbae3ecb3ce0f36"
     },
-    "ray_paths": {
-      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-ray-paths.npz",
-      "sha256": "ddc66f5cf1f191dcb5b5f24043e8d24180dbed077afa569669b0a976522ede54"
-    },
     "gun_axis_potential": {
       "path": "configs/operating_modes/hard_edge_fem/nanoprobe/electrostatic-axis.csv",
       "sha256": "a9d757ed53f88c64eafe5cee1ea7a1aef86345c3b7c464d7cf87213fa71b043a"
@@ -309,5 +255,6 @@
       "sha256": "d8a843f2aa66f14153b64475542e76e1ecabdbe3bb5556a6410a271df0048e9f"
     }
   },
-  "name": "Nanoprobe Normal"
+  "name": "Nanoprobe Normal",
+  "inputs_only": true
 }

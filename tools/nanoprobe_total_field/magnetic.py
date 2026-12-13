@@ -198,7 +198,7 @@ def region_relative_permeability():
             for region, value in DEFAULTS["magnetic"].get("region_relative_permeability", {}).items()}
 
 
-def linear_winding_solutions(mesh, space, mu, meta, recipe, drives, order):
+def linear_winding_solutions(mesh, space, mu, meta, recipe, drives, order, *, selected=None, residuals=None):
     """Yield independently excited winding potentials on one linear FEM matrix."""
     from excitation_field import _amplitudes
     from scipy.sparse import csr_matrix
@@ -237,6 +237,9 @@ def linear_winding_solutions(mesh, space, mu, meta, recipe, drives, order):
                 for row, (kind, value) in zip(block, expected)
             ):
                 raise ValueError(f"Mesh lifts differ from the excitation of {key}")
+            if selected is not None and key not in selected:
+                index += len(expected)
+                continue
             T = winding_potential(mesh, meta, set(range(index, index + len(expected))))
             index += len(expected)
             rhs = ng.LinearForm(space)
@@ -249,6 +252,11 @@ def linear_winding_solutions(mesh, space, mu, meta, recipe, drives, order):
             else:
                 b = rhs.vec.FV().NumPy()[mask]
                 u.vec.FV().NumPy()[mask] = direct.solve_fixed(matrix, b)
+            if residuals is not None:
+                residual = rhs.vec.CreateVector()
+                residual.data = a.mat * u.vec - rhs.vec
+                residuals[key] = float(np.linalg.norm(residual.FV().NumPy()[mask]) /
+                                       np.linalg.norm(rhs.vec.FV().NumPy()[mask]))
             yield key, u, T - ng.grad(u)
         if index != len(meta["lifts"]):
             raise ValueError("Unassigned native winding lifts")

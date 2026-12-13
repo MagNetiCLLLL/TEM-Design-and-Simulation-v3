@@ -8,7 +8,8 @@ Mode ``uniform`` (user decision 2026-12-06): the accelerator only accelerates.
   the anode aperture into the gun-lens region.
 * Accelerator, from the exit-anode face to the grounded outlet: the potential rises
   linearly in z at every radius. The field is purely axial (E_r = 0), so the accelerator
-  adds no lens action and cannot form a crossover. The entrance and exit aperture lenses
+  adds no lens action. A beam already converging at entry can still pass through
+  a waist in the accelerator. The entrance and exit aperture lenses
   of a real accelerator (Davisson-Calbick, f = 4V / dE) are deliberately omitted; a
   future non-uniform mode will keep them.
 * Downstream of the outlet the potential is the full high tension: a field-free column.

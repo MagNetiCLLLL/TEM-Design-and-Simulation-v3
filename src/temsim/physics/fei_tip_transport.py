@@ -181,7 +181,83 @@ def momentum_energy(ux, uy, uz):
 
 
 @njit(cache=True)
-def advance(x, y, z, ux, uy, uz, dt, phi, e0, ef, bf):
+def _triangle_fraction(h, k, dh, dk, lo, hi):
+    """Clip the parameter interval of a straight (r²,z) segment to one P1 cell."""
+    for value, increment in ((h, dh), (k, dk), (1.-h-k, -dh-dk)):
+        if increment > 0.:
+            lo = max(lo, -value/increment)
+        elif increment < 0.:
+            hi = min(hi, -value/increment)
+        elif value < 0.:
+            return 0.
+    return max(0., hi-lo)
+
+
+@njit(cache=True)
+def _cap_gradient(s, z, ds, dz, field):
+    """Line average of (dPhi/ds,dPhi/dz) along a step in s=r² and z.
+
+    Each piece of a cut cell has constant gradient. On a regular cell
+    the interpolated potential is bilinear, hence the midpoint gradient
+    is exact on each clipped interval. The unmeshed metal is at zero.
+    """
+    r, za, voltage, cut, lookup, origin, inverse, gradient, _, core, slope = field
+    i = np.searchsorted(r, math.sqrt(s), side="right")-1
+    j = np.searchsorted(za, z, side="right")-1
+    start, gs, gz = 0., 0., 0.
+    while start < 1.:
+        if i < 0 or j < 0 or i+1 >= len(r) or j+1 >= len(za):
+            raise ValueError("Cap segment outside electric FEM mesh")
+        a, b = r[i]*r[i], r[i+1]*r[i+1]
+        u, v = za[j], za[j+1]
+        radial = ((b if ds > 0. else a)-s)/ds if ds != 0. else 2.
+        axial = ((v if dz > 0. else u)-z)/dz if dz != 0. else 2.
+        stop = min(1., radial, axial)
+        if stop > start:
+            cell = cut[i, j]
+            if cell >= 0:
+                # Up to two vacuum triangles per parent, with the original
+                # electrode retained. No continuation of the field into metal.
+                for parent in range(2*cell, 2*cell+2):
+                    for slot in range(2):
+                        ix = lookup[parent, slot]
+                        if ix < 0:
+                            continue
+                        p, q = s-origin[ix, 0], z-origin[ix, 1]
+                        mat = inverse[ix]
+                        h = mat[0, 0]*p+mat[0, 1]*q
+                        k = mat[1, 0]*p+mat[1, 1]*q
+                        dh = mat[0, 0]*ds+mat[0, 1]*dz
+                        dk = mat[1, 0]*ds+mat[1, 1]*dz
+                        weight = _triangle_fraction(h, k, dh, dk, start, stop)
+                        gs += weight*gradient[ix, 0]
+                        gz += weight*gradient[ix, 1]
+            else:
+                mid = .5*(start+stop)
+                sm, zm = s+mid*ds, z+mid*dz
+                t = (zm-u)/(v-u)
+                left, right = voltage[i,j], voltage[i,j+1]
+                g0 = (voltage[i+1,j]-left)/(b-a)
+                g1 = (voltage[i+1,j+1]-right)/(b-a)
+                lo, hi = left+(sm-a)*g0, right+(sm-a)*g1
+                if sm < core[j]:
+                    g0 = slope[j]
+                    lo = voltage[0,j]+sm*g0
+                if sm < core[j+1]:
+                    g1 = slope[j+1]
+                    hi = voltage[0,j+1]+sm*g1
+                gs += (stop-start)*((1.-t)*g0+t*g1)
+                gz += (stop-start)*(hi-lo)/(v-u)
+            start = stop
+        if radial <= stop:
+            i += 1 if ds > 0. else -1
+        if axial <= stop:
+            j += 1 if dz > 0. else -1
+    return gs, gz
+
+
+@njit(cache=True)
+def advance(x, y, z, ux, uy, uz, dt, phi, e0, ef, bf, resolve_cap=True):
     g0 = math.sqrt(1 + ux * ux + uy * uy + uz * uz)
     a, b, d = (
         ux - e * dt / (m_e * c) * e0[0],
@@ -193,11 +269,35 @@ def advance(x, y, z, ux, uy, uz, dt, phi, e0, ef, bf):
         move = c * dt / total
         dx, dy, dz = move * (ux + a), move * (uy + b), move * (uz + d)
         mx, my, mz = x + 0.5 * dx, y + 0.5 * dy, z + 0.5 * dz
-        _, ex, ey, ez = field_at(mx, my, mz, ef)
+        if resolve_cap and abs(z) <= 1.e-7:
+            # The cap is 100 nm in radius. At its cut cells a single
+            # midpoint can mistake an axial field jump for a radial kick.
+            # Delta s = 2 r_mid . Delta r, so this gradient preserves
+            # electric work and gives zero electric torque about z.
+            gs, gz = _cap_gradient(x*x+y*y, z, 2.*(mx*dx+my*dy), dz, ef)
+            ex, ey, ez = -2.*mx*gs, -2.*my*gs, -gz
+        else:
+            _, ex, ey, ez = field_at(mx, my, mz, ef)
         bx, by, bz = bfield(mx, my, mz, bf)
-        phi1 = field_at(x + dx, y + dy, z + dz, ef)[0]
+        phi1, ex1, ey1, _ = field_at(x + dx, y + dy, z + dz, ef)
+        # A step across the end of a purely axial accelerating field samples
+        # only one side at its midpoint. Resolve the remaining electric work
+        # along z alone, otherwise the work correction injects transverse
+        # momentum. Keep the physical displacement and magnetic push intact.
+        if (abs(dz) > max(abs(dx), abs(dy))
+                and e0[0] == e0[1] == ex == ey == ex1 == ey1 == 0.0):
+            work_dx, work_dy = 0.0, 0.0
+        else:
+            # field_at is axisymmetric: phi = phi(x*x+y*y, z). Project
+            # only the work correction onto the midpoint meridional plane.
+            # For this orthogonal projection P, (P dr).dr = |P dr|^2 and
+            # E.(P dr) = E.dr. Thus electric work is unchanged and its
+            # correction cannot exert an artificial torque about z.
+            mr2 = mx*mx + my*my
+            factor = (mx*dx + my*dy)/mr2 if mr2 > 0.0 else 0.0
+            work_dx, work_dy = factor*mx, factor*my
         na, nb, nd = discrete_gradient_update(
-            ux, uy, uz, total, dx, dy, dz, ex, ey, ez, bx, by, bz, phi, phi1, dt
+            ux, uy, uz, total, work_dx, work_dy, dz, ex, ey, ez, bx, by, bz, phi, phi1, dt
         )
         err = (na - a) ** 2 + (nb - b) ** 2 + (nd - d) ** 2
         if err <= (5e-11) ** 2 * max(
@@ -208,24 +308,67 @@ def advance(x, y, z, ux, uy, uz, dt, phi, e0, ef, bf):
     return False, 0.0, 0.0, 0.0, ux, uy, uz, phi
 
 
+@njit(cache=True)
+def _gun_station(row, x, y, z, ux, uy, uz, clock, ef, bf):
+    """Record an accepted state and the fields at it, in SI with u=p/(m_e c).
+
+    E is the local field at the node. The pusher averages the potential
+    gradient across cut cells near the tip before enforcing the electric work.
+    """
+    potential, ex, ey, ez = field_at(x, y, z, ef)
+    bx, by, bz = bfield(x, y, z, bf)
+    row[0], row[1], row[2] = x, y, z
+    row[3], row[4], row[5] = ux, uy, uz
+    row[6], row[7], row[8] = ex, ey, ez
+    row[9], row[10], row[11] = bx, by, bz
+    row[12], row[13] = potential, clock
+
+
 @njit(cache=True, parallel=True, nogil=True)
 def transport(phase, ef, bf, parts, z_plot, n_plot, step_scale, energy_audit=None, gun_exit_m=0.45,
-              step_positions=None):
+              step_positions=None, station_z_m=None, station_states=None,
+              resolve_cap=True, cap_refinement=1):
     """Optionally record kinetic and potential-balance minima through each first contact.
 
     Audit columns are min kinetic eV, min potential-balance eV at accepted
     positions, min longitudinal u, accepted segments and nonfinite samples.
     The kinetic minimum includes the interior of the interpolated momentum
     segment, including steps truncated by a material surface.
+
+    Optional station rows contain the actual emission point, the first
+    accepted step ending at or beyond each interior target, and the exit
+    state for survivors. Sampling does not split or advance a step. Material
+    contacts belong to the endpoint table, not the in-vacuum station rows.
+
+    Near the 100 nm tip the default integrates the FEM gradient piece by
+    piece. Keep coarse traces at least as fine as a 1/8 gun grid there.
+    The midpoint control and extra near-surface refinement are for A/B
+    diagnostics. Neither alters the field, emitting surface or aperture.
     """
+    if cap_refinement < 1:
+        raise ValueError("Expected a positive cap refinement")
     n = len(phase)
     if step_positions is not None and (n != 1 or step_positions.shape != (100001, 3)):
         raise ValueError("Single-electron step history requires room for the initial position and all accepted steps")
     if energy_audit is not None and energy_audit.shape != (n, 5):
         raise ValueError("Expected one five-column energy audit row per primary")
+    if (station_z_m is None) != (station_states is None):
+        raise ValueError("Gun stations require both target positions and a state buffer")
+    if station_z_m is not None and station_states is not None:
+        if (len(station_z_m) < 2 or station_z_m[0] != 0. or station_z_m[-1] != gun_exit_m
+                or station_states.shape != (n, len(station_z_m), 14)):
+            raise ValueError("Expected launch to gun-exit stations and 14 values per state")
+        for j in range(1, len(station_z_m)):
+            if not station_z_m[j] > station_z_m[j-1]:
+                raise ValueError("Gun station targets must increase")
     state = np.zeros((n, 10))
     event = np.full(n, -9, np.int32)
     paths = np.full((n_plot, len(z_plot), 2), np.nan, np.float32)
+    # A gun run at 1/32 of the native step (scale 0.5) needs about
+    # 194k segments to reach 450 mm. Keep the 100k limit for the fixed
+    # single-ray history buffer and all ordinary grids. Exhaustion still
+    # returns -9, never an aperture hit.
+    step_limit = 200000 if step_positions is None and 0.0 < step_scale < 0.03125 else 100000
     for k in prange(n):
         x, y, z, ux, uy, uz = phase[k]
         if step_positions is not None:
@@ -243,20 +386,27 @@ def transport(phase, ef, bf, parts, z_plot, n_plot, step_scale, energy_audit=Non
         slowest = 1e9
         max_radius = 0.0
         obs = 0
-        for it in range(100000):
+        station = 1
+        if station_states is not None:
+            station_states[k, :, :] = np.nan
+            _gun_station(station_states[k, 0], x, y, z, ux, uy, uz, clock, ef, bf)
+        for it in range(step_limit):
             _, ex, ey, ez = field_at(x, y, z, ef)
             g = math.sqrt(1 + ux * ux + uy * uy + uz * uz)
             speed = c * math.sqrt(ux * ux + uy * uy + uz * uz) / g
             acc = e / m_e * math.sqrt(ex * ex + ey * ey + ez * ez)
-            ds = step_scale * min(
+            scale = min(step_scale, .0625) if resolve_cap and abs(z) <= 1.e-7 else step_scale
+            ds = scale * min(
                 9e-6 if z < 0.002 else 5e-5 if z < 0.040 else 0.00022,
                 0.045 * (1e-7 + math.sqrt(x * x + y * y + z * z)),
             )
+            if z < 2.e-9:
+                ds /= cap_refinement
             dt = 2 * ds / (speed + math.sqrt(speed * speed + 2 * acc * ds))
             success = False
             for _ in range(22):
                 success, dx, dy, dz, ax, ay, az, phi1 = advance(
-                    x, y, z, ux, uy, uz, dt, phi, (ex, ey, ez), ef, bf
+                    x, y, z, ux, uy, uz, dt, phi, (ex, ey, ez), ef, bf, resolve_cap
                 )
                 if success:
                     break
@@ -318,6 +468,13 @@ def transport(phase, ef, bf, parts, z_plot, n_plot, step_scale, energy_audit=Non
             ux += frac * (ax - ux)
             uy += frac * (ay - uy)
             uz += frac * (az - uz)
+            if station_z_m is not None and station_states is not None and (not final or hit == -1):
+                # Never approximate momentum from the float32 display line.
+                while station < len(station_z_m) - 1 and z >= station_z_m[station]:
+                    _gun_station(station_states[k, station], x, y, z, ux, uy, uz, clock, ef, bf)
+                    station += 1
+                if final:
+                    _gun_station(station_states[k, -1], x, y, z, ux, uy, uz, clock, ef, bf)
             max_radius = max(max_radius, np.hypot(x, y))
             phi = phi1
             if 0.0015 <= z <= 0.025:

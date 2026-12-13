@@ -15,6 +15,79 @@ from __future__ import annotations
 import numpy as np
 
 
+PARITY_SCHEMA = "linear-winding-half-turn-v1"
+
+
+def turned(b):
+    """Rotate both the argument and Cartesian field vector by pi about the axis."""
+    b = np.asarray(b)
+    if b.ndim != 4 or not b.shape[2] or b.shape[2] % 2 or b.shape[-1] != 3:
+        raise ValueError("Need a uniform even angular grid of three-vectors")
+    return np.roll(b, b.shape[2] // 2, axis=2) * [-1., -1., 1.]
+
+
+def project_winding(b, sign):
+    """Keep the signed half-turn response of one linear winding, never the total field."""
+    if isinstance(sign, (bool, np.bool_)) or sign not in (-1, 1):
+        raise ValueError("A half-turn winding sign must be +1 or -1")
+    return .5 * (np.asarray(b) + sign * turned(b))
+
+
+def check_geometry(data, drives):
+    """Verify material pairing and source signs for a centred, linear installation."""
+    turn = np.diag([-1., -1., 1.])
+    axisymmetric = 0
+    pending = []
+    matched = []
+    for body in data["solids"]:
+        shape = body["shape"]
+        rotation, offset = np.eye(3), np.zeros(3)
+        while shape["kind"] == "transform":
+            offset += rotation @ shape["offset_mm"]
+            rotation = rotation @ shape["rotation"]
+            shape = shape["shape"]
+        if (shape["kind"] == "revolve" and np.linalg.norm(offset[:2]) < 1.e-12
+                and np.linalg.norm(rotation[:, 2] - [0., 0., 1.]) < 1.e-12):
+            axisymmetric += 1
+            continue
+        key = (shape, body["material"], body["curve"], body.get("field_region"))
+        for j, (name, other, r, p) in enumerate(pending):
+            if (other == key and np.max(abs(turn @ rotation - r)) < 1.e-12
+                    and np.max(abs(turn @ offset - p)) < 1.e-10):
+                matched.append((name, body["name"]))
+                pending.pop(j)
+                break
+        else:
+            pending.append((body["name"], key, rotation, offset))
+    if pending:
+        raise ValueError("Unpaired material under half-turn rotation")
+
+    def coil_shape(coil):
+        return {k: v for k, v in coil.items() if k not in ("coil_index", "azimuth_deg", "current_sign")}
+
+    signs = {}
+    for key, source in data["sources"].items():
+        if not drives[key]:
+            continue
+        kind = source["kind"]
+        if kind == "round":
+            signs[key] = 1
+            continue
+        if kind not in ("hexapole", "quadrupole"):
+            raise ValueError(f"Unsupported excited source for half-turn projection: {key}")
+        sign = -1 if kind == "hexapole" else 1
+        signs[key] = sign
+        if not source.get("coils"):
+            raise ValueError("Missing coils for " + key)
+        for c in source["coils"]:
+            partners = [b for b in source["coils"]
+                        if abs((c["azimuth_deg"] - b["azimuth_deg"]) % 360. - 180.) < 1.e-10
+                        and b["current_sign"] == sign * c["current_sign"] and coil_shape(b) == coil_shape(c)]
+            if len(partners) != 1:
+                raise ValueError("Missing opposite coil for " + key)
+    return dict(axisymmetric_solids=axisymmetric, material_pairs=matched, signs=signs)
+
+
 def multipole_windows_m(sources, gun_exit_mm, margin_mm):
     """Axial windows (m) of excited multipole windings, with their harmonic order.
 

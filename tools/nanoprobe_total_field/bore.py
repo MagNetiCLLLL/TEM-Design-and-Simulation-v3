@@ -1,7 +1,8 @@
 """Continue the solved three-dimensional potential through the current-free bore.
 
-All azimuthal modes on the FEM boundary are retained. Endcaps also come from
-the field solution. The bore potential obeys the vacuum Laplace equation.
+All azimuthal modes on the FEM boundary enter the continuation. Endcaps also
+come from the field solution. The bore potential obeys the vacuum Laplace
+equation. Optional symmetry constraints act on the exported transport fields.
 """
 
 from common import DEFAULTS, OUT, inputs, read, refinement_arguments, sha, write
@@ -32,7 +33,7 @@ def potential(mesh, u, x, y, z, excitation=None):
     return value.reshape(x.shape)
 
 
-def cylinder(mesh, u, lo, hi, radius, dz, nr, na, excitation=None):
+def cylinder(mesh, u, lo, hi, radius, dz, nr, na, excitation=None, *, axial_only=False):
     z = np.linspace(lo, hi, round((hi - lo) / dz) + 1)
     dz = z[1] - z[0]
     r = np.linspace(0, radius, nr)
@@ -42,6 +43,12 @@ def cylinder(mesh, u, lo, hi, radius, dz, nr, na, excitation=None):
     caps = potential(
         mesh, u, r[:, None] * np.cos(a), r[:, None] * np.sin(a), z[[0, -1], None, None], excitation
     )
+    if axial_only:
+        # Only the azimuthal mean contributes to Bz on axis. Reduce the
+        # boundary before allocating the high-resolution radial system.
+        wall = wall.mean(axis=1, keepdims=True)
+        caps = caps.mean(axis=2, keepdims=True)
+        na = 1
     # Separation in theta and z diagonalizes the discrete vacuum problem.
     # Each remaining radial problem is tridiagonal, including the m=0 axis limit.
     side = dst(rfft(wall[1:-1], axis=1), type=1, axis=0)
@@ -79,6 +86,8 @@ def cylinder(mesh, u, lo, hi, radius, dz, nr, na, excitation=None):
     v[1:-1, :-1] = irfft(idst(rhs, type=1, axis=0), n=na, axis=2)
     v[:, -1] = wall
     del rhs, cp
+    if axial_only:
+        return z, -mu_0 * np.gradient(v[:, 0, 0], dz, edge_order=2)
     br = -mu_0 * np.gradient(v, dr, axis=1, edge_order=2)
     bt = -mu_0 * irfft(1j * modes * rfft(v, axis=2), n=na, axis=2)
     bt[:, 1:, :] /= r[None, 1:, None]
@@ -373,7 +382,21 @@ def round_lens_symmetry(recipe, drives, cfg):
     return apply
 
 
-def hard_edge_lens(recipe, drives, cfg):
+def winding_half_turn(recipe, drives, cfg, receipt):
+    """Validate a requested signed half-turn projection before exporting a basis."""
+    from temsim.physics.bore_symmetry import PARITY_SCHEMA, check_geometry
+
+    enabled = cfg.get("winding_half_turn", False)
+    if not isinstance(enabled, bool):
+        raise ValueError("winding_half_turn must be a boolean")
+    if not enabled:
+        return None
+    if receipt.get("material_model") != "linear":
+        raise ValueError("Half-turn winding projection requires linear magnetic materials")
+    return dict(schema=PARITY_SCHEMA, **check_geometry(recipe, drives))
+
+
+def hard_edge_lens(recipe, drives, cfg, *, column_manifest=None):
     """Hard-Edge Lens FEM: zero the bore field outside the excited lenses' windows.
 
     Returns ``None`` when ``[hard_edge]`` is disabled. Windows and their source are
@@ -387,7 +410,9 @@ def hard_edge_lens(recipe, drives, cfg):
     from native_paths import ROOT
     from temsim.module_manifest import read_document
     config = ROOT / "configs/instruments"
-    parts = installed_column_parts(read_document(config / "column/C3_ProbeCorrector.toml"),
+    if column_manifest is None:
+        column_manifest = read_document(config / "column/C3_ProbeCorrector.toml")
+    parts = installed_column_parts(column_manifest,
                                    read_document(config / "project_and_recording_system/NoEnergyFilter.toml"))
     sources = {k: dict(v, current_A=drives[k]) for k, v in recipe["sources"].items()}
     windows = lens_windows(parts, sources, exit_from_tip_mm(recipe), settings["residual_fraction"])
@@ -483,7 +508,8 @@ def sample_column(mesh, u, magnetic_field, metadata, recipe, cfg, registration, 
     return z[keep], r, a, b[keep], column_info
 
 
-def build(level, order):
+def build(level, order, *, column_manifest=None):
+    from temsim.physics.bore_symmetry import project_winding
     from temsim.physics.hard_edge_lens import window_mask, windowed_field
     from tempfile import TemporaryDirectory
     from zipfile import ZIP_DEFLATED, ZipFile
@@ -498,7 +524,12 @@ def build(level, order):
     cfg = DEFAULTS["bore"]
     recipe, drives = inputs()
     symmetry = round_lens_symmetry(recipe, drives, cfg)
-    edge = hard_edge_lens(recipe, drives, DEFAULTS.get("hard_edge"))
+    edge = hard_edge_lens(recipe, drives, DEFAULTS.get("hard_edge"), column_manifest=column_manifest)
+    parity = winding_half_turn(recipe, drives, cfg, receipt)
+    if parity is not None:
+        if edge is None:
+            raise ValueError("Half-turn winding projection requires the hard-edge winding basis")
+        edge["winding_half_turn"] = parity
     gun_exit_m = exit_from_tip_mm(recipe) * 0.001
     frame = {"gun_exit_m": gun_exit_m} if gun_exit_m != 0.45 else {}
     registration = {}
@@ -559,6 +590,10 @@ def build(level, order):
                     if windowed is None:
                         continue
                     lo, hi, clipped = windowed
+                    # An axial window commutes with rotation. Project its edge
+                    # contribution too, then store and sum the same samples.
+                    if parity is not None:
+                        clipped = project_winding(clipped, parity["signs"][key])
                     output[lo:hi] += clipped
                     name_in_basis = f"{len(records)-1}_{kind}"
                     np.save(stage, clipped, allow_pickle=False)

@@ -55,7 +55,7 @@ def installed_gun_magnetic_regions():
     return active
 
 
-def installed_cad(recipe, region_names, *, refresh=False):
+def installed_cad(recipe, region_names, *, refresh=False, column=None):
     """Read installed winding geometry and B-H solids. Refresh only new input recipes."""
     from temsim.gun_module_length import installed_gun_exit_mm
     from temsim.magnetic_materials import reference_materials
@@ -63,7 +63,11 @@ def installed_cad(recipe, region_names, *, refresh=False):
     if float(recipe.get("gun_exit_from_tip_mm", 450.0)) != installed_gun_exit_mm():
         raise ValueError("The archived magnetic gun exit differs from the installed module")
     config = ROOT / "configs/instruments"
-    column = read_document(config / "column/C3_ProbeCorrector.toml")
+    if column is None:
+        column = read_document(config / "column/C3_ProbeCorrector.toml")
+    else:
+        from temsim.module_manifest import validate_document
+        validate_document(column)
     recording = read_document(config / "project_and_recording_system/NoEnergyFilter.toml")
     offset = column["ports"]["exit"]["local_z_mm"] - recording["ports"]["entrance"]["local_z_mm"]
     column_parts = {row["key"]: row for row in column["parts"]}

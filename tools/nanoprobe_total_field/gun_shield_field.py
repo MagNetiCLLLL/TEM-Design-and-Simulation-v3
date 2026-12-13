@@ -284,7 +284,7 @@ def make_coarse_mesh(common):
     common.write("mesh1.json", meta)
 
 
-def solve_and_extract(common, parent, level, tables_only=False):
+def solve_and_extract(common, parent, level, tables_only=False, *, column=None):
     import gc
     import magnetic
     from magnetic_coordinates import exit_from_tip_mm
@@ -363,7 +363,7 @@ def solve_and_extract(common, parent, level, tables_only=False):
             )
         ):
             return
-    build(level, 2)
+    build(level, 2, column_manifest=column)
 
 
 def main():

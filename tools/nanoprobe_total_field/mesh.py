@@ -7,7 +7,7 @@ from temsim.physics.probe_corrector_fem import _occ_solid
 from magnetic_coordinates import exit_from_tip_mm
 
 
-def generate(level, *, resolve_gun_bore=False, sizing_level=None):
+def generate(level, *, resolve_gun_bore=False, sizing_level=None, refinement_ring_mm=None):
     recipe, drives = inputs()
     sizing_level = level if sizing_level is None else sizing_level
     gmsh.initialize()
@@ -143,6 +143,14 @@ def generate(level, *, resolve_gun_bore=False, sizing_level=None):
         gun = f"3.0+0.48*Max(0,Sqrt(x*x+y*y)-16)+0.5*(Max(0,{-30-gun_exit:g}-z)+Max(0,z))"
         c1 = "0.99+0.095*Sqrt(x*x+y*y)+0.5*(Max(0,-20-z)+Max(0,z-119))"
         size = f"Min({size},Min({gun},{c1}))"
+    if refinement_ring_mm is not None:
+        # A fine circumferential spacing at a short bevel avoids long slivers
+        # between its two circular edges, without refining the whole column.
+        ring_z, ring_r, edge = refinement_ring_mm
+        if not np.isfinite(refinement_ring_mm).all() or min(ring_r, edge) <= 0:
+            raise ValueError("Invalid ring refinement")
+        distance = f"Sqrt((Sqrt(x*x+y*y)-({ring_r:g}))^2+(z-({ring_z:g}))^2)"
+        size = f"Min({size},{edge:g}+0.55*{distance})"
     gmsh.model.mesh.field.setString(core, "F", size)
     gmsh.model.mesh.field.setAsBackgroundMesh(core)
     print("meshing", len(groups), "volumes", flush=True)

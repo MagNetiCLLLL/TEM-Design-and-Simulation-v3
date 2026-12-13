@@ -1,6 +1,6 @@
 """Conditional angular quadrature for an axisymmetric, locally isotropic FEM tip.
 
-This is a separate sampling experiment. It keeps the empirical joint law of
+The quadrature keeps the empirical joint law of
 emission radius, normal momentum and tangential momentum magnitude from the
 paired source. Both azimuths are integrated as independent uniform angles.
 It cannot validate the radial or energy law of the original seed archive.
@@ -9,6 +9,7 @@ It cannot validate the radial or energy law of the original seed archive.
 import math
 
 import numpy as np
+from scipy.constants import c, e, m_e
 from scipy.stats import qmc
 
 from temsim.physics.beam_statistics import _weighted_quantile
@@ -19,21 +20,26 @@ from temsim.physics.beam_statistics import _weighted_quantile
 # All bands, including the unbounded complement, retain their physical mass.
 INWARD_PER_NM = 3.02e-4  # momentum in units of m_e c, per nm of tip radius
 BAND_EDGES = (4.0e-5, 7.0e-5, 1.5e-4)
+# The wider Microprobe acceptance reaches into the very high-current
+# complement of the original proposal. Split that region for quadrature.
+# These are momentum strata, never beam stops or acceptance criteria.
+MICROPROBE_BAND_EDGES = (1.5e-4, 3.e-4, 8.e-4)
 
 
-def _fractions(t, b):
+def _fractions(t, b, edges):
     """CDF of |tangent + b e_radial| for a uniform local tangent azimuth."""
     # With delta measured from inward, squared residual is
     # (t-b)^2 + 4tb sin^2(delta/2). |delta|/pi is uniform on [0,1].
     out = [np.zeros_like(t)]
-    for edge in BAND_EDGES:
+    for edge in edges:
         ratio = np.divide(edge**2 - (t-b)**2, 4*t*b,
                           out=(t+b <= edge).astype(float), where=(t*b > 0))
         out.append(2 / np.pi * np.arcsin(np.sqrt(np.clip(ratio, 0., 1.))))
     return np.stack([*out, np.ones_like(t)])
 
 
-def angular_quadrature(paired_phase, paired_uA, radius_nm, rays, seed):
+def angular_quadrature(paired_phase, paired_uA, radius_nm, rays, seed, *, band_edges=None,
+                       proposal_scales=()):
     """Return phases, absolute currents, source-pair IDs and proposal bands.
 
     Within each band choose a source pair in proportion to its absolute
@@ -57,7 +63,20 @@ def angular_quadrature(paired_phase, paired_uA, radius_nm, rays, seed):
     if np.any(normal_u <= 0):
         raise ValueError("A source seed points into the emitting tip")
     tangent_u = np.linalg.norm(first[:, 3:] - normal_u[:, None]*normal, axis=1)
-    fractions = _fractions(tangent_u, INWARD_PER_NM*radius_nm*sine)
+    edges = np.asarray(BAND_EDGES if band_edges is None else band_edges, dtype=float)
+    if edges.shape != (3,) or not np.isfinite(edges).all() or not 0. < edges[0] < edges[1] < edges[2]:
+        raise ValueError("Use three positive increasing angular quadrature boundaries")
+    fractions = _fractions(tangent_u, INWARD_PER_NM*radius_nm*sine, edges)
+    # For paired comparisons the inward angular intervals are concentric.
+    # Allocate draws to the union at each threshold, including the unmodified
+    # source. These optional scales only influence sampling, never the field,
+    # phase, or total emitted charge. Keep even the outermost complement.
+    for scale in proposal_scales:
+        scale = np.asarray(scale, dtype=float)
+        if scale.shape != tangent_u.shape or not np.isfinite(scale).all() or np.any(scale <= 0):
+            raise ValueError("Expected a positive momentum scale per source pair")
+        fractions = np.maximum(fractions, _fractions(
+            tangent_u*scale, INWARD_PER_NM*radius_nm*sine, edges))
     masses = np.diff(fractions, axis=0) * (2*current[::2])
     output = np.empty((rays, 6))
     weights = np.empty(rays)
@@ -183,22 +202,72 @@ def _linear_focus(xy_nm, slopes, weight, surface_r95):
                 d95_offset_nm=d95_z, d95_nm=2*best)
 
 
-def landing_metrics(end, current_uA, parent_ids):
-    """Current-weighted geometric metrics at the single specimen plane."""
+def larmor_factor(energy_eV):
+    """Positive e/(2p) in inverse tesla metres at the nominal kinetic energy."""
+    if (isinstance(energy_eV, bool) or not isinstance(energy_eV, (float, int, np.floating, np.integer))
+            or not math.isfinite(energy_eV) or energy_eV <= 0):
+        raise ValueError("Larmor rotation requires positive finite energy in eV")
+    energy = float(energy_eV)
+    return c / (2 * math.sqrt(energy * (energy + 2*m_e*c*c/e)))
+
+
+def landing_metrics(end, current_uA, parent_ids, *, axial_field_T=None, energy_eV=None):
+    """Current-weighted geometric metrics at the single specimen plane.
+
+    The signed curvature fits the radial part of the centred kinetic slopes
+    to k * (x, y) by weighted least squares. Positions are in metres and k is
+    positive for divergence along increasing z. A rigid rotation contributes
+    zero to the radial fit. Cancellation between axes or ray families remains
+    possible, so k alone cannot establish parallel illumination or a focus.
+
+    When supplied, signed on-axis Bz and nominal energy independently predict
+    the paraxial Larmor rotation at this plane. Neither rotation diagnostic
+    changes the measured kinetic angles or the acceptance criteria.
+    """
     end = np.asarray(end, dtype=float)
     current = np.asarray(current_uA, dtype=float)
     parents = np.asarray(parent_ids)
     if (end.shape != (len(current), 4) or current.ndim != 1 or parents.shape != current.shape
             or not np.isfinite(end).all() or not np.isfinite(current).all() or np.any(current <= 0)):
         raise ValueError("Expect finite (x,y,dx/dz,dy/dz) states with positive currents")
+    if axial_field_T is not None:
+        if (isinstance(axial_field_T, bool) or not isinstance(axial_field_T, (float, int, np.floating, np.integer))
+                or not math.isfinite(axial_field_T)):
+            raise ValueError("Use a finite signed axial field in tesla")
+        axial_field_T = float(axial_field_T)
+    factor = larmor_factor(energy_eV) if energy_eV is not None else None
+    prediction = dict(axial_field_T=axial_field_T, energy_eV=None if energy_eV is None else float(energy_eV),
+                      predicted_rotation_per_m=None, alpha95_after_predicted_rotation_mrad=None)
     if not len(current):
         return dict(sample=0, sample_pA=0., effective_rays=0., effective_source_pairs=0.,
-                    rms_radius_nm=None, d95_nm=None, alpha95_mrad=None, linear_focus=None)
+                  rms_radius_nm=None, d95_nm=None, alpha95_mrad=None, linear_focus=None,
+                  radial_wavefront_curvature_per_m=None, fitted_rotation_per_m=None,
+                  derotated_alpha95_mrad=None, **prediction)
     weight = current / current.sum()
     centered = end - end[0]
     centered -= weight @ centered
     radius = np.linalg.norm(centered[:, :2], axis=1)*1e9
     angles = np.arctan(np.linalg.norm(centered[:, 2:], axis=1))*1e3
+    xy = centered[:, :2]
+    mean_r2 = weight @ np.sum(xy * xy, axis=1)
+    curvature = float((weight @ np.sum(xy * centered[:, 2:], axis=1)) / mean_r2) if mean_r2 > 0 else None
+    # Fit u = k*r + omega*(-y, x) in centred kinetic coordinates. Remove
+    # only the fitted rotation for this diagnostic. Keep the measured alpha95
+    # and radial divergence unchanged for comparisons and acceptance.
+    tangent = np.column_stack((-xy[:, 1], xy[:, 0]))
+
+    def residual_angle(omega):
+        residual = centered[:, 2:] - omega*tangent
+        return _weighted_quantile(np.arctan(np.linalg.norm(residual, axis=1))*1e3, weight, .95)
+
+    rotation = derotated = None
+    if mean_r2 > 0:
+        rotation = float((weight @ np.sum(tangent * centered[:, 2:], axis=1)) / mean_r2)
+        derotated = residual_angle(rotation)
+    if axial_field_T is not None and factor is not None:
+        predicted = axial_field_T * factor
+        prediction.update(predicted_rotation_per_m=predicted,
+                          alpha95_after_predicted_rotation_mrad=residual_angle(predicted))
 
     pair_w = np.bincount(parents, weights=weight)
     r95 = _weighted_quantile(radius, weight, .95)
@@ -207,6 +276,8 @@ def landing_metrics(end, current_uA, parent_ids):
                 effective_source_pairs=float(1/(pair_w @ pair_w)),
                 rms_radius_nm=float(np.sqrt(weight @ radius**2)),
                 d95_nm=2*r95, alpha95_mrad=_weighted_quantile(angles, weight, .95),
+                radial_wavefront_curvature_per_m=curvature,
+                fitted_rotation_per_m=rotation, derotated_alpha95_mrad=derotated, **prediction,
                 linear_focus=_linear_focus(centered[:, :2]*1e9, centered[:, 2:], weight, r95))
 
 

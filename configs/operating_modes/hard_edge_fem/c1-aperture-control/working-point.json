@@ -1,6 +1,5 @@
 {
   "source_sampling": "fei-tip-diametric-equal-pairs-v1",
-  "source_phase_current_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
   "format": "nanoprobe-total-field-v1",
   "case": "magnetic2-p2",
   "source_count": 100000,
@@ -27,7 +26,7 @@
       "curvature_elements": 32,
       "minimum_circle_nodes": 36,
       "exterior_max_size_mm": 65.0,
-      "relative_residual": 2e-07,
+      "relative_residual": 2E-07,
       "material_model": "linear",
       "relative_permeability": {},
       "region_relative_permeability": {}
@@ -54,7 +53,7 @@
       "accelerator_field": "uniform",
       "exit_mm": 1650.0,
       "downstream_max_pitch_mm": 2.0,
-      "relative_residual": 1e-09,
+      "relative_residual": 1E-09,
       "maximum_vertices": 2000000
     },
     "excitation": {
@@ -70,7 +69,7 @@
       "C3"
     ],
     "vertices": 1985768,
-    "relative_residual": 2.3646862246096133e-15,
+    "relative_residual": 2.3646862246096133E-15,
     "outer_rings": 7,
     "high_tension_kV": 300.0,
     "installed_initial_source_uA": 15.0,
@@ -122,7 +121,7 @@
     "entrance0y": 0.0,
     "entrance1x": 0.0,
     "entrance1y": 0.0,
-    "qpolx": 9.004216413614675e-05,
+    "qpolx": 9.004216413614675E-05,
     "qpoly": 0.00019573775588477635
   },
   "installed_geometry": {
@@ -146,8 +145,7 @@
       "above_table_volume_fraction": 0.0
     }
   },
-  "qualification": "Numerical diagnostic. Mesh sensitivity limits interpretation of transverse offsets and interceptions.",
-  "mesh_comparison": [],
+  "qualification": "Installed field inputs only. Generate a fresh emission in the live optics terminal.",
   "assets": {
     "gun_manifest": {
       "path": "configs/instruments/gun/FEG.toml",
@@ -176,14 +174,6 @@
     "geometry_recipe": {
       "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic-input.json",
       "sha256": "3a939935c6bca5f2aa05a5459f5d6f14c576caaf9f69ac2adacfbb157bdbb755"
-    },
-    "original_source": {
-      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/tip-source.npz",
-      "sha256": "75bae507a39691501d12d7d26aa06e1e0713630d54fd7527201d7c42b190d23d"
-    },
-    "source_profile": {
-      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/tip-source.json",
-      "sha256": "34ef3618675e9786b1dc8ccc592d7cb2161e3ced5c99be1d9dc0b8e9c946ac66"
     },
     "electric_fem": {
       "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/electrostatic.npz",
@@ -221,10 +211,6 @@
       "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-bore.json",
       "sha256": "6125f0bd913085558e47d449729a8cf2690ea9612ecb413f070c169853a18dbf"
     },
-    "result": {
-      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-result.json",
-      "sha256": "5a8fc6883030a6ebbc2f0832bbbef76e69a6fd0d2bb44a431cdcece1fafe2289"
-    },
     "armco_pure_iron": {
       "path": "configs/materials/magnetic/armco_pure_iron.toml",
       "sha256": "fee3024d0028bde2e32ad7bf19c06f7da06fc8d52b3f7ee9386ee46619c96185",
@@ -234,42 +220,6 @@
       "path": "configs/materials/magnetic/permenorm_5000_h2.toml",
       "sha256": "db09cd090b023b470c428d2a23a6dc4ab101dd1225968192e4e95a4ef0a448c1",
       "normalize_lf": true
-    },
-    "rays": {
-      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-full-column.png",
-      "sha256": "623bb854be01682e95903bed6d3726a7326f542b3b2d3d5280f1821bf86663e1"
-    },
-    "centroid": {
-      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-centroid.png",
-      "sha256": "451a86f223d498781db775234c3e1f349769eca4395b617032a8ab5c57fe174b"
-    },
-    "specimen": {
-      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-specimen.png",
-      "sha256": "1795763fed23a3d3cb32acdcd8cfca683568515ebf1cdeb4d6afccca89fd819e"
-    },
-    "specimen_data": {
-      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-landings.npz",
-      "sha256": "8c39f31f7d3c350cf51b6cb6fdfbae7a4bf41c17442680e6731e7660a512d7d2"
-    },
-    "loss_map": {
-      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-loss-map.png",
-      "sha256": "83eb0b529e292d665445dd7ebcce3f46ab0e2ff55d7ab1df5b22fffb3fac4b48"
-    },
-    "losses": {
-      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-intercepts.csv",
-      "sha256": "a82d6015be25ef23bd8650ef2d74a31dcc921248bb08ddf8b9e498633034e823"
-    },
-    "centroid_data": {
-      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-centroid.csv",
-      "sha256": "36313bfb189783babea33349316b302fd1da575a27716f47f89f48d605044bb5"
-    },
-    "field_sampling_check": {
-      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-native-vs-bore.csv",
-      "sha256": "47fc41e3d775c9d244b1ab5c968e1d26840ca8fc420ce4a02125840a8ee06cb4"
-    },
-    "gun_sampling_check": {
-      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-gun-interpolation-check.json",
-      "sha256": "a1b06e411c456988b61fab33cf29a1c375dd8f6d4657fb9aa8c3c935088ab577"
     },
     "winding_basis": {
       "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-windings.npz",
@@ -283,10 +233,6 @@
       "path": "configs/operating_modes/hard_edge_fem/nanoprobe/magnetic2-p2-section.json",
       "sha256": "20d6e67131b62ef0a070f48711a189c61824432b7a04e544bdbae3ecb3ce0f36"
     },
-    "ray_paths": {
-      "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/magnetic2-p2-ray-paths.npz",
-      "sha256": "d6eabb426a50c07ea90d7888a928ec3a18d183f65ac18489d27b2b99192bb542"
-    },
     "gun_axis_potential": {
       "path": "configs/operating_modes/hard_edge_fem/c1-aperture-control/electrostatic-axis.csv",
       "sha256": "f64b7e44099e28b99932e11831704763a32c12b271e42a0d8458a65650179764"
@@ -296,5 +242,6 @@
       "sha256": "d8a843f2aa66f14153b64475542e76e1ecabdbe3bb5556a6410a271df0048e9f"
     }
   },
-  "name": "C1 aperture control"
+  "name": "C1 aperture control",
+  "inputs_only": true
 }

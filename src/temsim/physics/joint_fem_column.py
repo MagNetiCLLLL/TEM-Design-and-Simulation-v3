@@ -202,19 +202,35 @@ def advance(p, k, h):
     return (p[0] + h * k[0], p[1] + h * k[1], p[2] + h * k[2], p[3] + h * k[3])
 
 
+@njit(inline="always")
+def _record_plane(states, ray, slot, p, node, energy, phi0, ep, r2):
+    # Same radial potential and entrance-energy reference as derivative().
+    s = p[0] * p[0] + p[1] * p[1]
+    j = min(len(r2) - 2, max(0, np.searchsorted(r2, s, side="right") - 1))
+    phi = ep[node, j, 0] + (s - r2[j]) * ep[node, j, 1]
+    states[ray, slot, 0] = p[0]
+    states[ray, slot, 1] = p[1]
+    states[ray, slot, 2] = p[2]
+    states[ray, slot, 3] = p[3]
+    states[ray, slot, 4] = energy + (phi - phi0)
+
+
 def trace_column(
     initial, energies, z, aperture, observations, fields, scales, ep, r2, factor, polar=False,
-    contacts=None,
+    contacts=None, *, plane_slots=None, plane_states=None, contact_slopes=None,
+    stage_slots=None, recorded_stages=None,
 ):
     inner = inner_coefficients(fields) if polar else np.empty((0, 21, 3))
     return _trace_column(initial, energies, z, aperture, observations, fields, scales, ep, r2,
-                         factor, polar, contacts, inner)
+                         factor, polar, contacts, inner, plane_slots, plane_states, contact_slopes,
+                         stage_slots, recorded_stages)
 
 
 @njit(parallel=True, nogil=True, cache=True)
 def _trace_column(
     initial, energies, z, aperture, observations, fields, scales, ep, r2, factor, polar,
-    contacts, inner,
+    contacts, inner, plane_slots=None, plane_states=None, contact_slopes=None,
+    stage_slots=None, recorded_stages=None,
 ):
     paths = np.full((len(initial), len(observations), 2), np.nan, np.float32)
     endpoint = initial.copy()
@@ -231,7 +247,10 @@ def _trace_column(
         phi0 = ep[0, j, 0] + (s - r2[j]) * ep[0, j, 1]
         energy = energies[ray]
         obs = 0
+        stage_slot = -1 if stage_slots is None else stage_slots[ray]
         for i in range(len(z) - 1):
+            if plane_slots is not None and plane_states is not None and plane_slots[i] >= 0:
+                _record_plane(plane_states, ray, plane_slots[i], p, 2*i, energy, phi0, ep, r2)
             if i == observations[obs]:
                 paths[ray, obs, 0], paths[ray, obs, 1] = p[0], p[1]
                 obs += 1
@@ -242,6 +261,14 @@ def _trace_column(
             p3 = advance(p, b, h / 2.0)
             c = derivative(p3, 2 * i + 1, energy, phi0, fields, scales, ep, r2, factor, polar, slopes, inner)
             p4 = advance(p, c, h)
+            if stage_slot >= 0 and recorded_stages is not None:
+                # Copy the actual RK stages, without adding a step or changing
+                # the field. The optional live differential uses only survivors.
+                for k in range(4):
+                    recorded_stages[stage_slot, i, 0, k] = p[k]
+                    recorded_stages[stage_slot, i, 1, k] = p2[k]
+                    recorded_stages[stage_slot, i, 2, k] = p3[k]
+                    recorded_stages[stage_slot, i, 3, k] = p4[k]
             d = derivative(p4, 2 * i + 2, energy, phi0, fields, scales, ep, r2, factor, polar, slopes, inner)
             nxt = advance(
                 advance(advance(advance(p, a, h / 6.0), b, h / 3.0), c, h / 3.0),
@@ -277,6 +304,11 @@ def _trace_column(
                     contacts[ray, 0] = px + fraction*dx
                     contacts[ray, 1] = py + fraction*dy
                     contacts[ray, 2] = z[i] + fraction*h
+                    if contact_slopes is not None:
+                        # Chord fraction is exact at entry faces. Within the
+                        # step these slopes are linearly interpolated.
+                        contact_slopes[ray, 0] = p[2] + fraction*(nxt[2] - p[2])
+                        contact_slopes[ray, 1] = p[3] + fraction*(nxt[3] - p[3])
                 break
             if swept > scales[-1] ** 2 or swept >= r2[-1]:
                 loss[ray] = -2
@@ -290,11 +322,25 @@ def _trace_column(
         if loss[ray] == -1:
             endpoint[ray] = p
             paths[ray, -1, 0], paths[ray, -1, 1] = p[0], p[1]
+            if plane_slots is not None and plane_states is not None and plane_slots[-1] >= 0:
+                _record_plane(plane_states, ray, plane_slots[-1], p, 2*(len(z)-1), energy, phi0, ep, r2)
     return endpoint, loss, paths
 
 
 def electric_coefficients(voltage, r2, j, fraction, dz):
     """Potential and SI field coefficients at each whole and half RK step."""
+    # A refined column has over 100,000 RK nodes. Keep the interpolation
+    # temporaries local to a block while retaining every radial grid point.
+    block = 2048
+    if len(j) > block:
+        out = None
+        for start in range(0, len(j), block):
+            rows = slice(start, start + block)
+            coeff = electric_coefficients(voltage, r2, j[rows], fraction[rows], dz[rows])
+            if out is None:
+                out = np.empty((len(j), *coeff.shape[1:]), dtype=coeff.dtype)
+            out[rows] = coeff
+        return out
     bottom = voltage[:, j].T
     delta = voltage[:, j + 1].T - bottom
     phi = bottom + delta * fraction[:, None]
@@ -360,11 +406,46 @@ def column_inputs(mesh, table, gun_exit):
     return initial, energy, field, scales, np.ascontiguousarray(ep), r2, factor, polar
 
 
-def propagate(mesh, table, gun_exit):
+@njit(cache=True)
+def _plane_magnetic_field(states, fields, radii, inner):
+    """Read the actual local B at recorded RK nodes without advancing a ray."""
+    out = np.full((len(states), len(fields), 3), np.nan)
+    slopes = axis_slopes(fields) if not len(inner) else np.empty((0, 2, 3))
+    for i in range(len(states)):
+        for k in range(len(fields)):
+            x, y = states[i, k, 0], states[i, k, 1]
+            if not np.isfinite(x):
+                break
+            bx, by, bz = polar_field(x, y, sqrt(x*x + y*y), k, fields, radii, slopes, inner)
+            out[i, k, 0], out[i, k, 1], out[i, k, 2] = bx, by, bz
+    return out
+
+
+def propagate(mesh, table, gun_exit, *, plane_indices=None, record_magnetic=False, differential=None):
+    """Optionally append a per-ray record from selected native RK grid nodes.
+
+    Sampling never inserts integration steps. Each plane row contains x, y
+    in metres, dx/dz, dy/dz and kinetic energy in eV. Unreached planes and
+    absent contacts remain NaN.
+    """
     z = mesh["z"]
     initial, energy, field, scales, ep, r2, factor, polar = column_inputs(mesh, table, gun_exit)
     obs = np.unique(np.r_[0, mesh["observations"], len(z) - 1])
     contacts = np.full((len(initial), 3), np.nan)
+    stage_slots = recorded_stages = None
+    if differential is not None:
+        stage_slots, recorded_stages = differential.allocate(len(initial), len(z)-1)
+    plane_slots = plane_states = contact_slopes = None
+    if plane_indices is not None:
+        indices = np.asarray(plane_indices)
+        if (indices.ndim != 1 or not len(indices) or indices.dtype.kind not in "iu"
+                or indices.min() < 0 or indices.max() >= len(z)
+                or np.any(indices[1:] <= indices[:-1])):
+            raise ValueError("Expected increasing phase-space observation indices on the integration grid")
+        plane_slots = np.full(len(z), -1, dtype=np.int64)
+        plane_slots[indices] = np.arange(len(indices))
+        plane_states = np.full((len(initial), len(indices), 5), np.nan)
+        contact_slopes = np.full((len(initial), 2), np.nan)
     endpoint, loss, paths = trace_column(
         initial,
         energy,
@@ -376,7 +457,8 @@ def propagate(mesh, table, gun_exit):
         ep,
         r2,
         factor,
-        polar, contacts,
+        polar, contacts, plane_slots=plane_slots, plane_states=plane_states, contact_slopes=contact_slopes,
+        stage_slots=stage_slots, recorded_stages=recorded_stages,
     )
     if np.any(loss < -1):
         failed = np.flatnonzero(loss < -1)
@@ -385,4 +467,20 @@ def propagate(mesh, table, gun_exit):
         raise ValueError(f"{len(failed)} rays left the validated field volume before a physical "
                          f"intercept. First ray {first} last valid step: z={zz:.6g} mm, "
                          f"r={np.hypot(x, y):.6g} mm")
-    return endpoint, loss, paths, z[obs]
+    if differential is not None and stage_slots is not None:
+        differential.evaluate(stage_slots, recorded_stages, loss, endpoint, initial, energy,
+                              z, table, field, scales, ep, r2, factor)
+        del recorded_stages
+    if plane_indices is None:
+        return endpoint, loss, paths, z[obs]
+    records = dict(
+        plane_z=z[indices], plane_states=plane_states, contacts=contacts, contact_slopes=contact_slopes)
+    if record_magnetic:
+        if not polar:
+            raise ValueError("Magnetic plane records require a polar field table")
+        # Full RK nodes alternate with half steps. Use the same interpolated
+        # field as derivative(), including the near-axis correction.
+        selected = field[2*indices]
+        records["plane_B_T"] = _plane_magnetic_field(
+            plane_states, selected, scales, inner_coefficients(selected))
+    return endpoint, loss, paths, z[obs], records

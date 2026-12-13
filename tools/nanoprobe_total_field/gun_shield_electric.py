@@ -1,7 +1,6 @@
 """Joint tip-to-column electrostatics for the installed FEG accelerator stack."""
 
 from pathlib import Path
-from shutil import copyfile
 
 import numpy as np
 
@@ -98,34 +97,15 @@ def stack_mesh(request, r, z, extend_axis):
 
 
 def save_profile(common, request, receipt):
+    """Emit on the newly solved cathode, using the rebuilt gun exit for the column grid."""
+    from fresh import write_tip_source
+
     point = common.read(common.BASE_PROFILE)
-    profile = common.read(input_file(point, "source_profile"))
-    src, dst = input_file(point, "original_source"), common.OUT / "tip-source.npz"
-    stops = [row for row in request["rings"] if row["start_m"] <= request["domain"]["gun_exit_m"]]
-    stops += request["floating_conductors"] + request["dielectrics"]
-    stops += installed_unpowered_stops(request, FieldEmissionGun())
-    bore = min(row["inner_m"] for row in stops)
-    profile.update(gun_stops=stops, minimum_ring_bore_m=bore, electric_request_sha256=receipt["request_sha256"])
-    profile["gun_exit_m"] = request["domain"]["gun_exit_m"]
-    if common.sha(src) != profile["source_file_sha256"]:
-        raise ValueError("Unexpected physical tip source")
-    if src.resolve() != dst.resolve():
-        copyfile(src, dst)
-    common.write("tip-source.json", profile)
-
-
-def installed_unpowered_stops(request, gun):
-    stops = []
-    for key, body in (("gun_deflector_bore", gun.deflector), ("gun_stigmator_bore", gun.stigmator)):
-        centre = body.mechanical_center_from_tip_mm
-        half = body.mechanical_length_mm / 2
-        stops.append(dict(key=key, start_m=(centre-half)*.001, stop_m=(centre+half)*.001,
-                          inner_m=body.mechanical_clear_bore_diameter_mm*.0005,
-                          outer_m=body.mechanical_outer_diameter_mm*.0005, potential_rise_v=0.0))
-    wall = request["grounded_liner"][0]
-    stops.append(dict(key="outside_outlet_entrance", start_m=wall["start_m"], stop_m=wall["start_m"],
-                      inner_m=wall["outer_m"], outer_m=gun.accelerator.mechanical_outer_diameter_mm*.0005))
-    return stops
+    original = common.read(input_file(point, "electrodes"))["request"]
+    shift_m = request["domain"]["gun_exit_m"] - original["domain"]["gun_exit_m"]
+    point["specimen_upper_surface_z_mm"] += shift_m * 1000.
+    point["electrode_request_sha256"] = receipt["request_sha256"]
+    write_tip_source(point, common.OUT, request)
 
 
 def installed_axes_and_request(electric, gun=None, *, opening_edits=None, gun_lens_voltage_kv=None):
@@ -229,4 +209,4 @@ def run(common, electric, c1_aperture_diameter_um=None, *, opening_edits=None):
                    isolated_conductors=conductors,axis_csv_sha256=common.sha(common.OUT / "electrostatic-axis.csv"))
     common.write("electrostatic.json",receipt)
     save_profile(common, request, receipt)
-    print("Verified electrode field, contact solids and unchanged physical source",receipt["request_sha256"],flush=True)
+    print("Verified electrode field, contact solids and new tip emission",receipt["request_sha256"],flush=True)

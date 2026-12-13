@@ -1,4 +1,4 @@
-"""Run the saved, zero-scan Nanoprobe material-field working point from its physical tip."""
+"""Run a saved, zero-scan material-field working point from its physical tip."""
 
 import argparse
 import hashlib
@@ -12,11 +12,48 @@ from temsim.paths import bundled_root, project_root
 
 TIP_PAIR_SCHEMA = "fei-tip-diametric-equal-pairs-v1"
 
+FEM_ILLUMINATION_LABELS = {
+    "nano_probe": "Nanoprobe Normal",
+    "nano_probe_large_angle": "Nanoprobe (Large angle)",
+    "micro_probe": "Microprobe",
+}
+FEM_BEAM_CONDITION_LABELS = {"parallel": "Parallel", "focused": "Focused"}
+
 APERTURE_ELECTRODES = {
     "c1_aperture_um": "C1_aperture",
     "c2_aperture_um": "condenser_aperture_2",
     "c3_aperture_um": "condenser_aperture_3",
 }
+
+
+def fem_illumination_mode(record, *related):
+    """Resolve a native mode and reject mismatched trace or excitation records.
+
+    The original Nanoprobe and C1 control archives predate the machine-readable
+    field. Their display label in excitation.json is not a mode identifier.
+    """
+    if not isinstance(record, dict):
+        raise ValueError("Expected a FEM record containing illumination_mode.")
+    mode = record.get("illumination_mode", "nano_probe")
+    if not isinstance(mode, str) or mode not in FEM_ILLUMINATION_LABELS:
+        raise ValueError(f"Invalid FEM illumination_mode: {mode!r}")
+    if any(fem_illumination_mode(item) != mode for item in related):
+        raise ValueError("The FEM working point, excitation and trace must agree on illumination_mode.")
+    return mode
+
+
+def fem_beam_condition(record, *related):
+    """Read the requested beam condition independently of probe type.
+
+    Legacy defaults name the intended illumination, never a measured result.
+    """
+    default = "parallel" if fem_illumination_mode(record) == "micro_probe" else "focused"
+    condition = record.get("beam_condition", default)
+    if not isinstance(condition, str) or condition not in FEM_BEAM_CONDITION_LABELS:
+        raise ValueError(f"Invalid FEM beam_condition: {condition!r}")
+    if any(fem_beam_condition(item) != condition for item in related):
+        raise ValueError("The FEM working point, excitation and trace must agree on beam_condition.")
+    return condition
 
 
 def validate_objective_currents(currents):
@@ -67,34 +104,22 @@ def fem_aperture_openings(request, settings=None):
         openings[key] = value
     return openings
 
-CURRENT_FIELD_STATUS = (
-    "No completed local total-field FEM working point is available. Archived analytical winding "
-    "contributions and potentials from other electrode settings are ineligible for this mode."
-)
+CURRENT_FIELD_STATUS = "Install the current FEM field inputs before tracing new rays in the optics terminal."
 
 
 def current_total_profile():
-    """Packaged excitation and source reference from which rebuilds can start."""
-    return project_root() / "configs/operating_modes/nanoprobe_total_field/working-point.json"
+    """Installed field inputs for the standard Nanoprobe."""
+    return project_root() / "configs/operating_modes/hard_edge_fem/nanoprobe/working-point.json"
 
 
 def default_fem_profile():
-    """Use the current Nanoprobe working point, or the original rebuild seed."""
-    return _installed_fem_profile("nanoprobe", current_total_profile())
+    """A missing field installation must not select an older working point."""
+    return current_total_profile()
 
 
 def default_c1_fem_profile():
-    """Use the current C1 aperture-control working point, or its rebuild seed."""
-    fallback = current_total_profile().parent.parent / "c1_aperture_control/working-point.json"
-    return _installed_fem_profile("c1-aperture-control", fallback)
-
-
-def _installed_fem_profile(key, fallback):
-    # Return the installed point even if a field has become stale. The
-    # consumer's validator must report the actual mismatch and the rebuild
-    # dialog must start with this instrument's currents, not an older preset.
-    candidate = current_total_profile().parent.parent / "hard_edge_fem" / key / "working-point.json"
-    return candidate if candidate.is_file() else fallback
+    """Use only the installed C1 aperture-control fields."""
+    return current_total_profile().parent.parent / "c1-aperture-control/working-point.json"
 
 
 def linked_fem_definitions(files):
@@ -136,8 +161,96 @@ def _validate_linked_definitions(profile, files):
                 raise ValueError(f"Linked instrument definition changed: {key}")
 
 
-def validate_active_fem_profile(profile):
-    """Require fields solved with the installed geometry and the active FEM configuration."""
+def validate_population_receipt(profile, result, *, replay=False):
+    """Check seed provenance separately from the population that actually flew.
+
+    A replay can deliberately resample the archive. In that case regenerate
+    the declared launches before trusting a different trajectory identity.
+    """
+    from temsim.fem.population import launch_population, validate_population
+    from temsim.fem.probe_screen import validate_targets
+
+    actual = result.get("source_phase_current_sha256")
+    stored = profile["source_phase_current_sha256"]
+    if (result.get("source_sampling") != TIP_PAIR_SCHEMA or not isinstance(actual, str) or len(actual) != 64
+            or result.get("emitted") != profile["source_count"]
+            or result.get("seed_archive_sha256") != profile["assets"]["original_source"]["sha256"]):
+        raise ValueError("The FEM trace and original paired tip archive differ")
+    if "population" not in result:
+        if actual != stored or "population" in profile or "seed_source_sha256" in result:
+            raise ValueError("Missing or incompatible FEM sampling recipe")
+        return
+    mode = fem_illumination_mode(profile, result)
+    condition = fem_beam_condition(profile, result)
+    plan = validate_population(mode, profile["source_count"], result["population"])
+    seed_sha = profile.get("seed_source_sha256", stored)
+    if result.get("seed_source_sha256") != seed_sha:
+        raise ValueError("The FEM emission came from a different paired seed archive")
+    validate_targets(condition, result.get("targets"))
+    if plan == profile.get("population"):
+        if actual != stored:
+            raise ValueError("The saved sampling recipe produced a different FEM emission")
+    elif replay:
+        with np.load(input_file(profile, "original_source"), allow_pickle=False) as archive:
+            phase, weights, digest = paired_tip_population(
+                archive["phase"], archive["weight_uA"], sampling=str(archive.get("source_sampling", "")))
+        radius = load_profile(input_file(profile, "electrodes"))["request"]["cathode_geometry"]["apex_radius_nm"]
+        phase, weights, _ = launch_population(phase, weights, radius, plan)
+        if digest != seed_sha or paired_tip_population(phase, weights, sampling=TIP_PAIR_SCHEMA)[2] != actual:
+            raise ValueError("The replay does not match the declared angular seed or currents")
+    else:
+        raise ValueError("The FEM sampling recipe differs from the working point")
+
+
+def _validate_physical_receipts(profile, excitation, result):
+    """Check the solved inputs, then the matching trace when one is requested."""
+    electrodes = load_profile(input_file(profile, "electrodes"))
+    request = electrodes["request"]
+    geometry = load_profile(input_file(profile, "geometry_recipe"))
+    drives = profile["current_A"]
+    if (not isinstance(drives, dict) or not drives or drives != excitation["static_currents_A"]
+            or drives != geometry["current_A"] or any(
+                type(v) not in (int, float) or not np.isfinite(v) for v in drives.values())):
+        raise ValueError("Winding currents differ from the solved excitation")
+    if profile["electrode_request_sha256"] != electrodes["request_sha256"]:
+        raise ValueError("The electrode request differs from the solved excitation")
+    count = profile["source_count"]
+    if type(count) is not int or count <= 0 or count != excitation["source_count"]:
+        raise ValueError("The source count differs from the excitation")
+    if profile["electrostatic"]["high_tension_kV"] != request["high_tension_v"] / 1000.:
+        raise ValueError("The high tension differs from the electrode solve")
+    for key, diameter in fem_aperture_openings(request).items():
+        if not np.isclose(profile[key], diameter, rtol=0., atol=1.e-8):
+            raise ValueError(f"The {key} opening differs from the electrode solve")
+    if result is None:
+        return
+    if any("population" in row or "seed_source_sha256" in row for row in (profile, excitation, result)):
+        if (profile.get("population") != excitation.get("population")
+                or profile.get("targets", {}) != excitation.get("targets", {})
+                or profile.get("targets", {}) != result.get("targets", {})):
+            raise ValueError("Sampling or illumination limits differ from the saved excitation")
+        validate_population_receipt(profile, result)
+    if (profile["solution_sha256"] != result["field_sha256"]
+            or profile["electrode_request_sha256"] != result["electrode_request_sha256"]):
+        raise ValueError("The electrode or magnetic field identity differs from the trace")
+    if (count != result["emitted"]
+            or profile["source_phase_current_sha256"] != result["source_phase_current_sha256"]
+            or profile["source_current_uA"] != result["emitted_nA"] / 1000.):
+        raise ValueError("The paired source differs from the completed trace")
+    if profile["specimen_upper_surface_z_mm"] != result["sample_z_mm"]:
+        raise ValueError("The specimen plane differs from the completed trace")
+
+
+def validate_fem_fields(profile):
+    """Accept an explicitly field-only installation or a fully verified new trace."""
+    inputs_only = profile.get("inputs_only") is True and "result" not in profile["assets"]
+    return validate_active_fem_profile(profile, inputs_only=inputs_only)
+
+
+def validate_active_fem_profile(profile, *, inputs_only=False):
+    """Validate installed field inputs. Fresh jobs have no particle result until transport finishes."""
+    if not inputs_only and profile.get("inputs_only") is True and "result" not in profile["assets"]:
+        raise ValueError("This installation contains FEM fields only. Use mode fem, run and wait in the optics terminal.")
     try:
         files = {key: input_file(profile, key) for key in
                  ("gun_manifest", "column_manifest", "recording_manifest", "starting_refinement")}
@@ -154,8 +267,15 @@ def validate_active_fem_profile(profile):
         for key in ("gun_table", "column_table"):
             if tables[key + "_sha256"] != profile["assets"][key]["sha256"]:
                 raise ValueError(f"the {key} differs from the magnetic receipt")
+        if profile.get("format") == "nanoprobe-total-field-v1":
+            excitation = load_profile(input_file(profile, "excitation"))
+            result = None if inputs_only else load_profile(input_file(profile, "result"))
+            related = (excitation,) if inputs_only else (excitation, result)
+            fem_illumination_mode(profile, *related)
+            fem_beam_condition(profile, *related)
+            _validate_physical_receipts(profile, excitation, result)
         _validate_linked_definitions(profile, files)
-    except (OSError, ValueError, KeyError) as exc:
+    except (OSError, ValueError, KeyError, TypeError) as exc:
         raise ValueError(f"Rebuild FEM fields for the current instrument ({exc}).") from exc
     return tables
 
@@ -312,6 +432,8 @@ def run(output, *, profile=None, profile_path=None):
         profile = load_profile(path)
         if profile.get("format") != "nanoprobe-total-field-v1":
             raise ValueError("The default working point has no verified total-field FEM solution.")
+    if profile.get("inputs_only") is True:
+        raise ValueError("Use mode fem, run and wait in the optics terminal to generate a new particle population.")
     if profile.get("format") == "nanoprobe-total-field-v1":
         import subprocess
         import sys

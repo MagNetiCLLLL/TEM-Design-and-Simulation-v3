@@ -1,6 +1,6 @@
 # Normal B · objective post-field and projection-side spherical correction
 
-[Current physical insert](project_b4.md) · [Historical settings](../../configs/physics/normal_projector_cs.json) · [Previous relay](project_b2.md) · [Fit](data/project_b3/fit.json) · [Angle, energy and mesh audit](data/project_b3/pencils/audit.json) · [Si camera recount](data/project_b3/tem/comparison.json)
+[Current physical insert](project_b5.md) · [Historical settings](../../configs/physics/normal_projector_cs.json) · [Previous relay](project_b2.md) · [Fit](data/project_b3/fit.json) · [Angle, energy and mesh audit](data/project_b3/pencils/audit.json) · [Si camera recount](data/project_b3/tem/comparison.json)
 
 With the measured specimen energy distribution, a 30 mrad axial pencil gives an RMS object displacement of **0.1222 nm** on the nominal mesh, down from **30.6901 nm** in the previous four-image relay. The magnetic trim alone gives 30.2133 nm. The largest change comes from an **equivalent multipole corrector**. This is a numerical design study. Neither a pole-resolved corrector nor a physical shielding system has been validated.
 

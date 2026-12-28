@@ -1,0 +1,658 @@
+{
+  "schema": "temsim-normal-b-camera-comparison-v4",
+  "emitted": 100000,
+  "specimen_rays": 76584,
+  "current_pA": 770.2469719046791,
+  "source_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+  "scope": "Simulated counts for one convergent probe position. Radii enclose recorded pixel centres about the camera axis. Pixel sampling bounds real-space resolution. Overlapping diffraction disks preclude isolated reflection integration. The central four pixels span 0.56 nm per side at 100,000x. Pixels outside 1 nm are classified by their centres. The 30 mrad pencil uses the nominal rotation and scale at fixed currents. Its RMS covers three energy nodes at one angle. The multipole imaging check additionally covers a full ring at 30 mrad for each energy. The angular check gives the worst gradient errors across the energy groups. Projected image positions are paraxial specimen conjugates. Beam waists require a separate finite-ray measurement. Harmonic amplitudes come from independent rays on the 30 mrad ring. Fifth-order coefficients describe displacements of the full imaging column in powers of sin(angle), fitted across the transmitted pupil at each beam energy. Wave degree 14 is nominal. Degrees 12 and 16 test sensitivity.",
+  "imaging": {
+    "before": {
+      "branch": "normal-b-projection-v3",
+      "counts": {
+        "incident": 4807221,
+        "unresolved": 217,
+        "blocked": 8556,
+        "missed": 0,
+        "detected": 4798448
+      },
+      "projected_images_mm": [
+        1711.9863177400755,
+        2152.6847877013092,
+        2690.3419099478756,
+        2960.827166964447
+      ],
+      "objective_um": 100.0,
+      "pupil_mrad": [
+        36.34806501435805,
+        36.3480606486406,
+        36.348049601132935
+      ],
+      "r50_mm": 0.01979898987322333,
+      "r95_mm": 0.04427188724235732,
+      "peak_pixel_hits": 1164747,
+      "occupied_pixels": 230,
+      "expected_hits": 4798848.903986256,
+      "recorded_tiff_sha256": "ee7bad41e91de94a3935db5f5e49f01451fbc84aaea16666db46e0448c049b7f",
+      "magnification": 99999.99999995352,
+      "object_pixel_nm": 0.28000000000013014,
+      "nyquist_period_nm": 0.5600000000002603,
+      "insert_revision": "original",
+      "detector_z_mm": 3586.65,
+      "pitch_um": 28.0,
+      "pixels": 2048,
+      "max_field_error_pixels": 0.156811029720395,
+      "centre_2x2_hits": 4040875,
+      "centre_2x2_fraction": 0.8421212442022921,
+      "outside_1nm_hits": 24083,
+      "outside_1nm_fraction": 0.005018914449005179,
+      "max_tangential_nm": 0.11114442863569654,
+      "angular_check": {
+        "gradient_rms_nm": 0.0005076832474772788,
+        "gradient_max_nm": 0.002846120202014962,
+        "held_rms_nm": 0.0005227584653145435,
+        "held_max_nm": 0.0021992617310946454,
+        "max_ring_phase_mismatch_rad": 0.9536544260828362
+      },
+      "energy_error": {
+        "physical_angle_mrad": 30.0,
+        "metric": "object_nm",
+        "samples": [
+          {
+            "energy_eV": 300000.2690814132,
+            "current_fraction": 0.3334691961600272,
+            "radial": -0.09688284034362586,
+            "tangential": -0.008235848916023886,
+            "magnitude": 0.09723226810280663,
+            "azimuth_count": 36,
+            "azimuth_rms": 0.0722072148108451,
+            "azimuth_max": 0.10358133618761542,
+            "harmonics": {
+              "3": {
+                "radial_peak_nm": 0.018707074443982005,
+                "tangential_peak_nm": 0.014983575109864622,
+                "vector_rms_nm": 0.01694789304494277
+              },
+              "6": {
+                "radial_peak_nm": 0.04137045158606654,
+                "tangential_peak_nm": 0.04217977650031286,
+                "vector_rms_nm": 0.04177707391651203
+              }
+            },
+            "fifth_order": [
+              {
+                "degree": 12,
+                "c50_mm": -3.4722410433467146,
+                "c56_abs_mm": 1.8260075870152566
+              },
+              {
+                "degree": 14,
+                "c50_mm": -3.4722949899429354,
+                "c56_abs_mm": 1.829192330701968
+              },
+              {
+                "degree": 16,
+                "c50_mm": -3.4722934726629093,
+                "c56_abs_mm": 1.8266708977201525
+              }
+            ]
+          },
+          {
+            "energy_eV": 300000.45609540766,
+            "current_fraction": 0.33309017748959024,
+            "radial": -0.13459891121514367,
+            "tangential": -0.008346110550583402,
+            "magnitude": 0.13485742271608442,
+            "azimuth_count": 36,
+            "azimuth_rms": 0.10485361221407379,
+            "azimuth_max": 0.14015795869220393,
+            "harmonics": {
+              "3": {
+                "radial_peak_nm": 0.018594180772004736,
+                "tangential_peak_nm": 0.015167231249553879,
+                "vector_rms_nm": 0.016967446218559737
+              },
+              "6": {
+                "radial_peak_nm": 0.04137120976122812,
+                "tangential_peak_nm": 0.04218053750544478,
+                "vector_rms_nm": 0.04177783348473069
+              }
+            },
+            "fifth_order": [
+              {
+                "degree": 12,
+                "c50_mm": -3.4729970038100237,
+                "c56_abs_mm": 1.826038021054279
+              },
+              {
+                "degree": 14,
+                "c50_mm": -3.4730506967561356,
+                "c56_abs_mm": 1.8292231049290295
+              },
+              {
+                "degree": 16,
+                "c50_mm": -3.4730495446762863,
+                "c56_abs_mm": 1.8267013949619244
+              }
+            ]
+          },
+          {
+            "energy_eV": 300000.9279885348,
+            "current_fraction": 0.33344062635038263,
+            "radial": -0.22976650291255807,
+            "tangential": -0.008624230032727697,
+            "magnitude": 0.2299283001379429,
+            "azimuth_count": 36,
+            "azimuth_rms": 0.19645821951831408,
+            "azimuth_max": 0.23424287787987758,
+            "harmonics": {
+              "3": {
+                "radial_peak_nm": 0.01838201233230459,
+                "tangential_peak_nm": 0.015714568911884042,
+                "vector_rms_nm": 0.01710038089446183
+              },
+              "6": {
+                "radial_peak_nm": 0.04137312326022216,
+                "tangential_peak_nm": 0.042182457848837895,
+                "vector_rms_nm": 0.04177975034914953
+              }
+            },
+            "fifth_order": [
+              {
+                "degree": 12,
+                "c50_mm": -3.4749039412315743,
+                "c56_abs_mm": 1.8261147944435998
+              },
+              {
+                "degree": 14,
+                "c50_mm": -3.4749578413146374,
+                "c56_abs_mm": 1.829300723208475
+              },
+              {
+                "degree": 16,
+                "c50_mm": -3.4749559090349216,
+                "c56_abs_mm": 1.8267783542133802
+              }
+            ]
+          }
+        ],
+        "current_weighted_rms": 0.16382436257820926,
+        "current_azimuth_weighted_rms": 0.1351672078317254,
+        "azimuth_max": 0.23424287787987758,
+        "ring": {
+          "azimuth_deg": [
+            5.0,
+            14.999999999999998,
+            25.0,
+            35.0,
+            45.0,
+            55.0,
+            64.99999999999999,
+            74.99999999999999,
+            84.99999999999999,
+            95.0,
+            105.0,
+            115.0,
+            124.99999999999999,
+            135.0,
+            145.0,
+            155.0,
+            165.0,
+            174.99999999999997,
+            185.0,
+            194.99999999999997,
+            205.0,
+            214.99999999999997,
+            225.0,
+            235.0,
+            244.99999999999997,
+            254.99999999999997,
+            265.0,
+            275.0,
+            285.0,
+            294.99999999999994,
+            305.0,
+            315.0,
+            325.0,
+            335.0,
+            344.99999999999994,
+            355.0
+          ],
+          "current_weighted_rms_nm": [
+            0.1516065163459005,
+            0.11346657233027836,
+            0.08121534185891244,
+            0.08934019553568537,
+            0.12663167151036314,
+            0.1598017123871236,
+            0.16804977045961264,
+            0.14473585627961744,
+            0.11149599061680845,
+            0.11787304864035371,
+            0.1527511590892821,
+            0.16848026200825808,
+            0.15160651632358002,
+            0.11346657231730843,
+            0.08121534183319847,
+            0.0893401955421477,
+            0.12663167146710597,
+            0.15980171242481456,
+            0.1680497704951715,
+            0.14473585635174466,
+            0.11149599062618719,
+            0.1178730486153746,
+            0.1527511590383249,
+            0.16848026195567392,
+            0.15160651630069216,
+            0.113466572269285,
+            0.08121534186483759,
+            0.0893401955881146,
+            0.12663167155749808,
+            0.15980171244104543,
+            0.1680497704564252,
+            0.14473585633310326,
+            0.11149599058792381,
+            0.11787304858119502,
+            0.15275115900722075,
+            0.16848026197844734
+          ]
+        },
+        "current_weighted_harmonic_rms_nm": {
+          "3": 0.017005386636879716,
+          "6": 0.04177821936778338
+        }
+      }
+    },
+    "after": {
+      "branch": "normal-b-projection-v3",
+      "counts": {
+        "incident": 4807221,
+        "unresolved": 217,
+        "blocked": 8556,
+        "missed": 0,
+        "detected": 4798448
+      },
+      "projected_images_mm": [
+        1711.9863177400755,
+        2154.7510599412553,
+        2694.2127116439237,
+        2960.827166956565
+      ],
+      "objective_um": 100.0,
+      "pupil_mrad": [
+        36.34806501435805,
+        36.3480606486406,
+        36.348049601132935
+      ],
+      "r50_mm": 0.01979898987322333,
+      "r95_mm": 0.04427188724235732,
+      "peak_pixel_hits": 1139611,
+      "occupied_pixels": 231,
+      "expected_hits": 4798848.903424071,
+      "recorded_tiff_sha256": "e173a745bb6a0fccaff64becd46d949402085ef3db70f41b5bb364b37c64f530",
+      "magnification": 100000.00000006876,
+      "object_pixel_nm": 0.27999999999980746,
+      "nyquist_period_nm": 0.5599999999996149,
+      "insert_revision": "joint-2026",
+      "detector_z_mm": 3586.65,
+      "pitch_um": 28.0,
+      "pixels": 2048,
+      "max_field_error_pixels": 0.23383975934083367,
+      "centre_2x2_hits": 3974814,
+      "centre_2x2_fraction": 0.8283540844873176,
+      "outside_1nm_hits": 24459,
+      "outside_1nm_fraction": 0.005097273118308253,
+      "max_tangential_nm": 0.009404195053757475,
+      "angular_check": {
+        "gradient_rms_nm": 9.95152222863995e-05,
+        "gradient_max_nm": 0.0005386516350467888,
+        "held_rms_nm": 0.00010543927456745566,
+        "held_max_nm": 0.0003926273429549711,
+        "max_ring_phase_mismatch_rad": 0.08516516744194934
+      },
+      "energy_error": {
+        "physical_angle_mrad": 30.0,
+        "metric": "object_nm",
+        "samples": [
+          {
+            "energy_eV": 300000.2690814132,
+            "current_fraction": 0.3334691961600272,
+            "radial": -0.054093333808574735,
+            "tangential": 0.00015127186018259263,
+            "magnitude": 0.05409354532383302,
+            "azimuth_count": 36,
+            "azimuth_rms": 0.05562517850129794,
+            "azimuth_max": 0.05739781170201004,
+            "harmonics": {
+              "3": {
+                "radial_peak_nm": 0.001814224285055199,
+                "tangential_peak_nm": 0.0018408965214120113,
+                "vector_rms_nm": 0.001827609060908663
+              },
+              "6": {
+                "radial_peak_nm": 2.248977456784526e-05,
+                "tangential_peak_nm": 2.170064410669941e-05,
+                "vector_rms_nm": 2.20987320310253e-05
+              }
+            },
+            "fifth_order": [
+              {
+                "degree": 12,
+                "c50_mm": -0.0018517307107739525,
+                "c56_abs_mm": 0.007910317466632254
+              },
+              {
+                "degree": 14,
+                "c50_mm": -0.0018584469701202109,
+                "c56_abs_mm": 0.007437163695699333
+              },
+              {
+                "degree": 16,
+                "c50_mm": -0.0018584369896102488,
+                "c56_abs_mm": 0.0078071065421217506
+              }
+            ]
+          },
+          {
+            "energy_eV": 300000.45609540766,
+            "current_fraction": 0.33309017748959024,
+            "radial": -0.09156397161331714,
+            "tangential": -0.00011541987828071638,
+            "magnitude": 0.09156404435886747,
+            "azimuth_count": 36,
+            "azimuth_rms": 0.0942853139862949,
+            "azimuth_max": 0.0971914657797845,
+            "harmonics": {
+              "3": {
+                "radial_peak_nm": 0.002978756070243381,
+                "tangential_peak_nm": 0.003030320603596348,
+                "vector_rms_nm": 0.003004648955085462
+              },
+              "6": {
+                "radial_peak_nm": 2.257228413267735e-05,
+                "tangential_peak_nm": 2.1646502697705422e-05,
+                "vector_rms_nm": 2.2114238512868644e-05
+              }
+            },
+            "fifth_order": [
+              {
+                "degree": 12,
+                "c50_mm": -0.0025738156517643523,
+                "c56_abs_mm": 0.007908226780409368
+              },
+              {
+                "degree": 14,
+                "c50_mm": -0.0025803162893673548,
+                "c56_abs_mm": 0.007435067322882604
+              },
+              {
+                "degree": 16,
+                "c50_mm": -0.002580792483587481,
+                "c56_abs_mm": 0.007805011938920265
+              }
+            ]
+          },
+          {
+            "energy_eV": 300000.9279885348,
+            "current_fraction": 0.33344062635038263,
+            "radial": -0.186112408477744,
+            "tangential": -0.0007882243554591782,
+            "magnitude": 0.18611407761644785,
+            "azimuth_count": 36,
+            "azimuth_rms": 0.19183755389441204,
+            "azimuth_max": 0.19773751218410884,
+            "harmonics": {
+              "3": {
+                "radial_peak_nm": 0.0059902592973664496,
+                "tangential_peak_nm": 0.0060932106567572345,
+                "vector_rms_nm": 0.006041954259894107
+              },
+              "6": {
+                "radial_peak_nm": 2.2783139610197154e-05,
+                "tangential_peak_nm": 2.151331670437747e-05,
+                "vector_rms_nm": 2.2157326622593495e-05
+              }
+            },
+            "fifth_order": [
+              {
+                "degree": 12,
+                "c50_mm": -0.004395481312699121,
+                "c56_abs_mm": 0.007902964716571427
+              },
+              {
+                "degree": 14,
+                "c50_mm": -0.004402172194712748,
+                "c56_abs_mm": 0.0074298019824625295
+              },
+              {
+                "degree": 16,
+                "c50_mm": -0.004401839753683982,
+                "c56_abs_mm": 0.007799749468102289
+              }
+            ]
+          }
+        ],
+        "current_weighted_rms": 0.12376693413546933,
+        "current_azimuth_weighted_rms": 0.1275305846479994,
+        "azimuth_max": 0.19773751218410884,
+        "ring": {
+          "azimuth_deg": [
+            5.0,
+            14.999999999999998,
+            25.0,
+            35.0,
+            45.0,
+            55.0,
+            64.99999999999999,
+            74.99999999999999,
+            84.99999999999999,
+            95.0,
+            105.0,
+            115.0,
+            124.99999999999999,
+            135.0,
+            145.0,
+            155.0,
+            165.0,
+            174.99999999999997,
+            185.0,
+            194.99999999999997,
+            205.0,
+            214.99999999999997,
+            225.0,
+            235.0,
+            244.99999999999997,
+            254.99999999999997,
+            265.0,
+            275.0,
+            285.0,
+            294.99999999999994,
+            305.0,
+            315.0,
+            325.0,
+            335.0,
+            344.99999999999994,
+            355.0
+          ],
+          "current_weighted_rms_nm": [
+            0.12426972826209366,
+            0.12589425233879561,
+            0.1279518055946806,
+            0.12988012084532818,
+            0.13115966123687245,
+            0.1314556546374035,
+            0.13069953018071032,
+            0.12909659064486229,
+            0.12706848034380178,
+            0.12514801357753344,
+            0.12384687159057613,
+            0.12352144511462622,
+            0.1242697282134177,
+            0.12589425229439785,
+            0.1279518055746737,
+            0.12988012087044218,
+            0.13115966120337888,
+            0.13145565466425224,
+            0.1306995301907121,
+            0.1290965907239256,
+            0.1270684803733721,
+            0.12514801355465746,
+            0.12384687156131242,
+            0.12352144505726768,
+            0.124269728198911,
+            0.1258942522693708,
+            0.12795180560201674,
+            0.12988012088925,
+            0.13115966129818307,
+            0.13145565469186463,
+            0.13069953014194438,
+            0.12909659068800303,
+            0.12706848031934417,
+            0.1251480135428085,
+            0.12384687152761477,
+            0.12352144509285766
+          ]
+        },
+        "current_weighted_harmonic_rms_nm": {
+          "3": 0.004036492190081442,
+          "6": 2.212344879696046e-05
+        }
+      }
+    }
+  },
+  "exit_wave_sha256": "c233b4f7a05b6106e64fd0cf1e54eb42717569392cd88a37d1f797af385a175f",
+  "seed": 4721,
+  "exposure_ms": 1.0,
+  "incident": 4807221,
+  "thickness_nm": 0.769855772117656,
+  "column_separation_nm": 0.13609255925,
+  "diffraction": {
+    "before": {
+      "branch": "normal-b-projection-v3",
+      "counts": {
+        "incident": 4807221,
+        "unresolved": 217,
+        "blocked": 543,
+        "missed": 0,
+        "detected": 4806461
+      },
+      "projected_images_mm": [
+        1711.9863177400755,
+        2170.0612522946153,
+        2322.4793555660794,
+        2874.8753589948965,
+        3108.1681880210162
+      ],
+      "objective_um": 280.0,
+      "pupil_mrad": [
+        101.4712197876769,
+        101.47120767968023,
+        101.47117688683946
+      ],
+      "r50_mm": 1.0612332448618447,
+      "r95_mm": 1.4891420348643714,
+      "peak_pixel_hits": 706,
+      "occupied_pixels": 18952,
+      "expected_hits": 4806761.364286274,
+      "recorded_tiff_sha256": "dafb492dc3e946887b7622652ce6c0c41be48db2e639996620a9b5ed7b0b4905",
+      "camera_length_mm": 49.999999999976474,
+      "axial_reciprocal_pixel_nm_inv": 0.2844478563924386,
+      "insert_revision": "original",
+      "detector_z_mm": 3586.65,
+      "pitch_um": 28.0,
+      "pixels": 2048,
+      "max_field_error_pixels": 0.004351906516015008,
+      "energy_error": {
+        "physical_angle_mrad": 30.0,
+        "metric": "detector_um",
+        "samples": [
+          {
+            "energy_eV": 300000.2690814132,
+            "current_fraction": 0.3334691961600272,
+            "radial": 0.09475993911545189,
+            "tangential": -0.008422580902689148,
+            "magnitude": 0.0951335163348149
+          },
+          {
+            "energy_eV": 300000.45609540766,
+            "current_fraction": 0.33309017748959024,
+            "radial": 0.08860471634197786,
+            "tangential": -0.007731986224662158,
+            "magnitude": 0.08894143786234134
+          },
+          {
+            "energy_eV": 300000.9279885348,
+            "current_fraction": 0.33344062635038263,
+            "radial": 0.07307146593982239,
+            "tangential": -0.005989436469507043,
+            "magnitude": 0.07331652258404571
+          }
+        ],
+        "current_weighted_rms": 0.08628620265486357
+      }
+    },
+    "after": {
+      "branch": "normal-b-projection-v3",
+      "counts": {
+        "incident": 4807221,
+        "unresolved": 217,
+        "blocked": 547,
+        "missed": 0,
+        "detected": 4806457
+      },
+      "projected_images_mm": [
+        1711.9863177400755,
+        2169.9999908343334,
+        2321.949066810046,
+        2882.5201577353546,
+        3102.4065175468686
+      ],
+      "objective_um": 280.0,
+      "pupil_mrad": [
+        101.4712197876769,
+        101.47120767968023,
+        101.47117688683946
+      ],
+      "r50_mm": 1.0612332448618447,
+      "r95_mm": 1.4891420348643714,
+      "peak_pixel_hits": 709,
+      "occupied_pixels": 19069,
+      "expected_hits": 4806757.968534156,
+      "recorded_tiff_sha256": "e8c19fd4f749775df1ffc9385b01f3904a659fdc2c8fa0bbbf31d0a6df10734d",
+      "camera_length_mm": 49.99999999994832,
+      "axial_reciprocal_pixel_nm_inv": 0.28444804977066435,
+      "insert_revision": "joint-2026",
+      "detector_z_mm": 3586.65,
+      "pitch_um": 28.0,
+      "pixels": 2048,
+      "max_field_error_pixels": 0.005403408866453911,
+      "energy_error": {
+        "physical_angle_mrad": 30.0,
+        "metric": "detector_um",
+        "samples": [
+          {
+            "energy_eV": 300000.2690814132,
+            "current_fraction": 0.3334691961600272,
+            "radial": -0.009358519022395484,
+            "tangential": 0.001025347271159616,
+            "magnitude": 0.009414521513014487
+          },
+          {
+            "energy_eV": 300000.45609540766,
+            "current_fraction": 0.33309017748959024,
+            "radial": -0.01586325845082115,
+            "tangential": 0.0017379644299648964,
+            "magnitude": 0.015958179377277715
+          },
+          {
+            "energy_eV": 300000.9279885348,
+            "current_fraction": 0.33344062635038263,
+            "radial": -0.03227846392506173,
+            "tangential": 0.0035360821445953147,
+            "magnitude": 0.032471573880778204
+          }
+        ],
+        "current_weighted_rms": 0.021586180471579224
+      }
+    }
+  }
+}

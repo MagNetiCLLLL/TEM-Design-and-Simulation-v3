@@ -11,11 +11,20 @@ from PySide6.QtWidgets import (
 )
 
 from temsim.fem.projector_options import check_projector_model
+from temsim.fem.image_column import CENTRES, JOINT_CENTRES, REVISION, ROUND
 
 LENSES = ("DL", "IL", "P1", "P2")
-IMAGE_STAGES = ("TL11", "TL12", "HP1", "TL21", "TL22", "HP2", "ADL")
 HEADERS = ("Lens", "Drive\nA", "Peak Bz\nT", "FWHM\nmm", "Gap\nmm", "Upper bore\nradius (mm)",
            "Lower bore\nradius (mm)", "Coil length\nmm", "Turns")
+
+
+def image_stages(stage):
+    """Keep original and shielded insert receipts distinct."""
+    if stage.get("revision") == REVISION:
+        return tuple(JOINT_CENTRES)
+    if stage.get("revision") is None:
+        return tuple(CENTRES)
+    raise ValueError("Unknown image corrector revision")
 
 
 def post_field_caption(data):
@@ -47,16 +56,26 @@ def post_field_caption(data):
         correction = cal["image_corrector"]
         centres, drives = correction["z_mm"], correction["currents_a"]
         installed = field["image_insert"]
-        positions = [z[-1], *[centres[k] for k in IMAGE_STAGES], geometry["detector_z_mm"]]
+        keys = image_stages(correction)
+        positions = [z[-1], *[centres[k] for k in keys], geometry["detector_z_mm"]]
         if (not all(math.isfinite(v) for v in positions) or min(np.diff(positions)) <= 0.
-                or correction != installed
+                or correction != installed or set(keys) != centres.keys() or drives.keys() != centres.keys()
                 or any(centres[k] != geometry["planes_mm"][k] or not math.isfinite(drives[k])
-                       for k in IMAGE_STAGES)
-                or any(drives[k] != field["round_transfer_A"][k] for k in IMAGE_STAGES if not k.startswith("HP"))):
+                       for k in keys)
+                or any(drives[k] != field["round_transfer_A"][k] for k in ROUND)):
             raise ValueError("Inconsistent image corrector position or current")
         active = [bool(drives[k]) for k in ("HP1", "HP2")]
         if active != [cal["mode"] == "imaging"]*2:
             raise ValueError("Hexapole excitation differs from the projection mode")
+        if "DP" in keys:
+            joint = field["transfer_fem"]
+            if (not joint["shield"] or correction["joint_sha256"] != joint["bore_sha256"]
+                    or correction["joint_scale"] != joint["scale"]
+                    or correction["rotation_rad"]["HP2"] != joint["hp2_rad"]):
+                raise ValueError("Inconsistent joint magnetic solve")
+            if bool(drives["DP"]) != active[0]:
+                raise ValueError("Dodecapole excitation differs from the projection mode")
+            return "Shaped OL post-field · TL11 shield · " + ("HP + DP on" if active[0] else "HP + DP off")
         return "Shaped OL post-field · " + ("Image hexapoles on" if active[0] else "Image hexapoles off")
     corrector = cal.get("cs_corrector")
     if cal["mode"] == "imaging":

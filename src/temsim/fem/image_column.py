@@ -17,19 +17,23 @@ from .post_objective import apply_trim
 SHIFT = 600.
 CENTRES = dict(TL11=1830., TL12=2000., HP1=2090., TL21=2130., TL22=2210., HP2=2250., ADL=2290.)
 ROUND = ("TL11", "TL12", "TL21", "TL22", "ADL")
+JOINT_CENTRES = CENTRES | dict(DP=2332.)
+DODECA = dict(inner=4., outer=7., half=9., end=12., turns=80)
+REVISION = "joint-2026"
 
 
-def geometry(profile, detector, objective_um=None, selected_area_um=None):
+def geometry(profile, detector, objective_um=None, selected_area_um=None, *, shield=False):
     """Insert a liner of the same radius after the OL housing. Translate the recording train."""
     g = projector_geometry(profile, detector, objective_um=objective_um, selected_area_um=selected_area_um)
     def move(z):
         return z+SHIFT if z > 1810. else z
     return replace(g, detector_z_mm=move(g.detector_z_mm),
-                   _planes=tuple((name, move(z)) for name,z in g._planes)+tuple(CENTRES.items()),
+                   _planes=tuple((name, move(z)) for name,z in g._planes)
+                           + tuple((JOINT_CENTRES if shield else CENTRES).items()),
                    stops=tuple((move(a), move(b), r, name) for a,b,r,name in g.stops))
 
 
-def sections():
+def sections(shield=False):
     """Dimensioned round-lens cross sections in emitter coordinates."""
     spec = dict(gaps={}, iron={}, packs={})
     for tag, key in zip(LENSES, ROUND, strict=True):
@@ -41,12 +45,17 @@ def sections():
             spec["iron"][key+str(side)] = dict(mu_r=3000., zr_mm=[[mid+side*z,r] for z,r in outline])
         spec["iron"][key+"yoke"] = dict(mu_r=3000.,
             zr_mm=[[mid+z,r] for z,r in [(-15,24),(-15,28.5),(15,28.5),(15,24)]])
+    if shield:
+        mid = CENTRES["TL11"]
+        shell = [(-19.5,4.),(-19.5,36.),(19.5,36.),(19.5,4.),
+                 (16.5,4.),(16.5,31.),(-16.5,31.),(-16.5,4.)]
+        spec["iron"]["TL11shield"] = dict(mu_r=8000., zr_mm=[[mid+z,r] for z,r in shell])
     return spec
 
 
 @lru_cache(maxsize=3)
-def transfer_profiles(pitch=.5):
-    spec = json.dumps(sections(), sort_keys=True)
+def transfer_profiles(pitch=.5, shield=False):
+    spec = json.dumps(sections(shield), sort_keys=True)
     z, r, raw, info = _solve(spec, pitch, 170.)
     grid = np.arange(13)*.25
     radial = CubicSpline(r*r, raw, axis=0)(grid**2)
@@ -84,8 +93,8 @@ def blank(profile, g, ol, step_mm=.05, pitch_mm=.5):
     return extend(raw,g,ol)
 
 
-def local_profiles(z, pitch=.5):
-    profiles, _ = transfer_profiles(pitch)
+def local_profiles(z, pitch=.5, shield=False):
+    profiles, _ = transfer_profiles(pitch, shield)
     for key, profile in zip(ROUND, profiles, strict=True):
         offset = z-CENTRES[key]
         use = np.flatnonzero(abs(offset) < 19.)
@@ -93,15 +102,22 @@ def local_profiles(z, pitch=.5):
         yield use, profile(offset[use])*weight[:, None]
 
 
-def with_transfer(base, ol, drives, pitch=.5):
+def with_transfer(base, ol, drives, pitch=.5, shield=False, *, joint=None):
     """Fold fixed round transfer fields into the fixed OL column for conjugacy fitting only."""
     meta = deepcopy(base.meta)
     bore = base.bz_t_per_a_r.copy()
-    for key, (use,tube) in zip(ROUND,local_profiles(base.z_mm,pitch),strict=True):
+    if joint is None:
+        curves = local_profiles(base.z_mm,pitch,shield)
+        info = transfer_profiles(pitch,shield)[1]
+    else:
+        from .image_bore import round_profiles
+        fields, info = joint
+        curves = round_profiles(base.z_mm,fields)
+    for key, (use,tube) in zip(ROUND,curves,strict=True):
         bore[use, :13, 0] += (drives[key]/ol)*tube
         bore[use, 13:, 0] += (drives[key]/ol)*tube[:, -1:]
     axis = bore[:,0,:].copy()
-    meta.update(transfer_fem=transfer_profiles(pitch)[1], round_transfer_A=drives,
+    meta.update(transfer_fem=info, round_transfer_A=drives,
                 basis_sha256=hashlib.sha256(axis).hexdigest(),
                 radial_basis_sha256=hashlib.sha256(bore).hexdigest(),
                 scope="Fixed OL plus post-field trim and five fixed round FEM transfer excitations. "
@@ -109,12 +125,41 @@ def with_transfer(base, ol, drives, pitch=.5):
     return replace(base, meta=meta, bz_t_per_a=axis, bz_t_per_a_r=bore)
 
 
+@lru_cache(maxsize=1)
+def dp_profile():
+    """On-axis m=6 coefficient for a finite radial impressed field in vacuum.
+
+    Hs has a sin(6 theta) distribution across the radial winding depth.
+    Its curl closes through the two linearly tapered axial ends. Integrate
+    the radial derivative of the cylindrical Green function over the pack.
+    """
+    from scipy.special import kvp
+    from temsim.magnetic_materials import MU0
+    d = DODECA
+    z = np.arange(-4000,4000)*.025
+    window = np.clip((d["end"]-abs(z))/(d["end"]-d["half"]),0.,1.)
+    x, w = np.polynomial.legendre.leggauss(32)
+    r = d["inner"] + (x+1.)*.5*(d["outer"]-d["inner"])
+    k = 2*np.pi*np.fft.rfftfreq(len(z), .025)
+    q = k[1:,None]*r
+    gain = np.empty(len(k))
+    gain[0] = -.5*r**-6 @ (w*.5)
+    gain[1:] = ((k[1:,None]/2)**6/720.*q*kvp(6,q)) @ (w*.5)
+    g = -6.e3*MU0*d["turns"]*np.fft.irfft(np.fft.rfft(window)*gain)
+    return z,g
+
+
 def hex_samples(nodes, physical):
+    if "joint_sha256" in physical:
+        from .image_bore import multipoles
+        return multipoles(nodes, physical)
     from .image_hex_fem import hex_profile
     z, g = hex_profile(physical.get("mesh_scale",1.))
     window = betainc(6, 6, np.clip((20.-abs(z))/2.,0.,1.))
     spline = CubicSpline(z,g*window)
     result = np.zeros((len(nodes),7))
+    if "DP" in physical["z_mm"]:
+        raise ValueError("A dodecapole requires joint FEM data")
     for i,key in enumerate(("HP1","HP2"),1):
         offset = nodes-physical["z_mm"][key]
         active = abs(offset)<20.
@@ -131,16 +176,29 @@ def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5):
 
     currents = entry["insert_A"]
     phase = entry["hp2_rad"]
-    if (set(currents) != set(CENTRES) or not np.isfinite([phase, *currents.values()]).all()
-            or any((currents[k] == 0.) != (entry["mode"] == "diffraction") for k in ("HP1","HP2"))):
+    shield = "dp_rad" in entry
+    centres = JOINT_CENTRES if shield else CENTRES
+    rotations = dict(HP1=0., HP2=phase)
+    if shield:
+        rotations["DP"] = entry["dp_rad"]
+    if (set(currents) != set(centres) or not np.isfinite([*rotations.values(), *currents.values()]).all()
+            or any((currents[k] == 0.) != (entry["mode"] == "diffraction") for k in rotations)):
         raise ValueError("Invalid image corrector winding configuration")
     path = project_root()/"configs/physics/image_hex.json"
-    spec = dict(z_mm=CENTRES.copy(), currents_a=currents.copy(), rotation_rad=dict(HP1=0., HP2=phase),
+    spec = dict(z_mm=centres.copy(), currents_a=currents.copy(), rotation_rad=rotations,
                 hex_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-                round_sha256=hashlib.sha256(json.dumps(sections(), sort_keys=True).encode()).hexdigest(),
+                round_sha256=hashlib.sha256(json.dumps(sections(shield), sort_keys=True).encode()).hexdigest(),
                 scope="Linear FEM. Two finite 3D m=3 fields with longitudinal fringes. "
                       "Five round transfer lenses. Independent open-core solves.")
+    joint = None
+    if shield:
+        from .image_bore import basis, SCALE
+        joint = basis(phase,entry.get("joint_scale", SCALE))
+        spec.update(revision=REVISION, dodecapole=DODECA.copy(), joint_sha256=joint[1]["bore_sha256"],
+                    joint_scale=joint[1]["scale"],
+                    scope="Joint 3D FEM of shielded TL11, two clocked hexapoles, air-core dodecapole, "
+                          "other transfer stages and passive OL iron. Local m=0,3,6 hard-edge transport.")
     fixed = blank(profile, g, ol, step_mm, pitch_mm)
-    field = with_transfer(fixed, ol, {k: currents[k] for k in ROUND}, pitch_mm)
+    field = with_transfer(fixed, ol, {k: currents[k] for k in ROUND}, pitch_mm, shield, joint=joint)
     field.meta["image_insert"] = spec
     return field, spec

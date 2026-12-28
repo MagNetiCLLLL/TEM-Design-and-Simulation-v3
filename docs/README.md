@@ -14,7 +14,7 @@ The [Hard-Edge window survey](nanoprobe/data/window_survey.json) compares the th
 
 ## Nanoprobe Normal
 
-The [Normal B image corrector](nanoprobe/project_b4.md) includes two finite hexapoles, five round lenses, the 3D FEM field and leakage checks, three full GUI ray diagrams and integer Si camera exposures.
+The [Normal B image corrector](nanoprobe/project_b5.md) includes two finite hexapoles, a dodecapole, five round lenses, joint 3D FEM leakage and crossover measurements, three full GUI ray diagrams and integer Si camera exposures.
 
 The [earlier post-objective study](nanoprobe/project_b3.md) compares the original four-image relay, an isolated round-field trim and an equivalent multipole map. It includes independent integration, mesh and energy tests, full GUI trajectories and new Si [110] camera counts.
 

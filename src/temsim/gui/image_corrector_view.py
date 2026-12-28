@@ -5,22 +5,24 @@ import json
 import numpy as np
 from matplotlib.patches import Rectangle, Wedge
 
-from temsim.fem.image_column import CENTRES, ROUND, sections
+from temsim.fem.image_column import CENTRES, DODECA, JOINT_CENTRES, REVISION, ROUND, sections
 from temsim.fem.image_hex_fem import design
 from temsim.paths import project_root
 
 
 def draw_insert(figure, stage, ink, colors):
     """Draw only when the local hardware matches the calibrated field."""
-    body = sections()
+    shield = stage.get("revision") == REVISION
+    centres = JOINT_CENTRES if shield else CENTRES
+    body = sections(shield=shield)
     hex_file = project_root()/"configs/physics/image_hex.json"
     if (hashlib.sha256(hex_file.read_bytes()).hexdigest() != stage["hex_sha256"]
             or hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest() != stage["round_sha256"]
-            or stage["z_mm"] != CENTRES):
+            or stage["z_mm"] != centres or (shield and stage["dodecapole"] != DODECA)):
         raise ValueError("Calibration and hardware differ")
     hexagon = design()
     iron, copper, return_iron, leg = colors
-    grid = figure.add_gridspec(2, 2, height_ratios=(1, 2))
+    grid = figure.add_gridspec(2, 3 if shield else 2, height_ratios=(1, 2))
     overview = figure.add_subplot(grid[0, :])
     meridian = figure.add_subplot(grid[1, 0])
     transverse = figure.add_subplot(grid[1, 1])
@@ -31,10 +33,10 @@ def draw_insert(figure, stage, ink, colors):
         axis.set_axisbelow(True)
         axis.grid(color=ink, alpha=.10)
     overview.axhline(0, ls=":", color=ink, lw=.8)
-    overview.set_xlim(min(CENTRES.values())-22., max(CENTRES.values())+22.)
-    overview.set_ylim(-47., 47.)
+    overview.set_xlim(min(centres.values())-24., max(centres.values())+24.)
+    overview.set_ylim(-55., 55.)
     overview.set_yticks([])
-    overview.set_xticks(list(CENTRES.values()))
+    overview.set_xticks(list(centres.values()))
     overview.set_xlabel("Centre from emitting tip (mm)", fontsize=9, color=ink)
 
     def block(ax, z0, z1, r0, r1, color):
@@ -43,9 +45,9 @@ def draw_insert(figure, stage, ink, colors):
 
     packs = dict(zip(ROUND, body["packs"].values(), strict=True))
     bore, radius = hexagon["tip_radius_mm"], hexagon["return_inner_mm"]
-    for name, mid in CENTRES.items():
-        overview.text(mid, 32., name, color=ink, fontsize=9, weight="bold", ha="center")
-        overview.text(mid, -32., f"{stage['currents_a'][name]:+.4g} A", ha="center", va="top",
+    for name, mid in centres.items():
+        overview.text(mid, 39., name, color=ink, fontsize=9, weight="bold", ha="center")
+        overview.text(mid, -39., f"{stage['currents_a'][name]:+.4g} A", ha="center", va="top",
                       fontsize=8, color=ink)
         if name in ROUND:
             pack, = packs[name]
@@ -57,7 +59,14 @@ def draw_insert(figure, stage, ink, colors):
                     zr = np.asarray(body["iron"][name+part]["zr_mm"])
                     for sign in (-1., 1.):
                         axis.fill(zr[:, 0]-origin, zr[:, 1]*sign, color=return_iron if part == "yoke" else iron)
+                if name == "TL11" and shield:
+                    shell = np.asarray(body["iron"]["TL11shield"]["zr_mm"])
+                    for sign in (-1., 1.):
+                        axis.fill(shell[:, 0]-origin, shell[:, 1]*sign, color=ink, alpha=.65)
                 block(axis, pack["start"]-origin, pack["stop"]-origin, pack["inner"], pack["outer"], copper)
+        elif name == "DP":
+            d = stage["dodecapole"]
+            block(overview, mid-d["end"], mid+d["end"], d["inner"], d["outer"], copper)
         else:
             # A longitudinal cut through a pole centre intersects both winding ends.
             h = hexagon["pole_half_length_mm"]
@@ -81,14 +90,36 @@ def draw_insert(figure, stage, ink, colors):
         for sign in (-1., 1.):
             lo, hi = sorted(centre+sign*np.array(hexagon["winding_side_deg"]))
             transverse.add_patch(Wedge((0., 0.), b, lo, hi, width=b-a, color=copper))
-    for axis, title, x, y in ((meridian, "TL11 longitudinal section", "z from TL11 centre", "x"),
+    title = "TL11 with outer shield" if shield else "TL11 longitudinal section"
+    for axis, title, x, y in ((meridian, title, "z from TL11 centre", "x"),
                               (transverse, "HP1 transverse section", "x", "y")):
         axis.set_aspect("equal")
         axis.set_title(title, color=ink, weight="bold", fontsize=10)
         axis.set_xlabel(x+" (mm)", color=ink, fontsize=9)
         axis.set_ylabel(y+" (mm)", color=ink, fontsize=9)
     winding = packs["TL11"][0]
+    extra = ""
+    if shield:
+        dp = figure.add_subplot(grid[1, 2])
+        dp.set_facecolor(figure.get_facecolor())
+        dp.tick_params(colors=ink, labelsize=8)
+        dp.spines[:].set_visible(False)
+        dp.set_aspect("equal")
+        dp.set_axisbelow(True)
+        dp.grid(color=ink, alpha=.10)
+        theta = np.linspace(0., 2*np.pi, 361)
+        radius = np.array([d["inner"], d["outer"]])
+        rotation = stage["rotation_rad"]["DP"]
+        weight = np.sin(6.*((theta[:-1]+theta[1:])/2-rotation))
+        dp.pcolormesh(np.outer(radius, np.cos(theta)), np.outer(radius, np.sin(theta)),
+                      weight[None, :], cmap="RdBu_r", vmin=-1., vmax=1.)
+        dp.set_title("Air-core DP winding function", color=ink, weight="bold", fontsize=10)
+        dp.set_xlabel("x (mm)", color=ink, fontsize=9)
+        dp.set_ylabel("y (mm)", color=ink, fontsize=9)
+        extra = (f"\nDP   ·   {d['turns']} peak equivalent turns   ·   r = {d['inner']:g}–{d['outer']:g} mm"
+                 f"   ·   Clocking {np.degrees(rotation):.3f}°   ·   Radial excitation per ampere, "
+                 "red positive and blue negative")
     return (f"TL11   ·   {winding['turns']} turns   ·   Copper pack r = {winding['inner']:g}–{winding['outer']:g} mm"
             f"     |     HP1 and HP2   ·   {hexagon['turns_per_pole']} turns per pole   ·   Bore radius {bore:g} mm"
             f"\nPole centre angles from +x   ·   HP1 {angle['HP1']:.3f}°   ·   HP2 {angle['HP2']:.3f}°"
-            "     |     Green magnetic return   ·   Orange winding")
+            "     |     Green magnetic return   ·   Orange winding"+extra)

@@ -37,11 +37,11 @@ def capture_corrector(app, data, output):
         for _ in range(3):
             app.processEvents()
             view.canvas.draw()
-        if len(view.canvas.figure.axes) != 3:
+        if len(view.canvas.figure.axes) != (4 if "DP" in view.image_corrector["z_mm"] else 3):
             raise ValueError("The installed geometry does not match this projection")
         if not view.grab().save(str(output), "PNG"):
             raise OSError(f"Cannot write {output}")
-        print(f"Saved {output} with calibrated lens and hexapole sections")
+        print(f"Saved {output} with calibrated lens and multipole sections")
     finally:
         view.close()
 

@@ -25,6 +25,7 @@ def main(argv=None):
     version.add_argument("--baseline", action="store_true", help="Use the original paraxial branch search")
     version.add_argument("--previous", action="store_true", help="Use the untrimmed Normal B four-image relay")
     version.add_argument("--equivalent", action="store_true", help="Use the historical equivalent Cs map")
+    version.add_argument("--original-insert", action="store_true", help="Use the initial unshielded doublet")
     add_projector_options(parser)
     beam = parser.add_mutually_exclusive_group()
     beam.add_argument("--tecnai", action="store_true", help="Trace the previous single-gap Normal insert")
@@ -58,7 +59,8 @@ def main(argv=None):
     receipt, arrays = project_bundle(
         profile, incident, args.mode, args.detector, target=args.target,
         objective_um=args.objective_um, selected_area_um=args.selected_area_um,
-        baseline=args.baseline, previous=args.previous, equivalent=args.equivalent, **optics)
+        baseline=args.baseline, previous=args.previous, equivalent=args.equivalent,
+        original_insert=args.original_insert, **optics)
     save_projection(args.output, receipt, arrays)
     result = receipt["validation"]
     scale = (f"{result['a_norm']:,.6g}x magnification" if args.mode == "imaging"

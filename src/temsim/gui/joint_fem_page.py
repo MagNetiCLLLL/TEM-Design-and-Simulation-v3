@@ -26,7 +26,7 @@ from temsim.fem import normal_default
 from temsim.gui.illumination_controls import DUAL_GAP_LABEL, TECNAI_LABEL
 from temsim.gui.projection_angle_controls import ProjectionAngleControls
 from temsim.gui.projector_controls import ProjectorBar
-from temsim.gui.projector_fields import IMAGE_STAGES
+from temsim.gui.projector_fields import image_stages
 from temsim.gui.transverse_projection import project_transverse_values, projection_axis_name
 from temsim.fem.profiles import (CURRENT_FIELD_STATUS, TIP_PAIR_SCHEMA, default_c1_fem_profile, default_fem_profile, input_file,
                               load_profile, validate_active_fem_profile, validate_gun_handoff)
@@ -445,6 +445,12 @@ class JointFEMPage(QWidget):
             receiver = {"flu_screen": "Fluorescent screen", "camera": "Camera", "haadf": "HAADF"}[geometry["detector"]]
             markers.append((geometry["detector_z_mm"], "Screen" if geometry["detector"] == "flu_screen" else receiver))
             self._mark_planes(self.plot, markers)
+            for i, waist in enumerate(data.get("post_crossovers", {}).get("waists", ()), 1):
+                marker = pg.ScatterPlotItem([waist["z_mm"]], [0.], symbol="d", size=11,
+                                            brush="#69f1ff", pen=pg.mkPen("#0e5366", width=1.2))
+                marker.setToolTip(f"Post-specimen RMS crossover {i} at {waist['z_mm']:.3f} mm from tip\n"
+                                  f"{waist['from_specimen_mm']:.3f} mm downstream of specimen")
+                self.plot.addItem(marker, ignoreBounds=True)
             stage = data["calibration"].get("image_corrector")
             if stage:
                 self._mark_image_corrector(stage)
@@ -484,17 +490,17 @@ class JointFEMPage(QWidget):
 
     def _mark_image_corrector(self, stage):
         """Keep the transfer lens and hexapole labels distinct on the full tip-to-receiver view."""
-        for i, key in enumerate(IMAGE_STAGES):
+        for i, key in enumerate(image_stages(stage)):
             z, current = stage["z_mm"][key], stage["currents_a"][key]
-            hexapole = key.startswith("HP")
-            color = ("#ff98c3" if current else "#a5adbe") if hexapole else "#c4a7ff"
+            multipole = key.startswith("HP") or key == "DP"
+            color = ("#ff98c3" if current else "#a5adbe") if multipole else "#c4a7ff"
             label = "Image ADL" if key == "ADL" else key
             marker = pg.InfiniteLine(pos=z, angle=90, movable=False, label=label,
                                      pen=pg.mkPen(color, style=Qt.PenStyle.DashDotLine),
                                      labelOpts={"position": .985-.10*((i+2) % 3), "color": color,
                                                 "fill": pg.mkBrush(5, 8, 22, 185),
                                                 "anchors": [(.5, 0)]*2})
-            role = "hexapole" if hexapole else "round lens"
+            role = "dodecapole" if key == "DP" else "hexapole" if multipole else "round lens"
             marker.setToolTip(f"Image corrector {role} {key} at {z:.4f} mm from tip\n"
                               f"Signed winding current {current:+.8g} A")
             self.plot.addItem(marker, ignoreBounds=True)

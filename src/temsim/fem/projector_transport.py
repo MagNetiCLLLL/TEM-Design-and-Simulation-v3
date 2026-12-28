@@ -74,15 +74,31 @@ def _velocity(p, coeff, dr, node, factor):
 def _rhs(p, coeff, dr, node, factor, hexes):
     if hexes is None or hexes[node, 0] == 0.:
         return _velocity(p, coeff, dr, node, factor)
-    # Within each separated hexapole the state uses mechanical direction
+    # Within each separated multipole the state uses mechanical direction
     # cosines. A_phi vanishes at both interfaces with the round-lens track.
     x, y, u, v = p
     w2 = 1.-u*u-v*v
     if not w2 > 0.:
         return np.nan, np.nan, np.nan, np.nan
     tx, ty = u/sqrt(w2), v/sqrt(w2)
-    c, s, g, grad, second, third = hexes[node, 1:]
+    c, s, g, grad, second, third = hexes[node, 1:7]
     r2 = x*x+y*y
+    if hexes.shape[1] == 11:
+        # Joint field. The normal and skew components can vary independently
+        # with z in the presence of clocked poles and adjacent return iron.
+        b, db, d2b, d3b = hexes[node,7:11]
+        w = complex(x,y)
+        n = 6 if hexes[node,0] == 3. else 3
+        power = w**5 if n == 6 else w*w
+        h = power*w/n
+        den = 4.*(n+1)
+        source = complex(g,-b)
+        curvature = complex(second,-d2b)
+        transverse = power*(source-r2*curvature/den)
+        radial = -2.*(h*curvature).imag/den
+        bx,by = transverse.imag+x*radial,transverse.real+y*radial
+        bz = (h*(complex(grad,-db)-r2*complex(third,-d3b)/den)).imag
+        return tx, ty, factor*(by-ty*bz), factor*(tx*bz-bx)
     # Regular m=3 magnetic scalar potential through fifth degree in radius.
     # Retain the longitudinal fringe and its leading transverse correction.
     poly = (c*y*(3*x*x-y*y)-s*x*(x*x-3*y*y))/3.
@@ -163,7 +179,8 @@ def _trace(initial, factor, canonical, z, coeff, dr, radii, owners, obs, keep, c
 class ProjectorTransport:
     """Prepare one fixed-current instrument. Each ray retains its own energy."""
 
-    def __init__(self, field, geometry, currents_a, *, subdivide=1, corrector=None, ol_substeps=8):
+    def __init__(self, field, geometry, currents_a, *, subdivide=1, corrector=None, ol_substeps=8,
+                 verification_fields=None):
         self.geometry = geometry
         amps = np.array([currents_a[k] for k in field.names])
         r, knots = field.radii_mm, field.z_mm
@@ -184,7 +201,7 @@ class ProjectorTransport:
         if physical:
             if corrector is not None:
                 raise ValueError("The distributed transfer excludes an equivalent Cs map")
-            for key in ("HP1", "HP2"):
+            for key in physical["rotation_rad"]:
                 dense |= abs(knots-physical["z_mm"][key]) < 20.5
         faces = geometry.boundaries_mm
         selected = knots[dense]
@@ -219,7 +236,7 @@ class ProjectorTransport:
             extra = z[:-1][local, None] + np.diff(z)[local, None]*np.arange(1, ratio)/ratio
             z = np.unique(np.r_[z,extra.ravel()])
         if physical:
-            for key in ("HP1","HP2"):
+            for key in physical["rotation_rad"]:
                 if np.any(active[abs(knots-physical["z_mm"][key]) < 20.+2*h[0]]):
                     raise ValueError("The mechanical hexapole interval must be free of round-lens flux")
             for centre in physical["z_mm"].values():
@@ -257,7 +274,12 @@ class ProjectorTransport:
         self.dr = float(r[1])
         self.sample_bz_t = float(bz[0, 0])
         self.hexes = None
-        if physical:
+        if verification_fields is not None:
+            from .image_bore import multipoles
+            if not physical or not physical.get("joint_sha256"):
+                raise ValueError("Mesh verification requires a joint 3D insert")
+            self.hexes = multipoles(nodes, physical, verification_fields)
+        elif physical:
             from .image_column import hex_samples
             self.hexes = hex_samples(nodes, physical)
 

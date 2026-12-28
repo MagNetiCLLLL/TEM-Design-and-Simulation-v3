@@ -1,6 +1,6 @@
 # Si [110] on the TEM camera
 
-For the default **Current Normal B probe**, see [convergent Si imaging at 100,000× and diffraction at 50 mm](project_b4.md). The camera runs a fresh exposure from the matching specimen arrivals.
+For the default **Current Normal B probe**, see [convergent Si imaging at 100,000× and diffraction at 50 mm](project_b5.md). The camera runs a fresh exposure from the matching specimen arrivals.
 
 ## Parallel Microprobe examples
 

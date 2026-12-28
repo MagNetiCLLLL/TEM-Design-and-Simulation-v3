@@ -84,7 +84,7 @@ def main():
     limit_worker()
     profile = load_profile(default_fem_profile())
     report, _ = pj.trial_trace(args.illumination, profile)
-    tracer, record = pj.solve_projector(profile, report, "imaging", "camera")
+    tracer, record = pj.solve_projector(profile, report, "imaging", "camera", original_insert=True)
     print(json.dumps(fit(tracer, record["calibration"], scale=args.scale), indent=2, allow_nan=False))
 
 

@@ -38,13 +38,16 @@ def reference(illumination, camera, output):
                 "35 mrad radius of a 50 mm camera. This is a scattering control only.")
     for mode in ("imaging", "diffraction"):
         image, meta = load_camera(camera/mode, profile, repeat_draw=True)
-        branch = meta["projection"]["calibration"].get("branch")
+        calibration = meta["projection"]["calibration"]
+        branch = calibration.get("branch")
         if (meta["source_sha256"] != report["landings_sha256"] or meta["mode"] != mode
                 or branch not in ("normal-b-projection-v2", "normal-b-projection-v3")):
             raise ValueError("Choose the matched corrected Si camera trial")
+        original = branch == "normal-b-projection-v3" and calibration["image_corrector"].get("revision") is None
         tr, projection = solve_projector(profile, report, mode, "camera", target=meta["target"],
                                          objective_um=meta["objective_um"],
-                                         equivalent=branch == "normal-b-projection-v2")
+                                         equivalent=branch == "normal-b-projection-v2",
+                                         original_insert=original)
         if (projection["calibration"] != meta["projection"]["calibration"]
                 or projection["field"]["radial_basis_sha256"] != meta["projection"]["field"]["radial_basis_sha256"]):
             raise ValueError("Projection calibration changed")

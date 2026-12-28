@@ -11,7 +11,7 @@ import tifffile
 from temsim.fem.profiles import default_fem_profile, load_profile, validate_active_fem_profile
 from temsim.fem.projector_options import add_projector_options, plot_suffix, projector_options
 from temsim.fem.resources import limit_worker
-from temsim.fem.tem_camera import digest, exposure, load_camera
+from temsim.fem.tem_camera import INSERT_REVISION, digest, exposure, load_camera
 
 INK = "#102237"
 NOTE = "#3c566c"
@@ -113,6 +113,9 @@ def _optics_label(meta):
     """Keep the distributed module distinct from the equivalent reference."""
     branch = meta["projection"]["calibration"].get("branch")
     if branch == "normal-b-projection-v3":
+        revision = meta["projection"]["calibration"]["image_corrector"].get("revision")
+        if revision == INSERT_REVISION:
+            return "   ·   Joint correction" if meta["mode"] == "imaging" else "   ·   Joint relay"
         label = "Distributed hexapoles" if meta["mode"] == "imaging" else "Hexapoles off"
         return "   ·   "+label
     if branch == "normal-b-projection-v2":
@@ -218,7 +221,9 @@ def plot_pair(path, frames):
         fig.text(left,.066,f"{meta['counts']['detected']:,} hits   ·   "+display,fontsize=11,color=NOTE)
     title = "Si [110]   ·   Normal B convergent probe" if frames[0][1].get("convergent") else "Si [110]"
     if frames[0][1]["projection"]["calibration"].get("branch") == "normal-b-projection-v3":
-        title += "   ·   Distributed hexapoles in imaging only"
+        revision = frames[0][1]["projection"]["calibration"]["image_corrector"].get("revision")
+        title += ("   ·   Joint correction" if revision == INSERT_REVISION
+                  else "   ·   Distributed hexapoles in imaging only")
     else:
         title += _optics_label(frames[0][1])
     fig.suptitle(title,y=.995,fontsize=12,color=ACCENT)
@@ -253,6 +258,8 @@ def main(argv=None):
     branch.add_argument("--baseline",action="store_true",help="Use the original paraxial branch search")
     branch.add_argument("--previous",action="store_true",help="Use the four-image uncorrected Normal B projector")
     branch.add_argument("--equivalent",action="store_true",help="Replay the earlier equivalent multipole model")
+    branch.add_argument("--original-insert",action="store_true",
+                        help="Replay the original distributed image corrector and its transfer lens drives")
     parser.add_argument("--target",type=float,help="Imaging magnification or camera length in mm")
     add_projector_options(parser)
     parser.add_argument("--underfocus-nm",type=float,help="Image underfocus, positive toward Scherzer focus")
@@ -274,7 +281,8 @@ def main(argv=None):
         save_camera(directory,*exposure(profile,mode,target=args.target,illumination=args.illumination,
                     cells=args.cells,seed=args.seed,exposure_ms=args.exposure_ms,
                     objective_um=args.objective_um,underfocus_nm=args.underfocus_nm,
-                    baseline=args.baseline,previous=args.previous,equivalent=args.equivalent,**optics))
+                    baseline=args.baseline,previous=args.previous,equivalent=args.equivalent,
+                    original_insert=args.original_insert,**optics))
         frame,meta = load_camera(directory,profile,repeat_draw=True)
         print(mode,meta["audit"],flush=True)
         frames.append((frame,meta))

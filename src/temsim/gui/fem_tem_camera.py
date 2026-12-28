@@ -286,9 +286,13 @@ class TEMCameraDialog(QDialog):
                            or source.field != meta["projection"]["incident_sha256"]
                            or source != _camera_source(source.directory, self.profile)):
                 raise ValueError("The illumination trial has changed")
-            branch = meta.get("projection", {}).get("calibration", {}).get("branch")
-            if source and source.normal and (branch in ("normal-b-projection-v1", "normal-b-projection-v2")
-                    or any(meta.get(key) for key in ("baseline", "previous", "equivalent"))):
+            from temsim.fem.image_column import REVISION
+            cal = meta.get("projection", {}).get("calibration", {})
+            old = cal.get("branch") in ("normal-b-projection-v1", "normal-b-projection-v2")
+            if cal.get("branch") == "normal-b-projection-v3":
+                old = cal["image_corrector"].get("revision") != REVISION
+            if source and source.normal and (old or any(meta.get(key) for key in
+                                                       ("baseline", "previous", "equivalent", "original_insert"))):
                 raise ValueError("An earlier calibration cannot replace the current camera exposure")
             plot = QPixmap()
             if not plot.loadFromData((directory / "camera.png").read_bytes()):

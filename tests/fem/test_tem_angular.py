@@ -1,15 +1,19 @@
 """Non-axisymmetric pupil transfer, auditable gradient error and angle checks."""
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
 from temsim.fem.tem_angular import (
     BRANCH, angular_table, evaluate, gradient_fit, object_vectors, pupil_kernel, wave_surface,
 )
-from temsim.fem.tem_camera import exposure
+from temsim.fem.tem_camera import INSERT_REVISION, exposure, load_camera
 from temsim.fem.tem_transfer import transfer_wave, wide_image_map
-from tools.nanoprobe_total_field.normal_camera_audit import _branch, _energy_error
+from tools.nanoprobe_total_field.normal_camera_audit import _branch, _energy_error, _fifth_order, _harmonics
 
 
 def synthetic_column(*, swirl=0., clip=False, field_dependence=0.):
@@ -142,3 +146,60 @@ class AngularTransferTests(unittest.TestCase):
             _branch(meta)
         with self.assertRaisesRegex(ValueError, "either"):
             exposure({}, "imaging", previous=True, equivalent=True)
+
+    def test_original_and_new_inserts_are_distinct_within_the_same_schema(self):
+        cal, _, _ = synthetic_column()
+        meta = dict(baseline=False, projection=dict(calibration=cal))
+        self.assertEqual(_branch(meta), 3)
+        meta.update(original_insert=True)
+        self.assertEqual(_branch(meta), 3)
+        cal.update(image_corrector=dict(revision=INSERT_REVISION))
+        with self.assertRaisesRegex(ValueError, "branch"):
+            _branch(meta)
+        meta.update(original_insert=False)
+        self.assertEqual(_branch(meta), 4)
+        with self.assertRaisesRegex(ValueError, "either"):
+            exposure({}, "imaging", original_insert=True, equivalent=True)
+        trial = dict(illumination=dict(mode="nano_probe", geometry="split_return"))
+        with patch("temsim.fem.projector.trial_trace", return_value=(trial, {})), \
+             patch("temsim.fem.tem_camera.camera_axes", return_value={}), \
+             patch("temsim.fem.projector.solve_projector", return_value=(None, meta["projection"])) as solve:
+            with self.assertRaisesRegex(ValueError, "original Normal B"):
+                exposure({}, "imaging", illumination="trial", original_insert=True)
+            self.assertTrue(solve.call_args.kwargs["original_insert"])
+
+    def test_observed_harmonics_are_separate_from_fifth_order_coefficients(self):
+        cal, _, radial = synthetic_column()
+        meta = dict(mode="imaging", projection=dict(calibration=cal),
+                    transfer=dict(channels=[dict(energy_eV=300000., fraction=1.)]))
+        row = _energy_error(meta, {"group_0_"+k: v for k, v in radial.items()}, decompose=True)
+        r = np.sin(.03)/.04
+        self.assertAlmostEqual(row["current_weighted_harmonic_rms_nm"]["3"], .9*r**2)
+        self.assertAlmostEqual(row["current_weighted_harmonic_rms_nm"]["6"], .6*r**5)
+        ring = np.array(row["ring"]["current_weighted_rms_nm"])
+        self.assertAlmostEqual(np.sqrt(np.mean(ring**2)), row["current_azimuth_weighted_rms"])
+        # Add a known signed round fifth-order term at fixed magnification and rotation.
+        phi = radial["polar_phi_rad"]
+        u = radial["polar_u_rad"]
+        hit = (-2.5*u[:, None]**5*cal["a"])*np.exp(1j*(phi+cal["rotation_rad"]))
+        radial["polar_xy_mm"] += np.stack((hit.real, hit.imag), axis=-1)
+        for fit in _fifth_order(cal, radial, ""):
+            self.assertAlmostEqual(fit["c50_mm"], -2.5, places=5)
+            self.assertAlmostEqual(fit["c56_abs_mm"], .6e-6/.04**5, places=5)
+        with self.assertRaisesRegex(ValueError, "Incomplete ring"):
+            _harmonics(np.ones(12))
+
+    def test_camera_rejects_missing_or_active_diffraction_dodecapole(self):
+        with TemporaryDirectory() as root:
+            for dp in (None, 1.):
+                currents = dict(HP1=0., HP2=0.)
+                if dp is not None:
+                    currents["DP"] = dp
+                insert = dict(revision=INSERT_REVISION, currents_a=currents,
+                              rotation_rad=dict(DP=.1), dodecapole=dict(inner=4., outer=7.))
+                projection = dict(calibration=dict(branch=BRANCH, image_corrector=insert),
+                                  field=dict(image_insert=insert), geometry={})
+                meta = dict(mode="diffraction", projection=projection, convergent=True, original_insert=False)
+                (Path(root)/"camera.json").write_text(json.dumps(meta), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "distributed corrector"):
+                    load_camera(root, {})

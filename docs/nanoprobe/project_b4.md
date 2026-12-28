@@ -1,6 +1,6 @@
 # Normal B · finite image-side hexapoles at 300 kV
 
-[Active drives](../../configs/physics/normal_projector_3d.json) · [Magnetic cross sections](data/project_b4/hex/README.md) · [Pencil tests](data/project_b4/correction.json) · [Si camera recount](data/project_b4/tem/comparison.json) · [Reproduction](#reproduction)
+[Current joint FEM design](project_b5.md) · [Historical drives](../../configs/physics/normal_projector_3d.json) · [Magnetic cross sections](data/project_b4/hex/README.md) · [Pencil tests](data/project_b4/correction.json) · [Si camera recount](data/project_b4/tem/comparison.json) · [Reproduction](#reproduction)
 
 The two powered hexapoles reduce the 30 mrad design-energy RMS object error from **29.2502 nm to 45.1 pm** in this relay. The same comparison over 64 energy groups gives **29.1383 nm to 140.5 pm**. The [earlier equivalent map](project_b3.md) still gives a smaller 122.2 pm energy-weighted error. These are ray displacements at a specified input angle. Resolution also depends on the illumination, specimen, projection transfer and detector sampling.
 
@@ -103,6 +103,8 @@ The upper plots are captures from the FEM page for the fresh open beam. Each dis
 [Post-objective GUI](data/project_b4/Post-Objective.png) · [Corrector GUI](data/project_b4/Image-Corrector.png) · [Imaging paths](data/project_b4/imaging-paths.npz) · [Diffraction paths](data/project_b4/diffraction-paths.npz) · [Screen paths](data/project_b4/screen-paths.npz)
 
 ## Reproduction
+
+Use commit `ac87e9a` for the commands in this section. In the current tree pass `--original-insert` to `projector_trace.py` and `tem_camera.py` to select the unshielded pair.
 
 In **Hard-Edge Lens FEM** select **Default · B · Dual-gap · Normal** and **Installed · linear, no saturation**. Retrace 100,000 particles. Choose a projector receiver, then open **Lens fields** for the insert. For the two specimen exposures use **Si [110] TEM… → Current Normal B probe**.
 

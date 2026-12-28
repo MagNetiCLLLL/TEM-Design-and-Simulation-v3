@@ -10,7 +10,7 @@ MODELS = {
 }
 LINEAR_HELP = ("Fixed relative permeability at every excitation. No saturation or thermal limits. "
                "Illumination and OL drive stay fixed. The Normal B defaults use a shaped post-field "
-               "and a physical image corrector with four transfer lenses, two hexapoles and an adapter lens.")
+               "and an image corrector with a shielded TL11, two hexapoles and an air-core dodecapole.")
 SHAPE_HELP = ("For each isolated lens the compact field changes shape while matching the installed "
               "on-axis integral of Bz² at equal input drive. Calibration may adjust the drives.")
 NONLINEAR_HELP = ("Solve DL, IL, P1 and P2 with nonlinear magnetic material curves. "

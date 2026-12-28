@@ -90,6 +90,20 @@ class ProjectorFieldDialogTests(unittest.TestCase):
         self.assertIn("Image 2", self.bar.info.toolTip())
         self.assertIn("Diffraction planes", self.bar.info.toolTip())
 
+    def test_optional_angular_planes_and_unresolved_census(self):
+        self.data["post_crossovers"] = dict(
+            status="MEASURED", rays=3, count=1, min_shoulder_ratio=1.25,
+            waists=[dict(z_mm=1990., from_specimen_mm=390.)])
+        self.finish()
+        self.assertIn("1990.00", self.bar.crossovers.text())
+        self.assertIn("unavailable", self.bar.crossovers.text())
+        self.data["post_crossovers"] = dict(status="UNRESOLVED", rays=0, reason="No annular hits")
+        self.bar.reset()
+        self.finish()
+        self.assertIn("No annular hits", self.bar.crossovers.text())
+        self.assertNotIn("1990.00", self.bar.crossovers.text())
+        self.assertFalse(self.bar.crossovers.toolTip())
+
     def test_post_field_plot_and_correction_presence_follow_the_projection(self):
         self.data["geometry"].update(detector="flu_screen", sample_z_mm=1600., detector_z_mm=2714.)
         cal = self.data["calibration"]
@@ -211,3 +225,43 @@ class ProjectorFieldDialogTests(unittest.TestCase):
             data["lens_profiles"]["DL"][key] = value
             self.bar._set_fields(data)
             self.assertFalse(self.bar.fields.isEnabled())
+
+    def test_shielded_insert_and_waist_readout_clear_together_on_mode_change(self):
+        import hashlib
+        import json
+
+        from temsim.fem.image_column import DODECA, JOINT_CENTRES, REVISION, ROUND, sections
+        from temsim.paths import project_root
+        path = project_root()/"configs/physics/image_hex.json"
+        drives = dict.fromkeys(ROUND, 1.)
+        stage = dict(revision=REVISION, z_mm=JOINT_CENTRES, currents_a=dict(drives, HP1=0., HP2=0., DP=0.),
+                     dodecapole=DODECA, rotation_rad=dict(HP1=0., HP2=.1, DP=.03),
+                     joint_sha256="joint", joint_scale=.65,
+                     hex_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                     round_sha256=hashlib.sha256(json.dumps(sections(True), sort_keys=True).encode()).hexdigest())
+        self.data["geometry"].update(sample_z_mm=1600., detector_z_mm=3500., planes_mm=JOINT_CENTRES)
+        self.data["calibration"].update(branch="normal-b-projection-v3", image_corrector=stage,
+                                        intermediate_planes=dict(images=[dict(z_mm=1702., a=23.)],
+                                                                 diffraction=[dict(z_mm=1810., b_mm=5.)]))
+        self.data["field"].update(image_insert=stage, round_transfer_A=drives, post_objective=dict(
+            z_mm=[1600., 1601., 1602.], before_t=[-2., -1., 0.], after_t=[-2., -1.2, 0.]))
+        self.data["field"]["transfer_fem"] = dict(shield=True, bore_sha256="joint", scale=.65, hp2_rad=.1)
+        self.data["post_crossovers"] = dict(status="MEASURED", count=1, rays=3, min_shoulder_ratio=1.25,
+                                             waists=[dict(z_mm=1702.51, from_specimen_mm=102.51)])
+        self.finish()
+        self.assertIn("HP + DP off", self.bar.info.text())
+        self.assertIn("1702.51", self.bar.crossovers.text())
+        self.assertIn("1810.00", self.bar.crossovers.text())
+        self.bar.fields.click()
+        view = self.bar._field_dialog
+        view.insert.click()
+        overview, transfer, hexapole, dp = view.canvas.figure.axes
+        self.assertIn("shield", transfer.get_title())
+        self.assertIn("DP", dp.get_title())
+        np.testing.assert_allclose(overview.get_xticks(), list(JOINT_CENTRES.values()))
+        self.data["field"]["transfer_fem"]["shield"] = False
+        with self.assertRaisesRegex(ValueError, "joint magnetic"):
+            post_field_caption(self.data)
+        self.bar.scale.setValue(70.)
+        self.assertTrue(self.bar.crossovers.isHidden())
+        self.assertFalse(self.bar.crossovers.text())

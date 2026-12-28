@@ -55,7 +55,7 @@ class ImageTransferTests(TestCase):
         report = dict(illumination=dict(geometry="split_return"),field_sha256="synthetic-source")
         with (patch.object(pj,"objective_current", return_value=self.controls["objective_A"]),
               patch("temsim.fem.normal_default.matches_relay",return_value=True)):
-            tr, record = pj.solve_projector(profile,report,"imaging","camera")
+            tr, record = pj.solve_projector(profile,report,"imaging","camera",original_insert=True)
         cal = record["calibration"]
         self.assertEqual(cal["branch"],"normal-b-projection-v3")
         self.assertEqual(tr.cs_index,-1)
@@ -71,3 +71,40 @@ class ImageTransferTests(TestCase):
         tr.hexes[:,3:] = 0.
         off, _ = rays(tr,cal,np.sin(.03),angle,300000.)
         self.assertGreater(abs(off).min(),25.)
+
+    def test_joint_image_pencils_and_installed_shield(self):
+        profile = load_profile(default_fem_profile())
+        report = dict(illumination=dict(geometry="split_return"),field_sha256="synthetic-source")
+        with (patch.object(pj,"objective_current", return_value=self.controls["objective_A"]),
+              patch("temsim.fem.normal_default.matches_relay",return_value=True)):
+            tr, rec = pj.solve_projector(profile,report,"imaging","camera")
+        cal = rec["calibration"]
+        self.assertEqual(tr.cs_index,-1)
+        self.assertEqual(len(cal["intermediate_planes"]["images"]),4)
+        self.assertAlmostEqual(rec["validation"]["a_norm"],1.e5,delta=.01)
+        self.assertTrue(rec["field"]["transfer_fem"]["shield"])
+        self.assertEqual(cal["image_corrector"]["revision"], col.REVISION)
+        self.assertTrue(set(col.JOINT_CENTRES.values()) <= set(tr.z[tr.obs]))
+        phi = np.pi*np.arange(36)/18.
+        on, _ = rays(tr,cal,np.sin(.03),phi,300000.)
+        self.assertLess(abs(on).max(),.002)
+        np.testing.assert_allclose(on[:12],on[12:24],atol=1.e-6)
+        tr.hexes[tr.hexes[:,0] == 3.,3:] = 0.
+        off, _ = rays(tr,cal,np.sin(.03),phi,300000.)
+        self.assertLess(abs(np.fft.fft(on)[-6]),.02*abs(np.fft.fft(off)[-6]))
+
+    def test_joint_skew_and_normal_gradient(self):
+        x,y,u,v = .072,-.036,.014,-.012
+        tx,ty = np.array([u,v])/np.sqrt(1.-u*u-v*v)
+        for slot, n in ((1,3),(3,6)):
+            def potential(x,y,z):
+                g = 3.+2.*z+.25*z**2-.2*z**3/6.
+                k = -.5+.12*z+.4*z**2+.1*z**3/6.
+                curv = complex(.5-.2*z,-.8-.1*z)
+                corr = (x*x+y*y)*curv/(4*(n+1))
+                return ((x+1j*y)**n*(complex(g,-k)-corr)).imag/n
+            p = np.array([x,y,0.])
+            bx,by,bz = [(potential(*(p+d))-potential(*(p-d)))/2.e-7 for d in 1.e-7*np.eye(3)]
+            fields = np.array([[slot,1.,0.,3.,2.,.5,-.2,-.5,.12,.8,.1]])
+            actual = _rhs((x,y,u,v),np.zeros((1,1,4)),1.,0,.52,fields)
+            np.testing.assert_allclose(actual,[tx,ty,.52*(by-ty*bz),.52*(tx*bz-bx)],rtol=1.e-8,atol=2.e-12)

@@ -112,7 +112,7 @@ def verify_projector(tracer, solution):
                 canonical_step=size, xy_blocks=blocks.tolist())
 
 
-def _normal_settings(profile, report, mode, detector, target, ol, energy, *, previous=False, equivalent=False):
+def _normal_settings(profile, report, mode, detector, target, ol, energy, *, previous=False, equivalent=False, original_insert=False):
     """Use the dedicated settings only on the matching installed Normal B column."""
     from temsim.fem.normal_default import DUAL_GAP, matches_relay
     from temsim.paths import project_root
@@ -123,7 +123,8 @@ def _normal_settings(profile, report, mode, detector, target, ol, energy, *, pre
         return None
     name, schema = (("normal_projector.json", "normal-b-projection-v1") if previous else
                     ("normal_projector_cs.json", "normal-b-projection-v2") if equivalent else
-                    ("normal_projector_3d.json", "normal-b-projection-v3"))
+                    ("normal_projector_3d.json" if original_insert else "normal_projector_joint.json",
+                     "normal-b-projection-v3"))
     config = load_profile(project_root()/"configs/physics"/name)
     if config["schema"] != schema:
         raise ValueError("Unknown Normal B projector settings")
@@ -137,17 +138,17 @@ def _normal_settings(profile, report, mode, detector, target, ol, energy, *, pre
     return None
 
 
-def normal_projection_drives(profile, report, mode, detector, target, ol, energy, *, previous=False, equivalent=False):
+def normal_projection_drives(profile, report, mode, detector, target, ol, energy, *, previous=False, equivalent=False, original_insert=False):
     settings = _normal_settings(profile, report, mode, detector, target, ol, energy,
-                                previous=previous, equivalent=equivalent)
+                                previous=previous, equivalent=equivalent, original_insert=original_insert)
     return settings[1]["drives_A"] if settings else None
 
 
 def solve_projector(profile, report, mode, detector, *, target=None, objective_um=None,
                     selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False,
-                    include_profiles=False, baseline=False, previous=False, equivalent=False):
+                    include_profiles=False, baseline=False, previous=False, equivalent=False, original_insert=False):
     """Calibrate at the design voltage. Hold OL and all four windings fixed during transport."""
-    if sum((baseline, previous, equivalent)) > 1:
+    if sum((baseline, previous, equivalent, original_insert)) > 1:
         raise ValueError("Select only one historical Normal B calibration")
     ol = objective_current(profile, report)
     plan = report.get("illumination") or {}
@@ -169,15 +170,18 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
     drives = corrector = insert = settings = None
     if not (baseline or compact or use_coils or nonlinear):
         settings = _normal_settings(profile, report, mode, detector, target, ol, energy,
-                                    previous=previous, equivalent=equivalent)
+                                    previous=previous, equivalent=equivalent, original_insert=original_insert)
     if settings:
         config, entry = settings
         drives = entry["drives_A"]
-    elif previous or equivalent:
+    elif previous or equivalent or original_insert:
         raise ValueError("Historical Normal B calibration unavailable at this setting")
     if settings and not (previous or equivalent):
         from temsim.fem import image_column
-        geometry = image_column.geometry(profile, detector, objective_um, selected_area_um)
+        if ("dp_rad" in entry) == original_insert:
+            raise ValueError("The data do not describe the selected image corrector")
+        geometry = image_column.geometry(profile, detector, objective_um, selected_area_um,
+                                         shield=not original_insert)
         field, insert = image_column.assemble(profile, geometry, ol, entry, step_mm, pitch_mm)
     else:
         geometry = projector_geometry(profile, detector, objective_um=objective_um,
@@ -271,7 +275,7 @@ def _specimen(profile, directory):
 
 def project_bundle(profile, directory, mode, detector, *, target=None, objective_um=None,
                    selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False,
-                   baseline=False, previous=False, equivalent=False):
+                   baseline=False, previous=False, equivalent=False, original_insert=False):
     """Continue the open-beam diagram. Si scattering is evaluated separately for each dwell."""
     report, ids, end, current, energy = _specimen(profile, directory)
     if (len(ids) != report["sample"] or len(np.unique(ids)) != len(ids) or len(ids) == 0
@@ -283,7 +287,7 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
                                       objective_um=objective_um, selected_area_um=selected_area_um,
                                       step_mm=step_mm, pitch_mm=pitch_mm, nonlinear=nonlinear, compact=compact,
                                       include_profiles=True, baseline=baseline, previous=previous,
-                                      equivalent=equivalent)
+                                      equivalent=equivalent, original_insert=original_insert)
     if directory is not None and "illumination" in report:
         # The field identity alone cannot distinguish launches with different seeds or energies.
         receipt["incident_landings_sha256"] = report["landings_sha256"]
@@ -299,7 +303,13 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
     states = end[order].copy()
     states[:, :2] *= 1.e3
     from temsim.fem.projector_turns import TURNED
-    result = tracer.trace(states, np.broadcast_to(energy,len(ids))[order], keep=len(selected), check_turns=True)
+    energies = np.broadcast_to(energy, len(ids))[order]
+    if "image_corrector" in receipt["calibration"]:
+        from temsim.fem.projector_crossovers import trace_with_crossovers
+        result, receipt["post_crossovers"] = trace_with_crossovers(
+            tracer, states, energies, current[order], receipt["calibration"], keep=len(selected))
+    else:
+        result = tracer.trace(states, energies, keep=len(selected), check_turns=True)
     n = len(selected)
     turned = result.stop_index == TURNED
     blocked = result.stop_index >= 0

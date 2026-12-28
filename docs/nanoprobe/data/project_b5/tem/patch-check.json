@@ -1,0 +1,40 @@
+{
+  "scope": "Single middle-energy source state, first translation. Absolute probabilities per incident electron. Reconstruct the pupil and vacuum peak on each grid and hold the angular map and camera sampling fixed. This tests lateral support before drawing the dose.",
+  "source_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+  "energy_eV": 300000.45609540766,
+  "nominal": {
+    "pixels": 768,
+    "pitch_nm": 0.004,
+    "patch_nm": 3.072,
+    "registration_nm": [
+      0.02427551315343976,
+      0.011304681224582737
+    ],
+    "translation_nm": [
+      -0.0058829161206894985,
+      -0.04382627747520912
+    ],
+    "detected": 0.9989236396168315,
+    "centre_2x2": 0.9758629251074953,
+    "outside_1nm": 0.0045125144492160095,
+    "outside_2nm": 3.551941753045061e-05
+  },
+  "doubled": {
+    "pixels": 1536,
+    "pitch_nm": 0.004,
+    "patch_nm": 6.144,
+    "registration_nm": [
+      0.024317236744865568,
+      0.011291513399157339
+    ],
+    "translation_nm": [
+      -0.0058829161206894985,
+      -0.04382627747520912
+    ],
+    "detected": 0.9989715108191444,
+    "centre_2x2": 0.9758372118417471,
+    "outside_1nm": 0.005511098378515866,
+    "outside_2nm": 0.0023376034981403048
+  },
+  "l1": 0.00627070118404633
+}

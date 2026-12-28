@@ -1,0 +1,210 @@
+{
+  "schema": "legacy-haadf-open-beam-v1",
+  "scope": "Separate straight 50 mm HAADF diffraction branch. No projection insert or Si scattering. Lab scale from independent symmetric pencils. Imaging conjugates are B=0, diffraction conjugates are A=0. The full-disk survey includes central-hole rays for envelope analysis only. Physical counts and current are restricted to the 2-11 mm annulus.",
+  "incident_landings_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+  "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+  "receiver": {
+    "inner_mm": 2.0,
+    "outer_mm": 11.0,
+    "z_mm": 2594.15
+  },
+  "calibration": {
+    "schema": "fem-projector-calibration-v1",
+    "mode": "diffraction",
+    "detector": "haadf",
+    "target": 50.0,
+    "currents_a": {
+      "OL": -11.961822103187144,
+      "DL": 7.139840366215227,
+      "IL": 8.851295576088088,
+      "P1": 6.653687836022909,
+      "P2": 3.801055078883495
+    },
+    "energy_ev": 300000.0,
+    "sample_z_mm": 1599.1999974999999,
+    "detector_z_mm": 2594.15,
+    "a": 1.671024620758521e-10,
+    "b_mm": -49.99999999998411,
+    "rotation_rad": 1.9843472079817333,
+    "k0_per_mm": -0.6065379811736294,
+    "magnification": null,
+    "camera_length_mm": 49.99999999998411,
+    "cutoff_mrad": 125.1751335495692,
+    "limiting_bore": "projection_chamber_dpa_aperture",
+    "validation": {
+      "a": -1.4246744357887704e-06,
+      "b_mm": -50.00000017635604,
+      "relative_scale_error": 3.527120817636842e-09,
+      "conjugacy_error": 1.4246744357887704e-06,
+      "tolerance": 0.001,
+      "status": "PASS",
+      "maximum_step_mm": 0.024998743781452504
+    },
+    "intermediate_planes": {
+      "images": [
+        {
+          "z_mm": 1711.9863184501774,
+          "a": -54.70710271491467
+        },
+        {
+          "z_mm": 2117.7745837287794,
+          "a": 6.95998343313342
+        },
+        {
+          "z_mm": 2421.207177111824,
+          "a": -3.4588564577636265
+        }
+      ],
+      "diffraction": [
+        {
+          "z_mm": 1601.9040321563732,
+          "b_mm": 1.8244558161000015
+        },
+        {
+          "z_mm": 2095.173703910074,
+          "b_mm": -1.8047635354893687
+        },
+        {
+          "z_mm": 2304.9651132668428,
+          "b_mm": 16.615892713355844
+        }
+      ]
+    },
+    "scope": "First-order canonical Larmor transport. Cutoff is the on-axis bore limit before the active detector. Excitations are simulation settings only."
+  },
+  "laboratory": {
+    "a_norm": 7.317693178368289e-06,
+    "b_norm_mm": 50.00000002486254,
+    "relative_scale_error": 4.972506850720038e-10,
+    "status": "PASS",
+    "canonical_step": 1e-08,
+    "xy_blocks": [
+      [
+        3.1089676435029354e-06,
+        -6.624421004464434e-06
+      ],
+      [
+        6.624421004464434e-06,
+        3.1089676435029354e-06
+      ],
+      [
+        20.09317255995807,
+        -45.78498027696419
+      ],
+      [
+        45.78498027696419,
+        20.09317255995807
+      ]
+    ]
+  },
+  "census": {
+    "specimen": {
+      "rays": 76584,
+      "current_pA": 770.2469719046791
+    },
+    "blocked": {
+      "rays": 0,
+      "current_pA": 0.0
+    },
+    "turned": {
+      "rays": 0,
+      "current_pA": 0.0
+    },
+    "beyond_outer_edge": {
+      "rays": 0,
+      "current_pA": 0.0
+    },
+    "central_hole": {
+      "rays": 76584,
+      "current_pA": 770.2469719046791
+    },
+    "detected": {
+      "rays": 0,
+      "current_pA": 0.0
+    },
+    "envelope_disk": {
+      "rays": 76584,
+      "current_pA": 770.2469719046791
+    }
+  },
+  "receiver_disk_waists": {
+    "schema": "fem-projector-crossovers-v1",
+    "rays": 76584,
+    "current_pA": 770.2469719046791,
+    "sample_z_mm": 1599.1999974999999,
+    "detector_z_mm": 2594.15,
+    "min_shoulder_ratio": 1.25,
+    "min_half_span_mm": 1.0,
+    "max_step_mm": 1.4499271393215167,
+    "status": "MEASURED",
+    "count": 3,
+    "waists": [
+      {
+        "z_mm": 1709.95173270413,
+        "from_specimen_mm": 110.75173520413023,
+        "bracket_mm": [
+          1709.1944701381908,
+          1711.1943696407034
+        ],
+        "measured_z_mm": 1710.194419889447,
+        "measured_rms_um": 0.3040965816618239,
+        "shoulder_mm": [
+          1603.749768868216,
+          1872.7362519561557
+        ],
+        "shoulder_ratio": 137.71104645304868,
+        "inversion_z_mm": 1709.9566149406153
+      },
+      {
+        "z_mm": 2117.7388928805467,
+        "from_specimen_mm": 518.5388953805468,
+        "bracket_mm": [
+          2117.2239661383164,
+          2118.2239158895727
+        ],
+        "measured_z_mm": 2117.7239410139446,
+        "measured_rms_um": 0.060690588569006984,
+        "shoulder_mm": [
+          1872.7362519561557,
+          2261.716705194849
+        ],
+        "shoulder_ratio": 969.8451722138949,
+        "inversion_z_mm": 2117.7388959116734
+      },
+      {
+        "z_mm": 2421.136750244197,
+        "from_specimen_mm": 821.9367527441973,
+        "bracket_mm": [
+          2420.158743281407,
+          2422.1586427839197
+        ],
+        "measured_z_mm": 2421.1586930326635,
+        "measured_rms_um": 0.17609035261721326,
+        "shoulder_mm": [
+          2261.716705194849,
+          2594.15
+        ],
+        "shoulder_ratio": 2232.096777550318,
+        "inversion_z_mm": 2421.136748300762
+      }
+    ],
+    "other_minima": [],
+    "inversion_z_mm": [
+      1599.1999985037578,
+      1709.9566149406153,
+      2117.7388959116734,
+      2421.136748300762
+    ],
+    "scope": "Same positive-current receiver hits on every observation plane. Centred radial RMS minimum, transverse covariance growth in both directions at both neighbouring peaks, specified minimum radius ratio and axial span. Specimen and receiver endpoints excluded. Positions interpolate local RMS squared. Inversions independently track signed covariance with specimen canonical direction in the design-energy Larmor frame. No single-coordinate sign count."
+  },
+  "physical_annulus_waists": {
+    "rays": 0,
+    "current_pA": 0.0,
+    "status": "UNRESOLVED",
+    "reason": "Fewer than three positive-current HAADF hits"
+  },
+  "radius_range_mm": [
+    0.0018289738873034874,
+    1.5324093206497196
+  ]
+}

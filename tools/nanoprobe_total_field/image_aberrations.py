@@ -43,7 +43,7 @@ def main():
     profile = load_profile(default_fem_profile())
     report,_ = pj.trial_trace(args.illumination,profile)
     settings = pj._normal_settings(profile,report,"imaging","camera",1.e5,
-                                   pj.objective_current(profile,report),300000.)
+                                   pj.objective_current(profile,report),300000.,original_insert=True)
     if settings is None or settings[0]["schema"] != "normal-b-projection-v3":
         raise ValueError("Use the Normal B physical column")
     config,row = settings

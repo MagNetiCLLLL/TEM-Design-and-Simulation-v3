@@ -16,7 +16,7 @@ from temsim.fem.projector_options import MODELS, MODEL_HELP, check_projector_mod
 from temsim.fem.ray_paths import FEMRayPaths
 from temsim.fem.relay import reference
 from temsim.gui.input_policy import WheelSafeComboBox, WheelSafeDoubleSpinBox
-from temsim.gui.projector_fields import IMAGE_STAGES, post_field_caption
+from temsim.gui.projector_fields import image_stages, post_field_caption
 from temsim.paths import bundled_root
 
 
@@ -75,7 +75,7 @@ def _projection_tooltip(data, model):
         if "image_corrector" in cal:
             stage = cal["image_corrector"]
             lines.append("Image corrector   ·   Centre from tip   ·   Signed winding current")
-            for key in IMAGE_STAGES:
+            for key in image_stages(stage):
                 lines.append(f"{key}   {stage['z_mm'][key]:,.3f} mm   {stage['currents_a'][key]:+.8g} A")
         elif cal["mode"] == "imaging":
             lines.append(f"Equivalent multipole transfer at {cal['cs_corrector']['z_mm']:,.4f} mm from tip. "
@@ -96,6 +96,12 @@ def _projection_tooltip(data, model):
         for plane in planes["diffraction"]:
             lines.append(f"z = {plane['z_mm']:.4f} mm   |B| = {abs(plane['b_mm']):.5g} mm")
         lines.append("Green waist markers describe the illumination beam only.")
+    survey = data.get("post_crossovers", {})
+    if survey.get("status") == "MEASURED":
+        lines.append(f"Post-specimen RMS crossovers · {survey['rays']:,} current-weighted hits")
+        for i, plane in enumerate(survey["waists"], 1):
+            lines.append(f"W{i}   z = {plane['z_mm']:.3f} mm   (+{plane['from_specimen_mm']:.3f} mm from specimen)")
+        lines.append("Cyan diamonds mark two-sided minima. Specimen and receiver excluded.")
     return "\n".join([*lines, data["energy_source"], data["scope"]])
 
 
@@ -121,7 +127,7 @@ def load_projection(folder, profile, result, upstream, mode, detector, target, *
         if corrector and not np.any(np.isclose(z, corrector["z_mm"], atol=1.e-8, rtol=0.)):
             raise ValueError("Recorded paths omit the projection Cs corrector")
         stage = cal.get("image_corrector")
-        if stage and any(not np.any(np.isclose(z, stage["z_mm"][k], atol=1.e-8, rtol=0.)) for k in IMAGE_STAGES):
+        if stage and any(not np.any(np.isclose(z, stage["z_mm"][k], atol=1.e-8, rtol=0.)) for k in image_stages(stage)):
             raise ValueError("Recorded paths omit a physical image corrector plane")
         if (not np.array_equal(upstream.source_ids[source], ids) or z.ndim != 1 or z.size < 2
                 or xy.shape != (len(ids), len(z), 2) or hit.shape != ids.shape or hit.dtype.kind != "b"
@@ -140,6 +146,9 @@ def load_projection(folder, profile, result, upstream, mode, detector, target, *
                     or not np.isclose(weights.sum()*1.e3, result["sample_nA"], rtol=1.e-8, atol=0.)
                     or not np.allclose(xy[:, -1], a["final_mm"][:len(ids)], equal_nan=True)):
                 raise ValueError("Projected paths and detector census disagree")
+            if "post_crossovers" in data:
+                from temsim.fem.projector_crossovers import validate_survey
+                validate_survey(data, z, hits, weights)
         return data, FEMRayPaths(z, xy, ids, np.where(hit, 4, 5))
 
 
@@ -183,6 +192,11 @@ class ProjectorBar(QWidget):
         self.info.setWordWrap(True)
         self.info.setTextInteractionFlags(Qt.TextSelectableByMouse)
         model.addWidget(self.info, 1)
+        self.crossovers = QLabel()
+        self.crossovers.setWordWrap(True)
+        self.crossovers.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.crossovers.hide()
+        layout.addWidget(self.crossovers)
         self.targets = {("diffraction", "camera"): 50., ("imaging", "camera"): 100000.,
                         ("diffraction", "haadf"): 50., ("diffraction", "flu_screen"): 50.}
         self._image_targets = {}
@@ -229,6 +243,8 @@ class ProjectorBar(QWidget):
 
     def cancel(self):
         self._set_fields(None)
+        self.crossovers.clear()
+        self.crossovers.hide()
         worker, self.worker = self.worker, None
         if worker is not None:
             worker.kill()
@@ -257,7 +273,7 @@ class ProjectorBar(QWidget):
                 if data["field"].get("post_objective"):
                     tip += " Select Show OL post-field to inspect the change downstream of the specimen."
                 if "image_corrector" in data["calibration"]:
-                    tip += " Select Image corrector for the transfer and hexapole geometry."
+                    tip += " Select Image corrector for the transfer lens and multipole geometry."
         self.fields.setEnabled(self._field_data is not None)
         self.fields.setToolTip(tip)
 
@@ -317,6 +333,23 @@ class ProjectorBar(QWidget):
                           f"{data['specimen_rays']:,} rays detected · {data['detector_pA']:.5g} pA · "
                           f"{data['blocked']:,} blocked · {data['missed']:,} missed{turned}")
         self.info.setToolTip(_projection_tooltip(data, model))
+        survey = data.get("post_crossovers")
+        if survey and survey["status"] == "MEASURED":
+            waists = ", ".join(f"{row['z_mm']:.2f}" for row in survey["waists"]) or "none"
+            angular = "unavailable" if planes is None else (
+                ", ".join(f"{row['z_mm']:.2f}" for row in planes["diffraction"]) or "none")
+            self.crossovers.setText(
+                f"Post-specimen RMS crossovers ({survey['count']}, cyan)   {waists}     |     "
+                f"Angular planes (A = 0)   {angular}     |     z in mm from tip, endpoints excluded")
+            self.crossovers.setToolTip(
+                f"{survey['rays']:,} common receiver hits. Current-weighted RMS about the centroid. "
+                f"Both transverse widths expand on both sides with at least "
+                f"{survey['min_shoulder_ratio']:g}× radial growth. Amber markers indicate specimen images (B = 0).")
+            self.crossovers.show()
+        elif survey:
+            self.crossovers.setText(f"Post-specimen crossovers unresolved · {survey['reason']}")
+            self.crossovers.setToolTip("")
+            self.crossovers.show()
         self.output = out
         self.folder.setEnabled(True)
         self._set_fields(data)

@@ -61,7 +61,7 @@ def imaging(profile, report, rays_at_sample):
     old, receipt = pj.solve_projector(profile, report, "imaging", "camera", equivalent=True)
     data["equivalent"] = angular(old, receipt["calibration"], energies, mass, False)
     del old
-    tr, receipt = pj.solve_projector(profile, report, "imaging", "camera")
+    tr, receipt = pj.solve_projector(profile, report, "imaging", "camera", original_insert=True)
     cal = receipt["calibration"]
     if cal["branch"] != "normal-b-projection-v3" or tr.cs_index >= 0 or "cs_corrector" in cal:
         raise ValueError("Expected the physical insert alone")
@@ -88,13 +88,13 @@ def imaging(profile, report, rays_at_sample):
         data["hex_scale_"+str(scale)] = check
         print(scale, check, flush=True)
     del tr
-    tr, r = pj.solve_projector(profile, report, "imaging", "camera", step_mm=.025)
+    tr, r = pj.solve_projector(profile, report, "imaging", "camera", step_mm=.025, original_insert=True)
     data["half_step_nm"] = ring(tr,r["calibration"])
     return data
 
 
 def diffraction(profile, report, detector):
-    tr, receipt = pj.solve_projector(profile,report,"diffraction",detector)
+    tr, receipt = pj.solve_projector(profile,report,"diffraction",detector,original_insert=True)
     cal = receipt["calibration"]
     alphas = np.arange(1.,101.)
     e, _ = rays(tr,cal,np.sin(alphas*.001),0.,cal["energy_ev"])

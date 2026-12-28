@@ -11,12 +11,14 @@ from temsim.fem.profiles import APERTURE_ELECTRODES, input_file, load_profile, v
 
 
 SCHEMA = "nanoprobe-relay-trial-v1"
+NORMAL_GEOMETRY = "installed-100um-v1"
 RELAY = frozenset({
     "probe_tl12_lens", "mini_condenser", "objective_lens",
     "qpolx", "qpoly", "probe_hp1_hexapole", "probe_hp2_hexapole",
     "probe_hpol_hexapole_x", "probe_hpol_hexapole_y",
     "probe_hpc_hexapole_x", "probe_hpc_hexapole_y",
 })
+_NORMAL_RELAY = RELAY | {"condenser_lens_3", "adapter_lens", "probe_tl21_lens", "probe_tl22_lens"}
 
 
 def reference(profile):
@@ -40,11 +42,26 @@ def trial_currents(profile, trial):
     updates = trial.get("current_A")
     if not isinstance(updates, dict) or not updates:
         raise ValueError("A relay trial needs winding currents")
+    allowed = RELAY
+    if "normal_geometry" in trial:
+        # The full-bandwidth Normal fit changes all downstream lenses as one setting.
+        # Keep the ordinary relay's smaller list of permitted windings unchanged.
+        if (trial["normal_geometry"] != NORMAL_GEOMETRY
+                or profile["refinement"]["magnetic"]["material_model"] != "linear"
+                or profile["c1_aperture_um"] != 1000. or profile["c2_aperture_um"] != 100.
+                or profile["c3_aperture_um"] != 4000.
+                or nominal.get("condenser_lens_1/physical-pack-0") != -10.
+                or nominal.get("condenser_lens_2/physical-pack-1") != 0.):
+            raise ValueError("The Normal fit requires the original linear FEM, apertures and C1/C2 currents")
+        allowed = _NORMAL_RELAY
     for key, value in updates.items():
-        if (key not in nominal or key.split("/")[0] not in RELAY or type(value) not in (float, int)
+        if (key not in nominal or key.split("/")[0] not in allowed or type(value) not in (float, int)
                 or not math.isfinite(value)):
             raise ValueError(f"Invalid relay winding or current for {key}")
-    for lens in {key.split("/")[0] for key in updates}:
+    lenses = {key.split("/")[0] for key in updates}
+    if "normal_geometry" in trial and lenses != allowed:
+        raise ValueError("Provide the complete Normal relay and corrector settings")
+    for lens in lenses:
         members = {key for key in nominal if key.split("/")[0] == lens}
         if not members <= updates.keys() or len({updates[key] for key in members}) != 1:
             raise ValueError(f"Change all series windings of {lens} together")

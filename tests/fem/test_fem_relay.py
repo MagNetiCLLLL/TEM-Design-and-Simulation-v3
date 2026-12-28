@@ -34,6 +34,41 @@ class RelayTrialTests(unittest.TestCase):
             with self.subTest(row=row), self.assertRaises(ValueError):
                 trial_currents(self.normal, dict(self.trial, current_A=row))
 
+    def normal_trial(self):
+        added = ("condenser_lens_3/physical-pack-2", "adapter_lens", "probe_tl21_lens", "probe_tl22_lens")
+        values = self.trial["current_A"] | {k: self.normal["current_A"][k] + .01 for k in added}
+        return dict(self.trial, normal_geometry="installed-100um-v1", current_A=values)
+
+    def test_normal_fit_requires_explicit_version_and_complete_downstream_settings(self):
+        trial = self.normal_trial()
+        updates = trial["current_A"]
+        before = copy.deepcopy(self.normal)
+        self.assertEqual(trial_currents(self.normal, trial), updates)
+        self.assertEqual(self.normal, before)
+        self.assertEqual(len(updates), 16)
+        for remove in updates:
+            partial = {key: value for key, value in updates.items() if key != remove}
+            with self.subTest(remove=remove), self.assertRaises(ValueError):
+                trial_currents(self.normal, trial | dict(current_A=partial))
+        for key in updates.keys() - self.trial["current_A"].keys():
+            with self.subTest(extra=key), self.assertRaises(ValueError):
+                trial_currents(self.normal, self.trial | dict(current_A={key: updates[key]}))
+        for edits in (dict(normal_geometry="unknown"), dict(c2_aperture_um=60.),
+                      dict(current_A=updates | {"objective_lens/physical-pack-5": -1.}),
+                      dict(current_A=updates | {"probe_tl22_lens": np.nan}),
+                      dict(current_A=updates | {"condenser_lens_2/physical-pack-1": 1.})):
+            with self.subTest(invalid=edits), self.assertRaises(ValueError):
+                trial_currents(self.normal, trial | edits)
+
+    def test_normal_fit_rejects_changed_condenser_drives_electrodes_or_material(self):
+        trial = self.normal_trial()
+        for edits in (dict(c1_aperture_um=200.), dict(c2_aperture_um=60.), dict(c3_aperture_um=850.),
+                      dict(refinement={"magnetic": {"material_model": "nonlinear"}}),
+                      dict(current_A=self.normal["current_A"] | {"condenser_lens_1/physical-pack-0": -10.5}),
+                      dict(current_A=self.normal["current_A"] | {"condenser_lens_2/physical-pack-1": .001})):
+            with self.subTest(invalid=edits), self.assertRaises(ValueError):
+                trial_currents(self.normal | edits, trial)
+
     def test_overlapping_winding_deltas_add_once_to_an_immutable_table(self):
         p = self.normal
         p["current_A"] = {"qpolx": 1., "qpoly": -2.}

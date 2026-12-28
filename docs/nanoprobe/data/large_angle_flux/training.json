@@ -1,0 +1,89 @@
+{
+  "schema": "large-angle-flux-training-v1",
+  "rebuilt": true,
+  "count": 16384,
+  "seed": 8107,
+  "arrivals": 8314,
+  "joint_A": {
+    "probe_hp1_hexapole": 1.5609227356591715,
+    "probe_hp2_hexapole": -21.48066128074837,
+    "probe_hpol_hexapole_x": 129.17451323546615,
+    "probe_hpol_hexapole_y": 17.029400276576098,
+    "probe_hpc_hexapole_x": -11959.292546678229,
+    "probe_hpc_hexapole_y": -19046.433213868106,
+    "qpolx": 0.016565327341660108,
+    "qpoly": -0.025127452439290043,
+    "objective_lens": -11.90521871031916,
+    "probe_tl22_lens": 157.6663503093365,
+    "probe_tl21_lens": 150.58899185876962,
+    "adapter_lens": -7.890852842767658,
+    "probe_tl12_lens": -82.85259435886314,
+    "mini_condenser": 61.67346981530381,
+    "condenser_lens_3": -4.954745379447968
+  },
+  "objective_trim_A": -2.45518729258265e-06,
+  "current_A": {
+    "probe_hp2_hexapole": -21.446492690582417,
+    "probe_hp1_hexapole": 1.5418103366762765,
+    "probe_tl22_lens": 157.67522978962052,
+    "probe_tl21_lens": 150.56532519982582,
+    "adapter_lens": -7.719009325096988,
+    "probe_tl12_lens": -82.94445026659767,
+    "probe_hpol_hexapole_x": 128.53552460018543,
+    "probe_hpol_hexapole_y": 17.234832070380676,
+    "condenser_lens_1/physical-pack-0": -15652.340104297211,
+    "condenser_lens_3/physical-pack-2": -4.954672909659063,
+    "mini_condenser/physical-pack-3": 62.19080216278144,
+    "objective_lens/physical-pack-4": -11.904847586484738,
+    "objective_lens/physical-pack-5": -11.904847586484738,
+    "probe_hpc_hexapole_x": -11942.522394527245,
+    "probe_hpc_hexapole_y": -19018.63850919869,
+    "qpolx": 0.016522657152906656,
+    "qpoly": -0.025032340235000186,
+    "condenser_lens_2/physical-pack-1": 8730.73375878698
+  },
+  "before": {
+    "cc_mm": 2.2543366662347775,
+    "field_sha256": "42fca3c49ab603b83d903648e87a3bc63397db927fc1cf81bb875949938b67f8",
+    "geometric": {
+      "threefold_rms_nm": 0.04849655394417618,
+      "energy_sigma_eV": 0.33755435590060756,
+      "effective_sensitivity_nm_per_eV": 0.24107815994304038,
+      "energy_rms_nm": 0.08137698300127665
+    },
+    "wave": {
+      "d50_nm": 0.19210495132483782,
+      "d95_nm": 0.5882712009624033,
+      "alpha95_mrad": 34.97189547678323,
+      "sample_pA": 248.4497300990375,
+      "third_harmonic_fraction": 0.09745206825576462,
+      "outside_05_fraction": 0.07409045558560316,
+      "outside_05_peak_ratio": 0.02269387568446374,
+      "warnings": [
+        "Sparse angular sampling within an energy channel."
+      ]
+    }
+  },
+  "after": {
+    "cc_mm": 2.250529109450555,
+    "field_sha256": "e82c63c516244a13fcf07b3302eb476c9c75a989c1f7079228a58bc6bd072fd0",
+    "geometric": {
+      "threefold_rms_nm": 0.045543871341495824,
+      "energy_sigma_eV": 0.33755435590060756,
+      "effective_sensitivity_nm_per_eV": 0.23933476410560214,
+      "energy_rms_nm": 0.08078849214229038
+    },
+    "wave": {
+      "d50_nm": 0.18341959122351206,
+      "d95_nm": 0.5826181857771282,
+      "alpha95_mrad": 34.33389048431547,
+      "sample_pA": 248.4497300990375,
+      "third_harmonic_fraction": 0.06967871203598489,
+      "outside_05_fraction": 0.07135043236899564,
+      "outside_05_peak_ratio": 0.015310491425398075,
+      "warnings": [
+        "Sparse angular sampling within an energy channel."
+      ]
+    }
+  }
+}

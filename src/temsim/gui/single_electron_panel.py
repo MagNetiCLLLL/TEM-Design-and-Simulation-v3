@@ -10,7 +10,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from PySide6.QtCore import QProcess, Signal
 from PySide6.QtWidgets import (
-    QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
+    QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QLabel, QPlainTextEdit,
+    QPushButton, QVBoxLayout, QWidget,
 )
 
 from temsim.gui.compact_status_label import CompactStatusLabel
@@ -71,6 +72,8 @@ class SingleElectronPanel(QWidget):
         self._cancelled = False
         self._closed = False
         self._launch = {}
+        self._symmetry = False
+        self._proposal = None
         self._log = ""
         self.process = QProcess(self)
         self.process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
@@ -94,10 +97,13 @@ class SingleElectronPanel(QWidget):
         self.emit_button = QPushButton("Emit one electron")
         self.emit_button.setObjectName("emitOneElectron")
         self.emit_button.setProperty("calculationAction", True)
+        self.symmetry_button = QPushButton("Check symmetric pairs")
+        self.symmetry_button.setToolTip("Audit the reference field and trace an axial electron plus eight opposite pairs.")
         self.cancel_button = QPushButton("Cancel")
         self.cancel_button.setEnabled(False)
         actions = QHBoxLayout()
         actions.addWidget(self.emit_button)
+        actions.addWidget(self.symmetry_button)
         actions.addWidget(self.cancel_button)
         controls.addLayout(actions, 2, 2, 1, 2)
         self.status = CompactStatusLabel("Choose an emission point and direction on the gun tip.")
@@ -105,7 +111,8 @@ class SingleElectronPanel(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(controls)
         layout.addWidget(self.status)
-        self.emit_button.clicked.connect(self.emit_electron)
+        self.emit_button.clicked.connect(lambda: self.emit_electron())
+        self.symmetry_button.clicked.connect(lambda: self.emit_electron(symmetry=True))
         self.cancel_button.clicked.connect(self.cancel)
 
     def _add_input(self, grid, row, column, key, label, units, low, high, default, decimals, step, tip):
@@ -138,6 +145,7 @@ class SingleElectronPanel(QWidget):
 
     def _set_running(self, running):
         self.emit_button.setEnabled(not running and not self._closed)
+        self.symmetry_button.setEnabled(not running and not self._closed)
         self.cancel_button.setEnabled(running and not self._cancelled)
         for control in self.inputs.values():
             control.setEnabled(not running and not self._closed)
@@ -151,9 +159,20 @@ class SingleElectronPanel(QWidget):
                 self.result_changed.emit(None)
             self.status.setText("Emit an electron in the selected FEM working point.")
 
-    def emit_electron(self):
+    def set_illumination_trial(self, proposal):
+        if self._proposal != proposal:
+            if self._symmetry:
+                self.cancel()
+            self._proposal = proposal
+            self.emit_button.setText("Emit in reference" if proposal else "Emit one electron")
+            self.symmetry_button.setText("Check trial pairs" if proposal else "Check symmetric pairs")
+            self.symmetry_button.setToolTip("Trace eight opposite launch pairs in the last illumination trial."
+                                            if proposal else "Trace eight opposite launch pairs in the FEM reference.")
+
+    def emit_electron(self, *, symmetry=False):
         if self._closed or self._work is not None:
             return
+        self._symmetry = symmetry
         for box in self.inputs.values():
             box.interpretText()
         self._launch = {key: box.value() for key, box in self.inputs.items()}
@@ -172,6 +191,14 @@ class SingleElectronPanel(QWidget):
         self._log = ""
         self._cancelled = False
         self._set_running(True)
+        if symmetry:
+            args = ["-m", "temsim.fem.symmetry", "--profile", str(profile_path),
+                    "--output", str(work / "symmetry.json")]
+            if self._proposal:
+                args.extend(["--proposal", str(self._proposal)])
+            self.status.setText("Checking winding support, axial emission and eight opposite pairs…")
+            self.process.start(sys.executable, args)
+            return
         self.status.setText("Tracing one electron from the emitting tip…")
         self.process.start(sys.executable, ["-m", "temsim.fem.single_electron", "--request", str(request),
                                             "--output", str(work / "trajectory.npz"), "--profile", str(profile_path)])
@@ -195,6 +222,39 @@ class SingleElectronPanel(QWidget):
             self._work.cleanup()
             self._work = None
 
+    def _show_pairs(self, report):
+        if any(report[k] != self._working_profile[k] for k in ("solution_sha256", "electrode_request_sha256")):
+            raise ValueError("Pair results belong to another FEM reference")
+        if self._proposal and report["field_sha256"] != load_profile(self._proposal)["field_sha256"]:
+            raise ValueError("The trial field changed during the check")
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Single-electron symmetry")
+        dialog.resize(740, 390)
+        layout = QVBoxLayout(dialog)
+        title = QLabel(report["summary"])
+        title.setWordWrap(True)
+        layout.addWidget(title)
+        mode = report["trial_mode"] or "FEM reference"
+        lines = [f"{mode}   ·   C2 {report['foil_diameter_um']:g} µm   ·   0.3 eV tip emission",
+                 "Opposite pairs in the same field up to the first odd multipole.",
+                 "The rotated field control covers the entire path of both electrons.", ""]
+        for row in report["pairs"]:
+            if "rotated_control" not in row:
+                continue
+            early = row["before_odd"]["max_nm"]*1000
+            full = row["rotated_control"]["max_nm"]*1000
+            lines.append(f"{row['launch']}°   ·   {early:.3g} pm   ·   rotated {full:.3g} pm"
+                         f"   ·   {' / '.join(row['endpoints'])}")
+        lines.extend(report["issues"])
+        text = QPlainTextEdit("\n".join(lines))
+        text.setReadOnly(True)
+        layout.addWidget(text)
+        buttons = QDialogButtonBox(QDialogButtonBox.Close)
+        buttons.rejected.connect(dialog.reject)
+        dialog.finished.connect(dialog.deleteLater)
+        layout.addWidget(buttons)
+        dialog.open()
+
     def _finished(self, code, exit_status):
         if self._work is None:
             return
@@ -206,6 +266,10 @@ class SingleElectronPanel(QWidget):
             elif code or exit_status != QProcess.ExitStatus.NormalExit:
                 reason = self._log.strip().splitlines()[-1] if self._log.strip() else self.process.errorString()
                 message = f"Electron calculation failed: {reason}"
+            elif self._symmetry:
+                report = load_profile(Path(self._work.name) / "symmetry.json")
+                self._show_pairs(report)
+                message = report["summary"]
             else:
                 trace = SingleElectronTrace.read(Path(self._work.name) / "trajectory.npz", self._launch, self._working_profile)
                 message = trace.summary
@@ -216,7 +280,7 @@ class SingleElectronPanel(QWidget):
         self._set_running(False)
         if self._closed:
             return
-        if trace is None and self.result is not None:
+        if not self._symmetry and trace is None and self.result is not None:
             message += " Showing the previous completed trajectory."
         self.status.setText(message)
         if trace is not None:

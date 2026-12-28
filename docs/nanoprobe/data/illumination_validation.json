@@ -1,0 +1,1760 @@
+{
+  "schema": "illumination-verification-v1",
+  "reference": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+  },
+  "split_model": {
+    "schema": "split-condenser-v1",
+    "scope": "Isolated linear C1/C2 design with installed downstream magnetic responses",
+    "return_plate": true,
+    "pitch_mm": 1.0,
+    "section_local_zr_mm": {
+      "yoke1": [
+        [
+          0.0,
+          81.0
+        ],
+        [
+          0.0,
+          85.0
+        ],
+        [
+          100.0,
+          85.0
+        ],
+        [
+          100.0,
+          81.0
+        ]
+      ],
+      "yoke2": [
+        [
+          100.0,
+          81.0
+        ],
+        [
+          100.0,
+          85.0
+        ],
+        [
+          300.0,
+          85.0
+        ],
+        [
+          300.0,
+          81.0
+        ]
+      ],
+      "end1": [
+        [
+          0.0,
+          45.375
+        ],
+        [
+          0.0,
+          81.0
+        ],
+        [
+          5.0,
+          81.0
+        ],
+        [
+          5.0,
+          45.375
+        ]
+      ],
+      "end2": [
+        [
+          295.0,
+          45.375
+        ],
+        [
+          295.0,
+          81.0
+        ],
+        [
+          300.0,
+          81.0
+        ],
+        [
+          300.0,
+          45.375
+        ]
+      ],
+      "carrier1": [
+        [
+          0.0,
+          30.0
+        ],
+        [
+          0.0,
+          45.375
+        ],
+        [
+          40.0,
+          45.375
+        ],
+        [
+          40.0,
+          30.0
+        ]
+      ],
+      "middle": [
+        [
+          60.0,
+          30.0
+        ],
+        [
+          60.0,
+          45.375
+        ],
+        [
+          190.0,
+          45.375
+        ],
+        [
+          190.0,
+          30.0
+        ]
+      ],
+      "carrier2": [
+        [
+          210.0,
+          30.0
+        ],
+        [
+          210.0,
+          45.375
+        ],
+        [
+          300.0,
+          45.375
+        ],
+        [
+          300.0,
+          30.0
+        ]
+      ],
+      "pole1_entry": [
+        [
+          0.0,
+          9.6
+        ],
+        [
+          0.0,
+          30.0
+        ],
+        [
+          21.0,
+          30.0
+        ],
+        [
+          40.0,
+          20.0
+        ],
+        [
+          40.0,
+          9.6
+        ]
+      ],
+      "pole1_exit": [
+        [
+          100.0,
+          9.6
+        ],
+        [
+          100.0,
+          30.0
+        ],
+        [
+          79.0,
+          30.0
+        ],
+        [
+          60.0,
+          20.0
+        ],
+        [
+          60.0,
+          9.6
+        ]
+      ],
+      "pole2_entry": [
+        [
+          130.0,
+          9.6
+        ],
+        [
+          130.0,
+          30.0
+        ],
+        [
+          167.2,
+          30.0
+        ],
+        [
+          190.0,
+          20.0
+        ],
+        [
+          190.0,
+          9.6
+        ]
+      ],
+      "pole2_exit": [
+        [
+          270.0,
+          9.6
+        ],
+        [
+          270.0,
+          30.0
+        ],
+        [
+          232.8,
+          30.0
+        ],
+        [
+          210.0,
+          20.0
+        ],
+        [
+          210.0,
+          9.6
+        ]
+      ],
+      "midplate": [
+        [
+          97.5,
+          45.375
+        ],
+        [
+          97.5,
+          81.0
+        ],
+        [
+          102.5,
+          81.0
+        ],
+        [
+          102.5,
+          45.375
+        ]
+      ]
+    },
+    "packs_mm": [
+      {
+        "start": 5.0,
+        "stop": 95.0,
+        "inner": 48.0,
+        "outer": 78.0,
+        "turns": 300
+      },
+      {
+        "start": 119.00000000000011,
+        "stop": 281.0,
+        "inner": 48.0,
+        "outer": 78.0,
+        "turns": 540
+      }
+    ],
+    "relative_permeability": 18302.818457984533,
+    "reference": {
+      "solution": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "basis": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+      "table": "7e51df03cbb13e53ba6b4ac06f7543f929056651b8d4b43641aca592720a989f",
+      "c2_unit": "887f677fef063c7dccf89ff6f070050668b323a97418204dc2a96a09a3d184b0"
+    },
+    "window": {
+      "source": "split C1/C2",
+      "gap_from_tip_mm": [
+        490.0,
+        660.0
+      ],
+      "window_from_tip_mm": [
+        462.42442369010377,
+        687.5755763098962
+      ]
+    },
+    "peaks_mm": [
+      500.0,
+      650.0
+    ],
+    "residuals": [
+      2.902906689240118e-12,
+      6.592784587611228e-12
+    ],
+    "basis_sha256": [
+      "5b54a7e4c3e30137760f442871596b2d37af3f345c486083bcf34477ba74ab10",
+      "a9afbafa12723071da44ab9ed4307572183f515e277f752c9baada900e60bca1"
+    ]
+  },
+  "effective_source_mm": 70.97082986362534,
+  "installed_jacobian_condition": 44766.03976432034,
+  "installed_survey": [
+    {
+      "fringe_fraction": 1.0,
+      "count": 6561,
+      "early_matches": {
+        "nano_probe": 4884,
+        "nano_probe_large_angle": 0,
+        "micro_probe": 0
+      }
+    },
+    {
+      "fringe_fraction": 0.5,
+      "count": 6561,
+      "early_matches": {
+        "nano_probe": 4884,
+        "nano_probe_large_angle": 0,
+        "micro_probe": 0
+      }
+    },
+    {
+      "fringe_fraction": 0.25,
+      "count": 6561,
+      "early_matches": {
+        "nano_probe": 4880,
+        "nano_probe_large_angle": 0,
+        "micro_probe": 0
+      }
+    }
+  ],
+  "installed_pairs": {
+    "summary": "Pass \u00b7 8 pairs \u00b7 12/16 off-axis arrivals \u00b7 Mixed orders in basis: probe_tl22_lens 13.9 mT peak",
+    "passed": true,
+    "field_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "foil_diameter_um": 100.0,
+    "issues": [],
+    "max_before_odd_pm": 7.742668461098521e-06,
+    "max_rotated_pm": 1.1008165364575486e-05,
+    "max_energy_error_eV": 1.2223608791828156e-09,
+    "endpoints": [
+      [
+        "specimen_upper_surface",
+        "specimen_upper_surface"
+      ],
+      [
+        "specimen_upper_surface",
+        "specimen_upper_surface"
+      ],
+      [
+        "specimen_upper_surface",
+        "specimen_upper_surface"
+      ],
+      [
+        "specimen_upper_surface",
+        "specimen_upper_surface"
+      ],
+      [
+        "specimen_upper_surface",
+        "specimen_upper_surface"
+      ],
+      [
+        "specimen_upper_surface",
+        "specimen_upper_surface"
+      ],
+      [
+        "condenser_aperture_2",
+        "condenser_aperture_2"
+      ],
+      [
+        "condenser_aperture_2",
+        "condenser_aperture_2"
+      ]
+    ]
+  },
+  "projected_pairs": {
+    "summary": "Pass \u00b7 8 pairs \u00b7 12/16 off-axis arrivals",
+    "passed": true,
+    "field_sha256": "4e1286d5fefb2b8aebbd4a021c5334280cf8a933a42c7a98fc50cb6cb07d4a3c",
+    "foil_diameter_um": 100.0,
+    "issues": [],
+    "max_before_odd_pm": 7.723475962661569e-06,
+    "max_rotated_pm": 0.0002220446049250313,
+    "max_energy_error_eV": 1.2223608791828156e-09,
+    "endpoints": [
+      [
+        "specimen_upper_surface",
+        "specimen_upper_surface"
+      ],
+      [
+        "specimen_upper_surface",
+        "specimen_upper_surface"
+      ],
+      [
+        "specimen_upper_surface",
+        "specimen_upper_surface"
+      ],
+      [
+        "specimen_upper_surface",
+        "specimen_upper_surface"
+      ],
+      [
+        "specimen_upper_surface",
+        "specimen_upper_surface"
+      ],
+      [
+        "specimen_upper_surface",
+        "specimen_upper_surface"
+      ],
+      [
+        "condenser_aperture_2",
+        "condenser_aperture_2"
+      ],
+      [
+        "condenser_aperture_2",
+        "condenser_aperture_2"
+      ]
+    ]
+  },
+  "relay_insert_pairs": {
+    "summary": "Pass \u00b7 8 pairs \u00b7 8/16 off-axis arrivals",
+    "passed": true,
+    "field_sha256": "c1e8bf62fcbcc11615d5f81d9dbfba106867ee028a0fe8c466aee1c145900820",
+    "foil_diameter_um": 60.0,
+    "issues": [],
+    "max_before_odd_pm": 7.742668461098521e-06,
+    "max_rotated_pm": 1.1028932577401784e-05,
+    "max_energy_error_eV": 1.2223608791828156e-09,
+    "endpoints": [
+      [
+        "specimen_upper_surface",
+        "specimen_upper_surface"
+      ],
+      [
+        "specimen_upper_surface",
+        "specimen_upper_surface"
+      ],
+      [
+        "specimen_upper_surface",
+        "specimen_upper_surface"
+      ],
+      [
+        "specimen_upper_surface",
+        "specimen_upper_surface"
+      ],
+      [
+        "condenser_aperture_2",
+        "condenser_aperture_2"
+      ],
+      [
+        "condenser_aperture_2",
+        "condenser_aperture_2"
+      ],
+      [
+        "condenser_aperture_2",
+        "condenser_aperture_2"
+      ],
+      [
+        "condenser_aperture_2",
+        "condenser_aperture_2"
+      ]
+    ]
+  },
+  "field": {
+    "relative_permeability": {
+      "armco_pure_iron": 18302.818457984533,
+      "permenorm_5000_h2": 96156.11146404917
+    },
+    "first_odd_window_mm": 1118.13,
+    "windings": [
+      {
+        "winding": "probe_hp2_hexapole",
+        "order": 3,
+        "current_A": 4.398006518171174,
+        "support_mm": [
+          1126.5,
+          1162.5
+        ],
+        "peak_T": 0.005224627121604543,
+        "other_orders_peak_T": 0.00023265824210850426
+      },
+      {
+        "winding": "probe_hp1_hexapole",
+        "order": 3,
+        "current_A": 3.444977438197877,
+        "support_mm": [
+          1283.0,
+          1318.75
+        ],
+        "peak_T": 0.004130112969919254,
+        "other_orders_peak_T": 0.0003430330004654112
+      },
+      {
+        "winding": "probe_tl22_lens",
+        "order": 0,
+        "current_A": -149.56421280485023,
+        "support_mm": [
+          1131.5,
+          1201.25
+        ],
+        "peak_T": 0.22591407505668093,
+        "other_orders_peak_T": 0.013901913189561854
+      },
+      {
+        "winding": "probe_tl21_lens",
+        "order": 0,
+        "current_A": 155.74801988053602,
+        "support_mm": [
+          1215.0,
+          1284.75
+        ],
+        "peak_T": 0.20566097766589062,
+        "other_orders_peak_T": 4.9229155654562616e-05
+      },
+      {
+        "winding": "adapter_lens",
+        "order": 0,
+        "current_A": -40.346205096048145,
+        "support_mm": [
+          1052.25,
+          1124.0
+        ],
+        "peak_T": 0.06035232085432823,
+        "other_orders_peak_T": 9.131208829786042e-07
+      },
+      {
+        "winding": "probe_tl12_lens",
+        "order": 0,
+        "current_A": -87.3595074327568,
+        "support_mm": [
+          1330.5,
+          1402.25
+        ],
+        "peak_T": 0.10766888423045229,
+        "other_orders_peak_T": 0.00011925277384823574
+      },
+      {
+        "winding": "probe_hpol_hexapole_x",
+        "order": 3,
+        "current_A": -24.859626291997095,
+        "support_mm": [
+          1283.25,
+          1351.25
+        ],
+        "peak_T": 0.0023468719936875606,
+        "other_orders_peak_T": 0.00013885530708898555
+      },
+      {
+        "winding": "probe_hpol_hexapole_y",
+        "order": 3,
+        "current_A": 48.79416933733138,
+        "support_mm": [
+          1283.25,
+          1351.25
+        ],
+        "peak_T": 0.0043610710623523735,
+        "other_orders_peak_T": 0.0002433547048678564
+      },
+      {
+        "winding": "condenser_lens_1/physical-pack-0",
+        "order": 0,
+        "current_A": -10.0,
+        "support_mm": [
+          512.25,
+          587.75
+        ],
+        "peak_T": 0.1595780291645026,
+        "other_orders_peak_T": 2.7755575615628914e-17
+      },
+      {
+        "winding": "condenser_lens_3/physical-pack-2",
+        "order": 0,
+        "current_A": -4.268727209361366,
+        "support_mm": [
+          880.0,
+          950.0
+        ],
+        "peak_T": 0.12789308497229845,
+        "other_orders_peak_T": 2.7755575615628914e-17
+      },
+      {
+        "winding": "mini_condenser/physical-pack-3",
+        "order": 0,
+        "current_A": 137.23766013721362,
+        "support_mm": [
+          1487.7500000000002,
+          1557.25
+        ],
+        "peak_T": 0.1638434487853917,
+        "other_orders_peak_T": 2.7755575615628914e-17
+      },
+      {
+        "winding": "objective_lens/physical-pack-4",
+        "order": 0,
+        "current_A": -11.714,
+        "support_mm": [
+          1588.0,
+          1601.0
+        ],
+        "peak_T": 2.079690028982368,
+        "other_orders_peak_T": 2.220446049250313e-16
+      },
+      {
+        "winding": "objective_lens/physical-pack-5",
+        "order": 0,
+        "current_A": -11.714,
+        "support_mm": [
+          1588.0,
+          1601.0
+        ],
+        "peak_T": 2.047988428696624,
+        "other_orders_peak_T": 4.440892098500626e-16
+      },
+      {
+        "winding": "probe_hpc_hexapole_x",
+        "order": 3,
+        "current_A": -9.048042058244105,
+        "support_mm": [
+          1167.0,
+          1234.75
+        ],
+        "peak_T": 0.0011224547354206215,
+        "other_orders_peak_T": 2.194212067212667e-05
+      },
+      {
+        "winding": "probe_hpc_hexapole_y",
+        "order": 3,
+        "current_A": -138.17178255425145,
+        "support_mm": [
+          1167.0,
+          1234.75
+        ],
+        "peak_T": 0.017021666072013053,
+        "other_orders_peak_T": 0.0004341824112831291
+      },
+      {
+        "winding": "qpolx",
+        "order": 2,
+        "current_A": 9.004216413614675e-05,
+        "support_mm": [
+          1297.75,
+          1365.75
+        ],
+        "peak_T": 5.535100005709159e-08,
+        "other_orders_peak_T": 7.944346372659424e-10
+      },
+      {
+        "winding": "qpoly",
+        "order": 2,
+        "current_A": 0.00019573775588477635,
+        "support_mm": [
+          1297.75,
+          1365.75
+        ],
+        "peak_T": 1.1911897865647303e-07,
+        "other_orders_peak_T": 1.1257186815699826e-09
+      }
+    ],
+    "max_forbidden_T": 4.440892098500626e-16
+  },
+  "installed": {
+    "mode": "nano_probe",
+    "field_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "source_sampling": {
+      "method": "angular_quadrature",
+      "runs": [
+        {
+          "emitted": 4096,
+          "seed": 1249
+        }
+      ]
+    },
+    "emitted": 4096,
+    "gun_exit": 3596,
+    "c2_exits": 1422,
+    "gun_status": "PASS",
+    "column_status": "PASS",
+    "waists_mm": [
+      598.0148477515,
+      1010.0205062475001,
+      1208.0136143058999,
+      1451.0051560139
+    ],
+    "lenses_A": null,
+    "foil_um": null,
+    "geometric_probe": {
+      "sample": 1422,
+      "sample_pA": 143.6348665299623,
+      "effective_rays": 311.1302569569407,
+      "effective_source_pairs": 125.29862695313653,
+      "rms_radius_nm": 17.505070344644004,
+      "d95_nm": 68.44971047930464,
+      "alpha95_mrad": 28.74941043430955,
+      "linear_focus": {
+        "rms_offset_nm": -202.31579124093597,
+        "rms_radius_nm": 16.964849980356,
+        "d95_offset_nm": -263.1569720937482,
+        "d95_nm": 59.600719184403424
+      }
+    }
+  },
+  "split_1mm": {
+    "nano_probe": {
+      "mode": "nano_probe",
+      "field_sha256": "cb4e48e0e7f8f9b6b16e2c5c0d67aff7ddddb36a79448dccc62ead3d0393cf04",
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 4096,
+            "seed": 1249
+          }
+        ]
+      },
+      "emitted": 4096,
+      "gun_exit": 3596,
+      "c2_exits": 3262,
+      "gun_status": "PASS",
+      "column_status": "PASS",
+      "waists_mm": [
+        589.0151610216,
+        1009.0005417515,
+        1208.0136143058999,
+        1450.0451894294
+      ],
+      "lenses_A": {
+        "C1": -7.553937947595947,
+        "C2": -3.0074094189751652,
+        "C3": -4.209050935031464,
+        "ADL": -40.346205096048145,
+        "TL22": -149.56421280485023,
+        "TL21": 155.74801988053602,
+        "TL12": -87.34654067454956,
+        "Mini": 137.34016661342469,
+        "OL": -11.70993627636033
+      },
+      "foil_um": 100.0,
+      "geometric_probe": {
+        "sample": 3262,
+        "sample_pA": 992.5350310454055,
+        "effective_rays": 554.6367402565897,
+        "effective_source_pairs": 237.94452892768822,
+        "rms_radius_nm": 0.5369292252876712,
+        "d95_nm": 1.888044550054957,
+        "alpha95_mrad": 25.44026037693471,
+        "linear_focus": {
+          "rms_offset_nm": 2.867854861593987,
+          "rms_radius_nm": 0.5342772830276692,
+          "d95_offset_nm": 2.89364785513402,
+          "d95_nm": 1.8788551280401482
+        }
+      },
+      "pair_check": {
+        "summary": "Pass \u00b7 8 pairs \u00b7 16/16 off-axis arrivals",
+        "passed": true,
+        "field_sha256": "cb4e48e0e7f8f9b6b16e2c5c0d67aff7ddddb36a79448dccc62ead3d0393cf04",
+        "foil_diameter_um": 100.0,
+        "issues": [],
+        "max_before_odd_pm": 1.6796459496268238e-06,
+        "max_rotated_pm": 2.2570319086055496e-06,
+        "max_energy_error_eV": 1.2223608791828156e-09,
+        "endpoints": [
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ]
+        ]
+      }
+    },
+    "nano_probe_large_angle": {
+      "mode": "nano_probe_large_angle",
+      "field_sha256": "ea1c2e69f5202f1d77c50cb5e20d90c324ff978143df0a05418337849ef494ca",
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 4096,
+            "seed": 1249
+          }
+        ]
+      },
+      "emitted": 4096,
+      "gun_exit": 3596,
+      "c2_exits": 3580,
+      "gun_status": "PASS",
+      "column_status": "PASS",
+      "waists_mm": [
+        550.0,
+        785.0283379993999,
+        1009.0005417515,
+        1208.0136143058999,
+        1451.0051560139
+      ],
+      "lenses_A": {
+        "C1": -9.896475391753405,
+        "C2": -4.823930496315097,
+        "C3": -4.976009962844178,
+        "ADL": -40.346205096048145,
+        "TL22": -149.56421280485023,
+        "TL21": 155.74801988053602,
+        "TL12": -87.34654067454956,
+        "Mini": 137.34016661342469,
+        "OL": -11.709936276360322
+      },
+      "foil_um": 35.0,
+      "geometric_probe": {
+        "sample": 3580,
+        "sample_pA": 1854.3106865059437,
+        "effective_rays": 813.6982620369139,
+        "effective_source_pairs": 362.07146605602804,
+        "rms_radius_nm": 0.7120681273423987,
+        "d95_nm": 2.600911597013638,
+        "alpha95_mrad": 32.03868353621469,
+        "linear_focus": {
+          "rms_offset_nm": 1.6429099638042937,
+          "rms_radius_nm": 0.7111902402487845,
+          "d95_offset_nm": -6.291948848435538,
+          "d95_nm": 2.5219269909409814
+        }
+      },
+      "pair_check": {
+        "summary": "Pass \u00b7 8 pairs \u00b7 16/16 off-axis arrivals",
+        "passed": true,
+        "field_sha256": "ea1c2e69f5202f1d77c50cb5e20d90c324ff978143df0a05418337849ef494ca",
+        "foil_diameter_um": 35.0,
+        "issues": [],
+        "max_before_odd_pm": 1.5300814212489987e-06,
+        "max_rotated_pm": 0.014210854715202004,
+        "max_energy_error_eV": 1.2223608791828156e-09,
+        "endpoints": [
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ]
+        ]
+      }
+    },
+    "micro_probe": {
+      "mode": "micro_probe",
+      "field_sha256": "9bed21288ed7c3e4e073b90e7056775a2dadc1c7cd7bb41cf36310940394751e",
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 4096,
+            "seed": 1249
+          }
+        ]
+      },
+      "emitted": 4096,
+      "gun_exit": 3596,
+      "c2_exits": 3584,
+      "gun_status": "PASS",
+      "column_status": "PASS",
+      "waists_mm": [
+        589.0151610216,
+        708.0510175027,
+        1179.0346230355,
+        1339.0490530936,
+        1522.6426623841,
+        1596.4400935695
+      ],
+      "lenses_A": {
+        "C1": -7.553937947595947,
+        "C2": -6.9173848994477165,
+        "C3": -3.3,
+        "ADL": -37.275861028366165,
+        "TL22": 0.0,
+        "TL21": 152.38250338727792,
+        "TL12": -171.0,
+        "Mini": 829.7773725463812,
+        "OL": -11.714
+      },
+      "foil_um": 100.0,
+      "geometric_probe": {
+        "sample": 3584,
+        "sample_pA": 1865.737698804783,
+        "effective_rays": 817.4430135949908,
+        "effective_source_pairs": 364.04491475402466,
+        "rms_radius_nm": 470.26085243130404,
+        "d95_nm": 1431.5398156372307,
+        "alpha95_mrad": 0.42595298834233103,
+        "linear_focus": {
+          "rms_offset_nm": -29037.29982305691,
+          "rms_radius_nm": 470.19078617623535,
+          "d95_offset_nm": 82347.25238100482,
+          "d95_nm": 1429.8198885158372
+        }
+      },
+      "pair_check": {
+        "summary": "Pass \u00b7 8 pairs \u00b7 16/16 off-axis arrivals",
+        "passed": true,
+        "field_sha256": "9bed21288ed7c3e4e073b90e7056775a2dadc1c7cd7bb41cf36310940394751e",
+        "foil_diameter_um": 100.0,
+        "issues": [],
+        "max_before_odd_pm": 0.007105427357601002,
+        "max_rotated_pm": 0.028421709430404007,
+        "max_energy_error_eV": 1.2223608791828156e-09,
+        "endpoints": [
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ],
+          [
+            "specimen_upper_surface",
+            "specimen_upper_surface"
+          ]
+        ]
+      }
+    }
+  },
+  "split_075mm": {
+    "nano_probe": {
+      "mode": "nano_probe",
+      "field_sha256": "4bc8d442dbdf17b47cc210b0e23456a863329e7cdc800e04f9886a1e3f90e475",
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 4096,
+            "seed": 1249
+          }
+        ]
+      },
+      "emitted": 4096,
+      "gun_exit": 3596,
+      "c2_exits": 3262,
+      "gun_status": "PASS",
+      "column_status": "PASS",
+      "waists_mm": [
+        589.0151610216,
+        1009.0005417515,
+        1208.0136143058999,
+        1450.0451894294
+      ],
+      "lenses_A": {
+        "C1": -7.548510592840252,
+        "C2": -3.0065251194605405,
+        "C3": -4.209050886567394,
+        "ADL": -40.346205096048145,
+        "TL22": -149.56421280485023,
+        "TL21": 155.74801988053602,
+        "TL12": -87.34654067454956,
+        "Mini": 137.34016661342469,
+        "OL": -11.709936276360326
+      },
+      "foil_um": 100.0,
+      "geometric_probe": {
+        "sample": 3262,
+        "sample_pA": 992.5350310454055,
+        "effective_rays": 554.6367402565897,
+        "effective_source_pairs": 237.94452892768822,
+        "rms_radius_nm": 0.5364891806229829,
+        "d95_nm": 1.8867958542529124,
+        "alpha95_mrad": 25.42672771263951,
+        "linear_focus": {
+          "rms_offset_nm": 2.864181506849071,
+          "rms_radius_nm": 0.5338447437589975,
+          "d95_offset_nm": 2.864064412433981,
+          "d95_nm": 1.877139614866464
+        }
+      }
+    },
+    "nano_probe_large_angle": {
+      "mode": "nano_probe_large_angle",
+      "field_sha256": "d437737f0840fdc6f48e9148f394b8d5c95ae975c3ab5a7e5f9a4a56416a464b",
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 4096,
+            "seed": 1249
+          }
+        ]
+      },
+      "emitted": 4096,
+      "gun_exit": 3596,
+      "c2_exits": 3580,
+      "gun_status": "PASS",
+      "column_status": "PASS",
+      "waists_mm": [
+        550.0,
+        785.0283379993999,
+        1009.0005417515,
+        1208.0136143058999,
+        1451.0051560139
+      ],
+      "lenses_A": {
+        "C1": -9.887894801396394,
+        "C2": -4.820682759763041,
+        "C3": -4.9760089117882895,
+        "ADL": -40.346205096048145,
+        "TL22": -149.56421280485023,
+        "TL21": 155.74801988053602,
+        "TL12": -87.34654067454956,
+        "Mini": 137.34016661342469,
+        "OL": -11.709936276360317
+      },
+      "foil_um": 35.0,
+      "geometric_probe": {
+        "sample": 3580,
+        "sample_pA": 1854.3106865059437,
+        "effective_rays": 813.6982620369139,
+        "effective_source_pairs": 362.07146605602804,
+        "rms_radius_nm": 0.7110285371003598,
+        "d95_nm": 2.59637778402127,
+        "alpha95_mrad": 32.004764151137515,
+        "linear_focus": {
+          "rms_offset_nm": 1.6447918675948412,
+          "rms_radius_nm": 0.7101491535488882,
+          "d95_offset_nm": -6.328477872744678,
+          "d95_nm": 2.522374144536628
+        }
+      }
+    },
+    "micro_probe": {
+      "mode": "micro_probe",
+      "field_sha256": "74805111e05052aeb0fb92b27bf0ff2c10bdf8696b052139ed356818b8d9ba5b",
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 4096,
+            "seed": 1249
+          }
+        ]
+      },
+      "emitted": 4096,
+      "gun_exit": 3596,
+      "c2_exits": 3584,
+      "gun_status": "PASS",
+      "column_status": "PASS",
+      "waists_mm": [
+        589.0151610216,
+        708.0510175027,
+        1179.0346230355,
+        1339.0490530936,
+        1522.6426623841,
+        1596.4400935695
+      ],
+      "lenses_A": {
+        "C1": -7.548510592840252,
+        "C2": -6.91204589483166,
+        "C3": -3.3,
+        "ADL": -37.27586102837699,
+        "TL22": 0.0,
+        "TL21": 152.3825033872775,
+        "TL12": -171.0,
+        "Mini": 829.7773725463813,
+        "OL": -11.714
+      },
+      "foil_um": 100.0,
+      "geometric_probe": {
+        "sample": 3584,
+        "sample_pA": 1865.737698804783,
+        "effective_rays": 817.4430135949908,
+        "effective_source_pairs": 364.04491475402466,
+        "rms_radius_nm": 469.6664027902751,
+        "d95_nm": 1429.7340954972829,
+        "alpha95_mrad": 0.42541888547294154,
+        "linear_focus": {
+          "rms_offset_nm": -28923.37715479232,
+          "rms_radius_nm": 469.59697372599544,
+          "d95_offset_nm": 82743.08073217793,
+          "d95_nm": 1427.9997500110458
+        }
+      }
+    }
+  },
+  "control_experiments": {
+    "relay1249": {
+      "mode": "nano_probe",
+      "field_sha256": "c1e8bf62fcbcc11615d5f81d9dbfba106867ee028a0fe8c466aee1c145900820",
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 4096,
+            "seed": 1249
+          }
+        ]
+      },
+      "emitted": 4096,
+      "gun_exit": 3596,
+      "c2_exits": 1422,
+      "gun_status": "PASS",
+      "column_status": "PASS",
+      "waists_mm": [
+        598.0148477515,
+        1010.0205062475001,
+        1208.0136143058999,
+        1451.0051560139
+      ],
+      "lenses_A": {
+        "C1": -10.0,
+        "C2": 0.0,
+        "C3": -4.268727209361366,
+        "ADL": -40.346205096048145,
+        "TL22": -149.56421280485023,
+        "TL21": 155.74801988053602,
+        "TL12": -87.34654067454956,
+        "Mini": 137.34016661342469,
+        "OL": -11.713839804107067
+      },
+      "foil_um": 100.0,
+      "geometric_probe": {
+        "sample": 1422,
+        "sample_pA": 143.6348665299623,
+        "effective_rays": 311.1302569569407,
+        "effective_source_pairs": 125.29862695313653,
+        "rms_radius_nm": 0.17789225599387812,
+        "d95_nm": 0.6512831971822088,
+        "alpha95_mrad": 28.666414349428994,
+        "linear_focus": {
+          "rms_offset_nm": 0.43620744880811796,
+          "rms_radius_nm": 0.17764967740280366,
+          "d95_offset_nm": -0.8001151470845063,
+          "d95_nm": 0.6250521509387296
+        }
+      }
+    },
+    "C1--9.5": {
+      "mode": "nano_probe",
+      "field_sha256": "af1f45e2df4e47f076253d98c8a6dbaea0d3262ad2726a68788272c79fda056f",
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 4096,
+            "seed": 1249
+          }
+        ]
+      },
+      "emitted": 4096,
+      "gun_exit": 3596,
+      "c2_exits": 1698,
+      "gun_status": "PASS",
+      "column_status": "PASS",
+      "waists_mm": [
+        603.0546723202999,
+        1010.0205062475001,
+        1208.0136143058999,
+        1451.0051560139
+      ],
+      "lenses_A": {
+        "C1": -9.5,
+        "C2": 0.0,
+        "C3": -4.268727209361366,
+        "ADL": -40.346205096048145,
+        "TL22": -149.56421280485023,
+        "TL21": 155.74801988053602,
+        "TL12": -87.34654067454956,
+        "Mini": 137.34016661342469,
+        "OL": -11.713839804107067
+      },
+      "foil_um": 100.0,
+      "geometric_probe": {
+        "sample": 1698,
+        "sample_pA": 177.0631717870345,
+        "effective_rays": 431.9898161849175,
+        "effective_source_pairs": 162.74704372462585,
+        "rms_radius_nm": 11.861372429104295,
+        "d95_nm": 32.52295175598812,
+        "alpha95_mrad": 28.539228724208677,
+        "linear_focus": {
+          "rms_offset_nm": 573.0678749580995,
+          "rms_radius_nm": 0.37983584382874286,
+          "d95_offset_nm": 573.313567070784,
+          "d95_nm": 1.4176244682753973
+        }
+      }
+    },
+    "C1--10.5": {
+      "mode": "nano_probe",
+      "field_sha256": "a2f9b53b09266dd16009d52f5c74ef01092a1235add998b523c0653f732bbc1a",
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 4096,
+            "seed": 1249
+          }
+        ]
+      },
+      "emitted": 4096,
+      "gun_exit": 3596,
+      "c2_exits": 1162,
+      "gun_status": "PASS",
+      "column_status": "FAIL",
+      "waists_mm": [
+        593.0350210943,
+        1010.0205062475001,
+        1208.0136143058999,
+        1451.0051560139,
+        1599.19995
+      ],
+      "lenses_A": {
+        "C1": -10.5,
+        "C2": 0.0,
+        "C3": -4.268727209361366,
+        "ADL": -40.346205096048145,
+        "TL22": -149.56421280485023,
+        "TL21": 155.74801988053602,
+        "TL12": -87.34654067454956,
+        "Mini": 137.34016661342469,
+        "OL": -11.713839804107067
+      },
+      "foil_um": 100.0,
+      "geometric_probe": {
+        "sample": 1162,
+        "sample_pA": 107.24094406179859,
+        "effective_rays": 385.4046671938456,
+        "effective_source_pairs": 141.15206451054885,
+        "rms_radius_nm": 9.71505856617047,
+        "d95_nm": 26.649914659272596,
+        "alpha95_mrad": 28.53791059939094,
+        "linear_focus": {
+          "rms_offset_nm": -463.0114019112019,
+          "rms_radius_nm": 0.3352863241538746,
+          "d95_offset_nm": -463.54681733463985,
+          "d95_nm": 1.1561316859285307
+        }
+      }
+    },
+    "refocus-C3": {
+      "mode": "nano_probe",
+      "field_sha256": "ec317fb07ad2685f72552b4793b394993e41cbc078cf5100da41013df16bd909",
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 4096,
+            "seed": 1249
+          }
+        ]
+      },
+      "emitted": 4096,
+      "gun_exit": 3596,
+      "c2_exits": 1162,
+      "gun_status": "PASS",
+      "column_status": "PASS",
+      "waists_mm": [
+        593.0350210943,
+        1010.0205062475001,
+        1208.0136143058999,
+        1451.0051560139
+      ],
+      "lenses_A": {
+        "C1": -10.5,
+        "C2": 0.0,
+        "C3": -4.2613864234752965,
+        "ADL": -40.346205096048145,
+        "TL22": -149.56421280485023,
+        "TL21": 155.74801988053602,
+        "TL12": -87.34654067454956,
+        "Mini": 137.34016661342469,
+        "OL": -11.713839804107067
+      },
+      "foil_um": 100.0,
+      "geometric_probe": {
+        "sample": 1162,
+        "sample_pA": 107.24094406179859,
+        "effective_rays": 385.4046671938456,
+        "effective_source_pairs": 141.15206451054885,
+        "rms_radius_nm": 0.15920627167825785,
+        "d95_nm": 0.6106407294312902,
+        "alpha95_mrad": 28.355478248419672,
+        "linear_focus": {
+          "rms_offset_nm": -0.09138055550209419,
+          "rms_radius_nm": 0.15919488817040664,
+          "d95_offset_nm": 0.40489621856456104,
+          "d95_nm": 0.6009335770681998
+        }
+      }
+    },
+    "refocus-Mini": {
+      "mode": "nano_probe",
+      "field_sha256": "48e5854f89eda4dc41b98b67fc239e150377fad3334d4005088047f8b1dcd449",
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 4096,
+            "seed": 1249
+          }
+        ]
+      },
+      "emitted": 4096,
+      "gun_exit": 3596,
+      "c2_exits": 1162,
+      "gun_status": "PASS",
+      "column_status": "PASS",
+      "waists_mm": [
+        593.0350210943,
+        1010.0205062475001,
+        1208.0136143058999,
+        1451.0051560139
+      ],
+      "lenses_A": {
+        "C1": -10.5,
+        "C2": 0.0,
+        "C3": -4.268727209361366,
+        "ADL": -40.346205096048145,
+        "TL22": -149.56421280485023,
+        "TL21": 155.74801988053602,
+        "TL12": -87.34654067454956,
+        "Mini": 137.1101182293842,
+        "OL": -11.713839804107067
+      },
+      "foil_um": 100.0,
+      "geometric_probe": {
+        "sample": 1162,
+        "sample_pA": 107.24094406179859,
+        "effective_rays": 385.4046671938456,
+        "effective_source_pairs": 141.15206451054885,
+        "rms_radius_nm": 0.3520423043883283,
+        "d95_nm": 1.2495149338423104,
+        "alpha95_mrad": 28.706184528097033,
+        "linear_focus": {
+          "rms_offset_nm": -0.8097656286189229,
+          "rms_radius_nm": 0.3516276715305091,
+          "d95_offset_nm": -6.549365425533123,
+          "d95_nm": 1.1716926461989972
+        }
+      }
+    },
+    "refocus-OL": {
+      "mode": "nano_probe",
+      "field_sha256": "d48355c2da491bbbf4299f536149dadfd22c6dcb845c53ec7640f67976bdb1c1",
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 4096,
+            "seed": 1249
+          }
+        ]
+      },
+      "emitted": 4096,
+      "gun_exit": 3596,
+      "c2_exits": 1162,
+      "gun_status": "PASS",
+      "column_status": "PASS",
+      "waists_mm": [
+        593.0350210943,
+        1010.0205062475001,
+        1208.0136143058999,
+        1451.0051560139
+      ],
+      "lenses_A": {
+        "C1": -10.5,
+        "C2": 0.0,
+        "C3": -4.268727209361366,
+        "ADL": -40.346205096048145,
+        "TL22": -149.56421280485023,
+        "TL21": 155.74801988053602,
+        "TL12": -87.34654067454956,
+        "Mini": 137.34016661342469,
+        "OL": -11.711957893128314
+      },
+      "foil_um": 100.0,
+      "geometric_probe": {
+        "sample": 1162,
+        "sample_pA": 107.24094406179859,
+        "effective_rays": 385.4046671938456,
+        "effective_source_pairs": 141.15206451054885,
+        "rms_radius_nm": 0.3355207368453949,
+        "d95_nm": 1.1812485151322147,
+        "alpha95_mrad": 28.53481728998248,
+        "linear_focus": {
+          "rms_offset_nm": -0.5169834670620502,
+          "rms_radius_nm": 0.33534558568632666,
+          "d95_offset_nm": -0.9637644658311935,
+          "d95_nm": 1.1575724241041296
+        }
+      }
+    },
+    "insert1249": {
+      "mode": "nano_probe",
+      "field_sha256": "c1e8bf62fcbcc11615d5f81d9dbfba106867ee028a0fe8c466aee1c145900820",
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 4096,
+            "seed": 1249
+          }
+        ]
+      },
+      "emitted": 4096,
+      "gun_exit": 3596,
+      "c2_exits": 536,
+      "gun_status": "PASS",
+      "column_status": "PASS",
+      "waists_mm": [
+        598.0148477515,
+        1010.0205062475001,
+        1208.0136143058999,
+        1451.0051560139
+      ],
+      "lenses_A": {
+        "C1": -10.0,
+        "C2": 0.0,
+        "C3": -4.268727209361366,
+        "ADL": -40.346205096048145,
+        "TL22": -149.56421280485023,
+        "TL21": 155.74801988053602,
+        "TL12": -87.34654067454956,
+        "Mini": 137.34016661342469,
+        "OL": -11.713839804107067
+      },
+      "foil_um": 60.0,
+      "geometric_probe": {
+        "sample": 536,
+        "sample_pA": 44.725109761910296,
+        "effective_rays": 361.9065158746062,
+        "effective_source_pairs": 126.56481847440718,
+        "rms_radius_nm": 0.06308741230653529,
+        "d95_nm": 0.23137917164303556,
+        "alpha95_mrad": 17.02592052379815,
+        "linear_focus": {
+          "rms_offset_nm": -0.12197471683793937,
+          "rms_radius_nm": 0.06307010978934459,
+          "d95_offset_nm": -0.053076786363980055,
+          "d95_nm": 0.23008583453343107
+        }
+      }
+    },
+    "independent": {
+      "mode": "nano_probe",
+      "field_sha256": "c1e8bf62fcbcc11615d5f81d9dbfba106867ee028a0fe8c466aee1c145900820",
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 16384,
+            "seed": 8107
+          }
+        ]
+      },
+      "emitted": 16384,
+      "gun_exit": 14374,
+      "c2_exits": 2266,
+      "gun_status": "PASS",
+      "column_status": "PASS",
+      "waists_mm": [
+        598.0148477515,
+        1010.0205062475001,
+        1208.0136143058999,
+        1451.0051560139
+      ],
+      "lenses_A": {
+        "C1": -10.0,
+        "C2": 0.0,
+        "C3": -4.268727209361366,
+        "ADL": -40.346205096048145,
+        "TL22": -149.56421280485023,
+        "TL21": 155.74801988053602,
+        "TL12": -87.34654067454956,
+        "Mini": 137.34016661342469,
+        "OL": -11.713839804107067
+      },
+      "foil_um": 60.0,
+      "geometric_probe": {
+        "sample": 2266,
+        "sample_pA": 49.794298186992435,
+        "effective_rays": 712.9755115753021,
+        "effective_source_pairs": 149.41409176364232,
+        "rms_radius_nm": 0.07010028849871015,
+        "d95_nm": 0.2778377172672235,
+        "alpha95_mrad": 17.06353414606901,
+        "linear_focus": {
+          "rms_offset_nm": 0.5643035467102905,
+          "rms_radius_nm": 0.06975280039453065,
+          "d95_offset_nm": 1.7020853549582302,
+          "d95_nm": 0.2570055497513642
+        }
+      }
+    },
+    "zoom24": {
+      "mode": "nano_probe",
+      "field_sha256": "752a145946abb600e2ab1cf153e477198e86a321bf614a93fbbbb3dbde722a2f",
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 4096,
+            "seed": 1249
+          }
+        ]
+      },
+      "emitted": 4096,
+      "gun_exit": 3596,
+      "c2_exits": 3418,
+      "gun_status": "PASS",
+      "column_status": "PASS",
+      "waists_mm": [
+        589.0151610216,
+        1009.0005417515,
+        1208.0136143058999,
+        1450.0451894294
+      ],
+      "lenses_A": {
+        "C1": -7.553937947595947,
+        "C2": -3.6331844552625223,
+        "C3": -4.154111140296641,
+        "ADL": -40.346205096048145,
+        "TL22": -149.56421280485023,
+        "TL21": 155.74801988053602,
+        "TL12": -87.34654067454956,
+        "Mini": 137.34016661342469,
+        "OL": -11.70993627636033
+      },
+      "foil_um": 100.0,
+      "geometric_probe": {
+        "sample": 3418,
+        "sample_pA": 1412.259720535036,
+        "effective_rays": 671.9095986149616,
+        "effective_source_pairs": 293.23383791188434,
+        "rms_radius_nm": 0.48287381485951814,
+        "d95_nm": 1.7475638346828148,
+        "alpha95_mrad": 23.571547331766126,
+        "linear_focus": {
+          "rms_offset_nm": -4.147476450900872,
+          "rms_radius_nm": 0.4776939725281229,
+          "d95_offset_nm": -8.285149336689006,
+          "d95_nm": 1.6440658168871178
+        }
+      }
+    }
+  },
+  "scans": {
+    "relay": {
+      "beam_selection": {
+        "description": "Full bandwidth \u00b7 60 \u00b5m C2 insert \u00b7 no phase plate",
+        "passband_eV": null,
+        "position_mm": null,
+        "phase_order": null,
+        "insert_um": 60.0
+      },
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 4096,
+            "seed": 1249
+          }
+        ]
+      },
+      "sample_pA": 44.725109761910296,
+      "column_separation_nm": 0.13609255925,
+      "central_signals": [
+        0.0005873567679795555,
+        0.00013459534546735383,
+        0.0005976764974751463
+      ],
+      "dip": 0.7708456719919182,
+      "fwhm_nm": 0.06566825324721794,
+      "warnings": [
+        "Pupil support inferred from sampled directions. The physical aperture edge is unverified.",
+        "Mode 2 has sparse or poorly conditioned angular sampling."
+      ],
+      "screen": "FAIL",
+      "field_sha256": "86f047addb730b86e090a21b03aafe0dd3f9da6e3d5c9e29f3120a9686166229"
+    },
+    "independent": {
+      "beam_selection": {
+        "description": "installed geometry \u00b7 nano_probe \u00b7 60 \u00b5m C2"
+      },
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 16384,
+            "seed": 8107
+          }
+        ]
+      },
+      "sample_pA": 49.794298186992435,
+      "column_separation_nm": 0.13609255925,
+      "central_signals": [
+        0.000528479141762941,
+        0.00011179863779901882,
+        0.0005371737950852786
+      ],
+      "dip": 0.7884521280706134,
+      "fwhm_nm": 0.06724258241620909,
+      "warnings": [
+        "Pupil support inferred from sampled directions. The physical aperture edge is unverified.",
+        "Mode 2 has sparse or poorly conditioned angular sampling."
+      ],
+      "screen": "FAIL",
+      "field_sha256": "c1e8bf62fcbcc11615d5f81d9dbfba106867ee028a0fe8c466aee1c145900820"
+    },
+    "augmented": {
+      "beam_selection": {
+        "description": "Ideal 0-loss rectangular energy slit + ideal scalar C2 phase plate",
+        "passband_eV": [
+          300000.3,
+          300000.5
+        ],
+        "position_mm": 765.1,
+        "phase_order": 6
+      },
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 65536,
+            "seed": 711
+          },
+          {
+            "emitted": 32768,
+            "seed": 712
+          },
+          {
+            "emitted": 1024,
+            "seed": 713
+          },
+          {
+            "emitted": 512,
+            "seed": 714
+          },
+          {
+            "emitted": 128,
+            "seed": 715
+          },
+          {
+            "emitted": 32,
+            "seed": 716
+          }
+        ]
+      },
+      "sample_pA": 46.35577550361437,
+      "column_separation_nm": 0.13609255925,
+      "central_signals": [
+        0.003160824083694533,
+        7.733334706550797e-05,
+        0.0030892422499419724
+      ],
+      "dip": 0.9749668880558136,
+      "fwhm_nm": 0.03578981097545515,
+      "warnings": [
+        "Pupil support inferred from sampled directions. The physical aperture edge is unverified."
+      ],
+      "screen": "PASS",
+      "field_sha256": "86f047addb730b86e090a21b03aafe0dd3f9da6e3d5c9e29f3120a9686166229"
+    },
+    "augmented_quick": {
+      "beam_selection": {
+        "description": "Ideal 0-loss rectangular energy slit + ideal scalar C2 phase plate",
+        "passband_eV": [
+          300000.3,
+          300000.5
+        ],
+        "position_mm": 765.1,
+        "phase_order": 6
+      },
+      "source_sampling": {
+        "method": "angular_quadrature",
+        "runs": [
+          {
+            "emitted": 4096,
+            "seed": 1249
+          }
+        ]
+      },
+      "sample_pA": 46.204733073178,
+      "column_separation_nm": 0.13609255925,
+      "central_signals": [
+        0.0031883524913066605,
+        7.468833832573645e-05,
+        0.003126929224228032
+      ],
+      "dip": 0.9761144775049473,
+      "fwhm_nm": 0.03536183162300065,
+      "warnings": [
+        "Pupil support inferred from sampled directions. The physical aperture edge is unverified.",
+        "Mode 2 has sparse or poorly conditioned angular sampling."
+      ],
+      "screen": "FAIL",
+      "field_sha256": "86f047addb730b86e090a21b03aafe0dd3f9da6e3d5c9e29f3120a9686166229"
+    }
+  }
+}

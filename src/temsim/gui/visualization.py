@@ -960,6 +960,9 @@ class VisualizationWorkspace(QWidget):
         self.ray_page = QWidget()
         ray_layout = QVBoxLayout(self.ray_page)
         ray_layout.setContentsMargins(0, 0, 0, 0)
+        from temsim.gui.illumination_controls import IlluminationBar
+        self.illumination_bar = IlluminationBar()
+        ray_layout.addWidget(self.illumination_bar)
         self.ray_source_status = QLabel("No calculated tip-origin Ray Diagram yet")
         self.ray_source_status.setWordWrap(True)
         self.ray_source_status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -2636,6 +2639,7 @@ class VisualizationWorkspace(QWidget):
         editing = self.ray_models.currentWidget() is self.ray_workspace_splitter
         field_reference = self.tabs.currentWidget() is self.magnetic_field and self.magnetic_field.is_fem_field_visible()
         dedicated_rays = self.ray_result_tabs.currentWidget() in (self.single_electron_rays, self.lens_scan_stack)
+        self.illumination_bar.setVisible(self.ray_result_tabs.currentWidget() is self.ray_models)
         self.ray_source_status.setVisible(editing and not dedicated_rays)
         self.result_readout.setVisible(editing and not field_reference and not (self.tabs.currentWidget() is self.ray_page and dedicated_rays))
 

@@ -113,8 +113,8 @@ def mesh_axes(sections, packs, pitch_mm, padding_mm):
     return r, z
 
 
-def solve_pair(axes, section, packs, mu_r):
-    """Use two 1 A excitations and extract the native on-axis Bz per ampere."""
+def solve_pair_maps(axes, section, packs, mu_r):
+    """Solve linear unit fields for both packs in their common magnetic return."""
     if len(packs) != 2 or not np.isfinite(mu_r) or mu_r < 1:
         raise ValueError("Expected two winding packs and a positive iron permeability")
     paths = [Path(np.asarray(shape)*.001) for shape in section.values()]
@@ -128,12 +128,13 @@ def solve_pair(axes, section, packs, mu_r):
             raise ValueError("Magnetic material intersects a winding pack")
         return np.where(iron, mu_r, 1.)
 
-    fields, residuals = [], []
-    for pack in packs:
-        result = solve_axisymmetric(*axes, permeability, pack.density)
-        fields.append(result.bz_t[0].copy())
-        residuals.append(result.relative_residual)
-    return np.array(fields), residuals
+    return tuple(solve_axisymmetric(*axes, permeability, pack.density) for pack in packs)
+
+
+def solve_pair(axes, section, packs, mu_r):
+    """Extract the native on-axis Bz per ampere."""
+    maps = solve_pair_maps(axes, section, packs, mu_r)
+    return np.array([f.bz_t[0] for f in maps]), [f.relative_residual for f in maps]
 
 
 def compare(axes, section, packs, mu_r, *, exit_mm, foil_mm, window_mm, energy_ev, operating_points):

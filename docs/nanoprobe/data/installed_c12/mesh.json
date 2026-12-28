@@ -1,0 +1,915 @@
+{
+  "schema": "installed-c12-mesh-v1",
+  "reference": {
+    "solution": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "table": "7e51df03cbb13e53ba6b4ac06f7543f929056651b8d4b43641aca592720a989f",
+    "c2_unit": "887f677fef063c7dccf89ff6f070050668b323a97418204dc2a96a09a3d184b0"
+  },
+  "scope": "Linear local axisymmetric check of both installed winding packs in the same eight iron sections. Other column parts are excluded from RZ. No changes to installed assembly, delivered fields or excitations.",
+  "measurement": "Euclidean norms on the uniform hard-edge axial grid. The weak response is C1 plus its least-squares cancelling C2 drive. The optical comparison uses a paraxial pencil from the fitted effective gun conjugate, with no clipping.",
+  "energy_eV": 300000.0,
+  "exit_mm": 450.0,
+  "foil_mm": 765.0,
+  "effective_source_mm": 70.97082986362534,
+  "source_launches": 4096,
+  "source_seed": 1249,
+  "source_foil_um": 100.0,
+  "target_second_crossing_mm": 709.0,
+  "relative_permeability": 18302.818457984533,
+  "windings": [
+    "condenser_lens_1/physical-pack-0",
+    "condenser_lens_2/physical-pack-1"
+  ],
+  "packs_local_mm": [
+    {
+      "start": 5.0,
+      "stop": 95.0,
+      "inner": 48.0,
+      "outer": 78.0,
+      "turns": 300
+    },
+    {
+      "start": 119.00000000000011,
+      "stop": 281.0,
+      "inner": 48.0,
+      "outer": 78.0,
+      "turns": 540
+    }
+  ],
+  "sections_local_zr_mm": {
+    "yoke1": [
+      [
+        0.0,
+        81.0
+      ],
+      [
+        0.0,
+        85.0
+      ],
+      [
+        100.0,
+        85.0
+      ],
+      [
+        100.0,
+        81.0
+      ]
+    ],
+    "yoke2": [
+      [
+        100.0,
+        81.0
+      ],
+      [
+        100.0,
+        85.0
+      ],
+      [
+        300.0,
+        85.0
+      ],
+      [
+        300.0,
+        81.0
+      ]
+    ],
+    "end1": [
+      [
+        0.0,
+        45.375
+      ],
+      [
+        0.0,
+        81.0
+      ],
+      [
+        5.0,
+        81.0
+      ],
+      [
+        5.0,
+        45.375
+      ]
+    ],
+    "end2": [
+      [
+        295.0,
+        45.375
+      ],
+      [
+        295.0,
+        81.0
+      ],
+      [
+        300.0,
+        81.0
+      ],
+      [
+        300.0,
+        45.375
+      ]
+    ],
+    "carrier1": [
+      [
+        0.0,
+        30.0
+      ],
+      [
+        0.0,
+        45.375
+      ],
+      [
+        90.0,
+        45.375
+      ],
+      [
+        90.0,
+        30.0
+      ]
+    ],
+    "carrier2": [
+      [
+        110.0,
+        30.0
+      ],
+      [
+        110.0,
+        45.375
+      ],
+      [
+        300.0,
+        45.375
+      ],
+      [
+        300.0,
+        30.0
+      ]
+    ],
+    "pole1": [
+      [
+        40.0,
+        9.6
+      ],
+      [
+        40.0,
+        30.0
+      ],
+      [
+        71.0,
+        30.0
+      ],
+      [
+        90.0,
+        20.0
+      ],
+      [
+        90.0,
+        9.6
+      ]
+    ],
+    "pole2": [
+      [
+        170.0,
+        9.6
+      ],
+      [
+        170.0,
+        30.0
+      ],
+      [
+        132.8,
+        30.0
+      ],
+      [
+        110.0,
+        20.0
+      ],
+      [
+        110.0,
+        9.6
+      ]
+    ]
+  },
+  "common_gap_mm": [
+    540.0,
+    560.0
+  ],
+  "common_window_mm": [
+    512.4244236901038,
+    587.5755763098962
+  ],
+  "axial_step_mm": 0.25,
+  "window_samples": 301,
+  "installed_3d": {
+    "coupling": {
+      "field_singular_values_T_per_A": [
+        0.2710258617483,
+        0.0002937853738011442
+      ],
+      "sampled_field_rank": 2,
+      "field_condition_number": 922.5301390659104,
+      "winding_shape_cosine": 0.9999967574765353,
+      "winding_abs_peak_T_per_A": [
+        0.015743060880761783,
+        0.02819492469186522
+      ],
+      "winding_relative_l2_error_vs_3d": [
+        0.0,
+        0.0
+      ],
+      "c2_A_per_c1_A_at_minimum_field_norm": -0.5583698335902185,
+      "weak_l2_fraction_of_c1": 0.002546573465548224,
+      "weak_peak_T_per_c1_A": 4.0362182374253236e-05,
+      "weak_shape_cosine_vs_3d": 1.0,
+      "weak_l2_ratio_vs_3d": 1.0,
+      "fixed_compensation_relative_l2_error_vs_3d": 0.0,
+      "weak_profile_z_mm": [
+        515.0,
+        520.0,
+        525.0,
+        530.0,
+        535.0,
+        540.0,
+        545.0,
+        550.0,
+        555.0,
+        560.0,
+        565.0,
+        570.0,
+        575.0,
+        580.0,
+        585.0
+      ],
+      "weak_profile_T_per_c1_A": [
+        5.509669142946162e-07,
+        7.722857433298345e-07,
+        1.803733032774708e-06,
+        5.589623833825597e-06,
+        1.7034372572582133e-05,
+        3.6424397440353376e-05,
+        3.460013429143084e-05,
+        -1.3452752374576438e-07,
+        -3.447517016374202e-05,
+        -3.6136532536311036e-05,
+        -1.6822125533905857e-05,
+        -5.498063090567107e-06,
+        -1.8630532951056933e-06,
+        -8.181107185830153e-07,
+        -6.585740206576797e-07
+      ]
+    },
+    "paraxial": {
+      "low_drive": {
+        "fixed": {
+          "currents_A": [
+            -10.934,
+            -19.57
+          ],
+          "crossings_mm": [
+            549.9012313038083,
+            712.860789888917
+          ],
+          "foil_height_per_unit_exit_height": 0.41992258753159833,
+          "foil_slope_per_mm_exit_height": 0.008055591015884014,
+          "peak_abs_bz_T": 0.7239093038900517
+        },
+        "c2_retuned": {
+          "currents_A": [
+            -10.934,
+            -19.580349320850786
+          ],
+          "crossings_mm": [
+            549.8971147273256,
+            709.0000000000013
+          ],
+          "foil_height_per_unit_exit_height": 0.462625334004007,
+          "foil_slope_per_mm_exit_height": 0.008262756268136547,
+          "peak_abs_bz_T": 0.7242011022120516
+        }
+      },
+      "opposed_drive": {
+        "fixed": {
+          "currents_A": [
+            1500.0,
+            -863.3321171006158
+          ],
+          "crossings_mm": [
+            550.9730129339414,
+            708.7670858313014
+          ],
+          "foil_height_per_unit_exit_height": 0.43801358183653955,
+          "foil_slope_per_mm_exit_height": 0.007789111705519089,
+          "peak_abs_bz_T": 0.7417745823411366
+        },
+        "c2_retuned": {
+          "currents_A": [
+            1500.0,
+            -863.3315173373501
+          ],
+          "crossings_mm": [
+            550.9732815849994,
+            708.9999999999948
+          ],
+          "foil_height_per_unit_exit_height": 0.4355192503481715,
+          "foil_slope_per_mm_exit_height": 0.007776966348778051,
+          "peak_abs_bz_T": 0.7417579543157409
+        }
+      },
+      "aperture_row_derivative_at_minus10_and_0_A": {
+        "jacobian_per_A": [
+          [
+            0.8828903983917727,
+            1.5810492754534677
+          ],
+          [
+            0.2828211250436312,
+            0.5065576731985448
+          ]
+        ],
+        "singular_values_per_A": [
+          1.9015258952292224,
+          4.247697373329366e-05
+        ],
+        "condition_number": 44766.03976471132
+      }
+    }
+  },
+  "rz": [
+    {
+      "pitch_mm": 1.0,
+      "padding_mm": 170.0,
+      "nodes_rz": [
+        119,
+        364
+      ],
+      "relative_residuals": [
+        5.89692788478581e-12,
+        1.4473896332912016e-11
+      ],
+      "coupling": {
+        "field_singular_values_T_per_A": [
+          0.27005115968788224,
+          0.0003208199281511543
+        ],
+        "sampled_field_rank": 2,
+        "field_condition_number": 841.7530707775971,
+        "winding_shape_cosine": 0.999996106196609,
+        "winding_abs_peak_T_per_A": [
+          0.015622705936336734,
+          0.027972976985945384
+        ],
+        "winding_relative_l2_error_vs_3d": [
+          0.01102277372673669,
+          0.011312205770819797
+        ],
+        "c2_A_per_c1_A_at_minimum_field_norm": -0.5584929542171218,
+        "weak_l2_fraction_of_c1": 0.002790625668244255,
+        "weak_peak_T_per_c1_A": 4.37516270292166e-05,
+        "weak_shape_cosine_vs_3d": 0.9996727377890329,
+        "weak_l2_ratio_vs_3d": 1.0920787192695143,
+        "fixed_compensation_relative_l2_error_vs_3d": 0.13458321335800616,
+        "weak_profile_z_mm": [
+          515.0,
+          520.0,
+          525.0,
+          530.0,
+          535.0,
+          540.0,
+          545.0,
+          550.0,
+          555.0,
+          560.0,
+          565.0,
+          570.0,
+          575.0,
+          580.0,
+          585.0
+        ],
+        "weak_profile_T_per_c1_A": [
+          5.673042241407283e-07,
+          8.256593216284821e-07,
+          1.9863695296123583e-06,
+          6.170761063394384e-06,
+          1.8590016866536566e-05,
+          3.939876053844077e-05,
+          3.7863198740616276e-05,
+          1.112573683351853e-06,
+          -3.665906210202856e-05,
+          -4.007551146046652e-05,
+          -1.9421745503395496e-05,
+          -6.492234574086153e-06,
+          -2.0869173490832994e-06,
+          -8.848325536028547e-07,
+          -6.697614185484881e-07
+        ]
+      },
+      "paraxial": {
+        "low_drive": {
+          "fixed": {
+            "currents_A": [
+              -10.934,
+              -19.57
+            ],
+            "crossings_mm": [
+              550.0145841491462,
+              710.6754432700703
+            ],
+            "foil_height_per_unit_exit_height": 0.444312842653219,
+            "foil_slope_per_mm_exit_height": 0.008180620279553342,
+            "peak_abs_bz_T": 0.7182377031197944
+          },
+          "c2_retuned": {
+            "currents_A": [
+              -10.934,
+              -19.574593720031782
+            ],
+            "crossings_mm": [
+              550.0127421234522,
+              708.9999999999995
+            ],
+            "foil_height_per_unit_exit_height": 0.4631386328092638,
+            "foil_slope_per_mm_exit_height": 0.008272032469226314,
+            "peak_abs_bz_T": 0.7183662031445235
+          }
+        },
+        "opposed_drive": {
+          "fixed": {
+            "currents_A": [
+              1500.0,
+              -863.3321171006158
+            ],
+            "crossings_mm": [
+              551.2880913996684
+            ],
+            "foil_height_per_unit_exit_height": -0.3559158091982058,
+            "foil_slope_per_mm_exit_height": 0.003893969945619275,
+            "peak_abs_bz_T": 0.7332879095060285
+          },
+          "c2_retuned": {
+            "currents_A": [
+              1500.0,
+              -863.5235953719686
+            ],
+            "crossings_mm": [
+              551.2002275827923,
+              708.999999999989
+            ],
+            "foil_height_per_unit_exit_height": 0.43377936604524864,
+            "foil_slope_per_mm_exit_height": 0.007745926350355747,
+            "peak_abs_bz_T": 0.7385458475115847
+          }
+        },
+        "aperture_row_derivative_at_minus10_and_0_A": {
+          "jacobian_per_A": [
+            [
+              0.8763307104494423,
+              1.5689395021082384
+            ],
+            [
+              0.281053366852464,
+              0.5032844739038771
+            ]
+          ],
+          "singular_values_per_A": [
+            1.887276590718619,
+            4.658094072797823e-05
+          ],
+          "condition_number": 40516.068615699965
+        }
+      }
+    },
+    {
+      "pitch_mm": 0.5,
+      "padding_mm": 170.0,
+      "nodes_rz": [
+        211,
+        678
+      ],
+      "relative_residuals": [
+        2.318038949912817e-11,
+        5.5330580214184244e-11
+      ],
+      "coupling": {
+        "field_singular_values_T_per_A": [
+          0.2704751993571137,
+          0.00031058041027943214
+        ],
+        "sampled_field_rank": 2,
+        "field_condition_number": 870.870120603436,
+        "winding_shape_cosine": 0.9999963615899824,
+        "winding_abs_peak_T_per_A": [
+          0.015677861445869263,
+          0.028075263200819156
+        ],
+        "winding_relative_l2_error_vs_3d": [
+          0.0059671537300506885,
+          0.0061201408368909286
+        ],
+        "c2_A_per_c1_A_at_minimum_field_norm": -0.5584012230139344,
+        "weak_l2_fraction_of_c1": 0.0026975557079070554,
+        "weak_peak_T_per_c1_A": 4.236338327559888e-05,
+        "weak_shape_cosine_vs_3d": 0.9998569026658687,
+        "weak_l2_ratio_vs_3d": 1.0571818570550775,
+        "fixed_compensation_relative_l2_error_vs_3d": 0.06524348451299762,
+        "weak_profile_z_mm": [
+          515.0,
+          520.0,
+          525.0,
+          530.0,
+          535.0,
+          540.0,
+          545.0,
+          550.0,
+          555.0,
+          560.0,
+          565.0,
+          570.0,
+          575.0,
+          580.0,
+          585.0
+        ],
+        "weak_profile_T_per_c1_A": [
+          5.587193109302406e-07,
+          8.085131085836672e-07,
+          1.9373807979490326e-06,
+          6.0130439053982226e-06,
+          1.812292875057967e-05,
+          3.8246881059453286e-05,
+          3.652125065007946e-05,
+          6.001380937412093e-07,
+          -3.5859460562594705e-05,
+          -3.8563437877611045e-05,
+          -1.853096989505327e-05,
+          -6.1676019151599235e-06,
+          -1.9861569786145056e-06,
+          -8.519212848559488e-07,
+          -6.550124661428028e-07
+        ]
+      },
+      "paraxial": {
+        "low_drive": {
+          "fixed": {
+            "currents_A": [
+              -10.934,
+              -19.57
+            ],
+            "crossings_mm": [
+              549.9614868053006,
+              712.5174460794253
+            ],
+            "foil_height_per_unit_exit_height": 0.42387397296009094,
+            "foil_slope_per_mm_exit_height": 0.00807808141798366,
+            "peak_abs_bz_T": 0.7208546378891655
+          },
+          "c2_retuned": {
+            "currents_A": [
+              -10.934,
+              -19.579497188219825
+            ],
+            "crossings_mm": [
+              549.9576921858244,
+              708.9999999999998
+            ],
+            "foil_height_per_unit_exit_height": 0.4628907986128629,
+            "foil_slope_per_mm_exit_height": 0.00826747470755337,
+            "peak_abs_bz_T": 0.7211212739481048
+          }
+        },
+        "opposed_drive": {
+          "fixed": {
+            "currents_A": [
+              1500.0,
+              -863.3321171006158
+            ],
+            "crossings_mm": [
+              551.125092447687,
+              731.2908636429435
+            ],
+            "foil_height_per_unit_exit_height": 0.22763328475716946,
+            "foil_slope_per_mm_exit_height": 0.006752866117541972,
+            "peak_abs_bz_T": 0.7386293455583086
+          },
+          "c2_retuned": {
+            "currents_A": [
+              1500.0,
+              -863.3821076861205
+            ],
+            "crossings_mm": [
+              551.1024353747686,
+              709.0000000000123
+            ],
+            "foil_height_per_unit_exit_height": 0.43466479607262165,
+            "foil_slope_per_mm_exit_height": 0.007761783315877484,
+            "peak_abs_bz_T": 0.7400054925986232
+          }
+        },
+        "aperture_row_derivative_at_minus10_and_0_A": {
+          "jacobian_per_A": [
+            [
+              0.8791238278034803,
+              1.5742049348417921
+            ],
+            [
+              0.28179005248207223,
+              0.5046849423716653
+            ]
+          ],
+          "singular_values_per_A": [
+            1.8934340242529326,
+            4.5033080033060685e-05
+          ],
+          "condition_number": 42045.40357583542
+        }
+      }
+    },
+    {
+      "pitch_mm": 0.5,
+      "padding_mm": 340.0,
+      "nodes_rz": [
+        218,
+        692
+      ],
+      "relative_residuals": [
+        2.3675838740573527e-11,
+        5.749446603092824e-11
+      ],
+      "coupling": {
+        "field_singular_values_T_per_A": [
+          0.2704763256758959,
+          0.00031058037690305935
+        ],
+        "sampled_field_rank": 2,
+        "field_condition_number": 870.8738406880065,
+        "winding_shape_cosine": 0.9999963616133382,
+        "winding_abs_peak_T_per_A": [
+          0.01567790253544523,
+          0.028075393622158985
+        ],
+        "winding_relative_l2_error_vs_3d": [
+          0.005966293013795875,
+          0.006118603057178455
+        ],
+        "c2_A_per_c1_A_at_minimum_field_norm": -0.5584000925688549,
+        "weak_l2_fraction_of_c1": 0.002697547049785432,
+        "weak_peak_T_per_c1_A": 4.236335940019029e-05,
+        "weak_shape_cosine_vs_3d": 0.9998569021963153,
+        "weak_l2_ratio_vs_3d": 1.057181234728948,
+        "fixed_compensation_relative_l2_error_vs_3d": 0.06492419337247105,
+        "weak_profile_z_mm": [
+          515.0,
+          520.0,
+          525.0,
+          530.0,
+          535.0,
+          540.0,
+          545.0,
+          550.0,
+          555.0,
+          560.0,
+          565.0,
+          570.0,
+          575.0,
+          580.0,
+          585.0
+        ],
+        "weak_profile_T_per_c1_A": [
+          5.586070735422508e-07,
+          8.084805777719233e-07,
+          1.9373704974720357e-06,
+          6.013037876555433e-06,
+          1.8122917812887947e-05,
+          3.8246859382314036e-05,
+          3.652123015663918e-05,
+          6.001379246126093e-07,
+          -3.585944016212346e-05,
+          -3.856341600131166e-05,
+          -1.853095938567778e-05,
+          -6.167598411064906e-06,
+          -1.9861558376535905e-06,
+          -8.519207773400851e-07,
+          -6.55012063285998e-07
+        ]
+      },
+      "paraxial": {
+        "low_drive": {
+          "fixed": {
+            "currents_A": [
+              -10.934,
+              -19.57
+            ],
+            "crossings_mm": [
+              549.9614440266065,
+              712.4769371104057
+            ],
+            "foil_height_per_unit_exit_height": 0.42431315349642884,
+            "foil_slope_per_mm_exit_height": 0.008080213261644993,
+            "peak_abs_bz_T": 0.7208576395082095
+          },
+          "c2_retuned": {
+            "currents_A": [
+              -10.934,
+              -19.57939022978035
+            ],
+            "crossings_mm": [
+              549.9576921393965,
+              708.9999999999991
+            ],
+            "foil_height_per_unit_exit_height": 0.4628907514620411,
+            "foil_slope_per_mm_exit_height": 0.008267474722180404,
+            "peak_abs_bz_T": 0.7211212739054953
+          }
+        },
+        "opposed_drive": {
+          "fixed": {
+            "currents_A": [
+              1500.0,
+              -863.3321171006158
+            ],
+            "crossings_mm": [
+              551.1242676464049,
+              730.366147410676
+            ],
+            "foil_height_per_unit_exit_height": 0.23514591380270158,
+            "foil_slope_per_mm_exit_height": 0.006789481857273529,
+            "peak_abs_bz_T": 0.7386792959760271
+          },
+          "c2_retuned": {
+            "currents_A": [
+              1500.0,
+              -863.3802921148441
+            ],
+            "crossings_mm": [
+              551.1024346857128,
+              709.0000000000057
+            ],
+            "foil_height_per_unit_exit_height": 0.43466485790111464,
+            "foil_slope_per_mm_exit_height": 0.007761783521009231,
+            "peak_abs_bz_T": 0.7400054699030427
+          }
+        },
+        "aperture_row_derivative_at_minus10_and_0_A": {
+          "jacobian_per_A": [
+            [
+              0.8791275367934477,
+              1.574214763668514
+            ],
+            [
+              0.2817912600243326,
+              0.5046881266652546
+            ]
+          ],
+          "singular_values_per_A": [
+            1.8934449465182313,
+            4.50331768156339e-05
+          ],
+          "condition_number": 42045.55575259561
+        }
+      }
+    },
+    {
+      "pitch_mm": 0.25,
+      "padding_mm": 170.0,
+      "nodes_rz": [
+        421,
+        1355
+      ],
+      "relative_residuals": [
+        9.674624315391457e-11,
+        2.352216077395066e-10
+      ],
+      "coupling": {
+        "field_singular_values_T_per_A": [
+          0.2706336935060325,
+          0.00030683704963866353
+        ],
+        "sampled_field_rank": 2,
+        "field_condition_number": 882.0111320478909,
+        "winding_shape_cosine": 0.9999964527696887,
+        "winding_abs_peak_T_per_A": [
+          0.015699122433253117,
+          0.02811497824118386
+        ],
+        "winding_relative_l2_error_vs_3d": [
+          0.0035585353801129154,
+          0.003656143494605371
+        ],
+        "c2_A_per_c1_A_at_minimum_field_norm": -0.5583778790436524,
+        "weak_l2_fraction_of_c1": 0.002663540508435852,
+        "weak_peak_T_per_c1_A": 4.186431067641945e-05,
+        "weak_shape_cosine_vs_3d": 0.9999174675017715,
+        "weak_l2_ratio_vs_3d": 1.0444294818331912,
+        "fixed_compensation_relative_l2_error_vs_3d": 0.04695709870792573,
+        "weak_profile_z_mm": [
+          515.0,
+          520.0,
+          525.0,
+          530.0,
+          535.0,
+          540.0,
+          545.0,
+          550.0,
+          555.0,
+          560.0,
+          565.0,
+          570.0,
+          575.0,
+          580.0,
+          585.0
+        ],
+        "weak_profile_T_per_c1_A": [
+          5.554309486324624e-07,
+          8.027988208446737e-07,
+          1.922522866516373e-06,
+          5.96586970313907e-06,
+          1.797648853257925e-05,
+          3.7852174750279896e-05,
+          3.5996617370001766e-05,
+          3.4051358243497587e-07,
+          -3.5605628009909506e-05,
+          -3.7984520331473676e-05,
+          -1.8170161599100065e-05,
+          -6.036647002970359e-06,
+          -1.9455424923820667e-06,
+          -8.384412056624668e-07,
+          -6.487902271332525e-07
+        ]
+      },
+      "paraxial": {
+        "low_drive": {
+          "fixed": {
+            "currents_A": [
+              -10.934,
+              -19.57
+            ],
+            "crossings_mm": [
+              549.9332973299325,
+              713.5820765394772
+            ],
+            "foil_height_per_unit_exit_height": 0.4122887835017974,
+            "foil_slope_per_mm_exit_height": 0.00802025049686558,
+            "peak_abs_bz_T": 0.7218643288651577
+          },
+          "c2_retuned": {
+            "currents_A": [
+              -10.934,
+              -19.58226947029275
+            ],
+            "crossings_mm": [
+              549.9284023819419,
+              708.9999999999981
+            ],
+            "foil_height_per_unit_exit_height": 0.4627485741013518,
+            "foil_slope_per_mm_exit_height": 0.008265132607150626,
+            "peak_abs_bz_T": 0.7222092847554692
+          }
+        },
+        "opposed_drive": {
+          "fixed": {
+            "currents_A": [
+              1500.0,
+              -863.3321171006158
+            ],
+            "crossings_mm": [
+              551.0640532643935,
+              714.9476633417112
+            ],
+            "foil_height_per_unit_exit_height": 0.37386210096740535,
+            "foil_slope_per_mm_exit_height": 0.007469225597253189,
+            "peak_abs_bz_T": 0.7402225173093235
+          },
+          "c2_retuned": {
+            "currents_A": [
+              1500.0,
+              -863.3468482605297
+            ],
+            "crossings_mm": [
+              551.0574026432365,
+              709.0000000000099
+            ],
+            "foil_height_per_unit_exit_height": 0.4349536355922678,
+            "foil_slope_per_mm_exit_height": 0.007766833118406697,
+            "peak_abs_bz_T": 0.7406300194560416
+          }
+        },
+        "aperture_row_derivative_at_minus10_and_0_A": {
+          "jacobian_per_A": [
+            [
+              0.8802410075366189,
+              1.5762735925053353
+            ],
+            [
+              0.28206377335470223,
+              0.5051957085429309
+            ]
+          ],
+          "singular_values_per_A": [
+            1.895849504568007,
+            4.4466688613936276e-05
+          ],
+          "condition_number": 42635.27516132222
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,241 @@
+{
+  "schema": "large-angle-flux-wave-check-v1",
+  "source": {
+    "reference": {
+      "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+      "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+      "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+      "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+    },
+    "source_sampling": {
+      "method": "angular_quadrature",
+      "runs": [
+        {
+          "emitted": 131072,
+          "seed": 43153
+        }
+      ]
+    },
+    "count": 131072,
+    "seed": 43153,
+    "c1_diameter_um": 200.0,
+    "gun_exit": 114696,
+    "launches_sha256": "8aa5b2a5f0f13a61dbab55ce7a10ee843d636ae69f2fc4e731d55a6a0d138947",
+    "stops_sha256": "76cb660725c544cfe3e2c2d9d967f61f7864d1f3e5963f34f45125aced03508c",
+    "specimen_mm": 1599.1999974999999
+  },
+  "before": {
+    "field_sha256": "42fca3c49ab603b83d903648e87a3bc63397db927fc1cf81bb875949938b67f8",
+    "c2_um": 2.85,
+    "waists_mm": [
+      545.5766730718,
+      772.25,
+      1002.5,
+      1204.0537521447,
+      1441.0455026994
+    ],
+    "geometric": {
+      "sample": 66750,
+      "sample_pA": 251.2361206921033,
+      "effective_rays": 14703.456577788178,
+      "effective_source_pairs": 431.03482649948114,
+      "rms_radius_nm": 0.1289772531947985,
+      "d95_nm": 0.46791468029541383,
+      "alpha95_mrad": 34.87294428136096,
+      "linear_focus": {
+        "rms_offset_nm": -1.0637715355122703,
+        "rms_radius_nm": 0.12671142887487474,
+        "d95_offset_nm": -0.41332570700113536,
+        "d95_nm": 0.46600869053211097
+      },
+      "d50_nm": 0.1849708558753001,
+      "d99_nm": 0.7151316756990752,
+      "above_38_mrad": {
+        "current_fraction": 0.008607473097543264,
+        "second_moment_nm2": 0.00022489061580906753
+      }
+    },
+    "wave": {
+      "d50_nm": 0.19342184504971807,
+      "d95_nm": 0.6042166145222155,
+      "alpha95_mrad": 35.101932726700376,
+      "fwhm_nm": 0.03833998255792632,
+      "sample_pA": 251.2361206921033,
+      "pixels": 1024,
+      "pitch_nm": 0.006,
+      "modes": 7,
+      "energy_sigma_eV": 0.3372910418309975,
+      "phase_residual_rms_nm": 0.0009222495572393694,
+      "residual_rms_nm": 0.008415693737302287,
+      "min_jacobian": 198.9970846602254,
+      "max_phase_step_rad": 0.5433741910405399,
+      "boundary_fraction": 0.0005156348277722822,
+      "warnings": [],
+      "outside_05_fraction": 0.0777591279302768,
+      "outside_10_fraction": 0.020128390983604263,
+      "outside_05_peak_ratio": 0.02066204385297117,
+      "third_harmonic_fraction": 0.0962954561295944
+    },
+    "aberrations": {
+      "threefold_rms_nm": 0.049047473484942906,
+      "energy_sigma_eV": 0.3372910418309975,
+      "effective_sensitivity_nm_per_eV": 0.24361637897799215,
+      "energy_rms_nm": 0.0821696222725821
+    },
+    "cc_mm": 2.2543386108483934,
+    "common_arrivals": {
+      "sample": 66750,
+      "sample_pA": 251.2361206921033,
+      "effective_rays": 14703.456577788178,
+      "effective_source_pairs": 431.03482649948114,
+      "rms_radius_nm": 0.1289772531947985,
+      "d95_nm": 0.46791468029541383,
+      "alpha95_mrad": 34.87294428136096,
+      "linear_focus": {
+        "rms_offset_nm": -1.0637715355122703,
+        "rms_radius_nm": 0.12671142887487474,
+        "d95_offset_nm": -0.41332570700113536,
+        "d95_nm": 0.46600869053211097
+      },
+      "d50_nm": 0.1849708558753001,
+      "d99_nm": 0.7151316756990752,
+      "above_38_mrad": {
+        "current_fraction": 0.008607473097543264,
+        "second_moment_nm2": 0.00022489061580906753
+      }
+    },
+    "common_aberrations": {
+      "threefold_rms_nm": 0.049047473484942906,
+      "energy_sigma_eV": 0.3372910418309975,
+      "effective_sensitivity_nm_per_eV": 0.24361637897799215,
+      "energy_rms_nm": 0.0821696222725821
+    },
+    "common_wave": {
+      "d50_nm": 0.19342184504971807,
+      "d95_nm": 0.6042166145222155,
+      "alpha95_mrad": 35.101932726700376,
+      "sample_pA": 251.2361206921033,
+      "phase_residual_rms_nm": 0.0009222495572393694,
+      "warnings": [],
+      "third_harmonic_fraction": 0.0962954561295944,
+      "outside_05_fraction": 0.0777591279302768,
+      "outside_10_fraction": 0.020128390983604263,
+      "outside_05_peak_ratio": 0.02066204385297117
+    }
+  },
+  "after": {
+    "field_sha256": "e82c63c516244a13fcf07b3302eb476c9c75a989c1f7079228a58bc6bd072fd0",
+    "c2_um": 2.85,
+    "waists_mm": [
+      545.5766730718,
+      772.25,
+      1004.8006879441999,
+      1204.0537521447,
+      1452.0251205099
+    ],
+    "geometric": {
+      "sample": 66750,
+      "sample_pA": 251.2361206921033,
+      "effective_rays": 14703.456577788178,
+      "effective_source_pairs": 431.03482649948114,
+      "rms_radius_nm": 0.12487122892396953,
+      "d95_nm": 0.4641672611844497,
+      "alpha95_mrad": 34.23896045245389,
+      "linear_focus": {
+        "rms_offset_nm": -0.9402334502540389,
+        "rms_radius_nm": 0.12311466108562326,
+        "d95_offset_nm": -0.14214523003548596,
+        "d95_nm": 0.4609622193577593
+      },
+      "d50_nm": 0.1779939594962362,
+      "d99_nm": 0.7039151643688347,
+      "above_38_mrad": {
+        "current_fraction": 0.0026983299591024587,
+        "second_moment_nm2": 5.794402450452077e-05
+      }
+    },
+    "wave": {
+      "d50_nm": 0.18485723203120943,
+      "d95_nm": 0.5992965521003414,
+      "alpha95_mrad": 34.47089878853712,
+      "fwhm_nm": 0.038991811724159886,
+      "sample_pA": 251.23612069210336,
+      "pixels": 1024,
+      "pitch_nm": 0.006,
+      "modes": 7,
+      "energy_sigma_eV": 0.3372910418309975,
+      "phase_residual_rms_nm": 0.0009296872751792878,
+      "residual_rms_nm": 0.008606739407675559,
+      "min_jacobian": 190.77908185877433,
+      "max_phase_step_rad": 0.4537974816838357,
+      "boundary_fraction": 0.0005278954868693786,
+      "warnings": [],
+      "outside_05_fraction": 0.07498884092635194,
+      "outside_10_fraction": 0.020239008400678816,
+      "outside_05_peak_ratio": 0.014837002982499842,
+      "third_harmonic_fraction": 0.0663941119919558
+    },
+    "aberrations": {
+      "threefold_rms_nm": 0.046142369413389714,
+      "energy_sigma_eV": 0.3372910418309975,
+      "effective_sensitivity_nm_per_eV": 0.2418531179429782,
+      "energy_rms_nm": 0.08157489012106224
+    },
+    "cc_mm": 2.2505311807870876,
+    "common_arrivals": {
+      "sample": 66750,
+      "sample_pA": 251.2361206921033,
+      "effective_rays": 14703.456577788178,
+      "effective_source_pairs": 431.03482649948114,
+      "rms_radius_nm": 0.12487122892396953,
+      "d95_nm": 0.4641672611844497,
+      "alpha95_mrad": 34.23896045245389,
+      "linear_focus": {
+        "rms_offset_nm": -0.9402334502540389,
+        "rms_radius_nm": 0.12311466108562326,
+        "d95_offset_nm": -0.14214523003548596,
+        "d95_nm": 0.4609622193577593
+      },
+      "d50_nm": 0.1779939594962362,
+      "d99_nm": 0.7039151643688347,
+      "above_38_mrad": {
+        "current_fraction": 0.0026983299591024587,
+        "second_moment_nm2": 5.794402450452077e-05
+      }
+    },
+    "common_aberrations": {
+      "threefold_rms_nm": 0.046142369413389714,
+      "energy_sigma_eV": 0.3372910418309975,
+      "effective_sensitivity_nm_per_eV": 0.2418531179429782,
+      "energy_rms_nm": 0.08157489012106224
+    },
+    "common_wave": {
+      "d50_nm": 0.18485723203120943,
+      "d95_nm": 0.5992965521003414,
+      "alpha95_mrad": 34.47089878853712,
+      "sample_pA": 251.23612069210336,
+      "phase_residual_rms_nm": 0.0009296872751792878,
+      "warnings": [],
+      "third_harmonic_fraction": 0.0663941119919558,
+      "outside_05_fraction": 0.07498884092635194,
+      "outside_10_fraction": 0.020239008400678816,
+      "outside_05_peak_ratio": 0.014837002982499842
+    }
+  },
+  "common_arrivals": 66750,
+  "scope": "Both full populations include every arrival at the physical specimen. The common wave and ray comparison uses only the intersection of launch IDs.",
+  "flux": {
+    "before_pA": 251.2361206921033,
+    "after_pA": 251.2361206921033,
+    "shared_pA": 251.2361206921033,
+    "lost_arrivals": 0,
+    "gained_arrivals": 0,
+    "identical_arrivals": true,
+    "lost_pA": 0.0,
+    "gained_pA": 0.0,
+    "delta_pA": 0.0,
+    "change_fraction": 0.0,
+    "exposure_factor": 1.0
+  }
+}

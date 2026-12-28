@@ -1,0 +1,106 @@
+"""Reference and illumination bundles through the calibrated FEM projector CLI."""
+
+from contextlib import redirect_stderr, redirect_stdout
+import hashlib
+from io import StringIO
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+from temsim.fem.profiles import default_fem_profile, input_file, load_profile
+from temsim.fem.relay import reference
+from tools.nanoprobe_total_field import projector_trace
+
+
+class ProjectorBundleTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+        self.output = self.root / "projection"
+        self.profile = load_profile(default_fem_profile())
+        # The test runner must retain its CPU affinity for subsequent suites.
+        self.limit = self.enterContext(patch.object(projector_trace, "limit_worker"))
+        self.enterContext(redirect_stdout(StringIO()))
+
+    def project(self, *options):
+        projector_trace.main([str(self.output), *options])
+        self.limit.assert_called_once_with()
+        report = load_profile(self.output / "projection.json")
+        path = self.output / "paths.npz"
+        self.assertEqual(report["path_sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
+        self.assertEqual(report["validation"]["status"], "PASS")
+        with np.load(path, allow_pickle=False) as data:
+            arrays = dict(data)
+        n = len(arrays["source_ids"])
+        for key in ("hit", "stop_index"):
+            np.testing.assert_array_equal(arrays[key], arrays["all_" + key][:n])
+        np.testing.assert_array_equal(arrays["source_ids"], arrays["all_ids"][:n])
+        np.testing.assert_allclose(arrays["xy_mm"][:, -1], arrays["final_mm"][:n], equal_nan=True)
+        return report, arrays
+
+    def test_default_camera_continues_reference_arrivals_by_id(self):
+        report, paths = self.project()
+        self.assertEqual(report["turned"], 0)
+        self.assertEqual(report["turn_checks"], [])
+        self.assertEqual(set(report["lens_profiles"]), {"DL", "IL", "P1", "P2"})
+        self.assertAlmostEqual(sum(report[k+"_pA"] for k in ("detector", "blocked", "missed", "turned")),
+                               report["sample_pA"])
+        self.assertEqual(report["geometry"]["detector"], "camera")
+        self.assertEqual(report["calibration"]["mode"], "diffraction")
+        self.assertAlmostEqual(report["validation"]["b_norm_mm"], 50., delta=.05)
+        with np.load(input_file(self.profile, "specimen_data"), allow_pickle=False) as data:
+            ids = data["source_ids"]
+            xy_mm = data["xy_um"] * .001
+            pA = data["current_nA"].sum() * 1000
+        np.testing.assert_array_equal(np.sort(paths["all_ids"]), np.sort(ids))
+        by_id = dict(zip(ids, xy_mm))
+        np.testing.assert_allclose(paths["xy_mm"][:, 0], [by_id[k] for k in paths["source_ids"]])
+        self.assertTrue(paths["all_hit"].all())
+        self.assertEqual(report["detector_rays"], len(ids))
+        self.assertAlmostEqual(report["detector_pA"], pA)
+
+    def trial(self):
+        # More arrivals than display paths. Per triplet, the central beam misses
+        # through the HAADF hole, the second ray hits, and the third clips.
+        ids = 201 + 2 * np.arange(66)
+        current = np.arange(1, len(ids)+1)**2 * 1.e-9
+        end = np.zeros((len(ids), 4))
+        end[:, 2] = np.tile([0., .05, .15], len(ids)//3)
+        path = self.root / "landings.npz"
+        np.savez(path, end=end, energy_eV=np.linspace(300000., 300001., len(ids)),
+                 ray_ids=ids, current_uA=current)
+        plan = dict(reference=reference(self.profile), field_sha256="trial",
+                    current_A=self.profile["current_A"], geometry="installed",
+                    mode="nano_probe", foil_diameter_um=60.)
+        result = dict(sample=len(ids), sample_nA=current.sum()*1000., field_sha256="trial",
+                      illumination=plan, landings_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        (self.root / "result.json").write_text(json.dumps(result), encoding="utf-8")
+        return ids, current
+
+    def test_trial_haadf_scores_all_rays_with_their_own_currents(self):
+        ids, current = self.trial()
+        report, paths = self.project("--incident", str(self.root), "--profile", str(default_fem_profile()),
+                                     "--detector", "haadf", "--target", "50",
+                                     "--objective-um", "200", "--selected-area-um", "1000")
+        self.assertEqual(len(paths["source_ids"]), 64)
+        self.assertEqual(report["specimen_rays"], len(ids))
+        self.assertEqual((report["detector_rays"], report["missed"], report["blocked"]), (22, 22, 22))
+        np.testing.assert_array_equal(np.sort(paths["all_ids"][paths["all_hit"]]), ids[1::3])
+        np.testing.assert_allclose(paths["current_uA"][np.argsort(paths["all_ids"])], current)
+        stops = report["geometry"]["stops"]
+        blocked = paths["all_stop_index"] >= 0
+        self.assertEqual({stops[i]["key"] for i in paths["all_stop_index"][blocked]}, {"objective_aperture"})
+        self.assertAlmostEqual(report["detector_pA"], 1.e6 * current[1::3].sum())
+
+    def test_reject_changed_trial_and_existing_destination(self):
+        self.trial()
+        (self.root / "landings.npz").write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "changed"):
+            self.project("--incident", str(self.root))
+        self.assertFalse(self.output.exists())
+        with self.assertRaises(SystemExit), redirect_stderr(StringIO()):
+            projector_trace.main([str(self.root)])
+        self.limit.assert_called_once_with()

@@ -1,0 +1,58 @@
+{
+  "schema": "objective-phase-audit-v1",
+  "field_sha256": "20147371d37cbe99975ff71ef85284669238bae17209c76f5e60721adcd951a3",
+  "landings_sha256": "8384fd6fca3677473e89a9a74d6b2771dfdc5f702e8576782393cb0f7b8e1c80",
+  "launches": 524288,
+  "seed": 98731,
+  "start_mm": 1593.0,
+  "specimen_mm": 1599.1999974999999,
+  "equal_current_strata": 8192,
+  "distinct_launches": 8192,
+  "energy_bins": 7,
+  "full_archive_phase_residual_rms_pm": 18.698444218597636,
+  "checks": [
+    {
+      "subdivisions": 1,
+      "steps": 194,
+      "max_step_um": 59.99791160005152,
+      "phase_residual_rms_pm": 18.82897753584048,
+      "backward_drift_pm": -22.85381715555819,
+      "geometric_focus_offset_nm": 0.3497226660816662,
+      "max_landing_change_pm": 0.0,
+      "warnings": [
+        "Phase-gradient mismatch is appreciable relative to D50."
+      ]
+    },
+    {
+      "subdivisions": 2,
+      "steps": 388,
+      "max_step_um": 29.998955800136784,
+      "phase_residual_rms_pm": 1.3571125469993928,
+      "backward_drift_pm": -2.071045075542527,
+      "geometric_focus_offset_nm": -0.2913765137702242,
+      "max_landing_change_pm": 41.39937609393818,
+      "warnings": []
+    },
+    {
+      "subdivisions": 4,
+      "steps": 776,
+      "max_step_um": 14.999477900179414,
+      "phase_residual_rms_pm": 0.5478776986643464,
+      "backward_drift_pm": -0.6581915544728735,
+      "geometric_focus_offset_nm": -0.3349445658950272,
+      "max_landing_change_pm": 43.986733380791094,
+      "warnings": []
+    },
+    {
+      "subdivisions": 8,
+      "steps": 1552,
+      "max_step_um": 7.499738950089707,
+      "phase_residual_rms_pm": 0.5255484965118149,
+      "backward_drift_pm": -0.5664884453073908,
+      "geometric_focus_offset_nm": -0.33777142353255013,
+      "max_landing_change_pm": 44.14814413133434,
+      "warnings": []
+    }
+  ],
+  "scope": "Only the last RK4 steps change. The fixed-field phase-gradient residual uses matched equal-current strata and seven energy groups. Focus is a geometric diagnostic with no refocusing. Backward drift uses independent linearized 300 keV transport from the axis, normalized to 33 mrad. Its sign refers to reverse integration. No new full-beam diameters are inferred from these controls."
+}

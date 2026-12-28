@@ -1,0 +1,29 @@
+{
+  "schema": "threefold-quadrature-v1",
+  "starting_A": {
+    "probe_hp1_hexapole": 2.4615246156919994,
+    "probe_hp2_hexapole": -25.67800946411293,
+    "probe_hpol_hexapole_x": 191.5386847577849,
+    "probe_hpol_hexapole_y": 31.388118732668488,
+    "probe_hpc_hexapole_x": -14715.174618422472,
+    "probe_hpc_hexapole_y": -23678.613287926182,
+    "qpolx": 0.029659807508116857,
+    "qpoly": -0.03726621903657325,
+    "objective_lens": -11.88654062985854,
+    "probe_tl22_lens": 157.85812888848176,
+    "probe_tl21_lens": 154.84824193577666,
+    "adapter_lens": -1.5051437784416049,
+    "probe_tl12_lens": -79.68252863711174,
+    "mini_condenser": 61.83419395201846,
+    "condenser_lens_3": -5.031059233324708
+  },
+  "C1_A": -5012.596129624859,
+  "C2_A": 2772.540013023121,
+  "diameter_um": 4.0,
+  "seed": 8107,
+  "count": 16384,
+  "steps": 9,
+  "threefold_weight": 8.0,
+  "energy_weight": 8.0,
+  "angle_target_mrad": 35.06
+}

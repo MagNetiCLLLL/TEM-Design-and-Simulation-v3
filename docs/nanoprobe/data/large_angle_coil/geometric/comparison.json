@@ -1,0 +1,355 @@
+{
+  "schema": "installed-large-angle-comparison-v1",
+  "source": {
+    "source_sampling": {
+      "method": "angular_quadrature",
+      "runs": [
+        {
+          "emitted": 1048576,
+          "seed": 302781
+        }
+      ]
+    },
+    "reference": {
+      "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+      "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+      "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+      "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+    },
+    "count": 1048576,
+    "seed": 302781,
+    "foil_diameter_um": 2.85,
+    "c1_diameter_um": 200.0,
+    "stops_sha256": "76cb660725c544cfe3e2c2d9d967f61f7864d1f3e5963f34f45125aced03508c",
+    "launches_sha256": "98997497c64add3b71925fe3fa47b229c6063423388616a6fbab067b85a4fb5a",
+    "gun_exit": 917560,
+    "c2_transmitted": 533278,
+    "specimen_mm": 1599.1999974999999
+  },
+  "alpha95_band_mrad": [
+    34.0,
+    36.0
+  ],
+  "measurement": "Geometric specimen-plane diameters about the current centroid. Both runs use the same incident sample, aperture, surviving ray IDs, parent IDs and absolute ray currents. One gun crossing and five column waists.",
+  "phase_convention": "Current-weighted gradient fit to all landing positions. Single mean energy, local Bz symmetric gauge, centered canonical pupil. W = sum Cnm rho^(n+1) cos(m(phi-azimuth))/(n+1) in nm. Signed m=0 coefficients. The radial edge terms can cancel. Effective full-column terms include the energy spread and source size.",
+  "before": {
+    "field_sha256": "b9ed875d64f9123677e3e0f64327edacd2a1b3bf7f664d936e2f49db189693c1",
+    "landings_sha256": "cccc1fa5f89999845a390bb60fa8bc756264439e7ce541ba78c1541d36a80709",
+    "geometric_probe": {
+      "sample": 533278,
+      "sample_pA": 249.19679614355562,
+      "effective_rays": 119667.12965172023,
+      "effective_source_pairs": 437.5319048664839,
+      "rms_radius_nm": 0.06089897287796624,
+      "d95_nm": 0.25550397945288816,
+      "alpha95_mrad": 35.10382737967665,
+      "linear_focus": {
+        "rms_offset_nm": -0.33262900085483754,
+        "rms_radius_nm": 0.060391989402279696,
+        "d95_offset_nm": -0.26498729660004994,
+        "d95_nm": 0.25270132797536915
+      },
+      "d50_nm": 0.05971601648053815,
+      "d99_nm": 0.4137295333061521,
+      "above_38_mrad": {
+        "current_fraction": 0.007792117010839824,
+        "second_moment_nm2": 3.8685104380528404e-05
+      }
+    },
+    "waists_mm": [
+      545.5766730718,
+      772.25,
+      1009.0005417515,
+      1204.0537521447,
+      1498.0435186556
+    ],
+    "current_A": {
+      "probe_hp2_hexapole": -18.039974376197996,
+      "probe_hp1_hexapole": 0.9226975470650608,
+      "probe_tl22_lens": 156.97337424875496,
+      "probe_tl21_lens": 147.1482995662507,
+      "adapter_lens": -16.354271427429868,
+      "probe_tl12_lens": -71.51550843816445,
+      "probe_hpol_hexapole_x": 114.72700759532316,
+      "probe_hpol_hexapole_y": 21.48273652171588,
+      "condenser_lens_1/physical-pack-0": -15652.340104297211,
+      "condenser_lens_3/physical-pack-2": -4.87726585399161,
+      "mini_condenser/physical-pack-3": 103.96314463195044,
+      "objective_lens/physical-pack-4": -22.72056451673436,
+      "objective_lens/physical-pack-5": -22.72056451673436,
+      "probe_hpc_hexapole_x": -9505.843574983459,
+      "probe_hpc_hexapole_y": -14766.019611170428,
+      "qpolx": 0.01415152233992557,
+      "qpoly": -0.022005675933554073,
+      "condenser_lens_2/physical-pack-1": 8730.73375878698
+    },
+    "phase_fit": {
+      "energy_eV": 300000.54631457134,
+      "axial_field_T": -7.119238849641695,
+      "max_canonical_radius": 0.039454437767897164,
+      "residual_rms_nm_by_phase_degree": {
+        "2": 0.06023759951237895,
+        "3": 0.059414766398087814,
+        "4": 0.05840359463245638,
+        "6": 0.05582145388051008
+      },
+      "terms": {
+        "C10": {
+          "value_nm": -1.0125933664496656,
+          "azimuth_deg": null,
+          "radial_edge_amplitude_nm": -0.039951301960773816
+        },
+        "C12": {
+          "value_nm": 0.33602953881701025,
+          "azimuth_deg": 6.0076102044139565,
+          "radial_edge_amplitude_nm": 0.013257856527430915
+        },
+        "C21": {
+          "value_nm": 17.18980340856773,
+          "azimuth_deg": -75.43996145834231,
+          "radial_edge_amplitude_nm": 0.026758553193619264
+        },
+        "C23": {
+          "value_nm": 55.497505877004876,
+          "azimuth_deg": -9.949247224911757,
+          "radial_edge_amplitude_nm": 0.08639034012354462
+        },
+        "C30": {
+          "value_nm": 982.191642132391,
+          "azimuth_deg": null,
+          "radial_edge_amplitude_nm": 0.06032312214210872
+        },
+        "C32": {
+          "value_nm": 895.5429242041287,
+          "azimuth_deg": -74.36306385402179,
+          "radial_edge_amplitude_nm": 0.055001430355263774
+        },
+        "C34": {
+          "value_nm": 37.253781659635905,
+          "azimuth_deg": -38.146387746512865,
+          "radial_edge_amplitude_nm": 0.00228801012440987
+        },
+        "C41": {
+          "value_nm": 6944.080732875336,
+          "azimuth_deg": -94.07520344733024,
+          "radial_edge_amplitude_nm": 0.016826670767196787
+        },
+        "C43": {
+          "value_nm": 96330.61340888077,
+          "azimuth_deg": 44.85419520343237,
+          "radial_edge_amplitude_nm": 0.233425211916016
+        },
+        "C45": {
+          "value_nm": 500.05344162640733,
+          "azimuth_deg": 1.5379423752120933,
+          "radial_edge_amplitude_nm": 0.0012117132493024935
+        },
+        "C50": {
+          "value_nm": 1926877.4841235273,
+          "azimuth_deg": null,
+          "radial_edge_amplitude_nm": 0.18421856583394922
+        },
+        "C52": {
+          "value_nm": 151627.72567987916,
+          "azimuth_deg": -83.15423440609513,
+          "radial_edge_amplitude_nm": 0.014496324958676055
+        },
+        "C54": {
+          "value_nm": 56210.654516089795,
+          "azimuth_deg": 0.42454546788803604,
+          "radial_edge_amplitude_nm": 0.0053740034044000625
+        },
+        "C56": {
+          "value_nm": 567693.0584071317,
+          "azimuth_deg": 15.999885786078588,
+          "radial_edge_amplitude_nm": 0.0542741310308164
+        }
+      },
+      "radial_regression": {
+        "energy_sigma_eV": 0.33601435424126314,
+        "fits": {
+          "radial": {
+            "linear_nm": -0.4073941677611081,
+            "cubic_nm": 945.4101580963918,
+            "linear_energy_slope_nm_per_eV": null,
+            "residual_rms_nm": 0.05991109647085215,
+            "residual_d95_nm": 0.24993337565397383
+          },
+          "radial_and_energy": {
+            "linear_nm": -0.3356659545238279,
+            "cubic_nm": 856.1972659373039,
+            "linear_energy_slope_nm_per_eV": -6.242673878828676,
+            "residual_rms_nm": 0.03251181168273782,
+            "residual_d95_nm": 0.14287642349854862
+          }
+        },
+        "scope": "Residuals of fitted slope, cubic radial and energy-dependent slope terms. Only diagnostic. Source correlations also affect the energy slope. All geometric probe sizes are measured before subtracting any fit."
+      },
+      "order6_fit_condition": 94.98621208047484,
+      "order6_holdout_rms_nm": 0.05571698916336338
+    }
+  },
+  "after": {
+    "field_sha256": "346dbce8ab45fc67cfd32fbb4c40aaac2a674446aee7deaebcba08d4ecab799b",
+    "landings_sha256": "57d67a79adad997140998d84ee3836b11067a374287483b91de486b1c35d545a",
+    "geometric_probe": {
+      "sample": 533278,
+      "sample_pA": 249.19679614355562,
+      "effective_rays": 119667.12965172023,
+      "effective_source_pairs": 437.5319048664839,
+      "rms_radius_nm": 0.04966390199404024,
+      "d95_nm": 0.20374360713146558,
+      "alpha95_mrad": 35.291572031566254,
+      "linear_focus": {
+        "rms_offset_nm": 0.4105878520311954,
+        "rms_radius_nm": 0.04868459645988472,
+        "d95_offset_nm": 0.40843591780845845,
+        "d95_nm": 0.20046961542502095
+      },
+      "d50_nm": 0.041205696292739714,
+      "d99_nm": 0.3749157250203455,
+      "above_38_mrad": {
+        "current_fraction": 0.009566973369776612,
+        "second_moment_nm2": 3.314031457202846e-05
+      }
+    },
+    "waists_mm": [
+      545.5766730718,
+      772.25,
+      1013.0204018241999,
+      1204.0537521447,
+      1510.0431009622
+    ],
+    "current_A": {
+      "probe_hp2_hexapole": -18.454456825743698,
+      "probe_hp1_hexapole": 0.8859397542891954,
+      "probe_tl22_lens": 156.72431841975717,
+      "probe_tl21_lens": 148.28926933233876,
+      "adapter_lens": -28.71644713448826,
+      "probe_tl12_lens": -63.55330167356549,
+      "probe_hpol_hexapole_x": 132.2249961779921,
+      "probe_hpol_hexapole_y": 30.53317252287169,
+      "condenser_lens_1/physical-pack-0": -15652.340104297211,
+      "condenser_lens_3/physical-pack-2": -4.8100502139116745,
+      "mini_condenser/physical-pack-3": 112.40531886710848,
+      "objective_lens/physical-pack-4": -68.50094897964328,
+      "objective_lens/physical-pack-5": -68.50094897964328,
+      "probe_hpc_hexapole_x": -9797.510148355082,
+      "probe_hpc_hexapole_y": -15014.368200505163,
+      "qpolx": 0.0177790927793788,
+      "qpoly": -0.024918918314489235,
+      "condenser_lens_2/physical-pack-1": 8730.73375878698
+    },
+    "phase_fit": {
+      "energy_eV": 300000.54631457134,
+      "axial_field_T": -11.531504503715707,
+      "max_canonical_radius": 0.039536655645780815,
+      "residual_rms_nm_by_phase_degree": {
+        "2": 0.048633816542078497,
+        "3": 0.04852754507842392,
+        "4": 0.04766674711080272,
+        "6": 0.045965947394023994
+      },
+      "terms": {
+        "C10": {
+          "value_nm": -1.2300384220411091,
+          "azimuth_deg": null,
+          "radial_edge_amplitude_nm": -0.048631605523318945
+        },
+        "C12": {
+          "value_nm": 0.29139273419979594,
+          "azimuth_deg": 35.452579830138745,
+          "radial_edge_amplitude_nm": 0.011520694189739871
+        },
+        "C21": {
+          "value_nm": 15.134015512614354,
+          "azimuth_deg": -44.975928913188675,
+          "radial_edge_amplitude_nm": 0.023656693060008043
+        },
+        "C23": {
+          "value_nm": 44.044873148078935,
+          "azimuth_deg": 13.486393319937847,
+          "radial_edge_amplitude_nm": 0.0688486174778011
+        },
+        "C30": {
+          "value_nm": -71.20992911437021,
+          "azimuth_deg": null,
+          "radial_edge_amplitude_nm": -0.004400888280367259
+        },
+        "C32": {
+          "value_nm": 667.1321744951208,
+          "azimuth_deg": -49.0373514785319,
+          "radial_edge_amplitude_nm": 0.04122984258945177
+        },
+        "C34": {
+          "value_nm": 30.363983513011007,
+          "azimuth_deg": -18.82943233834253,
+          "radial_edge_amplitude_nm": 0.0018765430727090628
+        },
+        "C41": {
+          "value_nm": 4515.239948459554,
+          "azimuth_deg": -66.63157795737106,
+          "radial_edge_amplitude_nm": 0.011032668142647745
+        },
+        "C43": {
+          "value_nm": 82715.63075328666,
+          "azimuth_deg": -46.34349321579888,
+          "radial_edge_amplitude_nm": 0.20210976929855942
+        },
+        "C45": {
+          "value_nm": 331.30684633478205,
+          "azimuth_deg": 26.450554889867313,
+          "radial_edge_amplitude_nm": 0.0008095247496749027
+        },
+        "C50": {
+          "value_nm": 2061342.4343053927,
+          "azimuth_deg": null,
+          "radial_edge_amplitude_nm": 0.1991360068614779
+        },
+        "C52": {
+          "value_nm": 121517.25611108563,
+          "azimuth_deg": -57.17163004881677,
+          "radial_edge_amplitude_nm": 0.01173917576430198
+        },
+        "C54": {
+          "value_nm": 46234.02576835897,
+          "azimuth_deg": 20.57640465085737,
+          "radial_edge_amplitude_nm": 0.004466438530260063
+        },
+        "C56": {
+          "value_nm": 309079.1949586409,
+          "azimuth_deg": -18.349408299547296,
+          "radial_edge_amplitude_nm": 0.029858598777045976
+        }
+      },
+      "radial_regression": {
+        "energy_sigma_eV": 0.33601435424126314,
+        "fits": {
+          "radial": {
+            "linear_nm": -1.0134672304201129,
+            "cubic_nm": 755.6914428453898,
+            "linear_energy_slope_nm_per_eV": null,
+            "residual_rms_nm": 0.04829543493663722,
+            "residual_d95_nm": 0.19736755308980986
+          },
+          "radial_and_energy": {
+            "linear_nm": -0.950485674282107,
+            "cubic_nm": 678.6004329216654,
+            "linear_energy_slope_nm_per_eV": -5.196958717983306,
+            "residual_rms_nm": 0.022993610962779795,
+            "residual_d95_nm": 0.10139969268884662
+          }
+        },
+        "scope": "Residuals of fitted slope, cubic radial and energy-dependent slope terms. Only diagnostic. Source correlations also affect the energy slope. All geometric probe sizes are measured before subtracting any fit."
+      },
+      "order6_fit_condition": 89.90210386595832,
+      "order6_holdout_rms_nm": 0.045810828125964535
+    }
+  },
+  "before_over_after": {
+    "d50_nm": 1.4492175076060996,
+    "d95_nm": 1.2540466081373742,
+    "rms_radius_nm": 1.2262220734342264
+  }
+}

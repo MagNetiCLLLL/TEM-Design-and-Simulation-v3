@@ -1,0 +1,88 @@
+{
+  "schema": "fem-illumination-v1",
+  "mode": "nano_probe_large_angle",
+  "reference": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+  },
+  "geometry": "installed",
+  "seed": 302781,
+  "count": 1048576,
+  "split": null,
+  "current_A": {
+    "probe_hp2_hexapole": -18.039974376197996,
+    "probe_hp1_hexapole": 0.9226975470650608,
+    "probe_tl22_lens": 156.97337424875496,
+    "probe_tl21_lens": 147.1482995662507,
+    "adapter_lens": -16.354271427429868,
+    "probe_tl12_lens": -71.51550843816445,
+    "probe_hpol_hexapole_x": 114.72700759532316,
+    "probe_hpol_hexapole_y": 21.48273652171588,
+    "condenser_lens_1/physical-pack-0": -15652.340104297211,
+    "condenser_lens_3/physical-pack-2": -4.87726585399161,
+    "mini_condenser/physical-pack-3": 103.96314463195044,
+    "objective_lens/physical-pack-4": -22.72056451673436,
+    "objective_lens/physical-pack-5": -22.72056451673436,
+    "probe_hpc_hexapole_x": -9505.843574983459,
+    "probe_hpc_hexapole_y": -14766.019611170428,
+    "qpolx": 0.01415152233992557,
+    "qpoly": -0.022005675933554073,
+    "condenser_lens_2/physical-pack-1": 8730.73375878698
+  },
+  "lenses_A": {
+    "C1": -15652.340104297211,
+    "C2": 8730.73375878698,
+    "C3": -4.87726585399161,
+    "ADL": -16.354271427429868,
+    "TL22": 156.97337424875496,
+    "TL21": 147.1482995662507,
+    "TL12": -71.51550843816445,
+    "Mini": 103.96314463195044,
+    "OL": -22.72056451673436
+  },
+  "focus_calibration": null,
+  "round_only": false,
+  "field_sha256": "b9ed875d64f9123677e3e0f64327edacd2a1b3bf7f664d936e2f49db189693c1",
+  "foil_diameter_um": 2.85,
+  "c1_diameter_um": 200.0,
+  "cc_correction": {
+    "schema": "large-angle-objective-v1",
+    "preserve_current": true,
+    "baseline_field_sha256": "e82c63c516244a13fcf07b3302eb476c9c75a989c1f7079228a58bc6bd072fd0",
+    "training_count": 16384,
+    "training_seed": 8107,
+    "target_alpha95_mrad": 35.0,
+    "target_column_waists": 5,
+    "method": "Lock C1, C2 and their stops. Shape the magnetic boundary in the objective gap at zero integrated perturbation. Optimize downstream windings and the boundary with fixed-exit energy pencils, then refine the weighted wave. Hold the field fixed in validation.",
+    "model": "Linear FEM column with a superposed harmonic vacuum solution in the objective bore. Inverse field design only. No hardware realization, saturation, heating or energy selection."
+  },
+  "objective_field": {
+    "schema": "objective-gap-wall-v2",
+    "center_mm": 1599.2,
+    "bore_radius_mm": 2.88,
+    "gap_mm": 5.4,
+    "offsets_mm": [
+      -1.8,
+      -0.9,
+      0.0,
+      0.9,
+      1.8
+    ],
+    "half_width_mm": 0.9,
+    "wall_delta_T": [
+      20.430945464265303,
+      9.725392094950028,
+      -30.243787595253753,
+      -1.424193589005187,
+      1.5116436250436116
+    ],
+    "period_mm": 80.0,
+    "harmonics": 480,
+    "propagation": "direct-harmonic-at-rk-nodes",
+    "rk_substeps": 8
+  },
+  "fixed_current_source": "70657c8f74e9c5d906329c4e90d465debe039b20a824854ccf4ef87c6ad30d1f"
+}

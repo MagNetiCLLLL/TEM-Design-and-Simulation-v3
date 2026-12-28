@@ -1,0 +1,87 @@
+{
+  "schema": "fem-illumination-v1",
+  "mode": "nano_probe_large_angle",
+  "reference": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+  },
+  "geometry": "installed",
+  "seed": 302781,
+  "count": 2097152,
+  "split": null,
+  "current_A": {
+    "probe_hp2_hexapole": -12.264079310766649,
+    "probe_hp1_hexapole": 0.5201573391324565,
+    "probe_tl22_lens": 156.60878388942064,
+    "probe_tl21_lens": 152.57099290619416,
+    "adapter_lens": -16.245518065592655,
+    "probe_tl12_lens": -38.147473559762794,
+    "probe_hpol_hexapole_x": 119.67298010223438,
+    "probe_hpol_hexapole_y": 41.454001211417065,
+    "condenser_lens_1/physical-pack-0": -15652.340104297211,
+    "condenser_lens_3/physical-pack-2": -4.945286454525429,
+    "mini_condenser/physical-pack-3": 121.0663575998189,
+    "objective_lens/physical-pack-4": -108.41415760669614,
+    "objective_lens/physical-pack-5": -108.41415760669614,
+    "probe_hpc_hexapole_x": -6700.471260850354,
+    "probe_hpc_hexapole_y": -10045.373624756892,
+    "qpolx": 0.020523345442295046,
+    "qpoly": -0.023112069010614116,
+    "condenser_lens_2/physical-pack-1": 8730.73375878698
+  },
+  "lenses_A": {
+    "C1": -15652.340104297211,
+    "C2": 8730.73375878698,
+    "C3": -4.945286454525429,
+    "ADL": -16.245518065592655,
+    "TL22": 156.60878388942064,
+    "TL21": 152.57099290619416,
+    "TL12": -38.147473559762794,
+    "Mini": 121.0663575998189,
+    "OL": -108.41415760669614
+  },
+  "focus_calibration": null,
+  "round_only": false,
+  "field_sha256": "cb05fc733fa85a40649b8106d77a14eba16ed4070e34a91f3ecd932752a1f5f6",
+  "foil_diameter_um": 2.85,
+  "c1_diameter_um": 200.0,
+  "cc_correction": {
+    "schema": "large-angle-geometric-v1",
+    "preserve_current": true,
+    "baseline_field_sha256": "346dbce8ab45fc67cfd32fbb4c40aaac2a674446aee7deaebcba08d4ecab799b",
+    "training_count": 16384,
+    "training_seed": 8107,
+    "target_alpha95_mrad": 35.0,
+    "target_column_waists": 5,
+    "method": "Geometric order and symmetry residuals with intensity containment and halo penalties. No chromatic coefficient, energy sensitivity or energy filter in the merit."
+  },
+  "objective_field": {
+    "schema": "objective-coil-fem-v1",
+    "main_A": -108.41415760669614,
+    "coil_at": [
+      -49767.19117971231,
+      -28083.323734360034,
+      -144706.2019069234,
+      176605.5023781404,
+      316936.22026912525,
+      -138055.9955472164,
+      -112897.601611426
+    ],
+    "rk_substeps": 8,
+    "basis_sha256": "4ad0f921656946fe3cc81736eac3b44e51f73691e2a940483d10be74a5d66a69"
+  },
+  "geometric_correction": {
+    "schema": "large-angle-geometric-v1",
+    "preserve_current": true,
+    "baseline_field_sha256": "346dbce8ab45fc67cfd32fbb4c40aaac2a674446aee7deaebcba08d4ecab799b",
+    "training_count": 16384,
+    "training_seed": 8107,
+    "target_alpha95_mrad": 35.0,
+    "target_column_waists": 5,
+    "method": "Geometric order and symmetry residuals with intensity containment and halo penalties. No chromatic coefficient, energy sensitivity or energy filter in the merit."
+  },
+  "fixed_current_source": "0dfc0f440b0ddd40d49a3a46cfd9beebced5599cd29e1c9afd990a4932dfd578"
+}

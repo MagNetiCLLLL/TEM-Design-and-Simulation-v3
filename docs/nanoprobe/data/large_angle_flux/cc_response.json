@@ -1,0 +1,146 @@
+{
+  "schema": "large-angle-fixed-exit-cc-v1",
+  "launches": 262144,
+  "seed": 69847,
+  "launches_sha256": "396fc9ec168971195a82ff332a3433ff2658f75a6fbe284ce6e3c880cc2b4d78",
+  "stops_sha256": "76cb660725c544cfe3e2c2d9d967f61f7864d1f3e5963f34f45125aced03508c",
+  "old_field": "42fca3c49ab603b83d903648e87a3bc63397db927fc1cf81bb875949938b67f8",
+  "new_field": "e82c63c516244a13fcf07b3302eb476c9c75a989c1f7079228a58bc6bd072fd0",
+  "gun_exit_mm": 450.0,
+  "effective_object_mm": 70.98209418959746,
+  "specimen_mm": 1599.1999974999999,
+  "kinetic_energy_eV": 300000.0,
+  "azimuths_per_radius": 8,
+  "energy_offsets_eV": [
+    -0.25,
+    -0.125,
+    0.0,
+    0.125,
+    0.25
+  ],
+  "strata": 512,
+  "common_strata": 511,
+  "distinct_common_ids": 511,
+  "before": {
+    "cc_mm": 2.2543383858314994,
+    "radius_step_change_mm": 1.2103261060047998e-08,
+    "energy_step_change_mm": 2.7342061947877028e-09,
+    "paraxial_focus_offset_nm": -27.224499653220725,
+    "pencils": [
+      {
+        "exit_radius_um": 0.5,
+        "rms_angle_mrad": 0.9792103211660173,
+        "focus_offsets_nm": [
+          -28.9974275270347,
+          -28.05814208979003,
+          -27.118846953504647,
+          -26.179542117474362,
+          -25.240227579636365
+        ],
+        "coarse_cc_mm": 2.254319968438999,
+        "fine_cc_mm": 2.2543199667787945
+      },
+      {
+        "exit_radius_um": 0.25,
+        "rms_angle_mrad": 0.48957805840695034,
+        "focus_offsets_nm": [
+          -29.076653233290532,
+          -28.137362046297078,
+          -27.19806115825354,
+          -26.25875056950458,
+          -25.31943027821317
+        ],
+        "coarse_cc_mm": 2.254333773046419,
+        "fine_cc_mm": 2.254333772151
+      },
+      {
+        "exit_radius_um": 0.125,
+        "rms_angle_mrad": 0.24478564109065568,
+        "focus_offsets_nm": [
+          -29.096484989496616,
+          -28.15719236008588,
+          -27.217890029478927,
+          -26.27857799917344,
+          -25.339256263880895
+        ],
+        "coarse_cc_mm": 2.2543372353694355,
+        "fine_cc_mm": 2.254337233094926
+      }
+    ],
+    "rms_nm_per_eV": 0.1695997198783697,
+    "coarse_nm_per_eV": 0.16959972008549817,
+    "step_change_rms_nm_per_eV": 3.39676785324598e-10,
+    "focus_response_mm": 2.2678035213096255,
+    "coarse_focus_response_mm": 2.2678035230899343,
+    "common_aperture": {
+      "rms_nm_per_eV": 0.1695997198783697,
+      "coarse_nm_per_eV": 0.16959972008549817,
+      "step_change_rms_nm_per_eV": 3.39676785324598e-10,
+      "focus_response_mm": 2.2678035213096255,
+      "coarse_focus_response_mm": 2.2678035230899343
+    },
+    "surviving_strata": 511
+  },
+  "after": {
+    "cc_mm": 2.2505309420083024,
+    "radius_step_change_mm": 1.4923053015536425e-08,
+    "energy_step_change_mm": 8.281668684162469e-10,
+    "paraxial_focus_offset_nm": -26.739970564979007,
+    "pencils": [
+      {
+        "exit_radius_um": 0.5,
+        "rms_angle_mrad": 0.9598183206337,
+        "focus_offsets_nm": [
+          -28.510786079329684,
+          -27.573088489174694,
+          -26.635380577201907,
+          -25.697662343860433,
+          -24.759933788853328
+        ],
+        "coarse_cc_mm": 2.2505113742858143,
+        "fine_cc_mm": 2.2505113743771084
+      },
+      {
+        "exit_radius_um": 0.25,
+        "rms_angle_mrad": 0.4798820805801861,
+        "focus_offsets_nm": [
+          -28.589215848117885,
+          -27.65151214899226,
+          -26.71379812680729,
+          -25.776073782991226,
+          -24.8383391146887
+        ],
+        "coarse_cc_mm": 2.2505260400575082,
+        "fine_cc_mm": 2.250526039201244
+      },
+      {
+        "exit_radius_um": 0.125,
+        "rms_angle_mrad": 0.23993765498742162,
+        "focus_offsets_nm": [
+          -28.608848239550216,
+          -27.671143008796605,
+          -26.73342745543608,
+          -25.79570157836863,
+          -24.85796537730226
+        ],
+        "coarse_cc_mm": 2.250529717348771,
+        "fine_cc_mm": 2.2505297165135794
+      }
+    ],
+    "rms_nm_per_eV": 0.16611437013899277,
+    "coarse_nm_per_eV": 0.1661143703382755,
+    "step_change_rms_nm_per_eV": 3.188807631452344e-10,
+    "focus_response_mm": 2.2637567153887628,
+    "coarse_focus_response_mm": 2.2637567171352346,
+    "common_aperture": {
+      "rms_nm_per_eV": 0.16611437013899277,
+      "coarse_nm_per_eV": 0.1661143703382755,
+      "step_change_rms_nm_per_eV": 3.188807631452344e-10,
+      "focus_response_mm": 2.2637567153887628,
+      "coarse_focus_response_mm": 2.2637567171352346
+    },
+    "surviving_strata": 511
+  },
+  "convention": "Signed Cc = E0 dz*/dE with kinetic energy in eV. Positive means a higher energy focuses farther downstream. z* minimizes centroid-referenced mean squared radius using the mechanical tangents at the fixed specimen surface.",
+  "scope": "The common virtual object is the median backward projection of gun exits inside 50 um radius. Cc uses contracting symmetric pencils at E0 and zero-radius, zero-step extrapolation. Full-aperture RMS and focus_response_mm use each plan's current strata around their individual energies. The separate common_aperture test uses identical IDs surviving all five energies in both plans. All tests fix gun-exit positions and slopes."
+}

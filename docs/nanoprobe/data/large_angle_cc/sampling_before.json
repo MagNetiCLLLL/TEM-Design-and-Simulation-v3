@@ -1,0 +1,69 @@
+{
+  "field_sha256": "0c730147c5b03e74728503710ee96d2f27074f0a0dc42b0cb79bd35f9b2141da",
+  "landings_sha256": "43b5a8066920abaa0ac7411698a3d0138547f6656876ca6da62b419b6642992b",
+  "halves": [
+    {
+      "half": 0,
+      "launches": 65536,
+      "geometric": {
+        "sample": 48714,
+        "sample_pA": 336.7898668808386,
+        "effective_rays": 7825.936917781398,
+        "effective_source_pairs": 633.5320713281958,
+        "rms_radius_nm": 0.18387345189190554,
+        "d95_nm": 0.6944139579521483,
+        "alpha95_mrad": 34.50753747144688,
+        "linear_focus": {
+          "rms_offset_nm": -0.25889351324881515,
+          "rms_radius_nm": 0.1837855184916978,
+          "d95_offset_nm": 0.8981411362480909,
+          "d95_nm": 0.6804106361855834
+        }
+      },
+      "wave": {
+        "d50_nm": 0.2524126572747188,
+        "d95_nm": 0.8740788798800724,
+        "alpha95_mrad": 34.73000495489173,
+        "outside_05_fraction": 0.16511188198799925,
+        "outside_05_peak_ratio": 0.08911356225595264,
+        "third_harmonic_fraction": 0.12247017279769683,
+        "sample_pA": 336.7898668808386,
+        "warnings": [
+          "Multiple half-height lobes. FWHM describes only the dominant peak."
+        ]
+      }
+    },
+    {
+      "half": 1,
+      "launches": 65536,
+      "geometric": {
+        "sample": 48752,
+        "sample_pA": 341.17946511577657,
+        "effective_rays": 7816.660304881448,
+        "effective_source_pairs": 646.8172839705136,
+        "rms_radius_nm": 0.1771249092123066,
+        "d95_nm": 0.6501795220766685,
+        "alpha95_mrad": 34.83698989361527,
+        "linear_focus": {
+          "rms_offset_nm": -0.28165689925211196,
+          "rms_radius_nm": 0.17701647194940395,
+          "d95_offset_nm": 1.200216781631969,
+          "d95_nm": 0.6404524738220374
+        }
+      },
+      "wave": {
+        "d50_nm": 0.2504898898979435,
+        "d95_nm": 0.8352279514626548,
+        "alpha95_mrad": 34.90992661129133,
+        "outside_05_fraction": 0.1551416925608946,
+        "outside_05_peak_ratio": 0.07993107745506096,
+        "third_harmonic_fraction": 0.11641507301554194,
+        "sample_pA": 341.17946511577657,
+        "warnings": [
+          "Multiple half-height lobes. FWHM describes only the dominant peak."
+        ]
+      }
+    }
+  ],
+  "scope": "Two halves of the same angular scramble. Use as a sampling diagnostic only. Absolute current is split between the two subsets."
+}

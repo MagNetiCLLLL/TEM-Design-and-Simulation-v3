@@ -1,0 +1,291 @@
+"""Calibrate and retrace FEM illumination modes on one absolutely weighted emission."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+
+from temsim.fem.coupled_condenser import coupled_defaults, coordinated_currents
+from temsim.fem.illumination import (
+    Condenser, LENSES, MODE_REPORT, compose_field, effective_source_mm, read_lenses,
+    restrict_aperture, set_lenses, split_defaults,
+)
+from temsim.fem.profiles import default_fem_profile, input_file, load_profile
+from temsim.fem.ray_paths import representative_indices
+from temsim.fem.relay import reference, trial_currents
+from temsim.fem.resources import limit_worker
+from temsim.fem.window_study import WindowStudy
+from temsim.paths import bundled_root
+from temsim.physics.fem_column_geometry import foil_intervals
+if __package__:
+    from .population_trace import _column, evaluate_population, prepare_population
+else:
+    from population_trace import _column, evaluate_population, prepare_population
+
+
+def trace(profile, mesh, table, rays, foil, output):
+    """Save a display subset from the scored population, never re-sample it."""
+    _, entering, weights, parents = rays
+    last = foil_intervals(mesh["z"], foil)[-1]
+
+    def record(mesh, table, exits, observations):
+        specimen = {}
+        end, loss, paths = _column(mesh, table, exits, observations, specimen=specimen)
+        groups = np.where(loss == -1, 3, np.where(loss > last, 2, 1))
+        selected = np.concatenate([representative_indices(np.flatnonzero(groups == g), 64)
+                                   for g in (1, 2, 3)])
+        z_mm = mesh["z"][observations]*1000.
+        np.savez_compressed(output / "paths.npz", z_mm=z_mm,
+                            xy_mm=paths[selected]*1000., groups=groups[selected],
+                            source_ids=entering[selected], field_sha=table["field_sha"])
+        ids = entering[loss == -1]
+        if mesh.get("capture_large_angle_entrance"):
+            # Two observations in the field-free drift after the foil and
+            # before C3. Use the actual observation spacing, in SI units.
+            z = mesh["z"][observations]
+            left, right = np.searchsorted(z, [.775, .860])
+            if not (.770 < z[left] < z[right] < .875):
+                raise ValueError("Cannot resolve the pre-C3 drift for pupil reconstruction")
+            xy = paths[loss == -1, left].astype(float)
+            slope = (paths[loss == -1, right].astype(float)-xy)/(z[right]-z[left])
+            specimen["entrance"] = np.column_stack((xy+(.860-z[left])*slope, slope))
+            specimen["entrance_z_m"] = .860
+        np.savez_compressed(output / "landings.npz", end=end[loss == -1], ray_ids=ids,
+                            parent_ids=parents[ids], current_uA=weights[ids], **specimen)
+        return end, loss, paths
+
+    # Resolve a waist close to the Mini reference and one in the OL fringe.
+    z = mesh.get("objective_base_z", mesh["z"])
+    dense = z[(abs(z - 1.5225) < .004) | (z > z[-1] - .012)]
+    if mesh.get("resolve_early_waists"):
+        dense = np.r_[dense, z[(abs(z-.547) < .003) | (abs(z-.777) < .003) | (abs(z-1.003) < .004)]]
+    if mesh.get("cc_calibration"):
+        dense = np.r_[dense, z[(abs(z-.772) < .004)]]
+    return evaluate_population(profile, mesh, table, *rays, column_runner=record,
+                               extra_observations_m=dense)
+
+
+def _fixed_plan(args):
+    """Return the fixed proposal directory and default launch count and seed."""
+    if args.outer_large_angle:
+        return "large_angle_outer", 524288, 98731
+    if args.geometric_large_angle:
+        return "large_angle_geometric", 524288, 98731
+    if args.coil_large_angle:
+        return "large_angle_coil", 524288, 98731
+    if args.objective_large_angle:
+        return "large_angle_objective", 524288, 98731
+    if args.flux_large_angle:
+        return "large_angle_flux", 262144, 69847
+    if args.cc_large_angle:
+        return "large_angle_cc", 131072, 43153
+    if args.threefold_large_angle:
+        return "large_angle_threefold", 65536, 19271
+    if args.higher_order_large_angle:
+        return "large_angle_higher_order", 65536, 19271
+    if args.fixed_large_angle:
+        return "large_angle_corrected/nano_probe_large_angle", 4096, 1249
+    return None, 4096, 1249
+
+
+def run(args):
+    profile = load_profile(args.profile)
+    folder, _, _ = _fixed_plan(args)
+    if folder:
+        if __package__:
+            from .large_angle_aperture import validate
+        else:
+            from large_angle_aperture import validate
+        proposal = bundled_root() / "docs/nanoprobe/data" / folder / "proposal.json"
+        args.output.mkdir(parents=True, exist_ok=False)
+        validate(proposal, args.output / "nano_probe_large_angle", args.gun_cache or args.output / "gun.npz",
+                 count=args.count, seed=args.seed, diameter=200., profile=profile)
+        return
+    request = load_profile(input_file(profile, "electrodes"))["request"]
+    foil, = (r for r in request["rings"] if r["key"] == "condenser_aperture_2")
+    args.output.mkdir(parents=True, exist_ok=False)
+    mesh, table, *rays = prepare_population(
+        profile, angular=True, count=args.count, seed=args.seed, gun_cache=args.gun_cache, record_gun=True)
+    source = effective_source_mm(rays[0])
+    original_stops = mesh["radius"]
+    study = WindowStudy(profile, table)
+    nominal = study.currents
+    split = None
+    if args.split:
+        from temsim.fem.split_condenser import SplitCondenser
+        split = SplitCondenser(profile, table, pitch_mm=args.pitch_mm, return_plate=True)
+    for mode in args.mode:
+        dest = args.output / mode
+        dest.mkdir()
+        settings = nominal.copy()
+        spot, aperture, angle = split_defaults(mode) if split and not args.manual else (590., None, None)
+        if args.coupled:
+            aperture = coupled_defaults(mode)[3]
+        mesh["radius"] = original_stops.copy()
+        diameter = restrict_aperture(mesh, foil, args.aperture_um if args.aperture_um is not None else aperture)
+        relay, focus_lens = args.relay, args.focus_lens
+        if args.coupled and mode != "micro_probe":
+            relay = relay or bundled_root() / "docs/nanoprobe/data/relay_screen_trial.json"
+        if split and not args.manual and mode != "micro_probe":
+            relay = relay or bundled_root() / "docs/nanoprobe/data/relay_screen_trial.json"
+            focus_lens = focus_lens or "C3"
+        if relay:
+            settings.update(trial_currents(profile, load_profile(relay)))
+        model = None
+        coupled = None
+        correction = None
+        round_only = (split is not None or args.coupled) and mode == "micro_probe"
+        if split or args.coupled:
+            model = Condenser(study, table, split, source, energy_ev=request["high_tension_v"],
+                              foil_mm=500*(foil["start_m"]+foil["stop_m"]), radius_mm=diameter*.0005,
+                              surface_mm=profile["specimen_upper_surface_z_mm"])
+            model.nominal = read_lenses(settings)
+            if args.coupled:
+                design, coupled = coordinated_currents(model, mode, spot_mm=args.spot_mm,
+                                                      second_mm=args.second_mm, foil_gain=args.foil_gain)
+                from temsim.fem.condenser_feedback import BeamResponse, adjust
+                monitor = BeamResponse(study, mesh, rays, round_only=round_only)
+                design, coupled = adjust(model, mode, monitor, design, coupled)
+                del monitor
+                # Intermediate C1/C2 trial currents need not image onto the relay.
+                model.relay(design, mode)
+            else:
+                design = model.propose(mode, spot_mm=args.spot_mm if args.spot_mm is not None else spot,
+                                       angle_mrad=args.angle_mrad if args.angle_mrad is not None else angle)
+            settings = set_lenses(settings, design)
+            if (args.coupled and mode == "nano_probe_large_angle"
+                    and args.relay is None and not args.baseline_large_angle):
+                from temsim.fem.large_angle import apply_correction
+                settings, correction = apply_correction(profile, settings)
+            if mode == "micro_probe":
+                # The Microprobe design does not run the Nanoprobe aberration correction.
+                for key in settings:
+                    if "hexapole" in key or key in ("qpolx", "qpoly"):
+                        settings[key] = 0.
+        settings = set_lenses(settings, dict(args.current))
+        trial = compose_field(study, settings, split, round_only=round_only)
+        focus = None
+        if focus_lens:
+            if __package__:
+                from .focus_control import calibrate_focus
+            else:
+                from focus_control import calibrate_focus
+            # With high angular magnification a small training sample can miss
+            # the actual RMS focus by tens of nm. Retain every transmitted ray.
+            complete = args.coupled and mode == "nano_probe_large_angle"
+            focus = calibrate_focus(study, mesh, trial, rays, settings, lens=focus_lens,
+                                    target_nm=args.focus_nm, strata=len(rays[0]) if complete else 128)
+            settings = set_lenses(settings, {focus_lens: focus["current_A"]})
+            trial = compose_field(study, settings, split, round_only=round_only)
+        excitation = read_lenses(settings)
+        plan = dict(schema="fem-illumination-v1", mode=mode, reference=reference(profile),
+                    geometry="split" if split else "installed", seed=args.seed, count=args.count,
+                    split=split.summary() if split else None, current_A=settings, lenses_A=excitation,
+                    focus_calibration=focus, round_only=round_only, field_sha256=str(trial["field_sha"]),
+                    effective_source_mm=source, foil_diameter_um=diameter,
+                    pencil=model.predict(excitation) if model else None)
+        if coupled is not None:
+            plan["coupled"] = coupled
+        if correction is not None:
+            plan["large_angle_correction"] = correction
+        print(mode, excitation, plan["pencil"], flush=True)
+        (dest / "proposal.json").write_text(json.dumps(plan, indent=2, allow_nan=False), encoding="utf-8")
+        if args.propose_only:
+            continue
+        report = trace(profile, mesh, trial, rays, foil, dest)
+        report["illumination"] = plan
+        report["landings_sha256"] = hashlib.sha256((dest / "landings.npz").read_bytes()).hexdigest()
+        selected = report[MODE_REPORT[mode]]
+        print(mode, selected["status"], report["geometric_probe"], flush=True)
+        print({k: v["waist_z_mm"] for k, v in selected["intervals"].items()}, flush=True)
+        (dest / "result.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
+
+
+def excitation(value):
+    lens, _, ampere = value.partition("=")
+    if lens not in LENSES or not np.isfinite(float(ampere)):
+        raise argparse.ArgumentTypeError("Specify a lens and signed current, e.g. C3=-4.3")
+    return lens, float(ampere)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--profile", type=Path, default=default_fem_profile())
+    parser.add_argument("--mode", nargs="+", choices=MODE_REPORT, default=["nano_probe"])
+    parser.add_argument("--count", type=int)
+    parser.add_argument("--seed", type=int)
+    parser.add_argument("--gun-cache", type=Path)
+    parser.add_argument("--split", action="store_true", help="Use the experimental two-gap FEM section")
+    parser.add_argument("--manual", action="store_true", help="Disable automatic split zoom, insert, relay and refocus")
+    parser.add_argument("--pitch-mm", type=float, default=1.)
+    parser.add_argument("--aperture-um", type=float, help="C2 insert diameter, bounded by the electrode opening")
+    parser.add_argument("--coupled", action="store_true", help="Jointly drive the two installed C1/C2 windings")
+    parser.add_argument("--baseline-large-angle", action="store_true",
+                        help="Use the original Large Angle relay before multipole correction")
+    fixed = parser.add_mutually_exclusive_group()
+    fixed.add_argument("--fixed-large-angle", action="store_true",
+                       help="Repeat the fitted Large Angle currents with 200 µm C1 and 13 µm C2 inserts")
+    fixed.add_argument("--higher-order-large-angle", action="store_true",
+                       help="Replay the higher-order Large Angle fit with 200 µm C1 and 13 µm C2 inserts")
+    fixed.add_argument("--threefold-large-angle", action="store_true",
+                       help="Replay the threefold and chromatic fit and reconstruct its specimen wave intensity")
+    fixed.add_argument("--cc-large-angle", action="store_true",
+                       help="Replay the Cc and sidelobe fit at fixed excitation with a wave reconstruction")
+    fixed.add_argument("--flux-large-angle", action="store_true",
+                       help="Replay the current-preserving Cc fit at fixed excitation with a wave reconstruction")
+    fixed.add_argument("--objective-large-angle", action="store_true",
+                       help="Replay the experimental objective field design with a 7-channel wave reconstruction. "
+                            "Use objective_wave.py for the finer energy comparison.")
+    fixed.add_argument("--coil-large-angle", action="store_true",
+                       help="Replay the experimental objective coil FEM with a 7-channel wave reconstruction. "
+                            "Use objective_wave.py for the finer energy comparison.")
+    fixed.add_argument("--geometric-large-angle", action="store_true",
+                       help="Replay the higher-order geometric correction with fixed coils and apertures. "
+                            "The 7-channel wave retains energy spread. Cc is a diagnostic only.")
+    fixed.add_argument("--outer-large-angle", action="store_true",
+                       help="Replay the C83, C90, threefold and outer current correction at fixed excitation "
+                            "and aperture sizes. The 7-channel wave retains energy spread. Cc is a diagnostic only.")
+    parser.add_argument("--spot-mm", type=float, help="First image from tip, weighted waist in coordinated mode")
+    parser.add_argument("--second-mm", type=float, help="Second image for installed Microprobe or Large Angle")
+    parser.add_argument("--foil-gain", type=float, help="Normal paraxial radius ratio from table entrance to C2 foil")
+    parser.add_argument("--angle-mrad", type=float, help="Split-design geometric edge target")
+    parser.add_argument("--focus-lens", choices=("C3", "Mini", "OL"))
+    parser.add_argument("--focus-nm", type=float, default=0., help="Tangent RMS offset, positive downstream")
+    parser.add_argument("--current", type=excitation, action="append", default=[], metavar="LENS=A")
+    parser.add_argument("--relay", type=Path, help="Validated downstream trial for installed geometry")
+    parser.add_argument("--propose-only", action="store_true")
+    args = parser.parse_args()
+    folder, count, seed = _fixed_plan(args)
+    if args.count is None:
+        args.count = count
+    if args.seed is None:
+        args.seed = seed
+    if folder and (
+            args.mode != ["nano_probe_large_angle"] or args.split or args.manual
+            or args.coupled or args.current or args.relay or args.propose_only or args.focus_lens
+            or args.aperture_um is not None or args.baseline_large_angle):
+        parser.error("Fixed Large Angle uses saved currents and apertures. Choose only the launch count and seed")
+    if args.baseline_large_angle and (not args.coupled or "nano_probe_large_angle" not in args.mode or args.relay):
+        parser.error("The Large Angle baseline requires coordinated Large Angle control without a relay override")
+    if args.focus_lens and "micro_probe" in args.mode:
+        parser.error("Microprobe uses a parallel beam. Probe refocusing is not applicable")
+    if args.focus_nm and not args.focus_lens:
+        parser.error("--focus-nm requires a --focus-lens")
+    if (args.split or args.coupled) and args.relay and "micro_probe" in args.mode:
+        parser.error("The Microprobe design does not use Nanoprobe relay settings")
+    if args.coupled and (args.split or args.manual or args.current or args.angle_mrad is not None):
+        parser.error("Use coordinated targets alone for the original two windings")
+    if not args.coupled and (args.second_mm is not None or args.foil_gain is not None):
+        parser.error("Second conjugate and foil gain require --coupled")
+    if not args.split and not args.coupled and (args.angle_mrad is not None or args.spot_mm is not None):
+        parser.error("Choose --coupled or --split for source-image controls")
+    limit_worker()
+    run(args)
+
+
+if __name__ == "__main__":
+    main()

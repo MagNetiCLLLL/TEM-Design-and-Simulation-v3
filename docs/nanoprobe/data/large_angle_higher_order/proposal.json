@@ -1,0 +1,61 @@
+{
+  "schema": "fem-illumination-v1",
+  "mode": "nano_probe_large_angle",
+  "reference": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+  },
+  "geometry": "installed",
+  "seed": 8107,
+  "count": 16384,
+  "split": null,
+  "current_A": {
+    "probe_hp2_hexapole": -73.34738895348502,
+    "probe_hp1_hexapole": 38.41982736278225,
+    "probe_tl22_lens": 158.5958867999346,
+    "probe_tl21_lens": 166.6287066526233,
+    "adapter_lens": 3.8378643858524164,
+    "probe_tl12_lens": -67.18108014263188,
+    "probe_hpol_hexapole_x": 671.3734898915108,
+    "probe_hpol_hexapole_y": -1171.7145318894936,
+    "condenser_lens_1/physical-pack-0": 18.927616981408367,
+    "condenser_lens_3/physical-pack-2": -5.471995274236478,
+    "mini_condenser/physical-pack-3": 28.62264464999403,
+    "objective_lens/physical-pack-4": -11.877317837254617,
+    "objective_lens/physical-pack-5": -11.877317837254617,
+    "probe_hpc_hexapole_x": -42400.21995157252,
+    "probe_hpc_hexapole_y": -77565.76925946784,
+    "qpolx": -0.168490115178403,
+    "qpoly": -0.05175241081684156,
+    "condenser_lens_2/physical-pack-1": -36.080543210700334
+  },
+  "lenses_A": {
+    "C1": 18.927616981408367,
+    "C2": -36.080543210700334,
+    "C3": -5.471995274236478,
+    "ADL": 3.8378643858524164,
+    "TL22": 158.5958867999346,
+    "TL21": 166.6287066526233,
+    "TL12": -67.18108014263188,
+    "Mini": 28.62264464999403,
+    "OL": -11.877317837254617
+  },
+  "focus_calibration": null,
+  "round_only": false,
+  "field_sha256": "81ece675f7379a5fa245355c0b8c8a9c8a78be9f574e41b5f95a3360c79ab597",
+  "foil_diameter_um": 13.0,
+  "c1_diameter_um": 200.0,
+  "higher_order_correction": {
+    "schema": "large-angle-higher-order-v1",
+    "baseline_field_sha256": "a5890f3e5a4fb5a68c6189d76769aedf5441e7276d819493c89d735a5d11ec8c",
+    "training_count": 16384,
+    "training_seed": 8107,
+    "target_alpha95_mrad": 35.0,
+    "target_column_waists": 5,
+    "method": "Joint C3 and signed relay optimization using azimuthal and radial sampling, followed by the current-weighted soft 95th percentile and RMS radius at the specimen. Fixed C1 and C2.",
+    "model": "Linear FEM, no thermal or saturation limits. No additional corrector elements."
+  }
+}

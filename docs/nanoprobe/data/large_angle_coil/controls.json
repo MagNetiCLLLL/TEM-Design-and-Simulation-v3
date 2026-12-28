@@ -1,0 +1,230 @@
+{
+  "schema": "objective-coil-controls-v1",
+  "count": 65536,
+  "seed": 19271,
+  "bins": 16,
+  "split_mm": 1575.0,
+  "fixed_aperture_um": 2.85,
+  "before": {
+    "field_sha256": "b9ed875d64f9123677e3e0f64327edacd2a1b3bf7f664d936e2f49db189693c1",
+    "arrivals": 33268,
+    "steps": [
+      {
+        "substeps": 1,
+        "steps_from_drift": 638,
+        "cc_mm": 1.0636115708227993,
+        "focus_nm": -3.036888380023258,
+        "backward_pm": -22.518395749455156,
+        "wave": {
+          "modes": 16,
+          "d50_nm": 0.057947601558510586,
+          "d95_nm": 0.41821742987892657,
+          "alpha95_mrad": 35.29153194236231,
+          "phase_residual_rms_nm": 0.01856127045581531,
+          "third_harmonic_fraction": 0.044254204707001046,
+          "outside_05_fraction": 0.03689129985416395,
+          "outside_10_fraction": 0.014695335219805384,
+          "sample_pA": 249.12173510411077,
+          "warnings": [
+            "Phase-gradient mismatch is appreciable relative to D50."
+          ]
+        }
+      },
+      {
+        "substeps": 4,
+        "steps_from_drift": 1298,
+        "cc_mm": 1.0636104976459804,
+        "focus_nm": -3.7196721768241043,
+        "backward_pm": -0.3222591053073153,
+        "wave": {
+          "modes": 16,
+          "d50_nm": 0.06599042012242055,
+          "d95_nm": 0.4115496305684396,
+          "alpha95_mrad": 35.29154147492159,
+          "phase_residual_rms_nm": 0.0006840219578882637,
+          "third_harmonic_fraction": 0.10898950437335825,
+          "outside_05_fraction": 0.03641387750316284,
+          "outside_10_fraction": 0.014816551202278415,
+          "sample_pA": 249.12173510411077,
+          "warnings": []
+        }
+      },
+      {
+        "substeps": 8,
+        "steps_from_drift": 2178,
+        "cc_mm": 1.063610496115456,
+        "focus_nm": -3.7224914317872995,
+        "backward_pm": -0.2305541180307184,
+        "wave": {
+          "modes": 16,
+          "d50_nm": 0.06604882709308303,
+          "d95_nm": 0.4115463616328401,
+          "alpha95_mrad": 35.291541469582256,
+          "phase_residual_rms_nm": 0.0006798178520253885,
+          "third_harmonic_fraction": 0.10925693349022539,
+          "outside_05_fraction": 0.03641428857830861,
+          "outside_10_fraction": 0.01481723402015057,
+          "sample_pA": 249.12173510411077,
+          "warnings": []
+        }
+      },
+      {
+        "substeps": 16,
+        "steps_from_drift": 3938,
+        "cc_mm": 1.0636104964010638,
+        "focus_nm": -3.7226707802965704,
+        "backward_pm": -0.22471886050797765,
+        "wave": {
+          "modes": 16,
+          "d50_nm": 0.0660488191448289,
+          "d95_nm": 0.41154638472398425,
+          "alpha95_mrad": 35.29154146924212,
+          "phase_residual_rms_nm": 0.0006797465968703158,
+          "third_harmonic_fraction": 0.10927353070318298,
+          "outside_05_fraction": 0.036414312948024684,
+          "outside_10_fraction": 0.01481727730518824,
+          "sample_pA": 249.12173510411083,
+          "warnings": []
+        }
+      }
+    ]
+  },
+  "after": {
+    "field_sha256": "346dbce8ab45fc67cfd32fbb4c40aaac2a674446aee7deaebcba08d4ecab799b",
+    "arrivals": 33268,
+    "steps": [
+      {
+        "substeps": 1,
+        "steps_from_drift": 638,
+        "cc_mm": 0.7817419363760482,
+        "focus_nm": -1.0110072602625217,
+        "backward_pm": -33.66087367191254,
+        "wave": {
+          "modes": 16,
+          "d50_nm": 0.060298241914059164,
+          "d95_nm": 0.38990728757417514,
+          "alpha95_mrad": 35.471601796033994,
+          "phase_residual_rms_nm": 0.028044531598448552,
+          "third_harmonic_fraction": 0.1157416718116898,
+          "outside_05_fraction": 0.0327429151685134,
+          "outside_10_fraction": 0.01388192351434004,
+          "sample_pA": 249.12173510411077,
+          "warnings": [
+            "Phase-gradient mismatch is appreciable relative to D50."
+          ]
+        }
+      },
+      {
+        "substeps": 4,
+        "steps_from_drift": 1298,
+        "cc_mm": 0.781738349349561,
+        "focus_nm": -1.6166477209174266,
+        "backward_pm": -0.2650147776451248,
+        "wave": {
+          "modes": 16,
+          "d50_nm": 0.050744916455456035,
+          "d95_nm": 0.37366618479228425,
+          "alpha95_mrad": 35.47160031191883,
+          "phase_residual_rms_nm": 0.0006494562551123233,
+          "third_harmonic_fraction": 0.03428947052032886,
+          "outside_05_fraction": 0.031524647129226854,
+          "outside_10_fraction": 0.013866123757249623,
+          "sample_pA": 249.12173510411077,
+          "warnings": []
+        }
+      },
+      {
+        "substeps": 8,
+        "steps_from_drift": 2178,
+        "cc_mm": 0.781738340735648,
+        "focus_nm": -1.6194892014984559,
+        "backward_pm": -0.12725212281605938,
+        "wave": {
+          "modes": 16,
+          "d50_nm": 0.050744585992016165,
+          "d95_nm": 0.3736118867493164,
+          "alpha95_mrad": 35.47160032299864,
+          "phase_residual_rms_nm": 0.0006476196038535496,
+          "third_harmonic_fraction": 0.03425202219452901,
+          "outside_05_fraction": 0.03152197132444169,
+          "outside_10_fraction": 0.013866288293616216,
+          "sample_pA": 249.12173510411083,
+          "warnings": []
+        }
+      },
+      {
+        "substeps": 16,
+        "steps_from_drift": 3938,
+        "cc_mm": 0.7817383381459071,
+        "focus_nm": -1.6196730903074372,
+        "backward_pm": -0.11849642161565474,
+        "wave": {
+          "modes": 16,
+          "d50_nm": 0.05074461635966699,
+          "d95_nm": 0.3736109982119696,
+          "alpha95_mrad": 35.47160032370703,
+          "phase_residual_rms_nm": 0.0006479748549949112,
+          "third_harmonic_fraction": 0.034253603441555876,
+          "outside_05_fraction": 0.031521799090073147,
+          "outside_10_fraction": 0.01386629901749347,
+          "sample_pA": 249.12173510411077,
+          "warnings": []
+        }
+      }
+    ]
+  },
+  "mesh_checks": [
+    {
+      "substeps": 8,
+      "steps_from_drift": 2178,
+      "cc_mm": 0.7816294058665906,
+      "focus_nm": -1.6194891896621153,
+      "backward_pm": -0.1271653031515374,
+      "wave": {
+        "modes": 16,
+        "d50_nm": 0.05081195699404608,
+        "d95_nm": 0.3717060512047125,
+        "alpha95_mrad": 35.48244549159926,
+        "phase_residual_rms_nm": 0.0006475465062223266,
+        "third_harmonic_fraction": 0.03707999083704919,
+        "outside_05_fraction": 0.031410184359374,
+        "outside_10_fraction": 0.013873464168225852,
+        "sample_pA": 249.1217351041107,
+        "warnings": []
+      },
+      "basis_sha256": "9bcbb8c4ae394edbab37cbe2379081ddc21396cfe9aa9bbab5057243525601c9",
+      "pitch_mm": 0.055,
+      "padding_mm": 260.0,
+      "nodes": 240126,
+      "raw_cc_mm": 0.7817598220388536,
+      "raw_focus_nm": 115.33788281352422,
+      "series_trim_A": -0.005007942142572578
+    },
+    {
+      "substeps": 8,
+      "steps_from_drift": 2178,
+      "cc_mm": 0.7817965288058909,
+      "focus_nm": -1.6194891989919225,
+      "backward_pm": -0.12729723475259316,
+      "wave": {
+        "modes": 16,
+        "d50_nm": 0.05076359034981019,
+        "d95_nm": 0.3747750227802964,
+        "alpha95_mrad": 35.4692385548759,
+        "phase_residual_rms_nm": 0.0006476584899065802,
+        "third_harmonic_fraction": 0.03339036504608014,
+        "outside_05_fraction": 0.03160682067787545,
+        "outside_10_fraction": 0.013863674219115656,
+        "sample_pA": 249.12173510411088,
+        "warnings": []
+      },
+      "basis_sha256": "2bcba3e47fc6e686594fd187674f24747435c32a6d2343130941991de7f81528",
+      "pitch_mm": 0.03,
+      "padding_mm": 260.0,
+      "nodes": 781228,
+      "raw_cc_mm": 0.7817314596236943,
+      "raw_focus_nm": -59.82005838743401,
+      "series_trim_A": 0.0024921596065025837
+    }
+  ]
+}

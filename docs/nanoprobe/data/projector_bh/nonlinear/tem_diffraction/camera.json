@@ -1,0 +1,471 @@
+{
+  "schema": "temsim-fem-tem-camera-v1",
+  "reference": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+  },
+  "source_sha256": "c180891adfdb35c3d3aa3d0b6e364c0dbfcebb7e3ec24a29c5635aa56521650f",
+  "source": "bundled",
+  "source_density": {
+    "central_radius_nm": 100.0,
+    "sample_pA": 1865.7376988047822,
+    "central_rays": 500,
+    "central_pA": 42.389449995103895,
+    "effective_rays": 334.25829056878416,
+    "rms_slope_mrad": 0.04104327654749695,
+    "density_pA_nm2": 0.0013492981003335007,
+    "method": "Uniform central flux estimated from weighted FEM Microprobe arrivals. Parallel, monochromatic wave at the nominal accelerating voltage."
+  },
+  "axes": {
+    "detector_axis_rotation_deg": 0.0,
+    "detector_flip_x": false,
+    "detector_flip_y": false,
+    "detector_orientation_status": "uncalibrated_identity"
+  },
+  "mode": "diffraction",
+  "target": 500.0,
+  "exposure_ms": 10000.0,
+  "seed": 4721,
+  "cells": 16,
+  "objective_um": 0.0,
+  "underfocus_nm": 0.0,
+  "current_pa": 0.029325176454515777,
+  "thickness_nm": 6.158846176941248,
+  "specimen": {
+    "energy_eV": 300000.0,
+    "pixels": 1024,
+    "pitch_nm": 0.008,
+    "cells": 16,
+    "vacuum": false,
+    "beam": "[110]",
+    "axis_x": "[001]",
+    "axis_y": "[1,-1,0]",
+    "wavelength_nm": 0.001968748889772767,
+    "thickness_nm": 6.158846176941248,
+    "lattice_nm": 0.544370237,
+    "period_nm": 0.384927886058828,
+    "column_separation_nm": 0.13609255925,
+    "slices": 32,
+    "abtem": "1.0.10",
+    "cutoff_mrad": 81.9510951431291,
+    "illumination": "Parallel, coherent, constant phase with raised-cosine edge",
+    "flat_radius_nm": 2.33472,
+    "illumination_radius_nm": 3.11296,
+    "effective_area_nm2": 21.733652813464712,
+    "incident_fraction": 1.0,
+    "transmitted_fraction": 0.9989332755914755,
+    "positive_roundoff": 0.0,
+    "cif_sha256": "b41985a5ec1dd921dca85da25b32076a2b8181beea224fede741ca2d973c7ad6",
+    "potential": "Static Si, Lobato, infinite projection by atomic plane"
+  },
+  "projection": {
+    "reference": {
+      "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+      "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+      "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+      "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+    },
+    "incident_sha256": "74805111e05052aeb0fb92b27bf0ff2c10bdf8696b052139ed356818b8d9ba5b",
+    "field": {
+      "schema": "fem-nonlinear-projector-v1",
+      "material_model": "nonlinear",
+      "compact": false,
+      "scope": "Joint DL/IL/P1/P2 nonlinear B-H solve. Incident OL remains the archived 3-D field.",
+      "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "geometry": "Installed downstream geometry",
+      "current_A": {
+        "OL": -11.714,
+        "DL": 7.16365402665174,
+        "IL": 14.658166245827573,
+        "P1": 3.4551258533289584,
+        "P2": 29.427561271255296
+      },
+      "axial_field_sha256": "ab2de430dfc12159202d54ea464a8f684739a4932d35e3e3fe0854d1bee23a0b",
+      "radial_field_sha256": "1c4c8b902bc9947e42e28c27deda382b9cded6da5d5983d590590e7677941488",
+      "windows_mm": {
+        "OL": [
+          1588.2273271070312,
+          1610.1726728929689
+        ],
+        "DL": [
+          1756.108956434732,
+          1969.1910435652683
+        ],
+        "IL": [
+          2073.0210994446475,
+          2140.7789005553527
+        ],
+        "P1": [
+          2175.4508826877163,
+          2330.349117312284
+        ],
+        "P2": [
+          2342.5210994446475,
+          2411.2789005553527
+        ]
+      },
+      "peak_z_mm": {
+        "OL": 1599.1999974999999,
+        "DL": 1864.7404286090991,
+        "IL": 2106.9317011175676,
+        "P1": 2251.076506782703,
+        "P2": 2377.071966469189
+      },
+      "signed_peak_t": {
+        "OL": -2.495463286017185,
+        "DL": 0.07228223650686336,
+        "IL": 0.29580824803517375,
+        "P1": 0.03741067038494218,
+        "P2": 0.3175475754326146
+      },
+      "materials": {
+        "armco_pure_iron": {
+          "label": "ARMCO Pure Iron (recrystallization annealed)",
+          "limit_T": 2.7793710850611286,
+          "peak_T": 2.4542264831646254,
+          "source_sha256": "b3306c48e295f80ad1c63e93854d495338682906665850121159a7e4e4c8a0e9",
+          "curve_sha256": "6dfa647959a0a2827169e10b8d476d9098459e1d7b159223728d7bcb4772b568"
+        }
+      },
+      "mesh": {
+        "pitch_mm": 0.5,
+        "nodes_rz": [
+          143,
+          882
+        ],
+        "padding_mm": 170.0,
+        "relative_residual": 8.968044952695864e-13
+      },
+      "calibration_history": [
+        {
+          "currents_A": [
+            7.18,
+            15.09,
+            3.39,
+            30.09
+          ],
+          "a": 482.8293950094455,
+          "b_mm": -536.4666572400988,
+          "iterations": 16,
+          "relative_residual": 2.3863806063820225e-12,
+          "peak_T": {
+            "armco_pure_iron": 2.459083363305276
+          }
+        },
+        {
+          "currents_A": [
+            7.164683633410244,
+            14.651264239968473,
+            3.4561490540320836,
+            29.416101341068373
+          ],
+          "a": 14.78049373348976,
+          "b_mm": -500.297644275018,
+          "iterations": 3,
+          "relative_residual": 8.13928174753884e-13,
+          "peak_T": {
+            "armco_pure_iron": 2.4541415138547076
+          }
+        },
+        {
+          "currents_A": [
+            7.163653605035752,
+            14.65816486815979,
+            3.455126047175401,
+            29.4275590991653
+          ],
+          "a": -0.007866208432207573,
+          "b_mm": -499.99963244794066,
+          "iterations": 2,
+          "relative_residual": 7.811885760785625e-13,
+          "peak_T": {
+            "armco_pure_iron": 2.4542264670590015
+          }
+        },
+        {
+          "currents_A": [
+            7.16365402665174,
+            14.658166245827573,
+            3.4551258533289584,
+            29.427561271255296
+          ],
+          "a": 2.9430141049185564e-09,
+          "b_mm": -499.9999999998825,
+          "iterations": 0,
+          "relative_residual": 8.968044952695864e-13,
+          "peak_T": {
+            "armco_pure_iron": 2.4542264831646254
+          }
+        }
+      ]
+    },
+    "geometry": {
+      "detector": "camera",
+      "detector_z_mm": 2986.65,
+      "sample_z_mm": 1599.1999974999999,
+      "active_shape": "square",
+      "inner_mm": 0.0,
+      "outer_mm": 28.672,
+      "pixels": 2048,
+      "pitch_um": 28.0,
+      "retracted_upstream": [
+        "haadf",
+        "flu_screen",
+        "df",
+        "bf"
+      ],
+      "lens_z_mm": {
+        "DL": 1896.9,
+        "IL": 2066.9,
+        "P1": 2246.9,
+        "P2": 2449.4
+      },
+      "planes_mm": {
+        "sample": 1599.2,
+        "objective_lens": 1599.2,
+        "objective_aperture": 1600.7,
+        "descan_deflector": 1686.9,
+        "image_diffraction_deflector": 1686.9,
+        "objective_stigmator": 1746.9,
+        "selected_area_aperture": 1824.4,
+        "diffraction_stigmator": 1839.4,
+        "diffraction_lens": 1896.9,
+        "intermediate_lens": 2066.9,
+        "projector_lens_1": 2246.9,
+        "projector_lens_2": 2449.4,
+        "projection_chamber_dpa_aperture": 2586.9,
+        "haadf": 2594.15,
+        "flu_screen": 2714.15,
+        "df": 2804.15,
+        "bf": 2874.15,
+        "camera": 2986.65
+      },
+      "stops": [
+        {
+          "start_mm": 1599.1999974999999,
+          "end_mm": 1601.9,
+          "radius_mm": 2.5,
+          "key": "grounded_liner"
+        },
+        {
+          "start_mm": 1601.9,
+          "end_mm": 1814.4,
+          "radius_mm": 2.88,
+          "key": "grounded_liner"
+        },
+        {
+          "start_mm": 1814.4,
+          "end_mm": 2986.65,
+          "radius_mm": 10.0,
+          "key": "grounded_liner"
+        },
+        {
+          "start_mm": 2586.8,
+          "end_mm": 2587.0,
+          "radius_mm": 6.0,
+          "key": "projection_chamber_dpa_aperture"
+        }
+      ]
+    },
+    "calibration": {
+      "schema": "fem-projector-calibration-v1",
+      "mode": "diffraction",
+      "detector": "camera",
+      "target": 500.0,
+      "currents_a": {
+        "OL": -11.714,
+        "DL": 7.16365402665174,
+        "IL": 14.658166245827573,
+        "P1": 3.4551258533289584,
+        "P2": 29.427561271255296
+      },
+      "energy_ev": 300000.0,
+      "sample_z_mm": 1599.1999974999999,
+      "detector_z_mm": 2986.65,
+      "a": 2.9430141049185564e-09,
+      "b_mm": -499.9999999998825,
+      "rotation_rad": 2.585449513274741,
+      "k0_per_mm": -0.5939718757040218,
+      "magnification": null,
+      "camera_length_mm": 499.9999999998825,
+      "cutoff_mrad": 20.0000000000047,
+      "limiting_bore": "grounded_liner",
+      "validation": {
+        "a": -1.2298807096527127e-06,
+        "b_mm": -499.9999992366089,
+        "relative_scale_error": 1.5267821451558916e-09,
+        "conjugacy_error": 1.2298807096527127e-06,
+        "tolerance": 0.001,
+        "status": "PASS",
+        "maximum_step_mm": 0.0249990991442246
+      },
+      "scope": "First-order canonical Larmor transport. Cutoff is the on-axis bore limit before the active detector. Excitations are simulation settings only."
+    },
+    "validation": {
+      "a_norm": 3.3526680267785926e-05,
+      "b_norm_mm": 499.99999423704503,
+      "relative_scale_error": 1.1525909893173036e-08,
+      "status": "PASS",
+      "canonical_step": 1e-08,
+      "xy_blocks": [
+        [
+          2.9288469097314898e-05,
+          -1.6316368092010435e-05
+        ],
+        [
+          1.6316368092010435e-05,
+          2.9288469097314898e-05
+        ],
+        [
+          424.64878572373124,
+          -263.9571992206419
+        ],
+        [
+          263.9571992206419,
+          424.64878572373124
+        ]
+      ]
+    }
+  },
+  "transfer": {
+    "pupil_mrad": 19.98532883952571,
+    "first_stop": "grounded_liner",
+    "edge_error_pixels": 0.0008216058713986626,
+    "padding": 5,
+    "u_step_mrad": 0.048065158441717944,
+    "reciprocal_pixel_nm_inv": 0.028444460812841164,
+    "axis_rotation_rad": -0.5561430147692131,
+    "subdivisions": 3,
+    "balance": 1.0,
+    "objective_pupil_loss": 0.0,
+    "final_or_angular_clip": 0.012415144399864131
+  },
+  "exit_wave_sha256": "4b9c7548a23aaeea04906464892325ede0c56216a1b842664c09fb6907115ea2",
+  "counts": {
+    "incident": 1830160,
+    "unresolved": 2037,
+    "blocked": 22941,
+    "missed": 0,
+    "detected": 1805182
+  },
+  "stats": {
+    "schema": "temsim-fem-camera-counts-v1",
+    "shape": [
+      2048,
+      2048
+    ],
+    "current_pa": 0.029325176454515777,
+    "exposure_ms": 10000.0,
+    "seed": 4721,
+    "probability": {
+      "incident": 1.0,
+      "unresolved": 0.001066724408524511,
+      "blocked": 0.012415144399864131,
+      "missed": 0.0,
+      "detected": 0.9865181311916114
+    },
+    "expected": {
+      "incident": 1830333.5495102333,
+      "unresolved": 1952.4614730038722,
+      "blocked": 22723.85531708541,
+      "missed": 0.0,
+      "detected": 1805657.232720144
+    },
+    "counts": {
+      "incident": 1830160,
+      "unresolved": 2037,
+      "blocked": 22941,
+      "missed": 0,
+      "detected": 1805182
+    },
+    "encoding": "Row-major pixel_id = y * width + x, one multiplicity per occupied pixel. Losses in order of unresolved, blocked, missed."
+  },
+  "audit": {
+    "status": "PASS",
+    "pixels": 4194304,
+    "occupied_pixels": 33306,
+    "counts": {
+      "incident": 1830160,
+      "unresolved": 2037,
+      "blocked": 22941,
+      "missed": 0,
+      "detected": 1805182
+    }
+  },
+  "scope": "Simulated integer camera landings. Static elastic Si, coherent finite illumination, isoplanatic transfer, ideal pixel response with Poisson dose. No phonons, readout, saturation, scintillator blur or measured detector calibration.",
+  "reflections": [
+    {
+      "hkl": [
+        1,
+        -1,
+        1
+      ],
+      "spacing_nm": 0.31429230287077037,
+      "angle_mrad": 6.2640696949624965,
+      "transmitted": true,
+      "roi_radius_px": 15.820303396183517,
+      "predicted_px": [
+        103.06445635320837,
+        43.52081999503934
+      ],
+      "electrons": 77494,
+      "centroid_px": [
+        103.04453247993393,
+        43.523021137120296
+      ],
+      "error_px": 0.020045092983479788
+    },
+    {
+      "hkl": [
+        2,
+        -2,
+        0
+      ],
+      "spacing_nm": 0.19246394302941403,
+      "angle_mrad": 10.229182977259722,
+      "transmitted": true,
+      "roi_radius_px": 15.820303396183517,
+      "predicted_px": [
+        96.31974152940762,
+        155.2869030246607
+      ],
+      "electrons": 59576,
+      "centroid_px": [
+        96.3048375184638,
+        155.28226131328051
+      ],
+      "error_px": 0.01561009374572865
+    },
+    {
+      "hkl": [
+        0,
+        0,
+        4
+      ],
+      "spacing_nm": 0.13609255925,
+      "angle_mrad": 14.466249298436697,
+      "transmitted": true,
+      "roi_radius_px": 15.820303396183517,
+      "predicted_px": [
+        219.76338950887032,
+        -136.08071252886288
+      ],
+      "electrons": 20483,
+      "centroid_px": [
+        219.66916467314357,
+        -136.02228677439828
+      ],
+      "error_px": 0.11086878935250342
+    }
+  ],
+  "files": {
+    "camera.npz": "e8a19f0e716b6f1a4890d4ef7e7399b0952088f82660aae9335e3eb381e84de2",
+    "camera.tif": "533d96789adecc2a4b90fd1e26be677a027c2e395b28ce6f0c5e1a7d36a5774d",
+    "camera.png": "544207497be2d01cfb6e65250dd3da02d4eaa0d171cc79e3873c58ba54a204bd",
+    "transfer.npz": "c0e7dfc6c07a885d02578bf0cd0622185bbfdb52cdea762d96034162cfb9260f"
+  }
+}

@@ -1,0 +1,332 @@
+"""TEM camera mode settings, exposure isolation and GUI result identity."""
+import hashlib
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+from PySide6.QtCore import QProcess
+from PySide6.QtGui import QPixmap
+from PySide6.QtWidgets import QApplication
+
+from temsim.fem.profiles import default_fem_profile, load_profile
+from temsim.fem.relay import reference
+from temsim.gui import fem_tem_camera as camera
+
+
+class TEMCameraDialogTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with patch.dict("os.environ", {"QT_QPA_PLATFORM": "offscreen"}):
+            cls.app = QApplication.instance() or QApplication([])
+        cls.manifest = default_fem_profile()
+        cls.profile = load_profile(cls.manifest)
+
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.object(camera, "bundled_root", return_value=self.root))
+        self.enterContext(patch.object(camera, "application_cache_root", return_value=self.root))
+        self.read = self.enterContext(patch.object(camera, "_read_camera"))
+        self.read.side_effect = self.example
+        for mode in ("imaging", "diffraction"):
+            folder = self.root / "docs/nanoprobe/data" / ("tem_" + mode)
+            folder.mkdir(parents=True)
+            (folder / "camera.npz").touch()
+            plot = QPixmap(100, 50)
+            plot.fill()
+            self.assertTrue(plot.save(str(folder / "camera.png")))
+
+    def example(self, directory, profile):
+        self.assertIs(profile, self.profile)
+        image = directory.name == "tem_imaging"
+        return np.ones((2, 2), dtype=int), dict(
+            mode="imaging" if image else "diffraction", target=400000 if image else 500,
+            underfocus_nm=70 if image else 0, objective_um=30 if image else 0,
+            source="bundled", cells=16, seed=4721, exposure_ms=10000, thickness_nm=6.15885, current_pa=1.,
+            counts=dict(detected=4, blocked=2, missed=1, unresolved=0, incident=7))
+
+    def dialog(self, **kwargs):
+        ui = camera.TEMCameraDialog(self.manifest, self.profile, **kwargs)
+        self.addCleanup(ui.close)
+        return ui
+
+    def write_trial(self, trial, field):
+        trial.mkdir(parents=True)
+        data = trial / "landings.npz"
+        np.savez(data, current_uA=[.02], label=field)
+        digest = hashlib.sha256(data.read_bytes()).hexdigest()
+        plan = dict(mode="micro_probe", field_sha256=field, reference=reference(self.profile),
+                    geometry="installed", coupled=dict(condition_number=900.))
+        report = dict(field_sha256=field, landings_sha256=digest, illumination=plan)
+        (trial / "result.json").write_text(json.dumps(report), encoding="utf-8")
+        return digest
+
+    def add_installed_example(self):
+        base = self.root / "docs/nanoprobe/data/installed_c12"
+        digest = self.write_trial(base / "micro_probe", "installed")
+        for name in ("tem_imaging", "tem_diffraction"):
+            dest = base / name
+            dest.mkdir()
+            (dest / "camera.npz").touch()
+            (dest / "camera.png").write_bytes((base.parent / name / "camera.png").read_bytes())
+
+        def example(directory, profile):
+            frame, meta = self.example(directory, profile)
+            if directory.parent == base:
+                meta.update(source="trial", source_sha256=digest, projection=dict(incident_sha256="installed"))
+            return frame, meta
+
+        self.read.side_effect = example
+        return base
+
+    def test_installed_and_split_frames_follow_the_selected_illumination(self):
+        base = self.add_installed_example()
+        ui = self.dialog()
+        for index, name in enumerate(("tem_imaging", "tem_diffraction")):
+            ui.mode.setCurrentIndex(index)
+            self.assertEqual(ui.source.currentText(), "Installed C1/C2 · Microprobe")
+            self.assertEqual(ui.arguments()[-2:], ["--illumination", str(base / "micro_probe")])
+            self.assertEqual(ui.output, base / name)
+            ui._show(base.parent / name, "Calculated")
+            self.assertIsNone(ui.output)
+            ui.source.setCurrentIndex(ui.source.findText("Split C1/C2 · reference"))
+            self.assertNotIn("--illumination", ui.arguments())
+            self.assertEqual(ui.output, base.parent / name)
+            ui._show(base / name, "Calculated")
+            self.assertIsNone(ui.output)
+            ui.defaults.click()
+            self.assertEqual(ui.output, base / name)
+        (base / "tem_diffraction/camera.npz").unlink()
+        ui.defaults.click()
+        self.assertIsNone(ui.output)
+        self.assertTrue(ui.picture.pixmap().isNull())
+
+    def test_current_coordinated_trial_takes_priority_and_never_reuses_a_bundled_frame(self):
+        base = self.add_installed_example()
+        trial = self.root / "current"
+        digest = self.write_trial(trial, "current")
+        ui = self.dialog(trial=trial)
+        self.assertEqual(ui.source.currentData(), "current")
+        self.assertIsNone(ui.output)
+        self.assertEqual(ui.arguments()[-2:], ["--illumination", str(trial)])
+        ui._show(base / "tem_imaging", "Calculated")
+        self.assertIsNone(ui.output)
+        result = self.root / "tem_imaging"
+        result.mkdir()
+        (result / "camera.png").write_bytes((base / "tem_imaging/camera.png").read_bytes())
+        frame, meta = self.example(result, self.profile)
+        meta.update(source="trial", source_sha256=digest, projection=dict(incident_sha256="installed"))
+        self.read.side_effect = None
+        self.read.return_value = frame, meta
+        ui._show(result, "Calculated")
+        self.assertIsNone(ui.output)
+        meta["projection"]["incident_sha256"] = "current"
+        ui._show(result, "Calculated")
+        self.assertEqual(ui.output, result)
+        ui.defaults.click()
+        self.assertIsNone(ui.output)
+        self.assertEqual(ui.source.currentData(), "current")
+
+    def test_installed_illumination_never_silently_switches_to_split_projector_examples(self):
+        self.add_installed_example()
+        ui = self.dialog()
+        self.read.reset_mock()
+        for model in ("nonlinear", "compact", "compact_linear"):
+            ui.material.setCurrentIndex(ui.material.findData(model))
+            self.assertIsNone(ui.output)
+            self.assertEqual(ui.source.currentData(), "installed")
+            self.assertIn("--illumination", ui.arguments())
+            self.assertEqual(self.dialog(projector_model=model).source.currentText(), "Split C1/C2 · reference")
+        self.read.assert_not_called()
+
+    def test_invalid_installed_geometry_removes_example_and_prevents_stale_run(self):
+        base = self.add_installed_example()
+        ui = self.dialog()
+        path = base / "micro_probe/result.json"
+        report = json.loads(path.read_text(encoding="utf-8"))
+        report["illumination"]["geometry"] = "split"
+        path.write_text(json.dumps(report), encoding="utf-8")
+        with patch.object(ui.process, "start") as worker:
+            ui.run.click()
+            worker.assert_not_called()
+        self.assertIsNone(ui.output)
+        self.assertEqual(self.dialog().source.currentText(), "Split C1/C2 · reference")
+
+    def test_camera_modes_and_defaults(self):
+        ui = self.dialog()
+        self.assertIn("4 camera hits", ui.status.text())
+        self.assertEqual(ui.output.name, "tem_imaging")
+        self.assertEqual(ui.arguments(), [
+            "--profile", str(self.manifest), "--mode", "imaging", "--target", "400000",
+            "--cells", "16", "--exposure-ms", "10000.0", "--seed", "4721",
+            "--underfocus-nm", "70.0", "--objective-um", "30.0"])
+        ui.underfocus.setValue(-30.)
+        self.assertIsNone(ui.output)
+        self.assertTrue(ui.picture.pixmap().isNull())
+        self.assertFalse(ui.folder.isEnabled())
+        ui.mode.setCurrentIndex(ui.mode.findData("diffraction"))
+        self.assertEqual(ui.output.name, "tem_diffraction")
+        self.assertNotIn("--underfocus-nm", ui.arguments())
+        self.assertNotIn("--objective-um", ui.arguments())
+        ui.diffraction_aperture.setValue(140.)
+        self.assertEqual(ui.arguments()[-2:], ["--objective-um", "140.0"])
+        ui.mode.setCurrentIndex(0)
+        self.assertEqual(ui.underfocus.value(), -30.)
+        self.assertIsNone(ui.output)
+        ui.defaults.click()
+        self.assertEqual(ui.output.name, "tem_imaging")
+
+    def test_compact_example_has_its_own_archive_and_clears_on_setting_changes(self):
+        base = self.root / "docs/nanoprobe/data/projector_bh/compact"
+        for name in ("tem_imaging", "tem_diffraction"):
+            dest = base / name
+            dest.mkdir(parents=True)
+            (dest / "camera.npz").touch()
+            (dest / "camera.png").write_bytes((base.parent.parent / name / "camera.png").read_bytes())
+
+        def example(directory, profile):
+            frame, meta = self.example(directory, profile)
+            meta["projection"] = {"field": {"material_model":"nonlinear","compact":True}}
+            return frame, meta
+
+        self.read.side_effect = example
+        ui = self.dialog(projector_model="compact")
+        self.assertEqual(ui.output, base / "tem_imaging")
+        ui.mode.setCurrentIndex(ui.mode.findData("diffraction"))
+        self.assertEqual(ui.output, base / "tem_diffraction")
+        ui.length.setValue(520.)
+        self.assertIsNone(ui.output)
+        self.assertTrue(ui.picture.pixmap().isNull())
+
+    def test_changed_settings_and_failed_worker_never_keep_previous_plot(self):
+        ui = self.dialog(mode="diffraction")
+        ui.seed.setValue(88)
+        ui.cells.setValue(22)
+        ui.exposure.setValue(30.)
+        ui.length.setValue(650.)
+        self.assertIsNone(ui.output)
+        with patch.object(ui.process, "start") as worker:
+            ui.run.click()
+            args = worker.call_args.args[1]
+            self.assertTrue(args[1].endswith("tem_camera.py"))
+            self.assertEqual(args[2], str(ui.destination))
+            self.assertEqual(args[-8:], ["--target", "650.0", "--cells", "22",
+                                         "--exposure-ms", "30.0", "--seed", "88"])
+            self.assertFalse(ui.run.isEnabled())
+            self.assertFalse(ui.length.isEnabled())
+            ui._finished(1, QProcess.CrashExit)
+        self.assertIn("Exposure stopped", ui.status.text())
+        self.assertTrue(ui.run.isEnabled())
+        self.assertFalse(ui.folder.isEnabled())
+        self.assertIsNone(ui.output)
+
+    def test_linear_shape_examples_are_independent_of_the_nonlinear_compact_trial(self):
+        base = self.root / "docs/nanoprobe/data/projector_bh/compact_linear"
+        for name in ("tem_imaging", "tem_diffraction"):
+            dest = base / name
+            dest.mkdir(parents=True)
+            (dest / "camera.npz").touch()
+            (dest / "camera.png").write_bytes((base.parent.parent / name / "camera.png").read_bytes())
+
+        def example(directory, profile):
+            frame, meta = self.example(directory, profile)
+            meta["projection"] = dict(field=dict(schema="fem-projector-field-v1", compact=True,
+                                                 material_model="linear", shape_normalization="isolated_bz2_integral"))
+            return frame, meta
+
+        self.read.side_effect = example
+        ui = self.dialog(projector_model="compact_linear")
+        for index, name in enumerate(("tem_imaging", "tem_diffraction")):
+            ui.mode.setCurrentIndex(index)
+            self.assertEqual(ui.output, base / name)
+            self.assertIn("design trial", ui.status.text())
+            self.assertIn("--compact-projector", ui.arguments())
+            self.assertNotIn("--nonlinear-projector", ui.arguments())
+            self.assertIn("Bz²", ui.material.toolTip())
+        ui.material.setCurrentIndex(ui.material.findData("compact"))
+        self.assertIsNone(ui.output)
+        ui._show(base / "tem_diffraction", "Calculated")
+        self.assertIn("material model", ui.status.text())
+        self.read.side_effect = self.example
+        ui.defaults.click()
+        self.assertEqual(ui.material.currentData(), "linear")
+        self.assertNotIn("Bz²", ui.material.toolTip())
+        self.assertIn("No saturation", ui.material.toolTip())
+
+    def test_nonlinear_projector_cannot_reuse_linear_camera_frames(self):
+        ui = self.dialog(projector_model="nonlinear")
+        self.read.assert_not_called()
+        for index in (0, 1):
+            ui.mode.setCurrentIndex(index)
+            self.assertIn("--nonlinear-projector", ui.arguments())
+            self.assertNotIn("--compact-projector", ui.arguments())
+            self.assertIsNone(ui.output)
+            self.assertIn("DL, IL, P1 and P2", ui.status.text())
+        dest = self.root / "docs/nanoprobe/data/tem_diffraction"
+        ui._show(dest, "Calculated")
+        self.assertIsNone(ui.output)
+        self.assertIn("material model", ui.status.text())
+        image, meta = self.example(dest, self.profile)
+        meta["projection"] = {"field": {"material_model": "nonlinear"}}
+        self.read.side_effect = None
+        self.read.return_value = image, meta
+        ui._show(dest, "Calculated")
+        self.assertEqual(ui.output, dest)
+        ui.material.setCurrentIndex(ui.material.findData("compact"))
+        self.assertIsNone(ui.output)
+        self.assertIn("design trial", ui.status.text())
+        self.assertEqual(ui.arguments()[-2:], ["--nonlinear-projector", "--compact-projector"])
+        ui._show(dest, "Calculated")
+        self.assertIsNone(ui.output)
+        self.assertIn("model or design", ui.status.text())
+        meta["projection"]["field"]["compact"] = True
+        ui._show(dest, "Calculated")
+        self.assertEqual(ui.output, dest)
+        self.read.side_effect = self.example
+        ui.defaults.click()
+        self.assertNotIn("--nonlinear-projector", ui.arguments())
+        self.assertEqual(ui.output, dest)
+        ui.material.setCurrentIndex(ui.material.findData("nonlinear"))
+        self.assertIsNone(ui.output)
+        self.assertTrue(ui.picture.pixmap().isNull())
+        with patch.object(ui.process, "start") as worker:
+            ui.run.click()
+            self.assertIn("--nonlinear-projector", worker.call_args.args[1])
+            self.assertFalse(ui.material.isEnabled())
+            ui._finished(1, QProcess.CrashExit)
+        self.assertTrue(ui.material.isEnabled())
+        self.assertIsNone(ui.output)
+
+    def test_current_trial_is_optional_and_bound_to_the_landing_digest(self):
+        trial = self.root / "incident"
+        trial.mkdir()
+        data = trial / "landings.npz"
+        np.savez(data, current_uA=[.02])
+        report = dict(field_sha256="field", landings_sha256=hashlib.sha256(data.read_bytes()).hexdigest(),
+                      illumination=dict(mode="micro_probe", field_sha256="field", reference=reference(self.profile)))
+        (trial / "result.json").write_text(json.dumps(report), encoding="utf-8")
+        ui = self.dialog(trial=trial)
+        self.assertEqual(ui.source.count(), 2)
+        self.assertNotIn("--illumination", ui.arguments())
+        ui.source.setCurrentIndex(1)
+        self.assertIsNone(ui.output)
+        self.assertEqual(ui.arguments()[-2:], ["--illumination", str(trial)])
+        ui._show(self.root / "docs/nanoprobe/data/tem_imaging", "Calculated")
+        self.assertIsNone(ui.output)
+        self.assertIn("illumination differ", ui.status.text())
+        data.write_bytes(b"changed")
+        with patch.object(ui.process, "start") as worker:
+            ui.run.click()
+            worker.assert_not_called()
+        self.assertIn("trial changed", ui.status.text())
+        self.assertEqual(self.dialog(trial=trial).source.count(), 1)
+
+    def test_mismatched_frame_cannot_appear_under_current_mode(self):
+        ui = self.dialog(mode="diffraction")
+        ui._show(ui.output.with_name("tem_imaging"), "Calculated")
+        self.assertIsNone(ui.output)
+        self.assertFalse(ui.folder.isEnabled())
+        self.assertTrue(ui.picture.pixmap().isNull())
+        self.assertIn("settings differ", ui.status.text())

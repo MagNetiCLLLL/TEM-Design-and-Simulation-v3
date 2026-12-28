@@ -1,0 +1,683 @@
+{
+  "schema": "fem-compact-convergence-v1",
+  "specimen": {
+    "energy_eV": 300000.0,
+    "illumination_radius_nm": 3.11296,
+    "cutoff_mrad": 81.9510951431291,
+    "wavelength_nm": 0.001968748889772767
+  },
+  "objective_um": 30.0,
+  "underfocus_nm": 70.0,
+  "axial_step_mm": 0.05,
+  "scope": "Compact nonlinear DL/IL/P1/P2 only. Fixed linear 3-D OL at the sample. Same camera and target on both meshes. No evidence of convergence from one mesh change.",
+  "fit": "C30 and C50 from a ninth-degree fit of the normalized transverse object shift to the inner 60 percent of u = wavelength * spatial frequency. C10 includes underfocus. The camera transfer cs_mm is a separate fifth-degree fit between 12 and 60 percent.",
+  "chromatic": "Cc = E0 times the derivative of positive underfocus with respect to kinetic energy, opposite to the C10 derivative. Winding currents, camera and normalization held fixed.",
+  "results": [
+    {
+      "pitch_mm": 0.5,
+      "field": {
+        "schema": "fem-nonlinear-projector-v1",
+        "material_model": "nonlinear",
+        "compact": true,
+        "scope": "Joint DL/IL/P1/P2 nonlinear B-H solve. Incident OL remains the archived 3-D field.",
+        "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+        "geometry": "Compact independent returns (design trial)",
+        "current_A": {
+          "OL": -11.714,
+          "DL": 2.8833417323139496,
+          "IL": 14.682807682345207,
+          "P1": 13.893355798086573,
+          "P2": 14.89260665130671
+        },
+        "axial_field_sha256": "0e518737da1cc18d569574c1211830487378eac98b8ab0f4c437a0cae47a725d",
+        "radial_field_sha256": "4cd136a322b0e5467d1e2fc6f3d45b99fc7f4d03bf8ab26696bae491f65a8fed",
+        "windows_mm": {
+          "OL": [
+            1588.2273271070312,
+            1610.1726728929689
+          ],
+          "DL": [
+            1828.7710994446475,
+            1896.5289005553527
+          ],
+          "IL": [
+            2073.0210994446475,
+            2140.7789005553527
+          ],
+          "P1": [
+            2219.0210994446475,
+            2286.7789005553527
+          ],
+          "P2": [
+            2343.0210994446475,
+            2410.7789005553527
+          ]
+        },
+        "peak_z_mm": {
+          "OL": 1599.1999974999999,
+          "DL": 1862.690502479279,
+          "IL": 2106.9816993158556,
+          "P1": 2252.9764383176575,
+          "P2": 2376.9719700726127
+        },
+        "signed_peak_t": {
+          "OL": -2.495463286017185,
+          "DL": 0.10135751752136535,
+          "IL": 0.5036475372615604,
+          "P1": 0.47996244990785125,
+          "P2": 0.5097718048990345
+        },
+        "materials": {
+          "armco_pure_iron": {
+            "label": "ARMCO Pure Iron (recrystallization annealed)",
+            "limit_T": 2.7793710850611286,
+            "peak_T": 2.5282973263120208,
+            "source_sha256": "b3306c48e295f80ad1c63e93854d495338682906665850121159a7e4e4c8a0e9",
+            "curve_sha256": "6dfa647959a0a2827169e10b8d476d9098459e1d7b159223728d7bcb4772b568"
+          }
+        },
+        "mesh": {
+          "pitch_mm": 0.5,
+          "nodes_rz": [
+            144,
+            629
+          ],
+          "padding_mm": 170.0,
+          "relative_residual": 2.3836075088839503e-11
+        },
+        "calibration_history": [
+          {
+            "currents_A": [
+              2.883,
+              14.68,
+              13.89,
+              14.89
+            ],
+            "a": 400159.3668050171,
+            "b_mm": -16.109696549308435,
+            "iterations": 11,
+            "relative_residual": 1.7743736061116646e-12,
+            "peak_T": {
+              "armco_pure_iron": 2.5281845349481324
+            }
+          },
+          {
+            "currents_A": [
+              2.8833419699172835,
+              14.682807197033252,
+              13.89335517686525,
+              14.892606168655151
+            ],
+            "a": 399999.6846191065,
+            "b_mm": 0.01071298767109151,
+            "iterations": 1,
+            "relative_residual": 2.3828368311657355e-11,
+            "peak_T": {
+              "armco_pure_iron": 2.5282973054582296
+            }
+          },
+          {
+            "currents_A": [
+              2.8833417323139496,
+              14.682807682345207,
+              13.893355798086573,
+              14.89260665130671
+            ],
+            "a": 399999.999999877,
+            "b_mm": 2.4330956326865283e-09,
+            "iterations": 0,
+            "relative_residual": 2.3836075088839503e-11,
+            "peak_T": {
+              "armco_pure_iron": 2.5282973263120208
+            }
+          }
+        ]
+      },
+      "calibration": {
+        "schema": "fem-projector-calibration-v1",
+        "mode": "imaging",
+        "detector": "camera",
+        "target": 400000.0,
+        "currents_a": {
+          "OL": -11.714,
+          "DL": 2.8833417323139496,
+          "IL": 14.682807682345207,
+          "P1": 13.893355798086573,
+          "P2": 14.89260665130671
+        },
+        "energy_ev": 300000.0,
+        "sample_z_mm": 1599.1999974999999,
+        "detector_z_mm": 2986.65,
+        "a": 399999.999999877,
+        "b_mm": 2.4330956326865283e-09,
+        "rotation_rad": 4.6369378648743504,
+        "k0_per_mm": -0.5939718757040218,
+        "magnification": 399999.999999877,
+        "camera_length_mm": null,
+        "cutoff_mrad": 10.833913703272644,
+        "limiting_bore": "objective_aperture",
+        "validation": {
+          "a": 400000.00186799385,
+          "b_mm": -0.0004769914124469356,
+          "relative_scale_error": 4.669984621230583e-09,
+          "conjugacy_error": 0.0004769914124469356,
+          "tolerance": 0.02,
+          "status": "PASS",
+          "maximum_step_mm": 0.0249990991442246
+        },
+        "scope": "First-order canonical Larmor transport. Cutoff is the on-axis bore limit before the active detector. Excitations are simulation settings only."
+      },
+      "production": {
+        "subdivisions": 2,
+        "validation": {
+          "a_norm": 400000.0020365706,
+          "b_norm_mm": 0.004632893571591198,
+          "relative_scale_error": 5.091426391601317e-09,
+          "status": "PASS",
+          "canonical_step": 1e-08,
+          "xy_blocks": [
+            [
+              -30151.829715016283,
+              -398861.96709399734
+            ],
+            [
+              398861.96709399734,
+              -30151.829715016283
+            ],
+            [
+              0.0002480040244872824,
+              0.00462625084161345
+            ],
+            [
+              -0.00462625084161345,
+              0.0002480040244872824
+            ]
+          ]
+        },
+        "pupil_mrad": 10.833482708635591,
+        "camera_transfer": {
+          "cs_mm": 1.107804697661866,
+          "max_shift_nm": 0.6515172203284599,
+          "max_tangential_nm": 0.0001069045144935129,
+          "phase_edge_rad": -0.9286133006322611
+        },
+        "near_axis": {
+          "radius_fraction": 0.6,
+          "samples": 162,
+          "C10_nm": -70.01157945675448,
+          "C10_raw_nm": -0.011579456754477198,
+          "C30_mm": 1.1078026313815506,
+          "C50_mm": 9.917377879554174,
+          "all_radii_max_error_pm": 1.6712555513489265e-05,
+          "condition": 914.4896183482518
+        },
+        "sensitivity": [
+          {
+            "radius_fraction": 0.4,
+            "samples": 108,
+            "C10_nm": -70.01157945562043,
+            "C10_raw_nm": -0.011579455620440597,
+            "C30_mm": 1.1078026303594566,
+            "C50_mm": 9.917602763911402,
+            "all_radii_max_error_pm": 0.0006209651010012358,
+            "condition": 910.7133014663267
+          },
+          {
+            "radius_fraction": 0.8,
+            "samples": 216,
+            "C10_nm": -70.01157945647442,
+            "C10_raw_nm": -0.01157945647442605,
+            "C30_mm": 1.1078026311717224,
+            "C50_mm": 9.917406774382892,
+            "all_radii_max_error_pm": 3.866874810805332e-08,
+            "condition": 916.5724347144313
+          }
+        ],
+        "chromatic": {
+          "Cc_mm": 1.9713725120906702,
+          "d_underfocus_nm_per_eV": 6.571241706968901,
+          "energy_steps_eV": [
+            0.3,
+            1.0,
+            3.0
+          ],
+          "Cc_by_step_mm": [
+            1.9713725119534298,
+            1.9713725120906702,
+            1.971372508580685
+          ],
+          "Cc_paraxial_by_step_mm": [
+            1.9713725036881458,
+            1.9713725004745994,
+            1.971372498846212
+          ]
+        }
+      },
+      "refined": {
+        "subdivisions": 4,
+        "validation": {
+          "a_norm": 400000.00196113344,
+          "b_norm_mm": 0.0007569785727323216,
+          "relative_scale_error": 4.902833694586661e-09,
+          "status": "PASS",
+          "canonical_step": 1e-08,
+          "xy_blocks": [
+            [
+              -30151.832121203435,
+              -398861.96683645016
+            ],
+            [
+              398861.96683645016,
+              -30151.832121203435
+            ],
+            [
+              5.3899012119568316e-05,
+              0.0007550572535035985
+            ],
+            [
+              -0.0007550572535035985,
+              5.3899012119568316e-05
+            ]
+          ]
+        },
+        "pupil_mrad": 10.833482708635591,
+        "camera_transfer": {
+          "cs_mm": 1.1078047618663847,
+          "max_shift_nm": 0.6516222452862624,
+          "max_tangential_nm": 0.00010425519770280467,
+          "phase_edge_rad": -0.9267983962428541
+        },
+        "near_axis": {
+          "radius_fraction": 0.6,
+          "samples": 162,
+          "C10_nm": -70.00189243117225,
+          "C10_raw_nm": -0.0018924311722541402,
+          "C30_mm": 1.1078026959566385,
+          "C50_mm": 9.91734551596188,
+          "all_radii_max_error_pm": 1.9650169536103218e-05,
+          "condition": 914.4896183482518
+        },
+        "sensitivity": [
+          {
+            "radius_fraction": 0.4,
+            "samples": 108,
+            "C10_nm": -70.00189242925958,
+            "C10_raw_nm": -0.0018924292595892261,
+            "C30_mm": 1.1078026949740947,
+            "C50_mm": 9.91749725250671,
+            "all_radii_max_error_pm": 0.0003472831037042726,
+            "condition": 910.7133014663267
+          },
+          {
+            "radius_fraction": 0.8,
+            "samples": 216,
+            "C10_nm": -70.0018924294041,
+            "C10_raw_nm": -0.0018924294040947617,
+            "C30_mm": 1.1078026953674067,
+            "C50_mm": 9.917399676411241,
+            "all_radii_max_error_pm": 2.651602760061697e-07,
+            "condition": 916.5724347144313
+          }
+        ],
+        "chromatic": {
+          "Cc_mm": 1.9713725090573582,
+          "d_underfocus_nm_per_eV": 6.571241696857861,
+          "energy_steps_eV": [
+            0.3,
+            1.0,
+            3.0
+          ],
+          "Cc_by_step_mm": [
+            1.9713725109042333,
+            1.9713725090573582,
+            1.9713725064553536
+          ],
+          "Cc_paraxial_by_step_mm": [
+            1.9713725036881458,
+            1.9713725004745994,
+            1.971372498846212
+          ]
+        }
+      }
+    },
+    {
+      "pitch_mm": 0.375,
+      "field": {
+        "schema": "fem-nonlinear-projector-v1",
+        "material_model": "nonlinear",
+        "compact": true,
+        "scope": "Joint DL/IL/P1/P2 nonlinear B-H solve. Incident OL remains the archived 3-D field.",
+        "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+        "geometry": "Compact independent returns (design trial)",
+        "current_A": {
+          "OL": -11.714,
+          "DL": 2.8839121393795364,
+          "IL": 14.695917137234902,
+          "P1": 13.909181886781273,
+          "P2": 14.904873696822852
+        },
+        "axial_field_sha256": "c87266bf165058f45e964957695bd3695580dd7969ae289a3cc95be436be89ce",
+        "radial_field_sha256": "09bc8a5109d762fc9dfea3d8ed78e30e9cff904fd54c1ab7b9d708b88eb02e04",
+        "windows_mm": {
+          "OL": [
+            1588.2273271070312,
+            1610.1726728929689
+          ],
+          "DL": [
+            1828.7710994446475,
+            1896.5289005553527
+          ],
+          "IL": [
+            2073.0210994446475,
+            2140.7789005553527
+          ],
+          "P1": [
+            2219.0210994446475,
+            2286.7789005553527
+          ],
+          "P2": [
+            2343.0210994446475,
+            2410.7789005553527
+          ]
+        },
+        "peak_z_mm": {
+          "OL": 1599.1999974999999,
+          "DL": 1862.690502479279,
+          "IL": 2106.9317011175676,
+          "P1": 2252.9264401193695,
+          "P2": 2376.9719700726127
+        },
+        "signed_peak_t": {
+          "OL": -2.495463286017185,
+          "DL": 0.10132467205026101,
+          "IL": 0.5034275307511534,
+          "P1": 0.47990312154285375,
+          "P2": 0.5095003047707318
+        },
+        "materials": {
+          "armco_pure_iron": {
+            "label": "ARMCO Pure Iron (recrystallization annealed)",
+            "limit_T": 2.7793710850611286,
+            "peak_T": 2.628027691204092,
+            "source_sha256": "b3306c48e295f80ad1c63e93854d495338682906665850121159a7e4e4c8a0e9",
+            "curve_sha256": "6dfa647959a0a2827169e10b8d476d9098459e1d7b159223728d7bcb4772b568"
+          }
+        },
+        "mesh": {
+          "pitch_mm": 0.375,
+          "nodes_rz": [
+            182,
+            820
+          ],
+          "padding_mm": 170.0,
+          "relative_residual": 1.1366103790196196e-10
+        },
+        "calibration_history": [
+          {
+            "currents_A": [
+              2.883,
+              14.68,
+              13.89,
+              14.89
+            ],
+            "a": 399721.1379595868,
+            "b_mm": -44.55818084194142,
+            "iterations": 13,
+            "relative_residual": 1.1120417549397949e-10,
+            "peak_T": {
+              "armco_pure_iron": 2.6274111629180683
+            }
+          },
+          {
+            "currents_A": [
+              2.8839157032184493,
+              14.695905761735233,
+              13.90916759507145,
+              14.904862617140854
+            ],
+            "a": 399994.9324080922,
+            "b_mm": 0.15981581434739317,
+            "iterations": 2,
+            "relative_residual": 1.915636364435197e-12,
+            "peak_T": {
+              "armco_pure_iron": 2.628027233022628
+            }
+          },
+          {
+            "currents_A": [
+              2.8839121393795364,
+              14.695917137234902,
+              13.909181886781273,
+              14.904873696822852
+            ],
+            "a": 400000.00000750826,
+            "b_mm": -3.2277083354311327e-07,
+            "iterations": 0,
+            "relative_residual": 1.1366103790196196e-10,
+            "peak_T": {
+              "armco_pure_iron": 2.628027691204092
+            }
+          }
+        ]
+      },
+      "calibration": {
+        "schema": "fem-projector-calibration-v1",
+        "mode": "imaging",
+        "detector": "camera",
+        "target": 400000.0,
+        "currents_a": {
+          "OL": -11.714,
+          "DL": 2.8839121393795364,
+          "IL": 14.695917137234902,
+          "P1": 13.909181886781273,
+          "P2": 14.904873696822852
+        },
+        "energy_ev": 300000.0,
+        "sample_z_mm": 1599.1999974999999,
+        "detector_z_mm": 2986.65,
+        "a": 400000.00000750826,
+        "b_mm": -3.2277083354311327e-07,
+        "rotation_rad": 4.643975949144387,
+        "k0_per_mm": -0.5939718757040218,
+        "magnification": 400000.00000750826,
+        "camera_length_mm": null,
+        "cutoff_mrad": 10.833913703272644,
+        "limiting_bore": "objective_aperture",
+        "validation": {
+          "a": 400000.0019203072,
+          "b_mm": -0.0004778078518516499,
+          "relative_scale_error": 4.800768005353007e-09,
+          "conjugacy_error": 0.0004778078518516499,
+          "tolerance": 0.02,
+          "status": "PASS",
+          "maximum_step_mm": 0.0249990991442246
+        },
+        "scope": "First-order canonical Larmor transport. Cutoff is the on-axis bore limit before the active detector. Excitations are simulation settings only."
+      },
+      "production": {
+        "subdivisions": 2,
+        "validation": {
+          "a_norm": 400000.0020892372,
+          "b_norm_mm": 0.004633755037953796,
+          "relative_scale_error": 5.2230930691621325e-09,
+          "status": "PASS",
+          "canonical_step": 1e-08,
+          "xy_blocks": [
+            [
+              -27343.882472551875,
+              -399064.29778009077
+            ],
+            [
+              399064.29778009077,
+              -27343.882472551875
+            ],
+            [
+              0.0002154971462558559,
+              0.004628741376629047
+            ],
+            [
+              -0.004628741376629047,
+              0.0002154971462558559
+            ]
+          ]
+        },
+        "pupil_mrad": 10.833482708635591,
+        "camera_transfer": {
+          "cs_mm": 1.1245408229105895,
+          "max_shift_nm": 0.6722860593371666,
+          "max_tangential_nm": 0.00010805797965780477,
+          "phase_edge_rad": -0.7476337351296676
+        },
+        "near_axis": {
+          "radius_fraction": 0.6,
+          "samples": 162,
+          "C10_nm": -70.01158161146338,
+          "C10_raw_nm": -0.01158161146337742,
+          "C30_mm": 1.1245394610419797,
+          "C50_mm": 6.430820224214124,
+          "all_radii_max_error_pm": 2.2209080421955693e-05,
+          "condition": 914.4896183482518
+        },
+        "sensitivity": [
+          {
+            "radius_fraction": 0.4,
+            "samples": 108,
+            "C10_nm": -70.01158161120169,
+            "C10_raw_nm": -0.011581611201695334,
+            "C30_mm": 1.1245394609263593,
+            "C50_mm": 6.4308187280043825,
+            "all_radii_max_error_pm": 0.00020322422359240924,
+            "condition": 910.7133014663267
+          },
+          {
+            "radius_fraction": 0.8,
+            "samples": 216,
+            "C10_nm": -70.01158161114554,
+            "C10_raw_nm": -0.01158161114554478,
+            "C30_mm": 1.1245394607609587,
+            "C50_mm": 6.430859873790639,
+            "all_radii_max_error_pm": 4.1386538022613467e-07,
+            "condition": 916.5724347144313
+          }
+        ],
+        "chromatic": {
+          "Cc_mm": 1.9713599406224078,
+          "d_underfocus_nm_per_eV": 6.571199802074692,
+          "energy_steps_eV": [
+            0.3,
+            1.0,
+            3.0
+          ],
+          "Cc_by_step_mm": [
+            1.9713599411795717,
+            1.9713599406224078,
+            1.9713599373955637
+          ],
+          "Cc_paraxial_by_step_mm": [
+            1.971359942518463,
+            1.9713599260003587,
+            1.971359927014675
+          ]
+        }
+      },
+      "refined": {
+        "subdivisions": 4,
+        "validation": {
+          "a_norm": 400000.00201175956,
+          "b_norm_mm": 0.0007578167442916223,
+          "relative_scale_error": 5.029398897349324e-09,
+          "status": "PASS",
+          "canonical_step": 1e-08,
+          "xy_blocks": [
+            [
+              -27343.884880353206,
+              -399064.2975374489
+            ],
+            [
+              399064.2975374489,
+              -27343.884880353206
+            ],
+            [
+              4.864069115487419e-05,
+              0.0007562541246781601
+            ],
+            [
+              -0.0007562541246781601,
+              4.864069115487419e-05
+            ]
+          ]
+        },
+        "pupil_mrad": 10.833482708635591,
+        "camera_transfer": {
+          "cs_mm": 1.124540873738638,
+          "max_shift_nm": 0.6723910684890512,
+          "max_tangential_nm": 0.00010540901701393316,
+          "phase_edge_rad": -0.7458189633770557
+        },
+        "near_axis": {
+          "radius_fraction": 0.6,
+          "samples": 162,
+          "C10_nm": -70.00189452688258,
+          "C10_raw_nm": -0.0018945268825864094,
+          "C30_mm": 1.1245395122610653,
+          "C50_mm": 6.430800767097835,
+          "all_radii_max_error_pm": 1.6541956936923382e-05,
+          "condition": 914.4896183482518
+        },
+        "sensitivity": [
+          {
+            "radius_fraction": 0.4,
+            "samples": 108,
+            "C10_nm": -70.00189452577708,
+            "C10_raw_nm": -0.0018945257770758143,
+            "C30_mm": 1.1245395119628199,
+            "C50_mm": 6.43078309231585,
+            "all_radii_max_error_pm": 0.0003589411573940289,
+            "condition": 910.7133014663267
+          },
+          {
+            "radius_fraction": 0.8,
+            "samples": 216,
+            "C10_nm": -70.00189452510376,
+            "C10_raw_nm": -0.0018945251037612073,
+            "C30_mm": 1.1245395116639492,
+            "C50_mm": 6.4308545430531705,
+            "all_radii_max_error_pm": 6.129469219511019e-08,
+            "condition": 916.5724347144313
+          }
+        ],
+        "chromatic": {
+          "Cc_mm": 1.9713599375208906,
+          "d_underfocus_nm_per_eV": 6.571199791736301,
+          "energy_steps_eV": [
+            0.3,
+            1.0,
+            3.0
+          ],
+          "Cc_by_step_mm": [
+            1.9713599379628386,
+            1.9713599375208906,
+            1.9713599352563367
+          ],
+          "Cc_paraxial_by_step_mm": [
+            1.971359942518463,
+            1.9713599260003587,
+            1.971359927014675
+          ]
+        }
+      }
+    }
+  ],
+  "relative_magnitude_change_percent": {
+    "production": {
+      "C30_mm": 1.5108133151440883,
+      "C50_mm": -35.156043237275384,
+      "Cc_mm": -0.0006377013063385562
+    },
+    "refined": {
+      "C30_mm": 1.5108120214470055,
+      "C50_mm": -35.1560278226919,
+      "Cc_mm": -0.000637704767103564
+    }
+  }
+}

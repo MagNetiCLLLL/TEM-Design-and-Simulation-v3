@@ -1,0 +1,333 @@
+"""Calibrate the four projector windings with the specimen and objective held fixed.
+
+At a magnetic specimen, the input angular coordinate is electron canonical
+transverse momentum divided by reference momentum. A and B below are the
+real, co-rotating position blocks in mm and radians. The laboratory position
+is the rotated sum A*r + B*u. The first-order axisymmetric model retains the
+full axial field profile and does not include off-axis aberrations.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import math
+
+from numba import njit
+import numpy as np
+from scipy.constants import c
+from scipy.interpolate import CubicSpline
+from scipy.optimize import least_squares
+from scipy.stats import qmc
+
+from temsim.physics.fei_tip_transport import REST_EV
+
+_NAMES = ("OL", "DL", "IL", "P1", "P2")
+
+
+@dataclass(frozen=True)
+class ProjectorTransfer:
+    z_mm: np.ndarray
+    a: np.ndarray
+    b_mm: np.ndarray
+    c_per_mm: np.ndarray
+    d: np.ndarray
+    rotation_rad: np.ndarray
+    k0_per_mm: float
+    currents_a: dict[str, float]
+    energy_ev: float
+    cutoff_mrad: float
+    limiting_bore: str
+    detector: str
+    mode: str | None = None
+    target: float | None = None
+    validation: dict | None = None
+
+    def xy(self, xy_mm, slopes_mrad, *, canonical=False, index=-1):
+        """Map (...,2) inputs to (...,2) or (...,n,2) laboratory positions.
+
+        Use canonical=True with wave spatial frequencies scaled by wavelength.
+        For mechanical slopes the specimen-field vector potential is included.
+        Aperture losses and detector hits are evaluated separately by the caller.
+        """
+        x, t = np.asarray(xy_mm, dtype=float), np.asarray(slopes_mrad, dtype=float)
+        if (x.shape[-1:] != (2,) or t.shape[-1:] != (2,) or
+                not np.isfinite(x).all() or not np.isfinite(t).all()):
+            raise ValueError("Specify finite transverse pairs in mm and mrad")
+        r = x[..., 0]+1j*x[..., 1]
+        u = (t[..., 0]+1j*t[..., 1])*1.e-3
+        if not canonical:
+            u = u-1j*self.k0_per_mm*r
+        if np.ndim(self.a[index]):
+            r, u = r[..., None], u[..., None]
+        xy = (r*self.a[index]+u*self.b_mm[index])*np.exp(1j*self.rotation_rad[index])
+        return np.stack((xy.real, xy.imag), axis=-1)
+
+    def report(self):
+        """Return JSON-compatible calibration and receiver-plane measurements."""
+        return dict(schema="fem-projector-calibration-v1", mode=self.mode, detector=self.detector,
+                    target=self.target, currents_a=self.currents_a, energy_ev=self.energy_ev,
+                    sample_z_mm=float(self.z_mm[0]), detector_z_mm=float(self.z_mm[-1]),
+                    a=float(self.a[-1]), b_mm=float(self.b_mm[-1]),
+                    rotation_rad=float(self.rotation_rad[-1]), k0_per_mm=self.k0_per_mm,
+                    magnification=abs(float(self.a[-1])) if self.mode == "imaging" else None,
+                    camera_length_mm=abs(float(self.b_mm[-1])) if self.mode == "diffraction" else None,
+                    cutoff_mrad=self.cutoff_mrad, limiting_bore=self.limiting_bore,
+                    validation=self.validation,
+                    scope="First-order canonical Larmor transport. Cutoff is the on-axis bore limit "
+                          "before the active detector. Excitations are simulation settings only.")
+
+
+@njit(cache=True)
+def _integrate(h, left, right, power, path):
+    """Symplectic fourth-order commutator-free Magnus step with two Gauss nodes.
+
+    Each exponential is a constant-strength rotation (or its hyperbolic
+    continuation). Tiny arguments use the even Taylor polynomials throughout.
+    """
+    a, b, c1, d = 1., 0., 0., 1.
+    for j in range(len(h)):
+        w = .5*h[j]
+        for p in (power*left[j], power*right[j]):
+            t = p*w*w
+            if abs(t) > .01:
+                raise ValueError("Under-resolved projector phase advance")
+            cs = 1.-t*(.5-t*(1/24-t*(1/720-t*(1/40320-t/3628800))))
+            sn = w*(1.-t*(1/6-t*(1/120-t*(1/5040-t*(1/362880-t/39916800)))))
+            a, b, c1, d = cs*a+sn*c1, cs*b+sn*d, cs*c1-p*sn*a, cs*d-p*sn*b
+        if len(path):
+            path[j, 0], path[j, 1], path[j, 2], path[j, 3] = a, b, c1, d
+    return a, b, c1, d
+
+
+def resolve_window_edges(grid, field):
+    """Resolve the hard cut of a shared return before squaring or integrating B.
+
+    Installed nonlinear lenses can have substantial cross-talk at the end of
+    a window. Halving the *field* pitch alone leaves that discontinuity in a
+    single step. Subdivide the surrounding spline intervals in both solvers.
+    """
+    edges = getattr(field, "edge_positions_mm", ())
+    if not len(edges):
+        return grid
+    h = field.z_mm[1] - field.z_mm[0]
+    mid = .5*(grid[1:] + grid[:-1])
+    near = np.zeros(len(mid), dtype=bool)
+    for edge in edges:
+        near |= abs(mid-edge) <= 12*h
+    local = grid[:-1][near,None] + np.diff(grid)[near,None]*(np.arange(1,17)/17.)
+    return np.unique(np.r_[grid,local.ravel()])
+
+
+def _nodes(field, geometry, energy_ev, *, refine=False):
+    z = np.asarray(field.z_mm, dtype=float)
+    fixed = hasattr(field, "bz_t")
+    basis = np.asarray(field.bz_t[:,None] if fixed else field.bz_t_per_a, dtype=float)
+    if (field.names != _NAMES or z.ndim != 1 or len(z) < 3 or np.any(np.diff(z) <= 0.)
+            or basis.shape != (len(z), 1 if fixed else 5) or not np.isfinite(basis).all() or not np.isfinite(z).all()
+            or abs(z[0]-geometry.sample_z_mm) > 1.e-9 or abs(z[-1]-geometry.detector_z_mm) > 1.e-9
+            or not math.isfinite(energy_ev) or energy_ev <= 0):
+        raise ValueError("Projector field, sample, detector or beam energy mismatch")
+    scale = 1.e-3*c/(2.*math.sqrt(energy_ev*(energy_ev+2*REST_EV)))
+    spline = CubicSpline(z, basis*scale, axis=0)
+    grid = np.unique(np.r_[z, geometry.boundaries_mm])
+    grid = resolve_window_edges(grid,field)
+    if refine:
+        grid = np.unique(np.r_[grid, .5*(grid[:-1]+grid[1:])])
+    mid, h = .5*(grid[:-1]+grid[1:]), np.diff(grid)
+    return grid, h, spline(mid-h*math.sqrt(3)/6), spline(mid+h*math.sqrt(3)/6), basis[0]*scale
+
+
+def _strength(u, v):
+    p, q = u*u, v*v
+    correction = (p-q)*(math.sqrt(3)/3)
+    return .5*(p+q)+correction, .5*(p+q)-correction
+
+
+def _path(nodes, amps):
+    z, h, u, v, initial = nodes
+    left, right = u @ amps, v @ amps
+    history = np.empty((len(z), 4))
+    history[0] = [1., 0., 0., 1.]
+    _integrate(h, *_strength(left, right), 1., history[1:])
+    rotation = np.r_[0., np.cumsum(.5*(left+right)*h)]
+    return history, rotation, float(initial @ amps)
+
+
+def _result(nodes, geometry, amps, energy_ev, **details):
+    z = nodes[0]
+    history, rotation, k0 = _path(nodes, np.ones(1) if nodes[2].shape[1]==1 else amps)
+    radii = geometry.radii_mm(z)
+    opening = np.maximum(abs(history[:-1, 1]), abs(history[1:, 1]))/radii
+    index = int(np.argmax(opening))
+    centre = .5*(z[index]+z[index+1])
+    key = next(k for lo, hi, r, k in geometry.stops if lo <= centre <= hi and r == radii[index])
+    currents = dict(zip(_NAMES, map(float, amps), strict=True))
+    return ProjectorTransfer(z, *history.T, rotation, k0, currents, float(energy_ev),
+                             1000./float(opening[index]), key, geometry.detector, **details)
+
+
+def transport(field, geometry, currents_a, *, energy_ev=300000.):
+    """Re-evaluate the same signed currents at the actual energy. No refit."""
+    if (not isinstance(currents_a, dict) or set(currents_a) != set(_NAMES)
+            or not all(math.isfinite(v) for v in currents_a.values())):
+        raise ValueError("Supply all five signed lens currents")
+    amps = np.array([currents_a[name] for name in _NAMES], dtype=float)
+    if hasattr(field,"bz_t"):
+        field.require_currents(amps)
+    return _result(_nodes(field, geometry, energy_ev), geometry, amps, energy_ev)
+
+
+def _basis_tables(nodes, field, ol_a, phase_pi=1.5):
+    """Tabulate exact thick-segment maps for fast, reversible branch search.
+
+    Only the seed search uses these interpolants. Final correction, validation
+    and all displayed trajectories integrate the sum of the five fields.
+    """
+    z, h, u, v, _ = nodes
+    integral = .5*h @ (abs(u)+abs(v))
+    if np.any(integral <= 0):
+        raise ValueError("Missing projector lens response")
+    # Bound the search by phase advance rather than undocumented supply ratings.
+    signs = np.where(np.asarray(field.currents_a) < 0., -1., 1.)
+    drive = signs[1:]*(phase_pi*np.pi/integral[1:])
+    active = [np.flatnonzero(q) for q in field.bz_t_per_a.T]
+    centres = [.5*(field.z_mm[a[-1]]+field.z_mm[b[0]]) for a, b in zip(active, active[1:])]
+    edges = np.r_[0, np.searchsorted(z, centres), len(h)]
+    if np.any(np.diff(edges) <= 0):
+        raise ValueError("Invalid projector lens order")
+    axis = np.linspace(0., 1., int(phase_pi*64)+1)
+    empty = np.empty((0, 4))
+    tables = []
+    for j in range(5):
+        sl = slice(edges[j], edges[j+1])
+        left, right = _strength(u[sl, j], v[sl, j])
+        if j == 0:
+            objective = np.asarray(_integrate(h[sl], left, right, ol_a**2, empty)).reshape(2, 2)
+        else:
+            values = [_integrate(h[sl], left, right, (drive[j-1]*x)**2, empty) for x in axis]
+            tables.append(CubicSpline(axis, np.asarray(values).reshape(-1, 2, 2)))
+    return drive, objective, tables
+
+
+def _image_seeds(objective, tables):
+    """Bracket B=0 for DL at fixed IL, P1 and P2 on the higher imaging branches."""
+    triplets = qmc.Sobol(d=3, seed=145).random_base2(12)
+    downstream = tables[3](triplets[:, 2]) @ tables[2](triplets[:, 1]) @ tables[1](triplets[:, 0])
+    grid = np.linspace(0., 1., 40)
+    angular = (tables[0](grid) @ objective)[:, :, 1]
+    b = downstream[:, 0, :] @ angular.T
+    i, j = np.nonzero(np.diff(np.sign(b), axis=1))
+    lo, hi = grid[j], grid[j+1]
+    for _ in range(11):
+        mid = .5*(lo+hi)
+        updated = downstream[i] @ tables[0](mid) @ objective
+        same = updated[:, 0, 1]*b[i, j] >= 0
+        lo, hi = np.where(same, mid, lo), np.where(same, hi, mid)
+    return np.column_stack(((lo+hi)*.5, triplets[i]))
+
+
+def _search(nodes, field, geometry, mode, target, ol_a, energy_ev, *, extended=False):
+    drive, objective, tables = _basis_tables(nodes, field, ol_a, phase_pi=2.5 if extended else 1.5)
+    diff = mode == "diffraction"
+    goal = np.array([0., target]) if diff else np.array([target, 0.])
+    scale = target*(np.array([10., 1.]) if diff else np.array([1., .02]))
+
+    def approximate(x):
+        mat = objective
+        for j, lens in enumerate(tables):
+            mat = lens(x[..., j]) @ mat
+        return mat[..., 0, :]
+
+    def exact(x):
+        amps = np.r_[ol_a, drive*x]
+        _, h, u, v, _ = nodes
+        history = _integrate(h, *_strength(u @ amps, v @ amps), 1., np.empty((0, 4)))
+        return np.asarray(history[:2])
+
+    # Independent instrument modes only share the incident objective. Search
+    # both image parities and prefer a broad physical acceptance at low drive.
+    seeds = (_image_seeds(objective, tables) if extended else
+             qmc.Sobol(d=4, seed=781).random_base2(16)*.8)
+    output = approximate(seeds)
+    parity = np.where(output[:, int(diff)] < 0., -1., 1.)
+    residuals = (output-parity[:, None]*goal)/scale
+    costs = np.linalg.norm(residuals, axis=1)+.1*np.linalg.norm(seeds, axis=1)
+    best = None
+    for i in np.argsort(costs)[:12]:
+        desired = parity[i]*goal
+        sol = least_squares(lambda x: (approximate(x)-desired)/scale, seeds[i], bounds=(0., 1.),
+                            gtol=1.e-11, xtol=1.e-11, ftol=1.e-11, max_nfev=80)
+        if np.linalg.norm(sol.fun) > 1.e-4:
+            continue
+        x = sol.x.copy()
+        # Minimum-norm Newton updates remove the interpolation error while
+        # staying on this branch. Each response uses the assembled field.
+        for _ in range(4):
+            error = (exact(x)-desired)/scale
+            if np.linalg.norm(error) < 1.e-12:
+                break
+            step = np.eye(4)*1.e-6
+            jac = np.column_stack([(exact(x+t)-exact(x-t))/(2.e-6*scale) for t in step])
+            x -= np.linalg.lstsq(jac, error, rcond=1.e-12)[0]
+        if np.any((x < 0) | (x > 1)) or np.linalg.norm((exact(x)-desired)/scale) > 1.e-9:
+            continue
+        amps = np.r_[ol_a, drive*x]
+        trial = _result(nodes, geometry, amps, energy_ev)
+        # The fixed DPA and bore define an on-axis angular limit. Do not
+        # optimise against a preferred Si result or discard intercepted rays.
+        score = min(trial.cutoff_mrad, 140. if diff else 50.)-.5*np.linalg.norm(x)
+        if best is None or score > best[0]:
+            best = score, amps
+    return None if best is None else best[1]
+
+
+def _settings(nodes, field, geometry, mode, target, ol_a, energy_ev):
+    args = nodes, field, geometry, mode, target, ol_a, energy_ev
+    amps = _search(*args)
+    # Retain existing calibrations. Higher-order round-lens solutions are a
+    # fallback for high magnifications with the objective still held fixed.
+    if amps is None and mode == "imaging" and geometry.detector == "camera" and target >= 200000.:
+        amps = _search(*args, extended=True)
+    if amps is None:
+        raise ValueError(f"No projector solution for {mode} target {target:g} on the sampled branches")
+    return amps
+
+
+def calibrate(field, geometry, mode, *, objective_a=None, energy_ev=300000., target=None):
+    """Fit DL, IL, P1 and P2 at a fixed OL. Target is magnification or camera length in mm."""
+    if hasattr(field,"bz_t"):
+        raise ValueError("A nonlinear field must be solved again at each trial current")
+    if mode not in ("diffraction", "imaging"):
+        raise ValueError("Choose diffraction or imaging")
+    diff = mode == "diffraction"
+    if target is None:
+        target = 50. if diff else 100000.
+    ol = float(field.currents_a[0] if objective_a is None else objective_a)
+    if not math.isfinite(ol) or not ol or not math.isfinite(target) or target <= 0.:
+        raise ValueError("Need a powered objective and a positive finite projector target")
+    nodes = _nodes(field, geometry, energy_ev)
+    amps = _settings(nodes, field, geometry, mode, float(target), ol, energy_ev)
+    return validate_setting(field, geometry, mode, target, energy_ev, amps, nodes)
+
+
+def validate_setting(field, geometry, mode, target, energy_ev, amps, nodes=None):
+    """Reintegrate a proposed setting at double axial resolution."""
+    from temsim.physics.scan_geometry import (
+        DIFFRACTION_CONJUGACY_TOLERANCE, IMAGE_CONJUGACY_TOLERANCE_M_PER_RAD,
+    )
+    diff = mode == "diffraction"
+    if nodes is None:
+        nodes = _nodes(field, geometry, energy_ev)
+    if hasattr(field, "bz_t"):
+        field.require_currents(amps)
+    fine = _nodes(field, geometry, energy_ev, refine=True)
+    endpoint = _path(fine, np.ones(1) if hasattr(field, "bz_t") else amps)[0][-1]
+    a, b = map(float, endpoint[:2])
+    tolerance = DIFFRACTION_CONJUGACY_TOLERANCE if diff else 1000.*IMAGE_CONJUGACY_TOLERANCE_M_PER_RAD
+    error = abs(a if diff else b)
+    relative = abs(abs(b if diff else a)/target-1.)
+    if not (error <= tolerance and relative <= 1.e-3):
+        raise ValueError(f"Refined {mode} conjugacy or scale failed. Refine the axial grid.")
+    validation = dict(a=a, b_mm=b, relative_scale_error=float(relative),
+                      conjugacy_error=error, tolerance=tolerance, status="PASS",
+                      maximum_step_mm=float(np.max(fine[1])))
+    return _result(nodes, geometry, amps, energy_ev, mode=mode, target=float(target), validation=validation)

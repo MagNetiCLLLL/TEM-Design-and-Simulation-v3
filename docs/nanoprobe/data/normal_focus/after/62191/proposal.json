@@ -1,0 +1,51 @@
+{
+  "schema": "fem-illumination-v1",
+  "mode": "nano_probe",
+  "reference": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+  },
+  "seed": 62191,
+  "count": 2097152,
+  "current_A": {
+    "probe_hp2_hexapole": 10.642643936956736,
+    "probe_hp1_hexapole": 6.00464228767453,
+    "probe_tl22_lens": -149.14054692201927,
+    "probe_tl21_lens": 144.88645781124885,
+    "adapter_lens": -4.440637789310621,
+    "probe_tl12_lens": -95.47134193977448,
+    "probe_hpol_hexapole_x": -11.08480392612183,
+    "probe_hpol_hexapole_y": 18.31390452662383,
+    "condenser_lens_1/physical-pack-0": -10.0,
+    "condenser_lens_3/physical-pack-2": -3.978357144212287,
+    "mini_condenser/physical-pack-3": 147.11714579458368,
+    "objective_lens/physical-pack-4": -11.931135265601963,
+    "objective_lens/physical-pack-5": -11.931135265601963,
+    "probe_hpc_hexapole_x": -40.61941587451719,
+    "probe_hpc_hexapole_y": 19.874108734743466,
+    "qpolx": 0.014881626613442408,
+    "qpoly": -0.006520565613310327,
+    "condenser_lens_2/physical-pack-1": 0.0
+  },
+  "lenses_A": {
+    "C1": -10.0,
+    "C2": 0.0,
+    "C3": -3.978357144212287,
+    "ADL": -4.440637789310621,
+    "TL22": -149.14054692201927,
+    "TL21": 144.88645781124885,
+    "TL12": -95.47134193977448,
+    "Mini": 147.11714579458368,
+    "OL": -11.931135265601963
+  },
+  "geometry": "installed",
+  "focus_calibration": null,
+  "round_only": false,
+  "field_sha256": "29bedfdcebb3eb88af6ae22ae7aca618f8fd74960fd574c0a41fafbe1c8c2495",
+  "foil_diameter_um": 100.0,
+  "c1_diameter_um": 1000.0,
+  "split": null
+}

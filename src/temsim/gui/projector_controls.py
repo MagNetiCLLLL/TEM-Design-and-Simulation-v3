@@ -1,0 +1,298 @@
+"""Independent downstream FEM worker, tied to the currently displayed incident rays."""
+from __future__ import annotations
+
+import hashlib
+import sys
+from uuid import uuid4
+
+import numpy as np
+from PySide6.QtCore import QProcess, Qt, QUrl, Signal
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+
+from temsim.branding import application_cache_root
+from temsim.fem.profiles import load_profile
+from temsim.fem.projector_options import MODELS, MODEL_HELP, check_projector_model
+from temsim.fem.ray_paths import FEMRayPaths
+from temsim.fem.relay import reference
+from temsim.gui.input_policy import WheelSafeComboBox, WheelSafeDoubleSpinBox
+from temsim.paths import bundled_root
+
+
+class ProjectorModelBox(WheelSafeComboBox):
+    """Select the projector geometry and material law independently of the incident beam."""
+
+    def __init__(self, model="linear"):
+        super().__init__()
+        self.setAccessibleName("Projector geometry and magnetic materials")
+        for key, label in MODELS.items():
+            if key == "compact_linear":
+                label = "Trial · " + label
+            self.addItem(label, key)
+            self.setItemData(self.count()-1, self._help(key), Qt.ToolTipRole)
+        if model not in MODELS:
+            raise ValueError("Unknown projector model")
+        self.setCurrentIndex(self.findData(model))
+        self.setToolTip(self.notice())
+        self.currentIndexChanged.connect(lambda: self.setToolTip(self.notice()))
+
+    def arguments(self):
+        selected = self.currentData()
+        args = ["--nonlinear-projector"] if selected in ("nonlinear", "compact") else []
+        if selected in ("compact_linear", "compact"):
+            args.append("--compact-projector")
+        return args
+
+    @staticmethod
+    def _help(key):
+        if key == "compact_linear":
+            return "Design trial with identical compact pole shapes. " + MODEL_HELP[key]
+        return MODEL_HELP[key]
+
+    def notice(self):
+        return self._help(self.currentData())
+
+    def example_label(self):
+        return "Saved design trial" if self.currentData() in ("compact_linear", "compact") else "Saved example"
+
+
+def _projection_tooltip(data, model):
+    cal = data["calibration"]
+    if model == "compact_linear":
+        groups = [("Installed-equivalent drives (A)", cal["currents_a"]),
+                  ("Simulated winding currents (A)", cal["coil_currents_a"])]
+    else:
+        groups = [("Signed currents (A)", cal["currents_a"])]
+    lines = []
+    for title, currents in groups:
+        lines.append(title)
+        lines.extend(f"{key}   {current:+.8g}" for key, current in currents.items())
+    return "\n".join([*lines, data["energy_source"], data["scope"]])
+
+
+def load_projection(folder, profile, result, upstream, mode, detector, target, *, model="linear"):
+    """Reject a disconnected or stale overlay, even for profiles of identical length."""
+    data = load_profile(folder / "projection.json")
+    check_projector_model(data, model)
+    cal = data["calibration"]
+    path = folder / "paths.npz"
+    if (data["reference"] != reference(profile) or data["incident_sha256"] != result["field_sha256"]
+            or data["validation"]["status"] != "PASS" or cal["mode"] != mode
+            or cal["target"] != target or data["geometry"]["detector"] != detector
+            or data["specimen_rays"] != result["sample"]
+            or hashlib.sha256(path.read_bytes()).hexdigest() != data["path_sha256"]):
+        raise ValueError("Projection and selected beam or calibration disagree")
+    with np.load(path, allow_pickle=False) as a:
+        z, xy, ids, hit = (a[k] for k in ("z_mm", "xy_mm", "source_ids", "hit"))
+        source = upstream.groups == 3
+        if (not np.array_equal(upstream.source_ids[source], ids)
+                or xy.shape != (len(ids), len(z), 2) or hit.shape != ids.shape
+                or not np.allclose(xy[:,0], upstream.xy_mm[source,-1], rtol=1.e-6, atol=1.e-8)
+                or not np.allclose(z[[0,-1]], [upstream.z_mm[-1], data["geometry"]["detector_z_mm"]],
+                                   atol=1.e-7, rtol=0.) or not np.all(np.diff(z)>0)):
+            raise ValueError("Projection does not continue the displayed paths at the specimen")
+        return data, FEMRayPaths(z, xy, ids, np.where(hit, 4, 5))
+
+
+class ProjectorBar(QWidget):
+    changed = Signal(object)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.worker = None
+        self.inputs = self.output = None
+        self._field_data = self._field_dialog = None
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        row = QHBoxLayout()
+        layout.addLayout(row)
+        row.addWidget(QLabel("Projector"))
+        self.mode = WheelSafeComboBox()
+        for name, option in (("Diffraction · camera", ("diffraction", "camera")),
+                             ("Imaging · camera", ("imaging", "camera")),
+                             ("Diffraction · HAADF", ("diffraction", "haadf")),
+                             ("Illumination only", None)):
+            self.mode.addItem(name, option)
+        self.scale = WheelSafeDoubleSpinBox()
+        self.scale.setKeyboardTracking(False)
+        self.material = ProjectorModelBox()
+        self.apply = QPushButton("Calibrate")
+        self.folder = QPushButton("Projection files")
+        self.folder.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.output))))
+        for widget in (self.mode, self.scale, self.apply, self.folder):
+            row.addWidget(widget)
+        row.addStretch()
+        model = QHBoxLayout()
+        layout.addLayout(model)
+        model.addWidget(self.material)
+        self.fields = QPushButton("Lens fields…")
+        self.fields.setAccessibleName("Inspect installed projector fields and pole geometry")
+        self.fields.clicked.connect(self._show_fields)
+        model.addWidget(self.fields)
+        self.info = QLabel()
+        self.info.setWordWrap(True)
+        self.info.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        model.addWidget(self.info, 1)
+        self.targets = {("diffraction", "camera"): 50., ("imaging", "camera"): 100000.,
+                        ("diffraction", "haadf"): 50.}
+        self._image_targets = {}
+        self._illumination = "nano_probe"
+        self._switch()
+        self.mode.currentIndexChanged.connect(self._switch)
+        self.scale.valueChanged.connect(self._edit)
+        self.material.currentIndexChanged.connect(self._model_changed)
+        self.apply.clicked.connect(self.run)
+        self.reset()
+
+    def _switch(self):
+        option = self.mode.currentData()
+        self.scale.setEnabled(bool(option))
+        self.material.setEnabled(bool(option))
+        self.apply.setEnabled(bool(option))
+        if option:
+            image = option[0] == "imaging"
+            self.scale.blockSignals(True)
+            self.scale.setDecimals(0 if image else 2)
+            self.scale.setRange(1 if image else .01, 1.e7 if image else 1.e4)
+            self.scale.setSingleStep(10000 if image else 5)
+            self.scale.setSuffix(" ×" if image else " mm")
+            self.scale.setToolTip("Target magnification" if image else "Target camera length")
+            self.scale.setValue(self.targets[option])
+            self.scale.blockSignals(False)
+        if self.inputs:
+            self.run()
+        else:
+            self._set_fields(None)
+
+    def _model_changed(self):
+        self.cancel()
+        self.changed.emit(None)
+        self.info.setText("Calibrate to retrace the open beam. " + self.material.notice())
+
+    def _edit(self):
+        self.targets[self.mode.currentData()] = self.scale.value()
+        if self.mode.currentData() == ("imaging", "camera"):
+            self._image_targets[self._illumination] = self.scale.value()
+        self.cancel()
+        self.changed.emit(None)
+        self.info.setText("Target changed. Calibrate to retrace the open beam.")
+
+    def cancel(self):
+        self._set_fields(None)
+        worker, self.worker = self.worker, None
+        if worker is not None:
+            worker.kill()
+            worker.waitForFinished(3000)
+            worker.deleteLater()
+            self.info.setText("Projector calculation cancelled.")
+        self.folder.setEnabled(False)
+        self.output = None
+        self.info.setToolTip("")
+        self.apply.setEnabled(bool(self.mode.currentData()))
+
+    def _set_fields(self, data):
+        from temsim.gui.projector_fields import check_fields
+        if self._field_dialog is not None:
+            self._field_dialog.close()
+        self._field_data = None
+        tip = "Calibrate the installed linear projector to compare its four fields and pole sections."
+        if self.material.currentData() == "linear" and data is not None:
+            try:
+                check_fields(data)
+            except (KeyError, ValueError, TypeError, IndexError, OverflowError):
+                tip = "This projection has no valid installed field profiles."
+            else:
+                self._field_data = data
+                tip = "Compare DL, IL, P1 and P2 at the current calibration."
+        self.fields.setEnabled(self._field_data is not None)
+        self.fields.setToolTip(tip)
+
+    def _show_fields(self):
+        from temsim.gui.projector_fields import ProjectorFieldsDialog
+        if self._field_data is None:
+            return
+        if self._field_dialog is None:
+            self._field_dialog = dialog = ProjectorFieldsDialog(self._field_data, self)
+
+            def finished():
+                self._field_dialog = None
+                dialog.deleteLater()
+
+            dialog.finished.connect(finished)
+            dialog.show()
+        else:
+            self._field_dialog.raise_()
+            self._field_dialog.activateWindow()
+
+    def reset(self):
+        self.cancel()
+        self.inputs = None
+        self.info.clear()
+        self.setEnabled(False)
+
+    def bind(self, manifest, profile, result, paths, incident=None):
+        from temsim.fem.projector import imaging_default
+        self._illumination = result.get("illumination", {}).get("mode", "nano_probe")
+        self.targets[("imaging", "camera")] = self._image_targets.get(self._illumination, imaging_default(result))
+        self.inputs = manifest, profile, result, paths, incident
+        self.setEnabled(True)
+        self._switch()
+
+    def run(self):
+        if not self.inputs:
+            return
+        self.cancel()
+        self.changed.emit(None)
+        option = self.mode.currentData()
+        if option is None:
+            self.info.clear()
+            return
+        mode, detector = option
+        manifest, profile, result, paths, incident = self.inputs
+        if not result["sample"]:
+            self.info.setText("No specimen arrivals to project.")
+            return
+        self.apply.setEnabled(False)
+        model = self.material.currentData()
+        self.info.setText("Calibrating DL, IL, P1 and P2 and tracing the open beam… " + self.material.notice())
+        out = application_cache_root("fem_projector") / uuid4().hex
+        script = bundled_root() / "tools/nanoprobe_total_field/projector_trace.py"
+        target = self.scale.value()
+        args = ["-u", str(script), str(out), "--profile", str(manifest),
+                "--mode", mode, "--detector", detector, "--target", str(target), *self.material.arguments()]
+        if incident:
+            args += ["--incident", str(incident)]
+        self.worker = worker = QProcess(self)
+        worker.setProcessChannelMode(QProcess.MergedChannels)
+
+        def finished(code, status):
+            if self.worker is not worker:
+                return
+            self.worker = None
+            self.apply.setEnabled(True)
+            worker.deleteLater()
+            try:
+                if code or status != QProcess.NormalExit:
+                    log = bytes(worker.readAllStandardOutput()).decode(errors="replace").strip()
+                    raise ValueError(log.splitlines()[-1][-420:] if log else worker.errorString())
+                data, projected = load_projection(out, profile, result, paths, mode, detector, target, model=model)
+                measured = data["validation"]
+                value = (f"|A| {measured['a_norm']:,.2f} × · |B| {measured['b_norm_mm']:.4g} mm"
+                         if mode == "imaging" else
+                         f"|B| {measured['b_norm_mm']:.5g} mm · |A| {measured['a_norm']:.3g}")
+                turned = f" · {data['turned']:,} turned back" if data.get("turned", 0) else ""
+                self.info.setText(f"Paraxial check passed · {value} · Open beam {data['detector_rays']:,} / "
+                                  f"{data['specimen_rays']:,} rays detected · {data['detector_pA']:.5g} pA · "
+                                  f"{data['blocked']:,} blocked · {data['missed']:,} missed{turned}")
+                self.info.setToolTip(_projection_tooltip(data, model))
+                self.output = out
+                self.folder.setEnabled(True)
+                self._set_fields(data)
+                self.changed.emit((data, projected))
+            except (ValueError, TypeError, KeyError, IndexError, OSError) as exc:
+                self.info.setText(f"Projection unavailable. {exc}")
+
+        worker.finished.connect(finished)
+        worker.errorOccurred.connect(lambda e: finished(1, QProcess.CrashExit)
+                                     if e == QProcess.FailedToStart else None)
+        worker.start(sys.executable, args)

@@ -1,0 +1,343 @@
+"""Si [110] TEM camera exposures from the selected FEM reference."""
+from __future__ import annotations
+
+import hashlib
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from uuid import uuid4
+from zipfile import BadZipFile
+
+from PySide6.QtCore import QProcess, Qt, QUrl
+from PySide6.QtGui import QDesktopServices, QPixmap
+from PySide6.QtWidgets import (
+    QDialog, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QStackedLayout, QVBoxLayout, QWidget,
+)
+
+from temsim.branding import application_cache_root
+from temsim.fem.projector_options import check_projector_model
+from temsim.gui.input_policy import WheelSafeComboBox, WheelSafeDoubleSpinBox, WheelSafeSpinBox
+from temsim.gui.projector_controls import ProjectorModelBox
+from temsim.paths import bundled_root
+
+
+@dataclass(frozen=True)
+class _Microprobe:
+    directory: Path
+    digest: str
+    field: str
+    installed: bool
+    coordinated: bool
+
+
+def _microprobe(trial, profile):
+    """Offer only a matching Microprobe population with its original landings."""
+    if trial is None:
+        return None
+    from temsim.fem.profiles import load_profile
+    from temsim.fem.relay import reference
+    try:
+        report = load_profile(trial / "result.json")
+        plan = report["illumination"]
+        if (plan["mode"] == "micro_probe" and plan["reference"] == reference(profile)
+                and plan["field_sha256"] == report["field_sha256"]):
+            with (trial / "landings.npz").open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            if digest == report["landings_sha256"]:
+                installed = plan.get("geometry") == "installed" and not plan.get("split")
+                return _Microprobe(trial, digest, plan["field_sha256"], installed,
+                                   installed and bool(plan.get("coupled")))
+    except (OSError, TypeError, ValueError, KeyError):
+        pass
+    return None
+
+
+def _read_camera(directory, profile):
+    from temsim.fem.tem_camera import load_camera
+    return load_camera(directory, profile)
+
+
+def _field(row, label, bounds, default, step, suffix="", decimals=0):
+    widget = WheelSafeDoubleSpinBox() if decimals else WheelSafeSpinBox()
+    if decimals:
+        widget.setDecimals(decimals)
+    widget.setAccessibleName(label)
+    widget.setRange(*bounds)
+    widget.setValue(default)
+    widget.setSingleStep(step)
+    widget.setSuffix(suffix)
+    widget.setKeyboardTracking(False)
+    row.addWidget(QLabel(label))
+    row.addWidget(widget, 1)
+    return widget
+
+
+class TEMCameraDialog(QDialog):
+    def __init__(self, manifest, profile, trial=None, parent=None, *, mode="imaging", projector_model="linear"):
+        super().__init__(parent)
+        if mode not in ("imaging", "diffraction"):
+            raise ValueError("Select imaging or diffraction for the TEM camera")
+        self.setWindowTitle("Si [110]   ·   TEM camera")
+        self.resize(1020, 760)
+        self.manifest, self.profile = manifest, profile
+        self.output = self.destination = self._plot = None
+        self._log = ""
+        self.process = QProcess(self)
+        self.process.setProcessChannelMode(QProcess.MergedChannels)
+        self.process.readyReadStandardOutput.connect(self._read)
+        self.process.finished.connect(self._finished)
+        self.process.errorOccurred.connect(self._error)
+
+        layout = QVBoxLayout(self)
+        header = QHBoxLayout()
+        layout.addLayout(header)
+        self.mode = WheelSafeComboBox()
+        self.mode.setAccessibleName("Camera mode")
+        self.mode.addItem("TEM imaging", "imaging")
+        self.mode.addItem("TEM diffraction", "diffraction")
+        self.mode.setCurrentIndex(self.mode.findData(mode))
+        self.source = WheelSafeComboBox()
+        self.source.setAccessibleName("Illumination")
+        self.sources = {}
+        self.data_root = bundled_root() / "docs/nanoprobe/data"
+        installed = _microprobe(self.data_root / "installed_c12/micro_probe", profile)
+        if installed and installed.installed:
+            self.sources["installed"] = installed
+            self.source.addItem("Installed C1/C2 · Microprobe", "installed")
+        self.split_index = self.source.count()
+        self.source.addItem("Split C1/C2 · reference", None)
+        current = _microprobe(trial, profile)
+        if current:
+            self.sources["current"] = current
+            self.source.addItem("Current Microprobe trial", "current")
+        self.prefer_current = bool(current and current.coordinated)
+        self.source.setCurrentIndex(self._default_source(projector_model))
+        self.defaults = QPushButton("Restore defaults")
+        self.defaults.clicked.connect(self._defaults)
+        self.run = QPushButton("Run exposure")
+        self.run.clicked.connect(self.start)
+        self.folder = QPushButton("Open results")
+        self.folder.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.output))))
+        self.close_button = QPushButton("Close")
+        self.close_button.clicked.connect(self.reject)
+        for widget in (self.mode, self.source, self.defaults, self.run, self.folder, self.close_button):
+            header.addWidget(widget)
+
+        self.controls = QWidget()
+        layout.addWidget(self.controls)
+        form = QVBoxLayout(self.controls)
+        form.setContentsMargins(0, 0, 0, 0)
+        common = QHBoxLayout()
+        form.addLayout(common)
+        self.exposure = _field(common, "Exposure", (.01, 1.e6), 10000., 100., " ms", 2)
+        self.seed = _field(common, "Shot seed", (0, 2**31 - 1), 4721, 1)
+        self.cells = _field(common, "Si repeats", (1, 64), 16, 1)
+        self.cells.setToolTip("Each [110] repeat contains two Si planes, 0.385 nm in total.")
+        self.panels = QStackedLayout()
+        form.addLayout(self.panels)
+        rows = []
+        for _ in range(2):
+            page = QWidget()
+            self.panels.addWidget(page)
+            row = QHBoxLayout(page)
+            row.setContentsMargins(0, 0, 0, 0)
+            rows.append(row)
+        self.magnification = _field(rows[0], "Magnification", (10000, 400000), 400000, 10000, " ×")
+        self.underfocus = _field(rows[0], "Underfocus", (-200., 200.), 70., 1., " nm", 2)
+        self.image_aperture = _field(rows[0], "OL aperture Ø", (1., 34.), 30., 1., " µm", 2)
+        self.length = _field(rows[1], "Camera length", (150., 1200.), 500., 10., " mm", 2)
+        self.diffraction_aperture = _field(rows[1], "OL aperture Ø", (0., 500.), 0., 1., " µm", 2)
+        self.diffraction_aperture.setSpecialValueText("Out")
+        model = QHBoxLayout()
+        form.addLayout(model)
+        self.material = ProjectorModelBox(projector_model)
+        model.addWidget(QLabel("Projector"))
+        model.addWidget(self.material)
+        self.note = QLabel("Coherent parallel illumination · static Si [110] · ideal camera. "
+                           "Some settings may exceed the projector or wave sampling limits.")
+        self.note.setWordWrap(True)
+        model.addWidget(self.note, 1)
+        self.picture = QLabel()
+        self.picture.setAlignment(Qt.AlignCenter)
+        self.picture.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
+        self.picture.setMinimumSize(480, 280)
+        layout.addWidget(self.picture, 1)
+        self.status = QLabel()
+        self.status.setWordWrap(True)
+        self.status.setTextFormat(Qt.PlainText)
+        self.status.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        layout.addWidget(self.status)
+
+        self._initial = {field: field.value() for field in (
+            self.exposure, self.seed, self.cells, self.magnification, self.underfocus,
+            self.image_aperture, self.length, self.diffraction_aperture)}
+        for field in self._initial:
+            field.valueChanged.connect(self._reset)
+        self.mode.currentIndexChanged.connect(self._reset)
+        self.source.currentIndexChanged.connect(self._reset)
+        self.material.currentIndexChanged.connect(self._reset)
+        self._reset()
+
+    def _default_source(self, model):
+        if self.prefer_current:
+            return self.source.findData("current")
+        if model == "linear" and "installed" in self.sources:
+            return self.source.findData("installed")
+        return self.split_index
+
+    def _defaults(self):
+        for widget, value in self._initial.items():
+            widget.blockSignals(True)
+            widget.setValue(value)
+            widget.blockSignals(False)
+        self.source.blockSignals(True)
+        self.source.setCurrentIndex(self._default_source("linear"))
+        self.source.blockSignals(False)
+        self.material.blockSignals(True)
+        self.material.setCurrentIndex(self.material.findData("linear"))
+        self.material.setToolTip(self.material.notice())
+        self.material.blockSignals(False)
+        self._reset()
+
+    def _settings(self, *, defaults=False):
+        image = self.mode.currentData() == "imaging"
+
+        def get(widget):
+            return self._initial[widget] if defaults else widget.value()
+
+        return dict(mode=self.mode.currentData(), exposure_ms=get(self.exposure), seed=get(self.seed),
+                    cells=get(self.cells), target=get(self.magnification if image else self.length),
+                    underfocus_nm=get(self.underfocus) if image else 0.,
+                    objective_um=get(self.image_aperture if image else self.diffraction_aperture))
+
+    def _clear(self):
+        self.output = self._plot = None
+        self.picture.clear()
+        self.folder.setEnabled(False)
+
+    def _reset(self):
+        self._clear()
+        self.panels.setCurrentIndex(self.mode.currentIndex())
+        self.picture.setText("Run exposure to calculate the camera counts for these settings.")
+        self.status.setText("Ready. The selected FEM working point will stay unchanged.")
+        model = self.material.currentData()
+        if model != "linear":
+            self.status.setText(self.material.notice())
+            if (model == "nonlinear" and self.mode.currentData() == "imaging"
+                    and self.magnification.value() > 10000):
+                self.status.setText(self.material.notice() + " Installed poles have been verified at 10,000×. "
+                                    "For the 400,000× B–H trial select Compact poles · nonlinear B–H.")
+        source = self.source.currentData()
+        if self._settings() == self._settings(defaults=True):
+            if source == "installed" and model == "linear":
+                data = self.data_root / "installed_c12"
+            elif source is None:
+                data = self.data_root if model == "linear" else self.data_root / "projector_bh" / model
+            else:
+                return
+            example = data / ("tem_" + self.mode.currentData())
+            if (example / "camera.npz").is_file():
+                self._show(example, self.material.example_label())
+
+    def _show(self, directory, label):
+        self._clear()
+        try:
+            image, meta = _read_camera(directory, self.profile)
+            check_projector_model(meta.get("projection", {}), self.material.currentData())
+            if any(meta[key] != value for key, value in self._settings().items()):
+                raise ValueError("Camera settings differ from the displayed controls")
+            source = self.sources.get(self.source.currentData())
+            if meta["source"] != ("trial" if source else "bundled"):
+                raise ValueError("Exposure and selected illumination differ")
+            if source and (source.digest != meta["source_sha256"]
+                           or source.field != meta["projection"]["incident_sha256"]
+                           or source != _microprobe(source.directory, self.profile)):
+                raise ValueError("The Microprobe trial has changed")
+            plot = QPixmap()
+            if not plot.loadFromData((directory / "camera.png").read_bytes()):
+                raise ValueError("Cannot read camera plot")
+            counts = meta["counts"]
+            self.status.setText(
+                f"{label} · {image.shape[1]:,} × {image.shape[0]:,} pixels · "
+                f"{meta['thickness_nm']:.3f} nm Si · {meta['current_pa']:.5g} pA on the illuminated area\n"
+                f"{counts['detected']:,} camera hits from {counts['incident']:,} incident electrons · "
+                f"{counts['blocked']:,} blocked · {counts['missed']:,} missed · "
+                f"{counts['unresolved']:,} unresolved")
+            self._plot = plot
+            self._fit_plot()
+            self.output = directory
+            self.folder.setEnabled(True)
+        except (OSError, ValueError, TypeError, KeyError, IndexError, BadZipFile) as exc:
+            self.status.setText(f"Could not display the camera exposure. {exc}")
+
+    def _fit_plot(self):
+        if self._plot is not None:
+            self.picture.setPixmap(self._plot.scaled(self.picture.size(), Qt.KeepAspectRatio,
+                                                     Qt.SmoothTransformation))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit_plot()
+
+    def arguments(self):
+        settings = self._settings()
+        args = ["--profile", str(self.manifest), "--mode", settings["mode"],
+                "--target", str(settings["target"]), "--cells", str(settings["cells"]),
+                "--exposure-ms", str(settings["exposure_ms"]), "--seed", str(settings["seed"])]
+        if settings["mode"] == "imaging":
+            args.extend(["--underfocus-nm", str(settings["underfocus_nm"])])
+        if settings["objective_um"]:
+            args.extend(["--objective-um", str(settings["objective_um"])])
+        source = self.sources.get(self.source.currentData())
+        if source:
+            args.extend(["--illumination", str(source.directory)])
+        return args + self.material.arguments()
+
+    def _busy(self, running):
+        for widget in (self.mode, self.source, self.defaults, self.run, self.controls):
+            widget.setEnabled(not running)
+        self.close_button.setText("Cancel and close" if running else "Close")
+
+    def start(self):
+        if self.destination is not None:
+            return
+        self._clear()
+        source = self.sources.get(self.source.currentData())
+        if source and source != _microprobe(source.directory, self.profile):
+            self.status.setText("The Microprobe trial changed. Reopen the dialog with a matching trial.")
+            return
+        self.destination = application_cache_root("fem_tem_camera") / uuid4().hex
+        self._log = ""
+        self._busy(True)
+        self.status.setText("Preparing the coherent exit wave and camera projection…")
+        script = bundled_root() / "tools/nanoprobe_total_field/tem_camera.py"
+        self.process.start(sys.executable, ["-u", str(script), str(self.destination), *self.arguments()])
+
+    def _read(self):
+        text = bytes(self.process.readAllStandardOutput()).decode(errors="replace")
+        self._log = (self._log + text)[-4000:]
+        if self.destination is not None and self._log.strip():
+            self.status.setText(self._log.strip().splitlines()[-1][-500:])
+
+    def _error(self, error):
+        if error == QProcess.FailedToStart:
+            self._finished(1, QProcess.CrashExit)
+
+    def _finished(self, code, status):
+        if self.destination is None:
+            return
+        self._read()
+        out, self.destination = self.destination, None
+        self._busy(False)
+        if code or status != QProcess.NormalExit:
+            detail = self._log.strip().splitlines()[-1] if self._log.strip() else self.process.errorString()
+            self.status.setText(f"Exposure stopped. {detail}")
+        else:
+            self._show(out, "Calculated")
+
+    def done(self, result):
+        self.destination = None
+        if self.process.state() != QProcess.NotRunning:
+            self.process.kill()
+            self.process.waitForFinished(3000)
+        super().done(result)

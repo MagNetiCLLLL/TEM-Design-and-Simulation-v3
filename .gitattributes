@@ -12,3 +12,11 @@ COPYRIGHT -text
 *.png binary
 docs/mechanical/*.step binary
 docs/mechanical/instrument/*.step binary
+# Preserve exact bytes for records referenced by SHA-256 in the simulation reports.
+docs/nanoprobe/data/**/proposal.json -text
+docs/nanoprobe/data/**/result.json -text
+docs/nanoprobe/data/normal_*/relay.json -text
+docs/nanoprobe/data/normal_*/shifted.json -text
+docs/nanoprobe/data/relay_screen_trial.json -text
+docs/nanoprobe/data/large_angle_coil/minimum.json -text
+docs/nanoprobe/data/large_angle_coil/reference.json -text

@@ -1,0 +1,156 @@
+"""Finite illuminated Si [110] area and auditable TEM camera exposures."""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+
+from temsim.fem.camera_counts import audit_camera, count_camera
+from temsim.fem.profiles import input_file
+from temsim.fem.relay import reference
+from temsim.module_manifest import read_document
+from temsim.paths import BUNDLED_SI_CIF, bundled_root
+
+
+SCHEMA = "temsim-fem-tem-camera-v1"
+
+
+def digest(path):
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream,"sha256").hexdigest()
+
+
+def bundled_illumination():
+    return bundled_root() / "docs/nanoprobe/data/tem_illumination"
+
+
+def illumination_density(rays, report, *, radius_nm=100.):
+    """Estimate central current density, retaining the FEM ray weights and losses.
+
+    The illuminated Si patch is smaller than the ray spacing. Use a local
+    flat-field estimate with its effective sample size, never the whole beam.
+    """
+    if report["illumination"]["mode"] != "micro_probe":
+        raise ValueError("Use a Microprobe trial for parallel TEM illumination")
+    end = np.asarray(rays["end"])
+    current = np.asarray(rays["current_uA"])*1.e6
+    if (end.shape != (len(current),4) or not np.isfinite(end).all() or np.any(current < 0.)
+            or not np.isfinite(current).all() or not np.isfinite(radius_nm) or radius_nm <= 0.):
+        raise ValueError("Invalid beam phase space")
+    r = np.linalg.norm(end[:,:2],axis=1)*1.e9
+    ok = r < radius_nm
+    weights = current[ok]
+    if not weights.sum() > 0.:
+        raise ValueError("The measured beam has no central flux")
+    rms = float(np.sqrt(np.average(np.sum(end[ok,2:]**2,axis=1),weights=weights))*1.e3)
+    effective = float(weights.sum()**2 / np.dot(weights,weights))
+    if effective < 10. or rms > .2:
+        raise ValueError("The central beam is too sparsely sampled or divergent for parallel TEM")
+    return dict(central_radius_nm=radius_nm, sample_pA=float(current.sum()),
+                central_rays=int(ok.sum()), central_pA=float(weights.sum()), effective_rays=effective,
+                rms_slope_mrad=rms, density_pA_nm2=float(weights.sum()/(np.pi*radius_nm**2)),
+                method="Uniform central flux estimated from weighted FEM Microprobe arrivals. "
+                       "Parallel, monochromatic wave at the nominal accelerating voltage.")
+
+
+def camera_axes(profile):
+    parts = read_document(input_file(profile,"recording_manifest"))["parts"]
+    part = next(p for p in parts if p["key"]=="camera")
+    keys = ("detector_axis_rotation_deg","detector_flip_x","detector_flip_y","detector_orientation_status")
+    axes = {k:part[k] for k in keys}
+    if any(axes[k] for k in keys[:3]):
+        raise ValueError("This camera calculation requires the straight instrument's identity pixel axes")
+    return axes
+
+
+def exposure(profile, mode, *, target=None, illumination=None, cells=16, seed=4721,
+             exposure_ms=10000., objective_um=None, underfocus_nm=None, nonlinear=False, compact=False):
+    """A single exposure. Electrons are counted after coherent transfer and pixel integration."""
+    from temsim.fem.projector import solve_projector, trial_trace
+    from temsim.fem.tem_exit import si110_exit
+    from temsim.fem.tem_transfer import sample_projector, transfer_wave
+    imaging = mode == "imaging"
+    if mode not in ("imaging","diffraction"):
+        raise ValueError("Select TEM imaging or diffraction")
+    if target is None:
+        target = 400000. if imaging else 500.
+    if underfocus_nm is None:
+        underfocus_nm = 70. if imaging else 0.
+    if objective_um is None:
+        objective_um = 30. if imaging else 0.
+    if (not np.isfinite([target,underfocus_nm,objective_um,exposure_ms]).all() or target<=0
+            or exposure_ms<=0 or seed<0 or objective_um<0 or (imaging and not objective_um)
+            or (not imaging and underfocus_nm!=0.) or not 1<=cells<=64):
+        raise ValueError("Check the camera settings, including objective aperture and focus")
+    axes = camera_axes(profile)
+    source = Path(illumination) if illumination else bundled_illumination()
+    report, rays = trial_trace(source,profile)
+    density = illumination_density(rays,report)
+    print(f"Calibrating TEM {mode} at the camera plane",flush=True)
+    tracer, pr = solve_projector(profile,report,mode,"camera",target=target,
+                                 objective_um=objective_um or None,nonlinear=nonlinear,compact=compact)
+    if (not np.isclose(tracer.sample_bz_t,float(rays["axial_field_T"]),rtol=1.e-6,atol=1.e-9)
+            or not np.isclose(report["sample_z_mm"],tracer.geometry.sample_z_mm,rtol=0,atol=1.e-7)):
+        raise ValueError("Illumination and camera objective fields or specimen positions differ")
+    print("Propagating the coherent Si [110] exit wave",flush=True)
+    wave, specimen = si110_exit(pr["calibration"]["energy_ev"],cells=cells)
+    current = density["density_pA_nm2"]*specimen["effective_area_nm2"]
+    print("Tracking the angular pupil through OL, DL, IL, P1 and P2",flush=True)
+    radial = sample_projector(tracer,pr,specimen)
+    del tracer
+    print("Integrating the projected wave on camera pixels",flush=True)
+    prob, losses, transfer = transfer_wave(wave,specimen,pr,radial,underfocus_nm=underfocus_nm)
+    image, events, stats = count_camera(prob,current_pa=current,exposure_ms=exposure_ms,seed=seed,**losses)
+    audit = audit_camera(image,events,stats)
+    meta = dict(schema=SCHEMA,reference=reference(profile),source_sha256=report["landings_sha256"],
+                source="trial" if illumination else "bundled", source_density=density, axes=axes,
+                mode=mode,target=target,exposure_ms=exposure_ms,seed=seed,cells=cells,
+                objective_um=objective_um,underfocus_nm=underfocus_nm,current_pa=current,
+                thickness_nm=specimen["thickness_nm"],specimen=specimen,projection=pr,transfer=transfer,
+                exit_wave_sha256=hashlib.sha256(wave.tobytes()).hexdigest(),
+                counts=stats["counts"],stats=stats,audit=audit,
+                scope="Simulated integer camera landings. Static elastic Si, coherent finite illumination, "
+                      "isoplanatic transfer, ideal pixel response with Poisson dose. No phonons, "
+                      "readout, saturation, scintillator blur or measured detector calibration.")
+    return image, events, prob, radial, meta
+
+
+def load_camera(directory, profile, *, repeat_draw=False):
+    """Validate the active optics and independently recount every saved landing pixel."""
+    import tifffile
+    root = Path(directory)
+    meta = json.loads((root/"camera.json").read_text(encoding="utf-8"))
+    pr = meta["projection"]
+    cal, geom = pr["calibration"], pr["geometry"]
+    aperture = next((2000*s["radius_mm"] for s in geom["stops"]
+                     if s["key"]=="objective_aperture"),0.)
+    if (meta["schema"]!=SCHEMA or meta["mode"] not in ("imaging","diffraction")
+            or not meta["reference"]==pr["reference"]==reference(profile) or cal["mode"]!=meta["mode"]
+            or meta["axes"]!=camera_axes(profile) or pr["validation"]["status"]!="PASS"
+            or cal["target"]!=meta["target"] or geom["detector"]!="camera" or cal["detector"]!="camera"
+            or abs(aperture-meta["objective_um"])>1.e-7 or meta["specimen"]["vacuum"]
+            or meta["specimen"]["cif_sha256"]!=digest(BUNDLED_SI_CIF)
+            or meta["cells"]!=meta["specimen"]["cells"] or meta["thickness_nm"]!=meta["specimen"]["thickness_nm"]
+            or any(meta[k]!=meta["stats"][k] for k in ("current_pa","exposure_ms","seed","counts"))):
+        raise ValueError("Camera, calibration, specimen or exposure identity mismatch")
+    if meta["source"]=="bundled" and meta["source_sha256"]!=digest(bundled_illumination()/"landings.npz"):
+        raise ValueError("Saved parallel beam differs from the bundled illumination")
+    for name in ("camera.png","camera.tif","camera.npz","transfer.npz"):
+        if digest(root/name) != meta["files"][name]:
+            raise ValueError(f"Camera record changed: {name}")
+    with np.load(root/"camera.npz",allow_pickle=False) as raw:
+        image = raw["detected"]
+        events = {key:raw[key] for key in ("pixel_id","multiplicity","losses")}
+        if (image.shape!=(geom["pixels"],)*2 or audit_camera(image,events,meta["stats"])!=meta["audit"]
+                or not np.array_equal(tifffile.imread(root/"camera.tif"),image)):
+            raise ValueError("The recorded frame, raw events and exported pixels disagree")
+        if repeat_draw:
+            p = meta["stats"]["probability"]
+            again, _, _ = count_camera(raw["probability"],current_pa=meta["current_pa"],
+                                       exposure_ms=meta["exposure_ms"],seed=meta["seed"],
+                                       **{k:p[k] for k in ("unresolved","blocked","missed")})
+            if not np.array_equal(again,image):
+                raise ValueError("The recorded probability and dose cannot reproduce the frame")
+    return image, meta

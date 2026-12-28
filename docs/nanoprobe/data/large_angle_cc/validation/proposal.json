@@ -1,0 +1,62 @@
+{
+  "schema": "fem-illumination-v1",
+  "mode": "nano_probe_large_angle",
+  "reference": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+  },
+  "geometry": "installed",
+  "seed": 43153,
+  "count": 131072,
+  "split": null,
+  "current_A": {
+    "probe_hp2_hexapole": -20.258914504856715,
+    "probe_hp1_hexapole": 1.5776086377857703,
+    "probe_tl22_lens": 157.60644093189254,
+    "probe_tl21_lens": 153.3700529950833,
+    "adapter_lens": -4.505214028814517,
+    "probe_tl12_lens": -79.78148249020411,
+    "probe_hpol_hexapole_x": 147.41362672308594,
+    "probe_hpol_hexapole_y": 31.074061209850168,
+    "condenser_lens_1/physical-pack-0": -15652.340104297211,
+    "condenser_lens_3/physical-pack-2": -4.996809233519603,
+    "mini_condenser/physical-pack-3": 71.97224396947846,
+    "objective_lens/physical-pack-4": -11.884718533070902,
+    "objective_lens/physical-pack-5": -11.884718533070902,
+    "probe_hpc_hexapole_x": -11458.939764648076,
+    "probe_hpc_hexapole_y": -18195.931467605,
+    "qpolx": 0.022846536089993763,
+    "qpoly": -0.0292610158972658,
+    "condenser_lens_2/physical-pack-1": 8730.73375878698
+  },
+  "lenses_A": {
+    "C1": -15652.340104297211,
+    "C2": 8730.73375878698,
+    "C3": -4.996809233519603,
+    "ADL": -4.505214028814517,
+    "TL22": 157.60644093189254,
+    "TL21": 153.3700529950833,
+    "TL12": -79.78148249020411,
+    "Mini": 71.97224396947846,
+    "OL": -11.884718533070902
+  },
+  "focus_calibration": null,
+  "round_only": false,
+  "field_sha256": "42fca3c49ab603b83d903648e87a3bc63397db927fc1cf81bb875949938b67f8",
+  "foil_diameter_um": 2.85,
+  "c1_diameter_um": 200.0,
+  "cc_correction": {
+    "schema": "large-angle-cc-v1",
+    "baseline_field_sha256": "0c730147c5b03e74728503710ee96d2f27074f0a0dc42b0cb79bd35f9b2141da",
+    "training_count": 16384,
+    "training_seed": 8107,
+    "target_alpha95_mrad": 35.0,
+    "target_column_waists": 5,
+    "method": "Screen the installed shared-gap excitations and relay for lower fixed-exit paraxial Cc. Jointly refine 15 winding groups for beam core, tails, threefold residuals and energy dependence. Set the final series objective trim from the training wave. Fixed currents during evaluation.",
+    "model": "Constant permeability, installed geometry, passive C1 and C2 stops. Full energy distribution without monochromation, thermal effects or saturation."
+  },
+  "fixed_current_source": "74ac38381513fc54a0d0cc6116ba4ed3a4cfa87745f46bdf615f73acaaf5425b"
+}

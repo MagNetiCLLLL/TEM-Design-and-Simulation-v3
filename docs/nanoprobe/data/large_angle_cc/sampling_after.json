@@ -1,0 +1,65 @@
+{
+  "field_sha256": "42fca3c49ab603b83d903648e87a3bc63397db927fc1cf81bb875949938b67f8",
+  "landings_sha256": "5c95f28b62ece06848c05e34b735fca3794c896841b60377ee3709b16f239e2f",
+  "halves": [
+    {
+      "half": 0,
+      "launches": 65536,
+      "geometric": {
+        "sample": 33386,
+        "sample_pA": 126.13237424073854,
+        "effective_rays": 7298.557487645084,
+        "effective_source_pairs": 410.0538937341571,
+        "rms_radius_nm": 0.1304819361401634,
+        "d95_nm": 0.48139553679027175,
+        "alpha95_mrad": 34.72478693018425,
+        "linear_focus": {
+          "rms_offset_nm": -0.9832920277492908,
+          "rms_radius_nm": 0.12856938655137048,
+          "d95_offset_nm": -0.19527478909681228,
+          "d95_nm": 0.47533150355136655
+        }
+      },
+      "wave": {
+        "d50_nm": 0.19380223927207124,
+        "d95_nm": 0.610925135110907,
+        "alpha95_mrad": 35.111153065142666,
+        "outside_05_fraction": 0.07967543232874519,
+        "outside_05_peak_ratio": 0.021097858927798523,
+        "third_harmonic_fraction": 0.09709377097714984,
+        "sample_pA": 126.13237424073851,
+        "warnings": []
+      }
+    },
+    {
+      "half": 1,
+      "launches": 65536,
+      "geometric": {
+        "sample": 33364,
+        "sample_pA": 125.10374645136474,
+        "effective_rays": 7406.829209810714,
+        "effective_source_pairs": 408.5220369035837,
+        "rms_radius_nm": 0.12744069368306224,
+        "d95_nm": 0.45969434344523336,
+        "alpha95_mrad": 35.03424667010331,
+        "linear_focus": {
+          "rms_offset_nm": -1.1450140970082445,
+          "rms_radius_nm": 0.1247819725736865,
+          "d95_offset_nm": -0.7261559026418336,
+          "d95_nm": 0.44573528240678667
+        }
+      },
+      "wave": {
+        "d50_nm": 0.19321770639539806,
+        "d95_nm": 0.5982675758710588,
+        "alpha95_mrad": 35.07366244189278,
+        "outside_05_fraction": 0.07609312502645812,
+        "outside_05_peak_ratio": 0.020674883100972104,
+        "third_harmonic_fraction": 0.09450795141177083,
+        "sample_pA": 125.10374645136474,
+        "warnings": []
+      }
+    }
+  ],
+  "scope": "Two halves of the same angular scramble. Use as a sampling diagnostic only. Absolute current is split between the two subsets."
+}

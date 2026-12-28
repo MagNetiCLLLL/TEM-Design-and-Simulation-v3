@@ -2,6 +2,40 @@
 
 A PySide6 workbench for TEM and STEM instrument design, electron optics and specimen simulations. Start with [the documentation index](docs/README.md) for the FEM model and Nanoprobe studies.
 
+Use [coordinated C1/C2 control](docs/nanoprobe/installed_c12.md) to adjust the original shared-gap assembly. In **Hard-Edge Lens FEM → Apply mode…**, choose **Installed · coordinated C1/C2**. The beam report shows the fitted currents and weighted waist positions.
+
+[Large Angle aberration correction](docs/nanoprobe/large_angle_correction.md) is enabled in the coordinated Large Angle mode. Select **Installed · fixed currents · 200 µm C1** to repeat the independent five-waist check at the calibrated excitation.
+
+Select **Installed · higher-order correction · 200 µm C1** for the [higher-order fit and 65,536-launch comparison](docs/nanoprobe/large_angle_higher_order.md).
+
+For the [Large Angle wave probe and chromatic checks](docs/nanoprobe/large_angle_threefold.md), select **Installed · threefold and chromatic correction · 200 µm C1**. The 4 µm C2 insert and new currents give a simulated wave D50 of 0.251 nm at 34.85 mrad with five column crossovers.
+
+Choose **Installed · Cc and sidelobe correction · 200 µm C1** for the [lower-Cc Large Angle fit](docs/nanoprobe/large_angle_cc.md). With a 2.85 µm C2 insert it gives a simulated wave D50 of 0.193 nm and D95 of 0.604 nm at 35.10 mrad, with five crossovers and 251 pA at the specimen.
+
+Choose **Installed · Current-preserving Cc correction · 200 µm C1** for the [fixed-aperture Large Angle refinement](docs/nanoprobe/large_angle_flux.md). This keeps both condenser drives and the 2.85 µm C2 insert fixed. The 262,144-launch comparison tracks every transmitted electron and its absolute weight.
+
+Choose **Experimental · Objective field design · 200 µm C1** for the [objective-gap field study](docs/nanoprobe/large_angle_objective.md). It adds a target field in the bore to the linear FEM response and compares 524,288 launches using up to 64 energy channels. The target requires an independent magnetic circuit design.
+
+Choose **Experimental · Objective coil FEM · 200 µm C1** for the [objective winding study](docs/nanoprobe/large_angle_coil.md). It solves the installed objective iron and series windings with seven auxiliary rings. On 1,048,576 launches the 128-channel wave gives D50 of 51.62 pm and D95 of 378.23 pm at 35.45 mrad and 249.20 pA. The design requires very high excitation and assumes linear magnetism. The GUI preview uses seven channels.
+
+Choose **Experimental · Higher-order geometry · 200 µm C1** for the [fixed-current geometric correction](docs/nanoprobe/large_angle_geometric.md). On 1,835,008 matched launches the 128-channel wave gives D50 of 48.77 pm and D95 of 351.40 pm at 35.30 mrad, with five column crossovers. Both designs transmit 248.99 pA through a 2.85 µm C2 aperture. This simulation assumes linear magnetism and requires very high excitation.
+
+Choose **Experimental · C83, C90 and outer current · 200 µm C1** for the [paired outer-current study](docs/nanoprobe/large_angle_outer.md). With 2,097,152 launches, the revised probe gives D50 of 48.50 pm and D95 of 348.25 pm at 35.81 mrad. Both settings deliver 249.05 pA through the same 2.85 µm C2 aperture and retain five column crossovers. The revised setting reduces integrated outer current but raises the strongest peak beyond 0.50 nm. It assumes linear magnetism at very high excitation.
+
+For [Si [110] real-space TEM and diffraction](docs/nanoprobe/tem_camera.md), open **Ray Diagram → Column Rays → Hard-Edge Lens FEM → Si [110] TEM…**. Switch between both saved exposures, adjust the optics or dose, and use **Open results** to retrieve the full 2,048 × 2,048 integer camera frames.
+
+In **Projector**, use **Installed · linear, no saturation** and select **Lens fields…** after calibration to inspect each original pole section, winding and field width. See the [installed field profiles and Si [110] counts](docs/nanoprobe/installed_projector.md). The [compact geometry trial](docs/nanoprobe/projector_shape.md) repeats a common pole design at all four positions. [Nonlinear B–H options](docs/nanoprobe/projector_bh.md) remain available separately.
+
+In **Ray Diagram → Column Rays**, select a calculation method and illumination mode. Use **Apply mode…** and **Beam & crossovers…** to compare the measured beam. Hard-Edge Lens FEM also offers **Si [110] HAADF…** for a two-dimensional detector scan and **Single electron** for a symmetric launch check. See the [three-mode validation, limits and reproduction commands](docs/nanoprobe/illumination_validation.md).
+
+The FEM **Projector** selector traces the open beam through DL, IL, P1 and P2 to the selected receiver. Switch between **Diffraction · camera**, **Imaging · camera** and **Diffraction · HAADF** to recalibrate. **Si [110] HAADF…** shows integer HAADF counts and **Scattered paths** shows the corresponding transport and landing radii. See [mode calibration, detector counts and checks](docs/nanoprobe/projector_validation.md).
+
+For [full-bandwidth Nanoprobe Normal](docs/nanoprobe/normal_geometry.md), choose **Hard-Edge Lens FEM → Nanoprobe Normal → Apply mode… → Experimental · Higher-order geometry · 100 µm C2**. This uses the original C1, C2 and objective geometry, the full C2 opening and four column crossovers. The separate 128-channel wave comparison uses the same transmitted rays for the relay reference and the revised excitation.
+
+The follow-up [Normal objective focus study](docs/nanoprobe/normal_focus.md) adds **Experimental · C50 and objective focus · 100 µm C2** in the same menu. It compares the new setting with the prior correction and checks which aberrations change when the objective moves the focus 40 nm. The report includes both ±100 nm scans.
+
+Choose **Experimental · Sixfold and halo · 100 µm C2** to load the [Normal sixfold correction](docs/nanoprobe/normal_sixfold.md). The paired wave study measures C50, sixfold displacement and intensity, and the peak and integrated current beyond 1 nm. A separate comparison isolates the last 1.35 µA adjustment of the objective.
+
 For the **300 kV Si [110] design**, see the [optical plan, controls and reproduction commands](docs/nanoprobe/hybrid_probe.md). Choose Hard-Edge Lens FEM, select Nanoprobe Normal and open **Diffraction probe…** in the ray diagram to inspect the separate energy-filtered C2 phase-plate trial. The installed ray trace retains its original excitation.
 
 Open **Help → Instrument mechanics** for the [full mechanical register](docs/mechanical/instrument/README.md), covering variants, shared components, dimensions, assigned materials, assembly checks and two fit studies. Open **Help → C1/C2 mechanical study** for the separate [condenser comparison](docs/references/cad-round-lenses.md).

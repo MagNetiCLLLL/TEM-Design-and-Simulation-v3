@@ -1,0 +1,97 @@
+{
+  "schema": "fem-illumination-v1",
+  "mode": "nano_probe_large_angle",
+  "reference": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+  },
+  "geometry": "installed",
+  "seed": 302781,
+  "count": 2097152,
+  "split": null,
+  "current_A": {
+    "probe_hp2_hexapole": -12.198231604976758,
+    "probe_hp1_hexapole": 0.6804857314024226,
+    "probe_tl22_lens": 156.68504337069447,
+    "probe_tl21_lens": 152.3317256370599,
+    "adapter_lens": 8.558063848586519,
+    "probe_tl12_lens": -41.406175874910055,
+    "probe_hpol_hexapole_x": 118.50747500465451,
+    "probe_hpol_hexapole_y": 40.24868316034408,
+    "condenser_lens_1/physical-pack-0": -15652.340104297211,
+    "condenser_lens_3/physical-pack-2": -4.945286519926047,
+    "mini_condenser/physical-pack-3": 121.23467858588289,
+    "objective_lens/physical-pack-4": -106.79764414883253,
+    "objective_lens/physical-pack-5": -106.79764414883253,
+    "probe_hpc_hexapole_x": -6459.603880108762,
+    "probe_hpc_hexapole_y": -9931.853662655447,
+    "qpolx": 0.020388644026632232,
+    "qpoly": -0.022998327420363375,
+    "condenser_lens_2/physical-pack-1": 8730.73375878698
+  },
+  "lenses_A": {
+    "C1": -15652.340104297211,
+    "C2": 8730.73375878698,
+    "C3": -4.945286519926047,
+    "ADL": 8.558063848586519,
+    "TL22": 156.68504337069447,
+    "TL21": 152.3317256370599,
+    "TL12": -41.406175874910055,
+    "Mini": 121.23467858588289,
+    "OL": -106.79764414883253
+  },
+  "focus_calibration": null,
+  "round_only": false,
+  "field_sha256": "31f18437f45e9dfe0f9208f243afa2fd016ebc8ecf429cac22e01c682b0223d3",
+  "foil_diameter_um": 2.85,
+  "c1_diameter_um": 200.0,
+  "cc_correction": {
+    "schema": "large-angle-outer-v1",
+    "preserve_current": true,
+    "baseline_field_sha256": "cb05fc733fa85a40649b8106d77a14eba16ed4070e34a91f3ecd932752a1f5f6",
+    "training_count": 16384,
+    "training_seed": 8107,
+    "target_alpha95_mrad": 35.0,
+    "target_column_waists": 5,
+    "method": "Minimize both C83 components and signed C90 in the ninth-degree projection, the threefold residual, the integrated halo and outer peaks at fixed transmission. No chromatic penalty, filtering or energy selection."
+  },
+  "objective_field": {
+    "schema": "objective-coil-fem-v1",
+    "main_A": -106.79764414883253,
+    "coil_at": [
+      -31977.25642428876,
+      -4084.9294487856278,
+      -125662.65610735094,
+      96807.22279864489,
+      382084.728901667,
+      -174155.5695398926,
+      -131034.34148161107
+    ],
+    "rk_substeps": 8,
+    "basis_sha256": "4ad0f921656946fe3cc81736eac3b44e51f73691e2a940483d10be74a5d66a69"
+  },
+  "geometric_correction": {
+    "schema": "large-angle-outer-v1",
+    "preserve_current": true,
+    "baseline_field_sha256": "cb05fc733fa85a40649b8106d77a14eba16ed4070e34a91f3ecd932752a1f5f6",
+    "training_count": 16384,
+    "training_seed": 8107,
+    "target_alpha95_mrad": 35.0,
+    "target_column_waists": 5,
+    "method": "Minimize both C83 components and signed C90 in the ninth-degree projection, the threefold residual, the integrated halo and outer peaks at fixed transmission. No chromatic penalty, filtering or energy selection."
+  },
+  "outer_correction": {
+    "schema": "large-angle-outer-v1",
+    "preserve_current": true,
+    "baseline_field_sha256": "cb05fc733fa85a40649b8106d77a14eba16ed4070e34a91f3ecd932752a1f5f6",
+    "training_count": 16384,
+    "training_seed": 8107,
+    "target_alpha95_mrad": 35.0,
+    "target_column_waists": 5,
+    "method": "Minimize both C83 components and signed C90 in the ninth-degree projection, the threefold residual, the integrated halo and outer peaks at fixed transmission. No chromatic penalty, filtering or energy selection."
+  },
+  "fixed_current_source": "177b14045eab9b8a1bd07b103c05c30594ff3d8937994828f4d2c77428738619"
+}

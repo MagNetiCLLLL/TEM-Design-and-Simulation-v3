@@ -1,0 +1,3758 @@
+{
+  "schema": "fem-probe-aberrations-v1",
+  "reference": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+  },
+  "field_sha256": "86f047addb730b86e090a21b03aafe0dd3f9da6e3d5c9e29f3120a9686166229",
+  "relay": {
+    "schema": "nanoprobe-relay-trial-v1",
+    "reference": {
+      "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+      "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+      "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+      "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+    },
+    "current_A": {
+      "probe_tl12_lens": -87.34654067454956,
+      "mini_condenser/physical-pack-3": 137.34016661342469,
+      "objective_lens/physical-pack-4": -11.713839804107067,
+      "objective_lens/physical-pack-5": -11.713839804107067,
+      "qpolx": 0.019693648417442748,
+      "qpoly": 0.0005008400885642664,
+      "probe_hp1_hexapole": 6.985935090784951,
+      "probe_hp2_hexapole": 7.6083325850328,
+      "probe_hpol_hexapole_x": -62.602288086272345,
+      "probe_hpol_hexapole_y": 25.392684918450904,
+      "probe_hpc_hexapole_x": -42.29197624456473,
+      "probe_hpc_hexapole_y": -48.80973509496967
+    },
+    "fit": {
+      "seed": 209,
+      "launches": 4096,
+      "evaluations": 10,
+      "termination": "The maximum number of function evaluations is exceeded.",
+      "angle_weight_nm_per_mrad": 0.35,
+      "strata": 160,
+      "distinct_training_rays": 151,
+      "tail_weight_per_nm": 1.5,
+      "target_slope_scale": 0.975,
+      "before": {
+        "sample": 160,
+        "sample_pA": 137.1515197376068,
+        "effective_rays": 160.00000000000003,
+        "effective_source_pairs": 83.11688311688312,
+        "rms_radius_nm": 0.1791621132825195,
+        "d95_nm": 0.7872268848493558,
+        "alpha95_mrad": 28.88761823888003,
+        "linear_focus": {
+          "rms_offset_nm": 0.022910096566443598,
+          "rms_radius_nm": 0.1791614424411263,
+          "d95_offset_nm": 2.8518709929710138,
+          "d95_nm": 0.7138364177946724
+        }
+      },
+      "after": {
+        "sample": 160,
+        "sample_pA": 137.1515197376068,
+        "effective_rays": 160.00000000000003,
+        "effective_source_pairs": 83.11688311688312,
+        "rms_radius_nm": 0.16167903897201838,
+        "d95_nm": 0.6450909288496316,
+        "alpha95_mrad": 28.807986929008532,
+        "linear_focus": {
+          "rms_offset_nm": -0.08441001631418962,
+          "rms_radius_nm": 0.16166899695809644,
+          "d95_offset_nm": 0.0,
+          "d95_nm": 0.6450909288496316
+        }
+      }
+    },
+    "qualification": "Training result only. Check held-out rays and conjugacy independently."
+  },
+  "aperture_um": 60.0,
+  "scope": "Incident STEM probe only. Full bandwidth, no phase plate. The verified 3-D linear hard-edge magnetic basis and empirical tip radius and energy law remain fixed. This does not test nonlinear magnetics or detector resolution.",
+  "units": "FWHM and encircled-power diameters in nm, alpha95 in mrad. Geometry uses mechanical slopes and wave uses the angular power distribution in the local symmetric gauge.",
+  "terms": "Three incoherently added energy bands. W = sum Cnm alpha^(n+1) cos(m(phi-azimuth))/(n+1), alpha = wavelength * |q-q0| at each pupil centre, P proportional to exp(-2 pi i W/wavelength). Cnm in nm, signed for m=0 and magnitudes otherwise. Phase degree 6 gives geometric order 5. Parent jackknife uses fixed band, origin and radius and is a sensitivity, not a confidence interval.",
+  "sampling": "Fresh paired scrambled Sobol angular nets. Same-seed prefixes matched exactly in phase space, parent ID and current before stops. Different seeds are independent scrambles. Changing the net also changes the equal-current energy bands. Angular refinement cannot establish the absolute pupil boundary or calibrate individual lens aberrations.",
+  "symmetry_definition": "Position sum before the first odd harmonic and with the field rotated by pi. The unrotated specimen vector sum can include real hexapole deflection.",
+  "symmetry": {
+    "pairs": 96,
+    "first_odd_mm": 1118.13,
+    "arrived_pairs": 54,
+    "max_early_pm": 0.00011102230246251565,
+    "max_rotated_pm": 0.4547473508864641,
+    "max_energy_error_eV": 4.3655745685100555e-09,
+    "max_unrotated_sample_vector_sum_pm": 239.75008200238227,
+    "issues": [],
+    "passed": true,
+    "records": [
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 0.1,
+          "azimuth_deg": 0
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 7.611888808699179e-12,
+          "z_mm": 1082.9179687599
+        },
+        "control": {
+          "max_nm": 4.8921431891086114e-11,
+          "z_mm": 1508.0031719700999
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 0.7973289685810375
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 0.1,
+          "azimuth_deg": 30
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.6935779332544402e-11,
+          "z_mm": 916.9637454601
+        },
+        "control": {
+          "max_nm": 6.800912535878896e-11,
+          "z_mm": 1373.125
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 0.9179719388804454
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 0.1,
+          "azimuth_deg": 60
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 2.8609792490763984e-11,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 1.0171642482017074e-10,
+          "z_mm": 1362.7482281491
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 1.764201586040219
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 0.1,
+          "azimuth_deg": 90
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 4.119968255444917e-12,
+          "z_mm": 1103.625
+        },
+        "control": {
+          "max_nm": 2.749772692829224e-11,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 2.1664758969908666
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 0.1,
+          "azimuth_deg": 120
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.702801556393403e-11,
+          "z_mm": 1020.6401365888
+        },
+        "control": {
+          "max_nm": 1.247376484192688e-10,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 1.353010994109623
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 0.1,
+          "azimuth_deg": 150
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 4.336808689942018e-12,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 2.880715174928792e-11,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 0.188814258470474
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 0.8,
+          "azimuth_deg": 0
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 3.0929230554593134e-11,
+          "z_mm": 1082.9179687599
+        },
+        "control": {
+          "max_nm": 9.01321987231445e-10,
+          "z_mm": 1508.0031719700999
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 41.36193427612723
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 0.8,
+          "azimuth_deg": 30
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.0137570230163004e-09,
+          "z_mm": 1093.25
+        },
+        "control": {
+          "max_nm": 1.4210854715202004e-05,
+          "z_mm": 1448.1852541718001
+        },
+        "energy_error_eV": 4.3655745685100555e-09,
+        "sample_vector_sum_pm": 48.504988692155344
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 0.8,
+          "azimuth_deg": 60
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.5391367645030476e-09,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 5.85353384962697e-09,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 2.270098775625229e-09,
+        "sample_vector_sum_pm": 103.33115934586712
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 0.8,
+          "azimuth_deg": 90
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 2.8280016558083047e-11,
+          "z_mm": 1082.9179687599
+        },
+        "control": {
+          "max_nm": 2.1661132996714192e-10,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 124.44539683528927
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 0.8,
+          "azimuth_deg": 120
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 6.010960777023901e-10,
+          "z_mm": 916.9637454601
+        },
+        "control": {
+          "max_nm": 2.4599119010588286e-09,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 1.3969838619232178e-09,
+        "sample_vector_sum_pm": 83.08966815994998
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 0.8,
+          "azimuth_deg": 150
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.3254604227709664e-09,
+          "z_mm": 916.9637454601
+        },
+        "control": {
+          "max_nm": 5.551115123125783e-08,
+          "z_mm": 1229.6728603692
+        },
+        "energy_error_eV": 2.0954757928848267e-09,
+        "sample_vector_sum_pm": 2.3931702153738637
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 1.2,
+          "azimuth_deg": 0
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.060453927141514e-10,
+          "z_mm": 1103.625
+        },
+        "control": {
+          "max_nm": 8.402725478524888e-10,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 66.23250452386522
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 1.2,
+          "azimuth_deg": 30
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 4.8121379307585444e-09,
+          "z_mm": 906.5841067649
+        },
+        "control": {
+          "max_nm": 7.22136192601042e-09,
+          "z_mm": 1259.0718370203
+        },
+        "energy_error_eV": 9.313225746154785e-10,
+        "sample_vector_sum_pm": 89.09665124974332
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 1.2,
+          "azimuth_deg": 60
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.0198363629228751e-08,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 1.572512277599471e-08,
+          "z_mm": 1259.0718370203
+        },
+        "energy_error_eV": 8.731149137020111e-10,
+        "sample_vector_sum_pm": 205.42052213274562
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 1.2,
+          "azimuth_deg": 90
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 6.906291246317746e-11,
+          "z_mm": 1103.625
+        },
+        "control": {
+          "max_nm": 6.037734900490799e-10,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 239.75008200238227
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 1.2,
+          "azimuth_deg": 120
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 4.79320514161937e-09,
+          "z_mm": 906.5841067649
+        },
+        "control": {
+          "max_nm": 7.121632101249688e-09,
+          "z_mm": 1259.0718370203
+        },
+        "energy_error_eV": 9.313225746154785e-10,
+        "sample_vector_sum_pm": 180.58085765577655
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 1.2,
+          "azimuth_deg": 150
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 5.295880929093772e-10,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 1.1848250235641787e-09,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 5.820766091346741e-11,
+        "sample_vector_sum_pm": 46.384874137422266
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 2.5,
+          "azimuth_deg": 0
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 1.0971354589302191e-11,
+          "z_mm": 616.0742191229
+        },
+        "control": {
+          "max_nm": 1.0971354589302191e-11,
+          "z_mm": 616.0742191229
+        },
+        "energy_error_eV": 0.0
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 2.5,
+          "azimuth_deg": 30
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 5.0012207179412725e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 5.01044479167253e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 2.852175384759903e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 2.5,
+          "azimuth_deg": 60
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 4.391283817766417e-10,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 4.40947462798057e-10,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 3.4924596548080444e-10
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 2.5,
+          "azimuth_deg": 90
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 2.710505431213761e-11,
+          "z_mm": 511.8578467904
+        },
+        "control": {
+          "max_nm": 2.710505431213761e-11,
+          "z_mm": 511.8578467904
+        },
+        "energy_error_eV": 0.0
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 2.5,
+          "azimuth_deg": 120
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 1.0264169853565498e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 1.0429886950013758e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 1.4551915228366852e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.3,
+          "polar_deg": 2.5,
+          "azimuth_deg": 150
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 2.0773507376958297e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 2.076406030896587e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 0.0
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 0.1,
+          "azimuth_deg": 0
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 6.776263578034403e-12,
+          "z_mm": 512.037840525
+        },
+        "control": {
+          "max_nm": 1.5049663475489312e-10,
+          "z_mm": 1528.75
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 1.431307650750184
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 0.1,
+          "azimuth_deg": 30
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 4.097366266084094e-11,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 2.2870607507213826e-10,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 1.6459096255796088
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 0.1,
+          "azimuth_deg": 60
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.3010426069826053e-11,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 5.8035510280552225e-11,
+          "z_mm": 1373.125
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 3.1762529439817015
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 0.1,
+          "azimuth_deg": 90
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 6.776263578034403e-12,
+          "z_mm": 512.037840525
+        },
+        "control": {
+          "max_nm": 5.492530110932774e-11,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 3.9139128225295896
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 0.1,
+          "azimuth_deg": 120
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 4.8912300319730955e-11,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 1.0669101655989855e-10,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 2.4593918303556674
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 0.1,
+          "azimuth_deg": 150
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 9.889445383256552e-12,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 8.099505462106328e-11,
+          "z_mm": 1362.7482281491
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 0.3428553237391056
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 0.8,
+          "azimuth_deg": 0
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 4.25720235612286e-11,
+          "z_mm": 1082.9179687599
+        },
+        "control": {
+          "max_nm": 1.1192934033118771e-09,
+          "z_mm": 1591.0
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 60.23598782227321
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 0.8,
+          "azimuth_deg": 30
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 9.931348713892354e-10,
+          "z_mm": 916.9637454601
+        },
+        "control": {
+          "max_nm": 1.8930343427987986e-09,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 3.4924596548080444e-10,
+        "sample_vector_sum_pm": 75.05804393079103
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 0.8,
+          "azimuth_deg": 60
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 3.745627526781123e-09,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 1.7763568394002505e-06,
+          "z_mm": 1185.0344141888002
+        },
+        "energy_error_eV": 2.561137080192566e-09,
+        "sample_vector_sum_pm": 172.13380905118905
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 0.8,
+          "azimuth_deg": 90
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 8.612688053928903e-11,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 1.180086068573847e-09,
+          "z_mm": 1591.0
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 204.37062273354144
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 0.8,
+          "azimuth_deg": 120
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 4.007966626625658e-09,
+          "z_mm": 916.9637454601
+        },
+        "control": {
+          "max_nm": 7.815319998497177e-09,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 1.1641532182693481e-09,
+        "sample_vector_sum_pm": 147.56581638424845
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 0.8,
+          "azimuth_deg": 150
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 3.5421948983915585e-09,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 7.643213683355023e-09,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 7.566995918750763e-10,
+        "sample_vector_sum_pm": 25.174246974256736
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 1.2,
+          "azimuth_deg": 0
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 1.0408340855860843e-11,
+          "z_mm": 740.625
+        },
+        "control": {
+          "max_nm": 1.734723475976807e-11,
+          "z_mm": 740.625
+        },
+        "energy_error_eV": 0.0
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 1.2,
+          "azimuth_deg": 30
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 1.270499915245787e-10,
+          "z_mm": 761.375
+        },
+        "control": {
+          "max_nm": 1.3010426069826053e-10,
+          "z_mm": 761.375
+        },
+        "energy_error_eV": 9.89530235528946e-10
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 1.2,
+          "azimuth_deg": 60
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 6.011818044268123e-10,
+          "z_mm": 761.375
+        },
+        "control": {
+          "max_nm": 6.011818044268123e-10,
+          "z_mm": 761.375
+        },
+        "energy_error_eV": 2.6193447411060333e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 1.2,
+          "azimuth_deg": 90
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 1.471961680016039e-11,
+          "z_mm": 740.625
+        },
+        "control": {
+          "max_nm": 1.8683543625880676e-11,
+          "z_mm": 740.625
+        },
+        "energy_error_eV": 0.0
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 1.2,
+          "azimuth_deg": 120
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 9.155412985286207e-10,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 9.142042093695441e-10,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 5.238689482212067e-10
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 1.2,
+          "azimuth_deg": 150
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 5.523398774786142e-10,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 7.542881084464709e-10,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 1.6298145055770874e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 2.5,
+          "azimuth_deg": 0
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 8.886119947416683e-11,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 1.0007415106216802e-10,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 0.0
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 2.5,
+          "azimuth_deg": 30
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 3.469446951953614e-11,
+          "z_mm": 699.1113286843
+        },
+        "control": {
+          "max_nm": 2.110382192020081e-11,
+          "z_mm": 709.4909673795
+        },
+        "energy_error_eV": 0.0
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 2.5,
+          "azimuth_deg": 60
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 5.8176997863625535e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 5.816618611727403e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 4.656612873077393e-10
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 2.5,
+          "azimuth_deg": 90
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 8.35553472161042e-11,
+          "z_mm": 730.2500000000001
+        },
+        "control": {
+          "max_nm": 7.632783294297951e-11,
+          "z_mm": 730.2500000000001
+        },
+        "energy_error_eV": 0.0
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 2.5,
+          "azimuth_deg": 120
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 7.744629391152316e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 7.766777594163008e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 1.3969838619232178e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.0,
+          "y_nm": 0.0,
+          "energy_ev": 0.55,
+          "polar_deg": 2.5,
+          "azimuth_deg": 150
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 6.983851075274067e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 6.998647645501418e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 4.656612873077393e-10
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 0.1,
+          "azimuth_deg": 0
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 5.051591013050332e-11,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 4.0898290388478516e-10,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 17.497114574926954
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 0.1,
+          "azimuth_deg": 30
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 3.2235494032985232e-09,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 3.552713678800501e-06,
+          "z_mm": 1450.9451581024
+        },
+        "energy_error_eV": 2.9103830456733704e-10,
+        "sample_vector_sum_pm": 16.96299944990551
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 0.1,
+          "azimuth_deg": 60
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.083406683415306e-09,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 1.1102230246251565e-07,
+          "z_mm": 1198.125
+        },
+        "energy_error_eV": 2.444721758365631e-09,
+        "sample_vector_sum_pm": 16.313820149316104
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 0.1,
+          "azimuth_deg": 90
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 3.878959614448864e-11,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 4.1321389936941966e-10,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 12.787189225576777
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 0.1,
+          "azimuth_deg": 120
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.6468036130645417e-09,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 2.9604284833328696e-09,
+          "z_mm": 1362.7482281491
+        },
+        "energy_error_eV": 4.656612873077393e-10,
+        "sample_vector_sum_pm": 6.459974576632007
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 0.1,
+          "azimuth_deg": 150
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 3.705167929370444e-10,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 1.2175151494793746e-09,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 4.0745362639427185e-10,
+        "sample_vector_sum_pm": 5.68200561443731
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 0.8,
+          "azimuth_deg": 0
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 2.9233173788495242e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 2.927893087695685e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 1.1641532182693481e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 0.8,
+          "azimuth_deg": 30
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 5.538129624310573e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 5.535726311085779e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 6.984919309616089e-10
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 0.8,
+          "azimuth_deg": 60
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 7.013776843078982e-10,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 2.4381104924410632e-09,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 4.0745362639427185e-10,
+        "sample_vector_sum_pm": 55.098210876110606
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 0.8,
+          "azimuth_deg": 90
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.939479807224432e-11,
+          "z_mm": 1041.3994139792
+        },
+        "control": {
+          "max_nm": 7.866473673191539e-10,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 44.67833813254793
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 0.8,
+          "azimuth_deg": 120
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.8805554659145424e-10,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 0.0004547473508864641,
+          "z_mm": 1582.9405634746001
+        },
+        "energy_error_eV": 8.731149137020111e-10,
+        "sample_vector_sum_pm": 17.072876833426424
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 0.8,
+          "azimuth_deg": 150
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 7.212153272507864e-11,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 1.284749838548588e-10,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 0.5626682672579288
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 1.2,
+          "azimuth_deg": 0
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 1.1064218096644412e-10,
+          "z_mm": 761.375
+        },
+        "control": {
+          "max_nm": 1.1064218096644412e-10,
+          "z_mm": 761.375
+        },
+        "energy_error_eV": 1.1059455573558807e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 1.2,
+          "azimuth_deg": 30
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 1.5972708383724658e-10,
+          "z_mm": 543.4167482566
+        },
+        "control": {
+          "max_nm": 1.5972708383724658e-10,
+          "z_mm": 543.4167482566
+        },
+        "energy_error_eV": 2.0954757928848267e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 1.2,
+          "azimuth_deg": 60
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 3.4233878889413246e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 3.425452989923995e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 3.4924596548080444e-10
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 1.2,
+          "azimuth_deg": 90
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 4.2531514201421415e-10,
+          "z_mm": 1103.625
+        },
+        "control": {
+          "max_nm": 1.2744079634257583e-09,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 2.9103830456733704e-10,
+        "sample_vector_sum_pm": 117.78373525505806
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 1.2,
+          "azimuth_deg": 120
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 2.5552306036885477e-10,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 2.8666477337713412e-09,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 1.6298145055770874e-09,
+        "sample_vector_sum_pm": 67.45664079132011
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 1.2,
+          "azimuth_deg": 150
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.2733261004507766e-10,
+          "z_mm": 916.9637454601
+        },
+        "control": {
+          "max_nm": 7.380351416474884e-10,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 9.313225746154785e-10,
+        "sample_vector_sum_pm": 1.6482035492269584
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 2.5,
+          "azimuth_deg": 0
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 4.386198826058393e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 4.386198826058393e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 1.1641532182693481e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 2.5,
+          "azimuth_deg": 30
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 4.9410820354723765e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 4.9410820354723765e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 1.0477378964424133e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 2.5,
+          "azimuth_deg": 60
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 9.990667539799697e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 9.992681964113065e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 1.3387762010097504e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 2.5,
+          "azimuth_deg": 90
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 1.2841465554595003e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 1.2935140983291424e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 3.4924596548080444e-10
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 2.5,
+          "azimuth_deg": 120
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 2.8100378595292387e-10,
+          "z_mm": 761.375
+        },
+        "control": {
+          "max_nm": 2.8877805767053584e-10,
+          "z_mm": 761.375
+        },
+        "energy_error_eV": 1.6298145055770874e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.3,
+          "polar_deg": 2.5,
+          "azimuth_deg": 150
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 1.414517817592289e-10,
+          "z_mm": 761.375
+        },
+        "control": {
+          "max_nm": 1.414517817592289e-10,
+          "z_mm": 761.375
+        },
+        "energy_error_eV": 1.57160684466362e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 0.1,
+          "azimuth_deg": 0
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.262897753262583e-11,
+          "z_mm": 1020.6401365888
+        },
+        "control": {
+          "max_nm": 4.416021330693049e-10,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 19.83738898306823
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 0.1,
+          "azimuth_deg": 30
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 3.878959614448864e-11,
+          "z_mm": 1103.625
+        },
+        "control": {
+          "max_nm": 6.647794439733334e-10,
+          "z_mm": 1508.0031719700999
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 20.46174075598655
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 0.1,
+          "azimuth_deg": 60
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.1102230246251565e-07,
+          "z_mm": 1010.0
+        },
+        "control": {
+          "max_nm": 1.1102230246251565e-07,
+          "z_mm": 1010.0
+        },
+        "energy_error_eV": 3.725290298461914e-09,
+        "sample_vector_sum_pm": 20.59940986643884
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 0.1,
+          "azimuth_deg": 90
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 0.0,
+          "z_mm": -1.7000001445000248e-11
+        },
+        "control": {
+          "max_nm": 4.771341074464534e-10,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 16.378938905895986
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 0.1,
+          "azimuth_deg": 120
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 5.339117305194475e-09,
+          "z_mm": 906.5841067649
+        },
+        "control": {
+          "max_nm": 2.220446049250313e-07,
+          "z_mm": 1450.75
+        },
+        "energy_error_eV": 1.6880221664905548e-09,
+        "sample_vector_sum_pm": 7.863727012864763
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 0.1,
+          "azimuth_deg": 150
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 2.6538570586514238e-09,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 4.14583668138096e-09,
+          "z_mm": 1259.0718370203
+        },
+        "energy_error_eV": 3.4924596548080444e-10,
+        "sample_vector_sum_pm": 4.596946881264738
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 0.8,
+          "azimuth_deg": 0
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 6.107113645518156e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 6.107113645518156e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 1.1641532182693481e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 0.8,
+          "azimuth_deg": 30
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 5.856566217680663e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 5.8577550941456e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 1.0477378964424133e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 0.8,
+          "azimuth_deg": 60
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 6.100704563842059e-10,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 6.100704563842059e-10,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 3.550667315721512e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 0.8,
+          "azimuth_deg": 90
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 3.103167691559092e-11,
+          "z_mm": 1093.25
+        },
+        "control": {
+          "max_nm": 9.054924215995714e-10,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 0.0,
+        "sample_vector_sum_pm": 86.39225013177895
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 0.8,
+          "azimuth_deg": 120
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.5980937009071147e-09,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 2.8060191161950196e-09,
+          "z_mm": 1518.375
+        },
+        "energy_error_eV": 1.7462298274040222e-10,
+        "sample_vector_sum_pm": 46.30430328876768
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 0.8,
+          "azimuth_deg": 150
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 1.3130507478115432e-10,
+          "z_mm": 916.9637454601
+        },
+        "control": {
+          "max_nm": 2.1053185077285932e-10,
+          "z_mm": 1248.6921983252
+        },
+        "energy_error_eV": 4.0745362639427185e-10,
+        "sample_vector_sum_pm": 0.6812440357527584
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 1.2,
+          "azimuth_deg": 0
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 4.583495284099772e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 4.583495284099772e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 1.979060471057892e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 1.2,
+          "azimuth_deg": 30
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 3.358453322484004e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 3.3863579585033667e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 4.0745362639427185e-10
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 1.2,
+          "azimuth_deg": 60
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 1.977341277662796e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 1.992078976950939e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 1.1641532182693481e-10
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 1.2,
+          "azimuth_deg": 90
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 9.775086938728373e-10,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 9.847745724973943e-10,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 2.2118911147117615e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 1.2,
+          "azimuth_deg": 120
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 2.3669283158326074e-10,
+          "z_mm": 916.9637454601
+        },
+        "control": {
+          "max_nm": 8.881784197001252e-07,
+          "z_mm": 1535.875
+        },
+        "energy_error_eV": 4.0745362639427185e-10,
+        "sample_vector_sum_pm": 157.95699518221403
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 1.2,
+          "azimuth_deg": 150
+        },
+        "endpoints": [
+          "specimen_upper_surface",
+          "specimen_upper_surface"
+        ],
+        "early": {
+          "max_nm": 4.5102810375396984e-11,
+          "z_mm": 1113.9968869339
+        },
+        "control": {
+          "max_nm": 3.618593253732247e-10,
+          "z_mm": 1248.6921983252
+        },
+        "energy_error_eV": 1.7462298274040222e-10,
+        "sample_vector_sum_pm": 2.575636032502946
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 2.5,
+          "azimuth_deg": 0
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 1.1194655404679772e-08,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 1.1197938739123063e-08,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 1.2223608791828156e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 2.5,
+          "azimuth_deg": 30
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 6.19854153850214e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 6.191624449367972e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 2.3283064365386963e-10
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 2.5,
+          "azimuth_deg": 60
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 5.90417919726434e-10,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 6.020865085536193e-10,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 9.89530235528946e-10
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 2.5,
+          "azimuth_deg": 90
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 1.289979801667419e-08,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 1.2878244996629864e-08,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 1.3387762010097504e-09
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 2.5,
+          "azimuth_deg": 120
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 1.989757318538329e-09,
+          "z_mm": 764.9
+        },
+        "control": {
+          "max_nm": 1.989757318538329e-09,
+          "z_mm": 764.9
+        },
+        "energy_error_eV": 9.313225746154785e-10
+      },
+      {
+        "first_emission": {
+          "x_nm": 0.05,
+          "y_nm": -0.03,
+          "energy_ev": 0.55,
+          "polar_deg": 2.5,
+          "azimuth_deg": 150
+        },
+        "endpoints": [
+          "condenser_aperture_2",
+          "condenser_aperture_2"
+        ],
+        "early": {
+          "max_nm": 2.0206364052201327e-10,
+          "z_mm": 761.375
+        },
+        "control": {
+          "max_nm": 2.1713860193671233e-10,
+          "z_mm": 761.375
+        },
+        "energy_error_eV": 1.1641532182693481e-09
+      }
+    ],
+    "field_sha256": "86f047addb730b86e090a21b03aafe0dd3f9da6e3d5c9e29f3120a9686166229",
+    "aperture_um": 60.0
+  },
+  "populations": [
+    {
+      "emitted": 4096,
+      "seed": 1249,
+      "nested_in": null,
+      "gun_exit": 3596,
+      "gun_unpaired": 0,
+      "specimen_unpaired": 0,
+      "landed_per_stratum": [
+        486,
+        50,
+        0,
+        0
+      ],
+      "current_pA_per_stratum": [
+        31.531406851886572,
+        13.193702910023617,
+        0.0,
+        0.0
+      ],
+      "geometry": {
+        "sample": 536,
+        "sample_pA": 44.725109761910296,
+        "effective_rays": 361.9065158746062,
+        "effective_source_pairs": 126.56481847440718,
+        "rms_radius_nm": 0.06308741230419478,
+        "d95_nm": 0.23137917161180646,
+        "alpha95_mrad": 17.02592052379818,
+        "linear_focus": {
+          "rms_offset_nm": -0.12197471680704156,
+          "rms_radius_nm": 0.06307010978701219,
+          "d95_offset_nm": -0.05307678591237508,
+          "d95_nm": 0.23008583451292558
+        }
+      },
+      "wave": {
+        "sample_pA": 44.72510976191029,
+        "rays": 536,
+        "fwhm_nm": 0.06566825324721794,
+        "d50_nm": 0.11143490271028114,
+        "d95_nm": 0.4743380141012831,
+        "alpha95_mrad": 17.303002377786502,
+        "spectral_edge_mrad": 17.728441826252006,
+        "warnings": [
+          "Pupil support inferred from sampled directions. The physical aperture edge is unverified.",
+          "Mode 2 has sparse or poorly conditioned angular sampling."
+        ],
+        "reliable": false,
+        "axial_field_T": -2.4954291590776787,
+        "gauge": "Local uniform Bz, symmetric gauge about the optical axis",
+        "bands": [
+          {
+            "mode_id": 0,
+            "energy_eV": 300000.2622675495,
+            "rays": 230,
+            "current_uA": 1.4922270732374348e-05,
+            "effective_rays": 229.9999999999998,
+            "condition": 63.235751886113995,
+            "holdout_rms_nm": 0.008285061420600974,
+            "center_inv_nm": [
+              0.0002888687718846896,
+              0.0018015504218391312
+            ],
+            "sampled_edge_mrad": 17.743238184256796,
+            "parents": 87,
+            "max_unit_phasor_error": 3.599674522208546e-15,
+            "terms": {
+              "C10": {
+                "value_nm": 4.60109302273878,
+                "azimuth_deg": null,
+                "jackknife_nm": 0.258130643365718,
+                "edge_phase_rad": 2.31121836774997
+              },
+              "C12": {
+                "value_nm": 2.4047818825816294,
+                "azimuth_deg": 36.87328642927847,
+                "jackknife_nm": 0.26186372425161064,
+                "edge_phase_rad": 1.2079686348411736
+              },
+              "C21": {
+                "value_nm": 313.97461027569244,
+                "azimuth_deg": 74.958900148627,
+                "jackknife_nm": 1.578592499503148,
+                "edge_phase_rad": 1.8654917477788622
+              },
+              "C23": {
+                "value_nm": 265.72073918996773,
+                "azimuth_deg": 58.058468414397026,
+                "jackknife_nm": 0.5887688097555183,
+                "edge_phase_rad": 1.5787895898248707
+              },
+              "C30": {
+                "value_nm": -6534.724283353828,
+                "azimuth_deg": null,
+                "jackknife_nm": 3566.337962597488,
+                "edge_phase_rad": -0.5166511835060911
+              },
+              "C32": {
+                "value_nm": 4232.841242091805,
+                "azimuth_deg": -60.06675759964027,
+                "jackknife_nm": 5078.8547043165245,
+                "edge_phase_rad": 0.3346587158835317
+              },
+              "C34": {
+                "value_nm": 1122.6350231051956,
+                "azimuth_deg": 22.517334818428882,
+                "jackknife_nm": 1222.100392167344,
+                "edge_phase_rad": 0.08875825332220556
+              },
+              "C41": {
+                "value_nm": 1937.2349131189276,
+                "azimuth_deg": 23.951305630130747,
+                "jackknife_nm": 8388.569324061413,
+                "edge_phase_rad": 0.002173964907206143
+              },
+              "C43": {
+                "value_nm": 490762.9931345834,
+                "azimuth_deg": -2.2469263342238324,
+                "jackknife_nm": 4340.529961693318,
+                "edge_phase_rad": 0.550734202447515
+              },
+              "C45": {
+                "value_nm": 255.56439042533228,
+                "azimuth_deg": -17.97415567347914,
+                "jackknife_nm": 1144.3689090038824,
+                "edge_phase_rad": 0.0002867943441209777
+              },
+              "C50": {
+                "value_nm": 3587789.8942537946,
+                "azimuth_deg": null,
+                "jackknife_nm": 10585071.715178255,
+                "edge_phase_rad": 0.05952865810840755
+              },
+              "C52": {
+                "value_nm": 4731326.32611055,
+                "azimuth_deg": 54.92731553118971,
+                "jackknife_nm": 16922767.202412125,
+                "edge_phase_rad": 0.07850222994312818
+              },
+              "C54": {
+                "value_nm": 5923771.591710058,
+                "azimuth_deg": -18.60662694789848,
+                "jackknife_nm": 7374849.392105004,
+                "edge_phase_rad": 0.09828729780413961
+              },
+              "C56": {
+                "value_nm": 11432366.324377796,
+                "azimuth_deg": 2.264822886472931,
+                "jackknife_nm": 1551665.2095252362,
+                "edge_phase_rad": 0.1896859755873476
+              }
+            }
+          },
+          {
+            "mode_id": 1,
+            "energy_eV": 300000.45185324707,
+            "rays": 206,
+            "current_uA": 1.4957121183039087e-05,
+            "effective_rays": 160.8901583353978,
+            "condition": 76.50717765314916,
+            "holdout_rms_nm": 0.01559249242964736,
+            "center_inv_nm": [
+              -0.002012930435418409,
+              0.0019187617591037982
+            ],
+            "sampled_edge_mrad": 17.65219704477023,
+            "parents": 51,
+            "max_unit_phasor_error": 1.834599457868429e-15,
+            "terms": {
+              "C10": {
+                "value_nm": 1.4103086162656389,
+                "azimuth_deg": null,
+                "jackknife_nm": 0.9091982103455092,
+                "edge_phase_rad": 0.701175170767486
+              },
+              "C12": {
+                "value_nm": 2.106965628792756,
+                "azimuth_deg": 35.24314729561317,
+                "jackknife_nm": 0.697420437100918,
+                "edge_phase_rad": 1.0475380831763403
+              },
+              "C21": {
+                "value_nm": 313.28197810138164,
+                "azimuth_deg": 74.50851380705159,
+                "jackknife_nm": 3.561594802626219,
+                "edge_phase_rad": 1.8328745250505494
+              },
+              "C23": {
+                "value_nm": 266.5450284796368,
+                "azimuth_deg": 58.26244951055261,
+                "jackknife_nm": 1.4294784779649257,
+                "edge_phase_rad": 1.5594372693889884
+              },
+              "C30": {
+                "value_nm": -4064.3571380782746,
+                "azimuth_deg": null,
+                "jackknife_nm": 12335.128654218377,
+                "edge_phase_rad": -0.3147941557210173
+              },
+              "C32": {
+                "value_nm": 6639.139834285455,
+                "azimuth_deg": 75.41955031189283,
+                "jackknife_nm": 16043.526490931794,
+                "edge_phase_rad": 0.5142172175931983
+              },
+              "C34": {
+                "value_nm": 1250.7703341302883,
+                "azimuth_deg": 8.032433508878205,
+                "jackknife_nm": 3470.9108175985984,
+                "edge_phase_rad": 0.0968751460457548
+              },
+              "C41": {
+                "value_nm": 9307.556094433103,
+                "azimuth_deg": 120.02797847591287,
+                "jackknife_nm": 23272.799850106927,
+                "edge_phase_rad": 0.01017973938283129
+              },
+              "C43": {
+                "value_nm": 499333.8472355348,
+                "azimuth_deg": -2.2630956617958717,
+                "jackknife_nm": 13265.901842651221,
+                "edge_phase_rad": 0.5461249310035808
+              },
+              "C45": {
+                "value_nm": 1482.813181517827,
+                "azimuth_deg": 17.896409528724597,
+                "jackknife_nm": 3286.6450261611863,
+                "edge_phase_rad": 0.001621763176942503
+              },
+              "C50": {
+                "value_nm": 1829718.5246452445,
+                "azimuth_deg": null,
+                "jackknife_nm": 42978762.11935867,
+                "edge_phase_rad": 0.029436098553385744
+              },
+              "C52": {
+                "value_nm": 23156560.17838189,
+                "azimuth_deg": -18.974100288056057,
+                "jackknife_nm": 66813819.95086211,
+                "edge_phase_rad": 0.37253751240257943
+              },
+              "C54": {
+                "value_nm": 5444756.487821824,
+                "azimuth_deg": 42.93805788256825,
+                "jackknife_nm": 24699922.557160497,
+                "edge_phase_rad": 0.08759401318614517
+              },
+              "C56": {
+                "value_nm": 15243146.186488302,
+                "azimuth_deg": 6.310137538316108,
+                "jackknife_nm": 4452671.097913775,
+                "edge_phase_rad": 0.24522829460675205
+              }
+            }
+          },
+          {
+            "mode_id": 2,
+            "energy_eV": 300000.8846658387,
+            "rays": 100,
+            "current_uA": 1.4845717846496859e-05,
+            "effective_rays": 69.5564663197351,
+            "condition": 82.92438567606942,
+            "holdout_rms_nm": 0.055059632333981694,
+            "center_inv_nm": [
+              0.001714905370069992,
+              -0.0032345531098589854
+            ],
+            "sampled_edge_mrad": 17.611941646754914,
+            "parents": 37,
+            "max_unit_phasor_error": 3.242535543737154e-15,
+            "terms": {
+              "C10": {
+                "value_nm": -6.816798525486264,
+                "azimuth_deg": null,
+                "jackknife_nm": 2.760652065710359,
+                "edge_phase_rad": -3.3737302898445054
+              },
+              "C12": {
+                "value_nm": 4.73793269222281,
+                "azimuth_deg": 43.02049916777592,
+                "jackknife_nm": 2.6115560077601847,
+                "edge_phase_rad": 2.34487009924595
+              },
+              "C21": {
+                "value_nm": 309.56850832227485,
+                "azimuth_deg": 76.13517912663892,
+                "jackknife_nm": 8.63680441302117,
+                "edge_phase_rad": 1.798788918470196
+              },
+              "C23": {
+                "value_nm": 264.43751455113375,
+                "azimuth_deg": 58.76264777124658,
+                "jackknife_nm": 5.290756372878882,
+                "edge_phase_rad": 1.5365492872007167
+              },
+              "C30": {
+                "value_nm": 15935.984389208825,
+                "azimuth_deg": null,
+                "jackknife_nm": 39930.06838214366,
+                "edge_phase_rad": 1.2230617209587435
+              },
+              "C32": {
+                "value_nm": 54785.584787462074,
+                "azimuth_deg": -51.946205004753445,
+                "jackknife_nm": 56188.48486823693,
+                "edge_phase_rad": 4.204707407925064
+              },
+              "C34": {
+                "value_nm": 8635.499236963462,
+                "azimuth_deg": -6.30854955301516,
+                "jackknife_nm": 10463.4779429053,
+                "edge_phase_rad": 0.6627609754217894
+              },
+              "C41": {
+                "value_nm": 52046.544548433885,
+                "azimuth_deg": 39.579195288181936,
+                "jackknife_nm": 48079.32179017775,
+                "edge_phase_rad": 0.05627767571280166
+              },
+              "C43": {
+                "value_nm": 481078.6106799216,
+                "azimuth_deg": -1.5808806413257244,
+                "jackknife_nm": 41821.464427583654,
+                "edge_phase_rad": 0.5201879640446652
+              },
+              "C45": {
+                "value_nm": 3153.7114544384617,
+                "azimuth_deg": -28.549161067932477,
+                "jackknife_nm": 7384.668003783675,
+                "edge_phase_rad": 0.003410092870996878
+              },
+              "C50": {
+                "value_nm": -6969624.166346021,
+                "azimuth_deg": null,
+                "jackknife_nm": 125750766.56252158,
+                "edge_phase_rad": -0.11060051542148401
+              },
+              "C52": {
+                "value_nm": 184421023.77852067,
+                "azimuth_deg": 37.182138534833676,
+                "jackknife_nm": 192045584.68176413,
+                "edge_phase_rad": 2.926565306484202
+              },
+              "C54": {
+                "value_nm": 62099570.36453304,
+                "azimuth_deg": 42.43277799669676,
+                "jackknife_nm": 56798670.90099163,
+                "edge_phase_rad": 0.9854540683749518
+              },
+              "C56": {
+                "value_nm": 11938999.856601454,
+                "azimuth_deg": -3.3460324792868588,
+                "jackknife_nm": 13513956.889406336,
+                "edge_phase_rad": 0.18945921705982383
+              }
+            }
+          }
+        ],
+        "pixels": 512,
+        "pitch_nm": 0.004
+      },
+      "finer_angular_grid": {
+        "pixels": 1024,
+        "fwhm_nm": 0.06580748857651236,
+        "d50_nm": 0.1116106905122734,
+        "d95_nm": 0.4779696817830244,
+        "alpha95_mrad": 17.19888071541328,
+        "spectral_edge_mrad": 17.736295549042694,
+        "warnings": [
+          "Pupil support inferred from sampled directions. The physical aperture edge is unverified.",
+          "Mode 2 has sparse or poorly conditioned angular sampling."
+        ]
+      }
+    },
+    {
+      "emitted": 4096,
+      "seed": 1259,
+      "nested_in": 16384,
+      "gun_exit": 3590,
+      "gun_unpaired": 0,
+      "specimen_unpaired": 0,
+      "landed_per_stratum": [
+        492,
+        38,
+        0,
+        0
+      ],
+      "current_pA_per_stratum": [
+        31.92068347968764,
+        10.02721421161795,
+        0.0,
+        0.0
+      ],
+      "geometry": {
+        "sample": 530,
+        "sample_pA": 41.9478976913057,
+        "effective_rays": 373.0457533604592,
+        "effective_source_pairs": 119.89672708253336,
+        "rms_radius_nm": 0.06155798097836766,
+        "d95_nm": 0.24583209777212123,
+        "alpha95_mrad": 17.014951127306833,
+        "linear_focus": {
+          "rms_offset_nm": -0.30235514114671325,
+          "rms_radius_nm": 0.06144621297039247,
+          "d95_offset_nm": 1.2821342544351406,
+          "d95_nm": 0.2254815434079468
+        }
+      },
+      "wave": {
+        "sample_pA": 41.947897691305684,
+        "rays": 530,
+        "fwhm_nm": 0.066296589082709,
+        "d50_nm": 0.10360023470645235,
+        "d95_nm": 0.48827576750527935,
+        "alpha95_mrad": 17.10860045767688,
+        "spectral_edge_mrad": 17.5538950187602,
+        "warnings": [
+          "Pupil support inferred from sampled directions. The physical aperture edge is unverified.",
+          "Mode 2 has sparse or poorly conditioned angular sampling."
+        ],
+        "reliable": false,
+        "axial_field_T": -2.4954291590776787,
+        "gauge": "Local uniform Bz, symmetric gauge about the optical axis",
+        "bands": [
+          {
+            "mode_id": 0,
+            "energy_eV": 300000.2686408289,
+            "rays": 216,
+            "current_uA": 1.4013958600838518e-05,
+            "effective_rays": 215.99999999999977,
+            "condition": 69.69246141262917,
+            "holdout_rms_nm": 0.007736005679494234,
+            "center_inv_nm": [
+              -0.0012159212154106147,
+              0.003954851157277131
+            ],
+            "sampled_edge_mrad": 17.639146587495507,
+            "parents": 97,
+            "max_unit_phasor_error": 3.155846784686366e-15,
+            "terms": {
+              "C10": {
+                "value_nm": 4.224928786803716,
+                "azimuth_deg": null,
+                "jackknife_nm": 0.29533788735790406,
+                "edge_phase_rad": 2.097438677181768
+              },
+              "C12": {
+                "value_nm": 2.4573834091804145,
+                "azimuth_deg": 35.819802163374476,
+                "jackknife_nm": 0.277033352988407,
+                "edge_phase_rad": 1.219952161839657
+              },
+              "C21": {
+                "value_nm": 314.48975946275476,
+                "azimuth_deg": 74.67439070727056,
+                "jackknife_nm": 1.5373147943291898,
+                "edge_phase_rad": 1.8358626084517993
+              },
+              "C23": {
+                "value_nm": 266.03221394051315,
+                "azimuth_deg": 58.043632084912566,
+                "jackknife_nm": 0.606031983246548,
+                "edge_phase_rad": 1.5529872738984334
+              },
+              "C30": {
+                "value_nm": -4971.756219360523,
+                "azimuth_deg": null,
+                "jackknife_nm": 4088.7010500354327,
+                "edge_phase_rad": -0.3839368570450632
+              },
+              "C32": {
+                "value_nm": 6458.008024674649,
+                "azimuth_deg": -79.00924765735284,
+                "jackknife_nm": 5823.382100766307,
+                "edge_phase_rad": 0.49871055505700074
+              },
+              "C34": {
+                "value_nm": 968.6425393605386,
+                "azimuth_deg": 34.436189202943446,
+                "jackknife_nm": 1352.9177094976258,
+                "edge_phase_rad": 0.07480205298763992
+              },
+              "C41": {
+                "value_nm": 7685.992062995635,
+                "azimuth_deg": -179.98183556492106,
+                "jackknife_nm": 8759.78450015818,
+                "edge_phase_rad": 0.008375195365181809
+              },
+              "C43": {
+                "value_nm": 489904.1766782303,
+                "azimuth_deg": -2.297764753253989,
+                "jackknife_nm": 4849.051432279112,
+                "edge_phase_rad": 0.5338339093079355
+              },
+              "C45": {
+                "value_nm": 1210.1728921700012,
+                "azimuth_deg": 25.270816760807662,
+                "jackknife_nm": 1378.2201413333041,
+                "edge_phase_rad": 0.0013186891574307126
+              },
+              "C50": {
+                "value_nm": 4430947.587751493,
+                "azimuth_deg": null,
+                "jackknife_nm": 12505125.47738188,
+                "edge_phase_rad": 0.07096846793847837
+              },
+              "C52": {
+                "value_nm": 15617153.121707212,
+                "azimuth_deg": -9.208680199529862,
+                "jackknife_nm": 20397679.527644586,
+                "edge_phase_rad": 0.25013282343305965
+              },
+              "C54": {
+                "value_nm": 6179204.339708858,
+                "azimuth_deg": -9.751417371189769,
+                "jackknife_nm": 8238900.084630778,
+                "edge_phase_rad": 0.09896949949942156
+              },
+              "C56": {
+                "value_nm": 13377498.236991065,
+                "azimuth_deg": 1.27694885675877,
+                "jackknife_nm": 1731010.4482317988,
+                "edge_phase_rad": 0.2142612919532906
+              }
+            }
+          },
+          {
+            "mode_id": 1,
+            "energy_eV": 300000.4266796317,
+            "rays": 196,
+            "current_uA": 1.3910337562903384e-05,
+            "effective_rays": 158.92339098579978,
+            "condition": 54.69060363881683,
+            "holdout_rms_nm": 0.014662466209131622,
+            "center_inv_nm": [
+              0.004612521461579059,
+              -0.000619589296833601
+            ],
+            "sampled_edge_mrad": 17.550452359722968,
+            "parents": 48,
+            "max_unit_phasor_error": 3.2953244754398602e-15,
+            "terms": {
+              "C10": {
+                "value_nm": 1.980120299175981,
+                "azimuth_deg": null,
+                "jackknife_nm": 0.544039166762063,
+                "edge_phase_rad": 0.9731584054103021
+              },
+              "C12": {
+                "value_nm": 2.0982159872095365,
+                "azimuth_deg": 41.832836905117475,
+                "jackknife_nm": 0.5601862721113003,
+                "edge_phase_rad": 1.0311982181935928
+              },
+              "C21": {
+                "value_nm": 317.0771757859597,
+                "azimuth_deg": 75.16543670469073,
+                "jackknife_nm": 3.3522981037219837,
+                "edge_phase_rad": 1.8231890499941714
+              },
+              "C23": {
+                "value_nm": 265.3505112096898,
+                "azimuth_deg": 58.23423843429698,
+                "jackknife_nm": 1.2807695117455675,
+                "edge_phase_rad": 1.5257614971770674
+              },
+              "C30": {
+                "value_nm": -6629.612086985185,
+                "azimuth_deg": null,
+                "jackknife_nm": 7863.978076396653,
+                "edge_phase_rad": -0.501743925223379
+              },
+              "C32": {
+                "value_nm": 6313.279053289633,
+                "azimuth_deg": -2.2722343943352405,
+                "jackknife_nm": 11654.794334997394,
+                "edge_phase_rad": 0.47780313111329664
+              },
+              "C34": {
+                "value_nm": 2520.0936806962586,
+                "azimuth_deg": 37.719334520286644,
+                "jackknife_nm": 2669.020978069952,
+                "edge_phase_rad": 0.19072634698573715
+              },
+              "C41": {
+                "value_nm": 14234.143265825516,
+                "azimuth_deg": -85.52266925777613,
+                "jackknife_nm": 19611.310814962344,
+                "edge_phase_rad": 0.015124511084484638
+              },
+              "C43": {
+                "value_nm": 487707.812454036,
+                "azimuth_deg": -2.231961123207109,
+                "jackknife_nm": 10591.517400165942,
+                "edge_phase_rad": 0.5182146953066393
+              },
+              "C45": {
+                "value_nm": 2033.5106960475234,
+                "azimuth_deg": -12.11291990319744,
+                "jackknife_nm": 2674.011697197115,
+                "edge_phase_rad": 0.0021607099555215233
+              },
+              "C50": {
+                "value_nm": 10136254.720590297,
+                "azimuth_deg": null,
+                "jackknife_nm": 25185255.864186183,
+                "edge_phase_rad": 0.15751151219046797
+              },
+              "C52": {
+                "value_nm": 30144791.767160814,
+                "azimuth_deg": -85.74154109415994,
+                "jackknife_nm": 41605355.98580818,
+                "edge_phase_rad": 0.4684325588490888
+              },
+              "C54": {
+                "value_nm": 13932482.862501698,
+                "azimuth_deg": -8.994811116276798,
+                "jackknife_nm": 16604210.565929187,
+                "edge_phase_rad": 0.21650269302946454
+              },
+              "C56": {
+                "value_nm": 12885430.408182194,
+                "azimuth_deg": 2.488921583465976,
+                "jackknife_nm": 3200237.945163472,
+                "edge_phase_rad": 0.20023210591728496
+              }
+            }
+          },
+          {
+            "mode_id": 2,
+            "energy_eV": 300000.7872203076,
+            "rays": 118,
+            "current_uA": 1.402360152756379e-05,
+            "effective_rays": 75.92670485761234,
+            "condition": 70.43158903772873,
+            "holdout_rms_nm": 0.03605944116894928,
+            "center_inv_nm": [
+              -0.0016904796347601563,
+              -0.012991224894351883
+            ],
+            "sampled_edge_mrad": 17.446937198525085,
+            "parents": 37,
+            "max_unit_phasor_error": 3.09673747225808e-15,
+            "terms": {
+              "C10": {
+                "value_nm": -3.4464025145000443,
+                "azimuth_deg": null,
+                "jackknife_nm": 3.2837238020772404,
+                "edge_phase_rad": -1.673865550225058
+              },
+              "C12": {
+                "value_nm": 2.5138398522614036,
+                "azimuth_deg": 24.64818860467097,
+                "jackknife_nm": 2.172786048821426,
+                "edge_phase_rad": 1.2209339767423033
+              },
+              "C21": {
+                "value_nm": 313.76894678279194,
+                "azimuth_deg": 73.87358605576748,
+                "jackknife_nm": 8.571831161070929,
+                "edge_phase_rad": 1.7724354936323377
+              },
+              "C23": {
+                "value_nm": 265.06709848865034,
+                "azimuth_deg": 58.80963704453768,
+                "jackknife_nm": 3.739207484631132,
+                "edge_phase_rad": 1.4973257818296901
+              },
+              "C30": {
+                "value_nm": -8902.772619781594,
+                "azimuth_deg": null,
+                "jackknife_nm": 37826.723197221596,
+                "edge_phase_rad": -0.658027718353638
+              },
+              "C32": {
+                "value_nm": 33244.915463991936,
+                "azimuth_deg": 77.16110608803196,
+                "jackknife_nm": 41369.21028800672,
+                "edge_phase_rad": 2.4572205540802483
+              },
+              "C34": {
+                "value_nm": 3936.932791809435,
+                "azimuth_deg": -14.93479598858595,
+                "jackknife_nm": 7074.504174152417,
+                "edge_phase_rad": 0.29098922469947736
+              },
+              "C41": {
+                "value_nm": 35798.23558139735,
+                "azimuth_deg": 156.8919748478301,
+                "jackknife_nm": 47235.946075509535,
+                "edge_phase_rad": 0.03692901125208416
+              },
+              "C43": {
+                "value_nm": 487865.96448425757,
+                "azimuth_deg": -1.5295903842300824,
+                "jackknife_nm": 29075.141406790095,
+                "edge_phase_rad": 0.5032764157044185
+              },
+              "C45": {
+                "value_nm": 8999.614186144707,
+                "azimuth_deg": 22.720528646087224,
+                "jackknife_nm": 7083.873666883058,
+                "edge_phase_rad": 0.009283889223782276
+              },
+              "C50": {
+                "value_nm": 37853093.8618214,
+                "azimuth_deg": null,
+                "jackknife_nm": 102648043.64591308,
+                "edge_phase_rad": 0.5677058355566034
+              },
+              "C52": {
+                "value_nm": 126169282.45256811,
+                "azimuth_deg": -16.124412382885332,
+                "jackknife_nm": 138407427.1889247,
+                "edge_phase_rad": 1.8922373473032081
+              },
+              "C54": {
+                "value_nm": 11524270.570894307,
+                "azimuth_deg": 25.533825708059492,
+                "jackknife_nm": 37805024.9321061,
+                "edge_phase_rad": 0.17283648405364777
+              },
+              "C56": {
+                "value_nm": 11330990.418066364,
+                "azimuth_deg": 4.325826753980857,
+                "jackknife_nm": 7207922.405093923,
+                "edge_phase_rad": 0.1699377442291505
+              }
+            }
+          }
+        ],
+        "pixels": 512,
+        "pitch_nm": 0.004
+      },
+      "finer_angular_grid": {
+        "pixels": 1024,
+        "fwhm_nm": 0.06629423828385465,
+        "d50_nm": 0.10394385449188448,
+        "d95_nm": 0.4899862041029642,
+        "alpha95_mrad": 17.055185948640446,
+        "spectral_edge_mrad": 17.641529673008534,
+        "warnings": [
+          "Pupil support inferred from sampled directions. The physical aperture edge is unverified.",
+          "Mode 2 has sparse or poorly conditioned angular sampling."
+        ]
+      }
+    },
+    {
+      "emitted": 8192,
+      "seed": 1259,
+      "nested_in": 16384,
+      "gun_exit": 7178,
+      "gun_unpaired": 0,
+      "specimen_unpaired": 0,
+      "landed_per_stratum": [
+        1018,
+        90,
+        4,
+        0
+      ],
+      "current_pA_per_stratum": [
+        33.023633925123995,
+        11.874332619021253,
+        5.7135061494195325,
+        0.0
+      ],
+      "geometry": {
+        "sample": 1112,
+        "sample_pA": 50.611472693564906,
+        "effective_rays": 237.20029472938128,
+        "effective_source_pairs": 84.26335604747902,
+        "rms_radius_nm": 0.07959608861368778,
+        "d95_nm": 0.31485796225733853,
+        "alpha95_mrad": 16.983758780503763,
+        "linear_focus": {
+          "rms_offset_nm": 1.1851987505702268,
+          "rms_radius_nm": 0.07823654819907297,
+          "d95_offset_nm": 3.7728936369260246,
+          "d95_nm": 0.28323331751739933
+        }
+      },
+      "wave": {
+        "sample_pA": 50.6114726935649,
+        "rays": 1112,
+        "fwhm_nm": 0.06702468297781541,
+        "d50_nm": 0.12410886685966864,
+        "d95_nm": 0.5242758176604215,
+        "alpha95_mrad": 17.206149811774033,
+        "spectral_edge_mrad": 17.73934365137718,
+        "warnings": [
+          "Pupil support inferred from sampled directions. The physical aperture edge is unverified.",
+          "Mode 2 has sparse or poorly conditioned angular sampling."
+        ],
+        "reliable": false,
+        "axial_field_T": -2.4954291590776787,
+        "gauge": "Local uniform Bz, symmetric gauge about the optical axis",
+        "bands": [
+          {
+            "mode_id": 0,
+            "energy_eV": 300000.27478843264,
+            "rays": 520,
+            "current_uA": 1.6868653871379698e-05,
+            "effective_rays": 519.9999999999995,
+            "condition": 59.27718151022755,
+            "holdout_rms_nm": 0.009214885738115398,
+            "center_inv_nm": [
+              -0.001323836848942663,
+              0.0021712292769999106
+            ],
+            "sampled_edge_mrad": 17.641753263637913,
+            "parents": 161,
+            "max_unit_phasor_error": 2.6715011875190663e-15,
+            "terms": {
+              "C10": {
+                "value_nm": 4.661164160280123,
+                "azimuth_deg": null,
+                "jackknife_nm": 0.2097541110811845,
+                "edge_phase_rad": 2.3146888441803557
+              },
+              "C12": {
+                "value_nm": 2.5375813962855345,
+                "azimuth_deg": 36.19908989066406,
+                "jackknife_nm": 0.18615512100798726,
+                "edge_phase_rad": 1.2601382717292549
+              },
+              "C21": {
+                "value_nm": 314.1027861770403,
+                "azimuth_deg": 74.76580589092993,
+                "jackknife_nm": 1.0593852928698795,
+                "edge_phase_rad": 1.8344165738073275
+              },
+              "C23": {
+                "value_nm": 265.54552494368363,
+                "azimuth_deg": 58.09416794950081,
+                "jackknife_nm": 0.4352968274937394,
+                "edge_phase_rad": 1.550833464375895
+              },
+              "C30": {
+                "value_nm": -11310.598869969815,
+                "azimuth_deg": null,
+                "jackknife_nm": 2790.7890106082,
+                "edge_phase_rad": -0.8739614096495126
+              },
+              "C32": {
+                "value_nm": 7038.9638178498235,
+                "azimuth_deg": -68.10280029552334,
+                "jackknife_nm": 3675.1973888003386,
+                "edge_phase_rad": 0.5438954038988356
+              },
+              "C34": {
+                "value_nm": 522.842525755004,
+                "azimuth_deg": -42.87668390642447,
+                "jackknife_nm": 863.6537776159794,
+                "edge_phase_rad": 0.040399646038793195
+              },
+              "C41": {
+                "value_nm": 2771.1117254261453,
+                "azimuth_deg": 143.56102346683406,
+                "jackknife_nm": 5879.288973178954,
+                "edge_phase_rad": 0.003021829070724468
+              },
+              "C43": {
+                "value_nm": 486885.98553017364,
+                "azimuth_deg": -2.125256397762877,
+                "jackknife_nm": 3392.877530254115,
+                "edge_phase_rad": 0.5309371728695476
+              },
+              "C45": {
+                "value_nm": 1079.4073852305726,
+                "azimuth_deg": 32.03645116811454,
+                "jackknife_nm": 875.9173313967409,
+                "edge_phase_rad": 0.0011770671625817711
+              },
+              "C50": {
+                "value_nm": 19684610.932090092,
+                "azimuth_deg": null,
+                "jackknife_nm": 8161016.833402081,
+                "edge_phase_rad": 0.3155590675388163
+              },
+              "C52": {
+                "value_nm": 12103328.5020803,
+                "azimuth_deg": 12.037134577000067,
+                "jackknife_nm": 12069349.30139115,
+                "edge_phase_rad": 0.1940254277520997
+              },
+              "C54": {
+                "value_nm": 2754506.6721324036,
+                "azimuth_deg": 7.241974156923018,
+                "jackknife_nm": 5226458.602639857,
+                "edge_phase_rad": 0.04415680655239943
+              },
+              "C56": {
+                "value_nm": 11828996.157550333,
+                "azimuth_deg": 1.4794869978648464,
+                "jackknife_nm": 1208378.0639666659,
+                "edge_phase_rad": 0.18962767464769417
+              }
+            }
+          },
+          {
+            "mode_id": 1,
+            "energy_eV": 300000.4715189027,
+            "rays": 428,
+            "current_uA": 1.686911902840924e-05,
+            "effective_rays": 302.39298122998645,
+            "condition": 61.188050413833935,
+            "holdout_rms_nm": 0.014365187885161956,
+            "center_inv_nm": [
+              0.0009804731087539212,
+              -0.004121747623535258
+            ],
+            "sampled_edge_mrad": 17.540737579435977,
+            "parents": 53,
+            "max_unit_phasor_error": 2.2452871135843694e-15,
+            "terms": {
+              "C10": {
+                "value_nm": 1.7206397473481607,
+                "azimuth_deg": null,
+                "jackknife_nm": 0.6594900497869887,
+                "edge_phase_rad": 0.8446972402883466
+              },
+              "C12": {
+                "value_nm": 2.499994425527682,
+                "azimuth_deg": 48.06178023108843,
+                "jackknife_nm": 0.4685701838174703,
+                "edge_phase_rad": 1.2272983901680066
+              },
+              "C21": {
+                "value_nm": 317.56165460160435,
+                "azimuth_deg": 75.35319018357067,
+                "jackknife_nm": 3.0945949234580876,
+                "edge_phase_rad": 1.8229447320378456
+              },
+              "C23": {
+                "value_nm": 264.7329196704736,
+                "azimuth_deg": 58.30554575995103,
+                "jackknife_nm": 1.3569188357776096,
+                "edge_phase_rad": 1.5196843646495157
+              },
+              "C30": {
+                "value_nm": -11493.962526837051,
+                "azimuth_deg": null,
+                "jackknife_nm": 8634.147011150677,
+                "edge_phase_rad": -0.8679647077879289
+              },
+              "C32": {
+                "value_nm": 16558.622721551503,
+                "azimuth_deg": -11.350585789182325,
+                "jackknife_nm": 9559.107925447577,
+                "edge_phase_rad": 1.2504216973323499
+              },
+              "C34": {
+                "value_nm": 1742.408945886807,
+                "azimuth_deg": 19.18065240080121,
+                "jackknife_nm": 2280.7298630496803,
+                "edge_phase_rad": 0.13157772770117857
+              },
+              "C41": {
+                "value_nm": 18199.27537217824,
+                "azimuth_deg": -60.98648995280277,
+                "jackknife_nm": 17115.33369784282,
+                "edge_phase_rad": 0.01928421451117928
+              },
+              "C43": {
+                "value_nm": 484294.91952597094,
+                "azimuth_deg": -2.02465298199939,
+                "jackknife_nm": 9998.189877968252,
+                "edge_phase_rad": 0.5131658774222576
+              },
+              "C45": {
+                "value_nm": 2006.9341677129062,
+                "azimuth_deg": -9.747409946571853,
+                "jackknife_nm": 2302.131883710636,
+                "edge_phase_rad": 0.002126576372329408
+              },
+              "C50": {
+                "value_nm": 23678578.323879614,
+                "azimuth_deg": null,
+                "jackknife_nm": 25542222.862147555,
+                "edge_phase_rad": 0.3667311628576741
+              },
+              "C52": {
+                "value_nm": 57990206.833443105,
+                "azimuth_deg": 84.1840945749124,
+                "jackknife_nm": 35299192.10037698,
+                "edge_phase_rad": 0.898145813295651
+              },
+              "C54": {
+                "value_nm": 9603169.31634071,
+                "azimuth_deg": -26.751421218256564,
+                "jackknife_nm": 13633340.865039168,
+                "edge_phase_rad": 0.14873280829318547
+              },
+              "C56": {
+                "value_nm": 11418329.39617601,
+                "azimuth_deg": -0.24254985534333262,
+                "jackknife_nm": 2034095.662222931,
+                "edge_phase_rad": 0.17684580383479284
+              }
+            }
+          },
+          {
+            "mode_id": 2,
+            "energy_eV": 300001.06417095644,
+            "rays": 164,
+            "current_uA": 1.6873699793775962e-05,
+            "effective_rays": 30.580010416705193,
+            "condition": 68.91106797512269,
+            "holdout_rms_nm": 0.07149093034191353,
+            "center_inv_nm": [
+              0.006082391710381386,
+              -0.008349125699520276
+            ],
+            "sampled_edge_mrad": 17.736169859521016,
+            "parents": 41,
+            "max_unit_phasor_error": 5.313145090513748e-15,
+            "terms": {
+              "C10": {
+                "value_nm": -4.884494529356643,
+                "azimuth_deg": null,
+                "jackknife_nm": 3.7039005905636677,
+                "edge_phase_rad": -2.4516262130637227
+              },
+              "C12": {
+                "value_nm": 5.514430132141706,
+                "azimuth_deg": 6.544594510578875,
+                "jackknife_nm": 4.675014832554631,
+                "edge_phase_rad": 2.767803583526122
+              },
+              "C21": {
+                "value_nm": 312.1201264367714,
+                "azimuth_deg": 73.22981089255097,
+                "jackknife_nm": 10.34465291878622,
+                "edge_phase_rad": 1.8522611317335977
+              },
+              "C23": {
+                "value_nm": 261.02653818549027,
+                "azimuth_deg": 59.43724478797167,
+                "jackknife_nm": 8.318947632864532,
+                "edge_phase_rad": 1.5490488119160222
+              },
+              "C30": {
+                "value_nm": -33917.08140295544,
+                "azimuth_deg": null,
+                "jackknife_nm": 48209.99251181005,
+                "edge_phase_rad": -2.6773012830287204
+              },
+              "C32": {
+                "value_nm": 98842.2258261919,
+                "azimuth_deg": 85.61107056776129,
+                "jackknife_nm": 85780.82110468559,
+                "edge_phase_rad": 7.802275640345014
+              },
+              "C34": {
+                "value_nm": 2761.105058399416,
+                "azimuth_deg": -35.08267406181835,
+                "jackknife_nm": 9737.551108359141,
+                "edge_phase_rad": 0.21795242425504519
+              },
+              "C41": {
+                "value_nm": 53374.70968380616,
+                "azimuth_deg": 146.655665395641,
+                "jackknife_nm": 53095.76783559371,
+                "edge_phase_rad": 0.05977799644348801
+              },
+              "C43": {
+                "value_nm": 457683.3741760052,
+                "azimuth_deg": 0.367524511702452,
+                "jackknife_nm": 54834.68601027488,
+                "edge_phase_rad": 0.5125909869264853
+              },
+              "C45": {
+                "value_nm": 6917.036749781488,
+                "azimuth_deg": 30.67153144158044,
+                "jackknife_nm": 7526.295697892963,
+                "edge_phase_rad": 0.007746863649046977
+              },
+              "C50": {
+                "value_nm": 123733219.02057758,
+                "azimuth_deg": null,
+                "jackknife_nm": 131559474.0273621,
+                "edge_phase_rad": 2.048084940655605
+              },
+              "C52": {
+                "value_nm": 290121423.1547553,
+                "azimuth_deg": -4.523994609969079,
+                "jackknife_nm": 252450252.20776317,
+                "edge_phase_rad": 4.802213362169208
+              },
+              "C54": {
+                "value_nm": 4653859.777033947,
+                "azimuth_deg": 22.054335056532203,
+                "jackknife_nm": 39349639.512935914,
+                "edge_phase_rad": 0.07703266916284571
+              },
+              "C56": {
+                "value_nm": 4663448.492564095,
+                "azimuth_deg": -1.8753007552011791,
+                "jackknife_nm": 13725152.228410762,
+                "edge_phase_rad": 0.07719138566624695
+              }
+            }
+          }
+        ],
+        "pixels": 512,
+        "pitch_nm": 0.004
+      },
+      "finer_angular_grid": {
+        "pixels": 1024,
+        "fwhm_nm": 0.06697145035820215,
+        "d50_nm": 0.12410864545701371,
+        "d95_nm": 0.5268286751083852,
+        "alpha95_mrad": 17.191221859836613,
+        "spectral_edge_mrad": 17.73773685765491,
+        "warnings": [
+          "Pupil support inferred from sampled directions. The physical aperture edge is unverified.",
+          "Mode 2 has sparse or poorly conditioned angular sampling."
+        ]
+      }
+    },
+    {
+      "emitted": 16384,
+      "seed": 1259,
+      "nested_in": null,
+      "gun_exit": 14368,
+      "gun_unpaired": 0,
+      "specimen_unpaired": 0,
+      "landed_per_stratum": [
+        2048,
+        206,
+        4,
+        0
+      ],
+      "current_pA_per_stratum": [
+        33.21827223902452,
+        13.589513997324321,
+        2.8567530747097662,
+        0.0
+      ],
+      "geometry": {
+        "sample": 2258,
+        "sample_pA": 49.664539311058746,
+        "effective_rays": 709.6939772788746,
+        "effective_source_pairs": 148.7206990078696,
+        "rms_radius_nm": 0.07474781263519878,
+        "d95_nm": 0.312336144563947,
+        "alpha95_mrad": 17.07246435984603,
+        "linear_focus": {
+          "rms_offset_nm": 0.7681136188425808,
+          "rms_radius_nm": 0.07413830193775003,
+          "d95_offset_nm": 3.6817164319234745,
+          "d95_nm": 0.28816252128304254
+        }
+      },
+      "wave": {
+        "sample_pA": 49.66453931105873,
+        "rays": 2258,
+        "fwhm_nm": 0.06611008419770055,
+        "d50_nm": 0.12102775402221967,
+        "d95_nm": 0.501235360790944,
+        "alpha95_mrad": 17.330760896290656,
+        "spectral_edge_mrad": 17.729438549184508,
+        "warnings": [
+          "Pupil support inferred from sampled directions. The physical aperture edge is unverified.",
+          "Mode 2 has sparse or poorly conditioned angular sampling."
+        ],
+        "reliable": false,
+        "axial_field_T": -2.4954291590776787,
+        "gauge": "Local uniform Bz, symmetric gauge about the optical axis",
+        "bands": [
+          {
+            "mode_id": 0,
+            "energy_eV": 300000.27144976973,
+            "rays": 1020,
+            "current_uA": 1.6544256681545474e-05,
+            "effective_rays": 1020.0,
+            "condition": 61.349968195818484,
+            "holdout_rms_nm": 0.008950689607925628,
+            "center_inv_nm": [
+              -0.0011893651874166258,
+              0.002547080794213052
+            ],
+            "sampled_edge_mrad": 17.684207125689348,
+            "parents": 192,
+            "max_unit_phasor_error": 3.155846784686366e-15,
+            "terms": {
+              "C10": {
+                "value_nm": 4.790521720004083,
+                "azimuth_deg": null,
+                "jackknife_nm": 0.15869765050934115,
+                "edge_phase_rad": 2.3903886159097207
+              },
+              "C12": {
+                "value_nm": 2.3935614511828702,
+                "azimuth_deg": 36.270528173025305,
+                "jackknife_nm": 0.1290295992179611,
+                "edge_phase_rad": 1.1943463319446148
+              },
+              "C21": {
+                "value_nm": 314.82256507525966,
+                "azimuth_deg": 74.72062301825376,
+                "jackknife_nm": 0.7525501847066486,
+                "edge_phase_rad": 1.8519243785966362
+              },
+              "C23": {
+                "value_nm": 265.1018448966982,
+                "azimuth_deg": 58.11127452584941,
+                "jackknife_nm": 0.33878162635325165,
+                "edge_phase_rad": 1.5594452997922061
+              },
+              "C30": {
+                "value_nm": -13093.336701301147,
+                "azimuth_deg": null,
+                "jackknife_nm": 2001.8077985000664,
+                "edge_phase_rad": -1.0214849011818128
+              },
+              "C32": {
+                "value_nm": 4007.693739168823,
+                "azimuth_deg": -78.17371793007523,
+                "jackknife_nm": 2541.53743018877,
+                "edge_phase_rad": 0.3126627487334848
+              },
+              "C34": {
+                "value_nm": 326.7758707711109,
+                "azimuth_deg": 31.76952931029766,
+                "jackknife_nm": 594.274942299727,
+                "edge_phase_rad": 0.02549362516814053
+              },
+              "C41": {
+                "value_nm": 4380.835063192141,
+                "azimuth_deg": -160.83713869450574,
+                "jackknife_nm": 4084.0873663240295,
+                "edge_phase_rad": 0.004834944145824552
+              },
+              "C43": {
+                "value_nm": 485066.68512661004,
+                "azimuth_deg": -2.056813095901296,
+                "jackknife_nm": 2473.6028375591286,
+                "edge_phase_rad": 0.535347780904246
+              },
+              "C45": {
+                "value_nm": 397.9993216365134,
+                "azimuth_deg": 22.305776097043157,
+                "jackknife_nm": 573.7759331963322,
+                "edge_phase_rad": 0.0004392551790768491
+              },
+              "C50": {
+                "value_nm": 25298437.445410434,
+                "azimuth_deg": null,
+                "jackknife_nm": 5850718.020215878,
+                "edge_phase_rad": 0.4114432740384613
+              },
+              "C52": {
+                "value_nm": 7787661.7444328675,
+                "azimuth_deg": -24.25066938009613,
+                "jackknife_nm": 8411743.027083786,
+                "edge_phase_rad": 0.12665529450771779
+              },
+              "C54": {
+                "value_nm": 1212464.9628050888,
+                "azimuth_deg": -13.818826767576475,
+                "jackknife_nm": 3509706.6655269796,
+                "edge_phase_rad": 0.019719026324447907
+              },
+              "C56": {
+                "value_nm": 11480928.918667553,
+                "azimuth_deg": 1.9292392867515258,
+                "jackknife_nm": 767559.0526486285,
+                "edge_phase_rad": 0.18672105712032416
+              }
+            }
+          },
+          {
+            "mode_id": 1,
+            "energy_eV": 300000.46169040864,
+            "rays": 840,
+            "current_uA": 1.660960127654186e-05,
+            "effective_rays": 591.6134133905298,
+            "condition": 54.93853529781551,
+            "holdout_rms_nm": 0.014079041373142757,
+            "center_inv_nm": [
+              0.001059410463165867,
+              0.00023715720606021402
+            ],
+            "sampled_edge_mrad": 17.735807830468364,
+            "parents": 62,
+            "max_unit_phasor_error": 2.3420180361420893e-15,
+            "terms": {
+              "C10": {
+                "value_nm": 1.9003705286176993,
+                "azimuth_deg": null,
+                "jackknife_nm": 0.4307072788297472,
+                "edge_phase_rad": 0.9537941456697391
+              },
+              "C12": {
+                "value_nm": 2.38414018544819,
+                "azimuth_deg": 42.41618638209104,
+                "jackknife_nm": 0.2679599822559176,
+                "edge_phase_rad": 1.1965976724499656
+              },
+              "C21": {
+                "value_nm": 315.5428025747504,
+                "azimuth_deg": 75.26597408473239,
+                "jackknife_nm": 1.8124460589474443,
+                "edge_phase_rad": 1.8724558696175162
+              },
+              "C23": {
+                "value_nm": 264.6630847944243,
+                "azimuth_deg": 58.33469578185666,
+                "jackknife_nm": 0.7571928902197732,
+                "edge_phase_rad": 1.5705316126708366
+              },
+              "C30": {
+                "value_nm": -12690.324740277938,
+                "azimuth_deg": null,
+                "jackknife_nm": 5280.063200045842,
+                "edge_phase_rad": -1.001648897240801
+              },
+              "C32": {
+                "value_nm": 7333.780548902015,
+                "azimuth_deg": -17.83585959697535,
+                "jackknife_nm": 5817.647702855767,
+                "edge_phase_rad": 0.578856203427057
+              },
+              "C34": {
+                "value_nm": 1160.1743051305516,
+                "azimuth_deg": 37.35049828315117,
+                "jackknife_nm": 1336.887897902404,
+                "edge_phase_rad": 0.09157270102417239
+              },
+              "C41": {
+                "value_nm": 10816.344448619977,
+                "azimuth_deg": -48.771086737384714,
+                "jackknife_nm": 10690.707060481309,
+                "edge_phase_rad": 0.012112714567011679
+              },
+              "C43": {
+                "value_nm": 484126.8578615806,
+                "azimuth_deg": -1.9141124195547867,
+                "jackknife_nm": 5671.534180408332,
+                "edge_phase_rad": 0.5421508598729713
+              },
+              "C45": {
+                "value_nm": 1083.8816525892323,
+                "azimuth_deg": -16.58878296735864,
+                "jackknife_nm": 1290.0975559896356,
+                "edge_phase_rad": 0.0012137879987641612
+              },
+              "C50": {
+                "value_nm": 28641343.12146336,
+                "azimuth_deg": null,
+                "jackknife_nm": 14908332.597929457,
+                "edge_phase_rad": 0.47402507336537475
+              },
+              "C52": {
+                "value_nm": 25853977.02188896,
+                "azimuth_deg": 82.1432528340006,
+                "jackknife_nm": 21051403.360586043,
+                "edge_phase_rad": 0.4278931090142768
+              },
+              "C54": {
+                "value_nm": 6941783.203223284,
+                "azimuth_deg": -7.874702278501333,
+                "jackknife_nm": 8219203.810130969,
+                "edge_phase_rad": 0.11488914043729104
+              },
+              "C56": {
+                "value_nm": 10854204.342440553,
+                "azimuth_deg": 1.67538067033773,
+                "jackknife_nm": 1568075.1860405202,
+                "edge_phase_rad": 0.17964119168323672
+              }
+            }
+          },
+          {
+            "mode_id": 2,
+            "energy_eV": 300000.96313145943,
+            "rays": 398,
+            "current_uA": 1.65106813529714e-05,
+            "effective_rays": 99.4582860526894,
+            "condition": 62.92413822426543,
+            "holdout_rms_nm": 0.042482174514356645,
+            "center_inv_nm": [
+              0.003793817540816923,
+              -0.005388542044941067
+            ],
+            "sampled_edge_mrad": 17.753726731439116,
+            "parents": 56,
+            "max_unit_phasor_error": 3.554475070692536e-15,
+            "terms": {
+              "C10": {
+                "value_nm": -3.992120977589145,
+                "azimuth_deg": null,
+                "jackknife_nm": 2.077522097305268,
+                "edge_phase_rad": -2.0076940201123015
+              },
+              "C12": {
+                "value_nm": 3.5024877335083744,
+                "azimuth_deg": 19.251874818266547,
+                "jackknife_nm": 2.997523741942425,
+                "edge_phase_rad": 1.7614505466034382
+              },
+              "C21": {
+                "value_nm": 313.02589249043234,
+                "azimuth_deg": 74.27184606234712,
+                "jackknife_nm": 8.182774687200439,
+                "edge_phase_rad": 1.8631574234125796
+              },
+              "C23": {
+                "value_nm": 260.38241220408605,
+                "azimuth_deg": 59.32510636002052,
+                "jackknife_nm": 5.580367376965801,
+                "edge_phase_rad": 1.5498188356381584
+              },
+              "C30": {
+                "value_nm": -39164.606993762325,
+                "azimuth_deg": null,
+                "jackknife_nm": 31277.01869846323,
+                "edge_phase_rad": -3.103780791475448
+              },
+              "C32": {
+                "value_nm": 44014.62097294452,
+                "azimuth_deg": 89.51070357352478,
+                "jackknife_nm": 58764.25704966566,
+                "edge_phase_rad": 3.488142626878791
+              },
+              "C34": {
+                "value_nm": 4200.597728735775,
+                "azimuth_deg": -39.26312959411078,
+                "jackknife_nm": 7671.36521177627,
+                "edge_phase_rad": 0.33289583488587
+              },
+              "C41": {
+                "value_nm": 20061.071555693226,
+                "azimuth_deg": 137.88113311709967,
+                "jackknife_nm": 39589.67385339427,
+                "edge_phase_rad": 0.02257917648970415
+              },
+              "C43": {
+                "value_nm": 455968.1580954453,
+                "azimuth_deg": 0.08453378436796095,
+                "jackknife_nm": 38030.43225380188,
+                "edge_phase_rad": 0.5132021730115712
+              },
+              "C45": {
+                "value_nm": 3506.941752591221,
+                "azimuth_deg": 27.598601063742326,
+                "jackknife_nm": 4275.804551739617,
+                "edge_phase_rad": 0.0039471399397106284
+              },
+              "C50": {
+                "value_nm": 134316246.82164532,
+                "azimuth_deg": null,
+                "jackknife_nm": 89827562.1922778,
+                "edge_phase_rad": 2.2364952962940303
+              },
+              "C52": {
+                "value_nm": 127117563.93411374,
+                "azimuth_deg": -1.1701564528338673,
+                "jackknife_nm": 174642943.06790954,
+                "edge_phase_rad": 2.116630270294196
+              },
+              "C54": {
+                "value_nm": 15977526.530275095,
+                "azimuth_deg": 3.3391016121299533,
+                "jackknife_nm": 30135805.218766365,
+                "edge_phase_rad": 0.2660412554471019
+              },
+              "C56": {
+                "value_nm": 7671223.84602386,
+                "azimuth_deg": 2.557983529560221,
+                "jackknife_nm": 7860617.444263098,
+                "edge_phase_rad": 0.1277332895642386
+              }
+            }
+          }
+        ],
+        "pixels": 512,
+        "pitch_nm": 0.004
+      },
+      "finer_angular_grid": {
+        "pixels": 1024,
+        "fwhm_nm": 0.06625173649004232,
+        "d50_nm": 0.12126500738956776,
+        "d95_nm": 0.5105967095308248,
+        "alpha95_mrad": 17.257458668875742,
+        "spectral_edge_mrad": 17.7344596750213,
+        "warnings": [
+          "Pupil support inferred from sampled directions. The physical aperture edge is unverified.",
+          "Mode 2 has sparse or poorly conditioned angular sampling."
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,662 @@
+{
+  "schema": "objective-coil-sweep-v1",
+  "count": 65536,
+  "seed": 19271,
+  "field_sha256": "346dbce8ab45fc67cfd32fbb4c40aaac2a674446aee7deaebcba08d4ecab799b",
+  "pencil_radius_um": 0.125,
+  "energy_eV": 300000.0,
+  "focus_tolerance_nm": 0.0001,
+  "scope": "Only the seven auxiliary excitations and the main series current change. Cone angle and waist topology are unconstrained in this paraxial diagnostic.",
+  "rows": [
+    {
+      "ring_fraction": 1.0,
+      "series_A": -68.50094897964328,
+      "focus_nm_per_A": 23353.807882143316,
+      "small_pencil_mrad": 0.26498257322119856,
+      "cc_mm": 0.781738340735648,
+      "radius_step_change_mm": 3.7158746080123706e-09,
+      "energy_step_change_mm": 1.0991163534868065e-10,
+      "paraxial_focus_offset_nm": -1.6194892014984559
+    },
+    {
+      "ring_fraction": 0.984375,
+      "series_A": -67.92983176929205,
+      "focus_nm_per_A": 24869.9098455057,
+      "small_pencil_mrad": 0.26867147839561567,
+      "cc_mm": 0.775018344125686,
+      "radius_step_change_mm": 2.2591966075680148e-09,
+      "energy_step_change_mm": 1.4310331808431442e-09,
+      "paraxial_focus_offset_nm": -1.6194864736977466
+    },
+    {
+      "ring_fraction": 0.96875,
+      "series_A": -67.33184089043195,
+      "focus_nm_per_A": 26283.461190885115,
+      "small_pencil_mrad": 0.2711794375307553,
+      "cc_mm": 0.7719018447650852,
+      "radius_step_change_mm": 1.2820695616255762e-09,
+      "energy_step_change_mm": 2.1944641659388253e-09,
+      "paraxial_focus_offset_nm": -1.6194875855385538
+    },
+    {
+      "ring_fraction": 0.953125,
+      "series_A": -66.71155232612585,
+      "focus_nm_per_A": 27630.082056852887,
+      "small_pencil_mrad": 0.27267527965419025,
+      "cc_mm": 0.7716568973483299,
+      "radius_step_change_mm": 1.4540122439399283e-09,
+      "energy_step_change_mm": 1.3088498063140719e-09,
+      "paraxial_focus_offset_nm": -1.6194881388842624
+    },
+    {
+      "ring_fraction": 0.9375,
+      "series_A": -66.07215385199123,
+      "focus_nm_per_A": 28934.630249775913,
+      "small_pencil_mrad": 0.2732898386016226,
+      "cc_mm": 0.773802636268775,
+      "radius_step_change_mm": 9.331927453004596e-10,
+      "energy_step_change_mm": 1.4983692064873821e-09,
+      "paraxial_focus_offset_nm": -1.619488437472809
+    },
+    {
+      "ring_fraction": 0.921875,
+      "series_A": -65.41595638313424,
+      "focus_nm_per_A": 30215.381487172195,
+      "small_pencil_mrad": 0.27312937613675325,
+      "cc_mm": 0.7780138796137207,
+      "radius_step_change_mm": 2.543163901691514e-09,
+      "energy_step_change_mm": 1.4149980076538782e-09,
+      "paraxial_focus_offset_nm": -1.619488609168227
+    },
+    {
+      "ring_fraction": 0.90625,
+      "series_A": -64.74468726684727,
+      "focus_nm_per_A": 31486.379634411962,
+      "small_pencil_mrad": 0.27228330576784543,
+      "cc_mm": 0.7840676230968397,
+      "radius_step_change_mm": 4.532997310846554e-10,
+      "energy_step_change_mm": 1.5746084436329966e-09,
+      "paraxial_focus_offset_nm": -1.6194887112135135
+    },
+    {
+      "ring_fraction": 0.890625,
+      "series_A": -64.05966934106567,
+      "focus_nm_per_A": 32758.84143009304,
+      "small_pencil_mrad": 0.2708289076847599,
+      "cc_mm": 0.7918111358668725,
+      "radius_step_change_mm": 1.0436850272910192e-09,
+      "energy_step_change_mm": 8.489089431407137e-10,
+      "paraxial_focus_offset_nm": -1.6194887727351408
+    },
+    {
+      "ring_fraction": 0.875,
+      "series_A": -63.36193581861321,
+      "focus_nm_per_A": 34042.041129027355,
+      "small_pencil_mrad": 0.2688343425998995,
+      "cc_mm": 0.801141979939807,
+      "radius_step_change_mm": 1.5954427778908098e-09,
+      "energy_step_change_mm": 1.1039595904094313e-09,
+      "paraxial_focus_offset_nm": -1.6194888064053248
+    },
+    {
+      "ring_fraction": 0.859375,
+      "series_A": -62.65230705419325,
+      "focus_nm_per_A": 35343.88814761411,
+      "small_pencil_mrad": 0.266360650602539,
+      "cc_mm": 0.8119950062605407,
+      "radius_step_change_mm": 1.867617616113648e-09,
+      "energy_step_change_mm": 6.004476915677515e-10,
+      "paraxial_focus_offset_nm": -1.619488824696682
+    },
+    {
+      "ring_fraction": 0.84375,
+      "series_A": -61.93144361522941,
+      "focus_nm_per_A": 36671.31785258042,
+      "small_pencil_mrad": 0.26346311769543745,
+      "cc_mm": 0.8243336002040804,
+      "radius_step_change_mm": 1.5052473711918424e-09,
+      "energy_step_change_mm": 1.9655946870145158e-09,
+      "paraxial_focus_offset_nm": -1.6194888283710143
+    },
+    {
+      "ring_fraction": 0.828125,
+      "series_A": -61.199884050160996,
+      "focus_nm_per_A": 38030.564302229635,
+      "small_pencil_mrad": 0.2601922344336271,
+      "cc_mm": 0.8381436417507143,
+      "radius_step_change_mm": 1.5499126426732346e-09,
+      "energy_step_change_mm": 1.283911088556522e-09,
+      "paraxial_focus_offset_nm": -1.6194888206406257
+    },
+    {
+      "ring_fraction": 0.8125,
+      "series_A": -60.458072449705696,
+      "focus_nm_per_A": 39427.352488964,
+      "small_pencil_mrad": 0.25659438391673467,
+      "cc_mm": 0.8534292060859293,
+      "radius_step_change_mm": 8.685132613095448e-10,
+      "energy_step_change_mm": 2.0275149337223297e-09,
+      "paraxial_focus_offset_nm": -1.6194888030851726
+    },
+    {
+      "ring_fraction": 0.796875,
+      "series_A": -59.70637900688183,
+      "focus_nm_per_A": 40867.03856308526,
+      "small_pencil_mrad": 0.2527123461081928,
+      "cc_mm": 0.8702094758299538,
+      "radius_step_change_mm": 1.5394803210000418e-09,
+      "energy_step_change_mm": 1.1089229534633205e-09,
+      "paraxial_focus_offset_nm": -1.619488776213962
+    },
+    {
+      "ring_fraction": 0.78125,
+      "series_A": -58.94511565536778,
+      "focus_nm_per_A": 42354.71168192357,
+      "small_pencil_mrad": 0.24858567528922407,
+      "cc_mm": 0.8885164393788463,
+      "radius_step_change_mm": 2.812699850807121e-09,
+      "energy_step_change_mm": 7.308238458847427e-10,
+      "paraxial_focus_offset_nm": -1.619488740838633
+    },
+    {
+      "ring_fraction": 0.765625,
+      "series_A": -58.17454817136677,
+      "focus_nm_per_A": 43895.2691975343,
+      "small_pencil_mrad": 0.24425098872704978,
+      "cc_mm": 0.908393163243138,
+      "radius_step_change_mm": 2.133196952414096e-10,
+      "energy_step_change_mm": 1.789551951070223e-09,
+      "paraxial_focus_offset_nm": -1.6194886944063152
+    },
+    {
+      "ring_fraction": 0.75,
+      "series_A": -57.394905683081966,
+      "focus_nm_per_A": 45493.47270284802,
+      "small_pencil_mrad": 0.23974219265395327,
+      "cc_mm": 0.9298924597806065,
+      "radius_step_change_mm": 4.710720702405524e-11,
+      "energy_step_change_mm": 1.9318041610816294e-09,
+      "paraxial_focus_offset_nm": -1.6194886399979653
+    },
+    {
+      "ring_fraction": 0.734375,
+      "series_A": -56.60638824435725,
+      "focus_nm_per_A": 47153.98775153658,
+      "small_pencil_mrad": 0.23509066377841228,
+      "cc_mm": 0.9530758179746384,
+      "radius_step_change_mm": 1.1048438830485452e-09,
+      "energy_step_change_mm": 1.131754245875527e-09,
+      "paraxial_focus_offset_nm": -1.6194885745118281
+    },
+    {
+      "ring_fraction": 0.71875,
+      "series_A": -55.80917293721269,
+      "focus_nm_per_A": 48881.41370403733,
+      "small_pencil_mrad": 0.23032539924698617,
+      "cc_mm": 0.9780125364231921,
+      "radius_step_change_mm": 6.128195728649644e-10,
+      "energy_step_change_mm": 1.3718199909362738e-09,
+      "paraxial_focus_offset_nm": -1.6194884984005382
+    },
+    {
+      "ring_fraction": 0.703125,
+      "series_A": -55.003418837414266,
+      "focus_nm_per_A": 50680.3023223636,
+      "small_pencil_mrad": 0.22547314432553728,
+      "cc_mm": 1.0047789906612794,
+      "radius_step_change_mm": 1.523308146289537e-10,
+      "energy_step_change_mm": 1.810377847633049e-09,
+      "paraxial_focus_offset_nm": -1.619488413322357
+    },
+    {
+      "ring_fraction": 0.6875,
+      "series_A": -54.1892710867261,
+      "focus_nm_per_A": 52555.170916918185,
+      "small_pencil_mrad": 0.220558504504212,
+      "cc_mm": 1.033457978099784,
+      "radius_step_change_mm": 8.562455189320417e-10,
+      "energy_step_change_mm": 2.5196693620443966e-09,
+      "paraxial_focus_offset_nm": -1.6194883197192569
+    },
+    {
+      "ring_fraction": 0.671875,
+      "series_A": -53.36686425181797,
+      "focus_nm_per_A": 54510.506864835515,
+      "small_pencil_mrad": 0.2156040468948384,
+      "cc_mm": 1.0641381281299802,
+      "radius_step_change_mm": 5.583877804582471e-10,
+      "energy_step_change_mm": 1.7425771936530055e-09,
+      "paraxial_focus_offset_nm": -1.61948821965559
+    },
+    {
+      "ring_fraction": 0.65625,
+      "series_A": -52.5363251044088,
+      "focus_nm_per_A": 56550.769007378825,
+      "small_pencil_mrad": 0.2106303944521001,
+      "cc_mm": 1.0969133231954251,
+      "radius_step_change_mm": 2.4298314471593585e-09,
+      "energy_step_change_mm": 2.515110120171471e-09,
+      "paraxial_focus_offset_nm": -1.619488116240577
+    },
+    {
+      "ring_fraction": 0.640625,
+      "series_A": -51.6977749245257,
+      "focus_nm_per_A": 58680.38310386563,
+      "small_pencil_mrad": 0.2056563155599172,
+      "cc_mm": 1.1318821532844583,
+      "radius_step_change_mm": 1.5983301349109524e-09,
+      "energy_step_change_mm": 2.270936771964216e-09,
+      "paraxial_focus_offset_nm": -1.619488012982841
+    },
+    {
+      "ring_fraction": 0.625,
+      "series_A": -50.85133140500545,
+      "focus_nm_per_A": 60903.732981935915,
+      "small_pencil_mrad": 0.20069881078130966,
+      "cc_mm": 1.1691473330334785,
+      "radius_step_change_mm": 2.1592985177676383e-09,
+      "energy_step_change_mm": 2.69236366534642e-09,
+      "paraxial_focus_offset_nm": -1.6194879167113365
+    },
+    {
+      "ring_fraction": 0.609375,
+      "series_A": -49.99711021801299,
+      "focus_nm_per_A": 63225.148679903046,
+      "small_pencil_mrad": 0.19577319800549606,
+      "cc_mm": 1.2088151270693785,
+      "radius_step_change_mm": 2.2664514709447303e-10,
+      "energy_step_change_mm": 2.068634152863069e-09,
+      "paraxial_focus_offset_nm": -1.6194878328396554
+    },
+    {
+      "ring_fraction": 0.59375,
+      "series_A": -49.13522629163244,
+      "focus_nm_per_A": 65648.89117033094,
+      "small_pencil_mrad": 0.19089319679339928,
+      "cc_mm": 1.2509947254408285,
+      "radius_step_change_mm": 1.7837979982004981e-09,
+      "energy_step_change_mm": 1.3588321579049989e-09,
+      "paraxial_focus_offset_nm": -1.619487772190044
+    },
+    {
+      "ring_fraction": 0.578125,
+      "series_A": -48.26579483524921,
+      "focus_nm_per_A": 68179.13279350063,
+      "small_pencil_mrad": 0.1860710123897712,
+      "cc_mm": 1.2957976028902443,
+      "radius_step_change_mm": 2.444855651262401e-09,
+      "energy_step_change_mm": 2.8778466276691006e-09,
+      "paraxial_focus_offset_nm": -1.6194877407952384
+    },
+    {
+      "ring_fraction": 0.5625,
+      "series_A": -47.38893214559083,
+      "focus_nm_per_A": 70819.93768224987,
+      "small_pencil_mrad": 0.18131741961392256,
+      "cc_mm": 1.343336829003735,
+      "radius_step_change_mm": 2.235243989900937e-09,
+      "energy_step_change_mm": 1.9093047143314834e-09,
+      "paraxial_focus_offset_nm": -1.619487747728446
+    },
+    {
+      "ring_fraction": 0.546875,
+      "series_A": -46.5047562202698,
+      "focus_nm_per_A": 73575.23607271402,
+      "small_pencil_mrad": 0.1766418466454999,
+      "cc_mm": 1.3937263357583916,
+      "radius_step_change_mm": 3.4650469160624198e-09,
+      "energy_step_change_mm": 3.3815057420838457e-09,
+      "paraxial_focus_offset_nm": -1.6194877964224865
+    },
+    {
+      "ring_fraction": 0.53125,
+      "series_A": -45.61338720198716,
+      "focus_nm_per_A": 76448.80029613683,
+      "small_pencil_mrad": 0.17205245857488782,
+      "cc_mm": 1.4470801549936831,
+      "radius_step_change_mm": 1.9644397220019982e-09,
+      "energy_step_change_mm": 3.5056340053074564e-09,
+      "paraxial_focus_offset_nm": -1.6194878899171443
+    },
+    {
+      "ring_fraction": 0.515625,
+      "series_A": -44.714947673842175,
+      "focus_nm_per_A": 79444.21577377719,
+      "small_pencil_mrad": 0.1675562404810479,
+      "cc_mm": 1.5035115953595088,
+      "radius_step_change_mm": 4.41890435354253e-09,
+      "energy_step_change_mm": 3.5106000328966047e-09,
+      "paraxial_focus_offset_nm": -1.6194880292055303
+    },
+    {
+      "ring_fraction": 0.5,
+      "series_A": -43.809562824171934,
+      "focus_nm_per_A": 82564.85262505617,
+      "small_pencil_mrad": 0.1631590797260435,
+      "cc_mm": 1.5631323974421483,
+      "radius_step_change_mm": 1.7907222371604803e-09,
+      "energy_step_change_mm": 3.320105745885371e-09,
+      "paraxial_focus_offset_nm": -1.6194882047225998
+    },
+    {
+      "ring_fraction": 0.484375,
+      "series_A": -42.8973604978031,
+      "focus_nm_per_A": 85813.8338503366,
+      "small_pencil_mrad": 0.15886584710978904,
+      "cc_mm": 1.6260518333758693,
+      "radius_step_change_mm": 2.787429398409813e-09,
+      "energy_step_change_mm": 3.808746207312197e-09,
+      "paraxial_focus_offset_nm": -1.6194884056041092
+    },
+    {
+      "ring_fraction": 0.46875,
+      "series_A": -41.97847114937202,
+      "focus_nm_per_A": 89194.00465034554,
+      "small_pencil_mrad": 0.15468047650622252,
+      "cc_mm": 1.692375794450881,
+      "radius_step_change_mm": 4.634389982882681e-09,
+      "energy_step_change_mm": 3.7856688894777335e-09,
+      "paraxial_focus_offset_nm": -1.6194886130078407
+    },
+    {
+      "ring_fraction": 0.453125,
+      "series_A": -41.05302771334131,
+      "focus_nm_per_A": 92707.89937529624,
+      "small_pencil_mrad": 0.1506060425991962,
+      "cc_mm": 1.7622058196203472,
+      "radius_step_change_mm": 4.40712999427717e-09,
+      "energy_step_change_mm": 5.814050574315388e-09,
+      "paraxial_focus_offset_nm": -1.6194888083105021
+    },
+    {
+      "ring_fraction": 0.4375,
+      "series_A": -40.12116540441726,
+      "focus_nm_per_A": 96357.70891618945,
+      "small_pencil_mrad": 0.14664483634943049,
+      "cc_mm": 1.8356381340750463,
+      "radius_step_change_mm": 5.456421092731034e-09,
+      "energy_step_change_mm": 4.49603021479561e-09,
+      "paraxial_focus_offset_nm": -1.619488974633747
+    },
+    {
+      "ring_fraction": 0.421875,
+      "series_A": -39.18302146119504,
+      "focus_nm_per_A": 100145.24740558957,
+      "small_pencil_mrad": 0.14279843784974153,
+      "cc_mm": 1.9127626301018585,
+      "radius_step_change_mm": 4.285235499779105e-09,
+      "energy_step_change_mm": 3.966856398918139e-09,
+      "paraxial_focus_offset_nm": -1.6194890970415463
+    },
+    {
+      "ring_fraction": 0.40625,
+      "series_A": -38.238734844982375,
+      "focus_nm_per_A": 104071.9193019276,
+      "small_pencil_mrad": 0.13906778626137742,
+      "cc_mm": 1.993661870128132,
+      "radius_step_change_mm": 6.3019842677647375e-09,
+      "energy_step_change_mm": 6.3094631741478224e-09,
+      "paraxial_focus_offset_nm": -1.6194891713512005
+    },
+    {
+      "ring_fraction": 0.390625,
+      "series_A": -37.28844590485604,
+      "focus_nm_per_A": 108138.68709493447,
+      "small_pencil_mrad": 0.13545324656713434,
+      "cc_mm": 2.078410070899466,
+      "radius_step_change_mm": 5.046140394426857e-09,
+      "energy_step_change_mm": 5.255600843412367e-09,
+      "paraxial_focus_offset_nm": -1.6194892002352648
+    },
+    {
+      "ring_fraction": 0.375,
+      "series_A": -36.33229601907745,
+      "focus_nm_per_A": 112346.0387744046,
+      "small_pencil_mrad": 0.13195467292434898,
+      "cc_mm": 2.167072077303898,
+      "radius_step_change_mm": 5.203236508322107e-09,
+      "energy_step_change_mm": 5.762645027829194e-09,
+      "paraxial_focus_offset_nm": -1.619489195055824
+    },
+    {
+      "ring_fraction": 0.359375,
+      "series_A": -35.37042722203401,
+      "focus_nm_per_A": 116693.95823558436,
+      "small_pencil_mrad": 0.12857146845077216,
+      "cc_mm": 2.2597023644045144,
+      "radius_step_change_mm": 9.706770054407343e-09,
+      "energy_step_change_mm": 6.751357695122806e-09,
+      "paraxial_focus_offset_nm": -1.619489175667085
+    },
+    {
+      "ring_fraction": 0.34375,
+      "series_A": -34.4029818248895,
+      "focus_nm_per_A": 121181.89456957573,
+      "small_pencil_mrad": 0.12530264132670063,
+      "cc_mm": 2.356344046959728,
+      "radius_step_change_mm": 3.930926695261405e-09,
+      "energy_step_change_mm": 4.605790415723732e-09,
+      "paraxial_focus_offset_nm": -1.619489155436659
+    },
+    {
+      "ring_fraction": 0.328125,
+      "series_A": -33.43010203713198,
+      "focus_nm_per_A": 125808.73486033021,
+      "small_pencil_mrad": 0.12214685714599026,
+      "cc_mm": 2.457027898117469,
+      "radius_step_change_mm": 8.782634175474868e-09,
+      "energy_step_change_mm": 4.832422462186514e-09,
+      "paraxial_focus_offset_nm": -1.619489147236262
+    },
+    {
+      "ring_fraction": 0.3125,
+      "series_A": -32.4519295952156,
+      "focus_nm_per_A": 130572.77709492364,
+      "small_pencil_mrad": 0.11910248749528773,
+      "cc_mm": 2.561771428587935,
+      "radius_step_change_mm": 1.1614764705569769e-08,
+      "energy_step_change_mm": 8.158496100918455e-09,
+      "paraxial_focus_offset_nm": -1.6194891564373544
+    },
+    {
+      "ring_fraction": 0.296875,
+      "series_A": -31.468605403521497,
+      "focus_nm_per_A": 135471.7069517314,
+      "small_pencil_mrad": 0.11616765478394994,
+      "cc_mm": 2.6705779842029735,
+      "radius_step_change_mm": 9.866086170262633e-09,
+      "energy_step_change_mm": 7.745461161334788e-09,
+      "paraxial_focus_offset_nm": -1.6194891728416545
+    },
+    {
+      "ring_fraction": 0.28125,
+      "series_A": -30.48026919192581,
+      "focus_nm_per_A": 140502.57499829994,
+      "small_pencil_mrad": 0.11334027338593818,
+      "cc_mm": 2.7834358737121065,
+      "radius_step_change_mm": 1.3211300498028322e-08,
+      "energy_step_change_mm": 8.925103767154496e-09,
+      "paraxial_focus_offset_nm": -1.6194891897248833
+    },
+    {
+      "ring_fraction": 0.265625,
+      "series_A": -29.48705919337529,
+      "focus_nm_per_A": 145661.7775296131,
+      "small_pencil_mrad": 0.11061808718889558,
+      "cc_mm": 2.9003175848988825,
+      "radius_step_change_mm": 9.182885118974582e-09,
+      "energy_step_change_mm": 7.685462044548785e-09,
+      "paraxial_focus_offset_nm": -1.619489199487995
+    },
+    {
+      "ring_fraction": 0.25,
+      "series_A": -28.489111844044437,
+      "focus_nm_per_A": 150945.03950565608,
+      "small_pencil_mrad": 0.10799870367444286,
+      "cc_mm": 3.0211790155916507,
+      "radius_step_change_mm": 1.1405735467207023e-08,
+      "energy_step_change_mm": 7.626997700072025e-09,
+      "paraxial_focus_offset_nm": -1.6194892019121625
+    },
+    {
+      "ring_fraction": 0.234375,
+      "series_A": -27.486561507891818,
+      "focus_nm_per_A": 156347.4007646569,
+      "small_pencil_mrad": 0.10547962467736201,
+      "cc_mm": 3.1459588084263004,
+      "radius_step_change_mm": 1.5586275825540952e-08,
+      "energy_step_change_mm": 9.64792690183458e-09,
+      "paraxial_focus_offset_nm": -1.6194892022459118
+    },
+    {
+      "ring_fraction": 0.21875,
+      "series_A": -26.479540227018596,
+      "focus_nm_per_A": 161863.20327688454,
+      "small_pencil_mrad": 0.10305827398932937,
+      "cc_mm": 3.274577733777337,
+      "radius_step_change_mm": 1.481839451145106e-08,
+      "energy_step_change_mm": 1.0131435246307774e-08,
+      "paraxial_focus_offset_nm": -1.619532268474818
+    },
+    {
+      "ring_fraction": 0.203125,
+      "series_A": -25.468177496503802,
+      "focus_nm_per_A": 167486.08617357956,
+      "small_pencil_mrad": 0.10073202199131168,
+      "cc_mm": 3.4069381308924243,
+      "radius_step_change_mm": 1.8829374059947668e-08,
+      "energy_step_change_mm": 1.3927881070685544e-08,
+      "paraxial_focus_offset_nm": -1.6194892061608297
+    },
+    {
+      "ring_fraction": 0.1875,
+      "series_A": -24.452600069321093,
+      "focus_nm_per_A": 173208.97882795203,
+      "small_pencil_mrad": 0.0984982074916394,
+      "cc_mm": 3.542923475418089,
+      "radius_step_change_mm": 1.807878158288645e-08,
+      "energy_step_change_mm": 1.2731443010949306e-08,
+      "paraxial_focus_offset_nm": -1.6194892861572192
+    },
+    {
+      "ring_fraction": 0.171875,
+      "series_A": -23.432931781601507,
+      "focus_nm_per_A": 179024.09843772044,
+      "small_pencil_mrad": 0.09635415698493033,
+      "cc_mm": 3.682397980040569,
+      "radius_step_change_mm": 1.7826294218536987e-08,
+      "energy_step_change_mm": 1.4257858893529374e-08,
+      "paraxial_focus_offset_nm": -1.619489761331585
+    },
+    {
+      "ring_fraction": 0.15625,
+      "series_A": -22.40929340676744,
+      "focus_nm_per_A": 184922.95418978733,
+      "small_pencil_mrad": 0.09429720150773968,
+      "cc_mm": 3.825206325806379,
+      "radius_step_change_mm": 1.429803253572004e-08,
+      "energy_step_change_mm": 9.166383652114973e-09,
+      "paraxial_focus_offset_nm": -1.6194916086248088
+    },
+    {
+      "ring_fraction": 0.140625,
+      "series_A": -21.381802531870804,
+      "focus_nm_per_A": 190896.35305699855,
+      "small_pencil_mrad": 0.09232469129839212,
+      "cc_mm": 3.971173436958775,
+      "radius_step_change_mm": 1.5650423179636164e-08,
+      "energy_step_change_mm": 1.1550350453859437e-08,
+      "paraxial_focus_offset_nm": -1.6194972840907442
+    },
+    {
+      "ring_fraction": 0.125,
+      "series_A": -20.35057345669042,
+      "focus_nm_per_A": 196934.4055201807,
+      "small_pencil_mrad": 0.09043400844822008,
+      "cc_mm": 4.120104423110562,
+      "radius_step_change_mm": 1.1116473075389877e-08,
+      "energy_step_change_mm": 1.0822361673490377e-08,
+      "paraxial_focus_offset_nm": -1.6195119571007077
+    },
+    {
+      "ring_fraction": 0.109375,
+      "series_A": -19.31571711384782,
+      "focus_nm_per_A": 203026.54311517908,
+      "small_pencil_mrad": 0.08862257773021426,
+      "cc_mm": 4.271784546182054,
+      "radius_step_change_mm": 1.0413151230181938e-08,
+      "energy_step_change_mm": 8.36400460002551e-09,
+      "paraxial_focus_offset_nm": -1.6195454641445026
+    },
+    {
+      "ring_fraction": 0.09375,
+      "series_A": -18.277341007749552,
+      "focus_nm_per_A": 209161.5289749556,
+      "small_pencil_mrad": 0.08688787578200402,
+      "cc_mm": 4.425979318560706,
+      "radius_step_change_mm": 1.1949677691802663e-08,
+      "energy_step_change_mm": 1.1395286492188461e-08,
+      "paraxial_focus_offset_nm": -1.6194892023687397
+    },
+    {
+      "ring_fraction": 0.078125,
+      "series_A": -17.23554917369942,
+      "focus_nm_per_A": 215327.48365772585,
+      "small_pencil_mrad": 0.08522743881681029,
+      "cc_mm": 4.582434727915962,
+      "radius_step_change_mm": 2.0692674240763154e-08,
+      "energy_step_change_mm": 1.596217114041565e-08,
+      "paraxial_focus_offset_nm": -1.619489199923627
+    },
+    {
+      "ring_fraction": 0.0625,
+      "series_A": -16.190442149032755,
+      "focus_nm_per_A": 221511.90462648388,
+      "small_pencil_mrad": 0.08363886901299264,
+      "cc_mm": 4.740877535829361,
+      "radius_step_change_mm": 9.944038481535245e-09,
+      "energy_step_change_mm": 9.624666397201054e-09,
+      "paraxial_focus_offset_nm": -1.6194892050587786
+    },
+    {
+      "ring_fraction": 0.046875,
+      "series_A": -15.142116962135695,
+      "focus_nm_per_A": 227701.69567488405,
+      "small_pencil_mrad": 0.08211983974162866,
+      "cc_mm": 4.9010156402383265,
+      "radius_step_change_mm": 1.7664255835825315e-08,
+      "energy_step_change_mm": 1.51173091822443e-08,
+      "paraxial_focus_offset_nm": -1.6194892016761397
+    },
+    {
+      "ring_fraction": 0.03125,
+      "series_A": -14.090667132631406,
+      "focus_nm_per_A": 233883.1964155029,
+      "small_pencil_mrad": 0.08066809976478864,
+      "cc_mm": 5.062538669885115,
+      "radius_step_change_mm": 2.3189379305676994e-08,
+      "energy_step_change_mm": 1.562087259543432e-08,
+      "paraxial_focus_offset_nm": -1.6194892003264536
+    },
+    {
+      "ring_fraction": 0.015625,
+      "series_A": -13.036182682937659,
+      "focus_nm_per_A": 240042.21630158037,
+      "small_pencil_mrad": 0.07928147653541841,
+      "cc_mm": 5.225118543217949,
+      "radius_step_change_mm": 1.9463388234441936e-08,
+      "energy_step_change_mm": 1.3281728605818444e-08,
+      "paraxial_focus_offset_nm": -1.6194891929538315
+    },
+    {
+      "ring_fraction": 0.0,
+      "series_A": -11.978750159362054,
+      "focus_nm_per_A": 246164.07389076185,
+      "small_pencil_mrad": 0.07795787871691044,
+      "cc_mm": 5.388410196379042,
+      "radius_step_change_mm": 1.9753541913303252e-08,
+      "energy_step_change_mm": 1.5840868172745104e-08,
+      "paraxial_focus_offset_nm": -1.6194891935673115
+    }
+  ]
+}

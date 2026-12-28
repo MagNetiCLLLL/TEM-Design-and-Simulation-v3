@@ -1,0 +1,25 @@
+{
+  "schema": "large-angle-normal-emission-derivative-v1",
+  "seed": 19271,
+  "launches": 65536,
+  "old_field": "81ece675f7379a5fa245355c0b8c8a9c8a78be9f574e41b5f95a3360c79ab597",
+  "new_field": "0c730147c5b03e74728503710ee96d2f27074f0a0dc42b0cb79bd35f9b2141da",
+  "strata": 512,
+  "physical_normal_energy": 512,
+  "common_strata": 511,
+  "distinct_common_ids": 511,
+  "coarse_delta_eV": 0.001,
+  "fine_delta_eV": 0.0005,
+  "before": {
+    "rms_nm_per_eV": 7.026918750862394,
+    "coarse_nm_per_eV": 3.7780773690039373,
+    "step_change_rms_nm_per_eV": 6.531667519639138
+  },
+  "after": {
+    "rms_nm_per_eV": 4.897073973643532,
+    "coarse_nm_per_eV": 2.5015829092295108,
+    "step_change_rms_nm_per_eV": 4.57513149041787
+  },
+  "scope": "Current-stratified previous arrivals. Tip position and local tangential momentum fixed. Both the electrostatic gun and magnetic column retraced for all four energies.",
+  "gun_step_scale": 0.5
+}

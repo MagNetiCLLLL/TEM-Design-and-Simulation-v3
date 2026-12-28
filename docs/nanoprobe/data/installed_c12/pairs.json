@@ -1,0 +1,95 @@
+{
+  "schema": "installed-c12-pairs-v1",
+  "passed": true,
+  "trials": [
+    {
+      "pairs": 96,
+      "first_odd_mm": 1118.13,
+      "arrived_pairs": 96,
+      "max_early_pm": 5.149461790807133e-05,
+      "max_rotated_pm": 0.0002603763075797658,
+      "max_energy_error_eV": 4.3655745685100555e-09,
+      "max_unrotated_sample_vector_sum_pm": 152.13753489089967,
+      "issues": [],
+      "passed": true,
+      "field_sha256": "d5acfcf9f131432fd32e634da99489783e1232538bff52dd89eb278389c18f93",
+      "aperture_um": 13.0,
+      "flagged_records": [],
+      "endpoint_pairs": {
+        "specimen_upper_surface": 96
+      },
+      "unmatched_pairs": 0,
+      "scope": "Direct inversion before the first odd field. A separate integration rotates the launch and magnetic field together by pi. The original specimen vector sum includes physical hexapole deflections.",
+      "mode": "nano_probe_large_angle",
+      "lenses_A": {
+        "C1": 18.927616981408367,
+        "C2": -36.080543210700334,
+        "C3": -5.339264243797315,
+        "ADL": -40.346205096048145,
+        "TL22": -149.56421280485023,
+        "TL21": 155.74801988053602,
+        "TL12": -160.6,
+        "Mini": 10.0,
+        "OL": -11.890217613999111
+      }
+    },
+    {
+      "pairs": 96,
+      "first_odd_mm": 1118.13,
+      "arrived_pairs": 54,
+      "max_early_pm": 2.8511144990714342e-05,
+      "max_rotated_pm": 1.4826998878193375e-05,
+      "max_energy_error_eV": 4.3655745685100555e-09,
+      "max_unrotated_sample_vector_sum_pm": 883.7671142976718,
+      "issues": [],
+      "passed": true,
+      "field_sha256": "4bb4a55bc313776bccbd92addbce4664465876b097c492798ceecc73794af080",
+      "aperture_um": 60.0,
+      "flagged_records": [],
+      "endpoint_pairs": {
+        "specimen_upper_surface": 54,
+        "condenser_aperture_2": 42
+      },
+      "unmatched_pairs": 0,
+      "scope": "Direct inversion before the first odd field. A separate integration rotates the launch and magnetic field together by pi. The original specimen vector sum includes physical hexapole deflections.",
+      "mode": "nano_probe",
+      "lenses_A": {
+        "C1": 89.24717312814214,
+        "C2": -55.417483030403794,
+        "C3": -4.284442859771337,
+        "ADL": -40.346205096048145,
+        "TL22": -149.56421280485023,
+        "TL21": 155.74801988053602,
+        "TL12": -87.34654067454956,
+        "Mini": 137.34016661342469,
+        "OL": -11.709936276360333
+      }
+    },
+    {
+      "pairs": 96,
+      "arrived_pairs": 96,
+      "unmatched_pairs": 0,
+      "endpoint_pairs": {
+        "specimen_upper_surface": 96
+      },
+      "max_direct_pm": 1.6787352108086673e-05,
+      "max_energy_error_eV": 4.3655745685100555e-09,
+      "field_sha256": "b99dfd9e1160e55dfc7259fdddbdcb67c5a4ec17f76aeaab970c4e3e41172ca8",
+      "aperture_um": 20.0,
+      "passed": true,
+      "scope": "Direct inversion at common integration steps through the round TEM illumination.",
+      "mode": "micro_probe",
+      "lenses_A": {
+        "C1": -7.9402987020618845,
+        "C2": -21.194475205930246,
+        "C3": -3.3,
+        "ADL": -58.05678479698041,
+        "TL22": 0.0,
+        "TL21": 152.3825033872776,
+        "TL12": -171.0,
+        "Mini": 829.7773725463812,
+        "OL": -11.714
+      }
+    }
+  ]
+}

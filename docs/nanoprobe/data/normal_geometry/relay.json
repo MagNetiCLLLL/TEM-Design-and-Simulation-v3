@@ -1,0 +1,30 @@
+{
+  "schema": "nanoprobe-relay-trial-v1",
+  "normal_geometry": "installed-100um-v1",
+  "reference": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+  },
+  "current_A": {
+    "probe_hp1_hexapole": 6.015986994714771,
+    "probe_hp2_hexapole": 9.864324311976063,
+    "probe_hpol_hexapole_x": -12.329367242758497,
+    "probe_hpol_hexapole_y": 12.373228823469232,
+    "probe_tl21_lens": 142.05506309477218,
+    "probe_tl22_lens": -145.08816402720234,
+    "condenser_lens_3/physical-pack-2": -3.989476587867791,
+    "mini_condenser/physical-pack-3": 150.60954420233256,
+    "objective_lens/physical-pack-4": -11.78909166417455,
+    "objective_lens/physical-pack-5": -11.78909166417455,
+    "adapter_lens": -10.12994932800358,
+    "probe_tl12_lens": -109.22749715198233,
+    "probe_hpc_hexapole_x": -43.044940805710525,
+    "probe_hpc_hexapole_y": 20.10183500031556,
+    "qpolx": 0.012342715799248945,
+    "qpoly": -0.006849378331236649
+  },
+  "qualification": "Normal illumination simulation. Fixed original C1, C2 and objective geometry. Linear magnetic response. No phase plate or energy filter."
+}

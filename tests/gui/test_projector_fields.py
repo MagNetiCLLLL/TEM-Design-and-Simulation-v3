@@ -1,0 +1,109 @@
+"""Installed field plots must be tied to the current FEM projection."""
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+from PySide6.QtCore import QProcess
+from PySide6.QtWidgets import QApplication
+
+from temsim.gui.projector_controls import ProjectorBar
+from temsim.gui.projector_fields import LENSES
+
+
+def projection():
+    profiles = {}
+    drives = {}
+    for i, name in enumerate(LENSES):
+        centre = 1000. + 100*i
+        strength = (-1)**i * (i+1)
+        radius = 10.+i
+        drives[name] = strength*2.
+        profiles[name] = dict(
+            gap_center_mm=centre, gap_mm=6., turns=420+i, upper_radius_mm=radius, lower_radius_mm=11.,
+            upper_zr_mm=[[centre-20, radius], [centre-3, radius], [centre-3, 22], [centre-20, 22]],
+            lower_zr_mm=[[centre+3, 11], [centre+3, 25], [centre+22, 25], [centre+22, 11]],
+            coil_start_mm=centre-20, coil_stop_mm=centre+30, coil_length_mm=50.,
+            coil_inner_mm=30., coil_outer_mm=55., current_a=drives[name],
+            z_mm=[centre-20, centre-5, centre, centre+5, centre+20],
+            bz_t=[0., strength/2, strength, strength/2, 0.], fwhm_mm=10.,
+            peak_t=strength, peak_z_mm=centre)
+    return dict(lens_profiles=profiles, calibration=dict(mode="diffraction", target=50., currents_a=drives),
+                field=dict(schema="fem-projector-field-v1", material_model="linear", compact=False),
+                geometry=dict(detector="camera"), validation=dict(a_norm=0., b_norm_mm=50.),
+                specimen_rays=5, detector_rays=3, detector_pA=.5, blocked=0, missed=0, turned=2,
+                energy_source="300 kV", scope="Synthetic field profiles")
+
+
+class ProjectorFieldDialogTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with patch.dict("os.environ", {"QT_QPA_PLATFORM": "offscreen"}):
+            cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.bar = ProjectorBar()
+        self.addCleanup(self.bar.close)
+        self.addCleanup(self.bar.reset)
+        self.data = projection()
+
+    def finish(self):
+        with (patch("temsim.gui.projector_controls.QProcess.start"),
+              patch("temsim.gui.projector_controls.application_cache_root", return_value=Path("fake")),
+              patch("temsim.gui.projector_controls.load_projection", return_value=(self.data, None))):
+            self.bar.bind(Path("dummy"), {}, {"sample": 5}, None)
+            self.bar.worker.finished.emit(0, QProcess.NormalExit)
+
+    def test_signed_fields_and_selected_pole_match_projection(self):
+        self.assertFalse(self.bar.fields.isEnabled())
+        self.finish()
+        self.assertIn("2 turned back", self.bar.info.text())
+        self.assertTrue(self.bar.fields.isEnabled())
+        self.bar.fields.click()
+        view = self.bar._field_dialog
+        view.table.selectRow(3)
+        self.assertEqual(view.table.item(3, 3).text(), "10.000")
+        field, section = view.canvas.figure.axes
+        curve = next(line for line in field.lines if line.get_label() == "P2")
+        np.testing.assert_array_equal(curve.get_xdata(), [-20., -5., 0., 5., 20.])
+        np.testing.assert_array_equal(curve.get_ydata(), [0., -2., -4., -2., 0.])
+        self.assertIn("P2", section.get_title())
+        np.testing.assert_array_equal(section.patches[0].get_xy()[0], [-20., 13.])
+        view.full.setChecked(True)
+        view.normalize.setChecked(True)
+        field, section = view.canvas.figure.axes
+        self.assertGreater(section.get_ylim()[1], 55.)
+        curve = next(line for line in field.lines if line.get_label() == "P2")
+        np.testing.assert_array_equal(curve.get_ydata(), [0., -.5, -1., -.5, 0.])
+        self.assertEqual(self.data["lens_profiles"]["P2"]["peak_t"], -4.)
+        self.bar.scale.setValue(70.)
+        self.assertIsNone(self.bar._field_dialog)
+        self.assertFalse(self.bar.fields.isEnabled())
+
+    def test_models_never_share_fields(self):
+        self.finish()
+        self.bar.fields.click()
+        for model in ("compact_linear", "compact", "nonlinear"):
+            self.bar.material.setCurrentIndex(self.bar.material.findData(model))
+            self.assertIsNone(self.bar._field_dialog)
+            self.bar._set_fields(self.data)
+            self.assertFalse(self.bar.fields.isEnabled())
+        self.bar.material.setCurrentIndex(self.bar.material.findData("linear"))
+        self.assertFalse(self.bar.fields.isEnabled())
+        self.bar._set_fields(self.data)
+        self.bar.mode.setCurrentIndex(3)
+        self.assertFalse(self.bar.fields.isEnabled())
+
+    def test_incomplete_or_stale_profiles_do_not_remove_ray_overlay(self):
+        self.data.pop("lens_profiles")
+        self.data.pop("turned")
+        self.finish()
+        self.assertFalse(self.bar.fields.isEnabled())
+        self.assertTrue(self.bar.folder.isEnabled())
+        self.assertNotIn("turned back", self.bar.info.text())
+        for key, value in (("current_a", -101.), ("z_mm", [0.]), ("fwhm_mm", 99.),
+                           ("gap_mm", 7.), ("peak_t", float("nan")), ("upper_zr_mm", [])):
+            data = projection()
+            data["lens_profiles"]["DL"][key] = value
+            self.bar._set_fields(data)
+            self.assertFalse(self.bar.fields.isEnabled())

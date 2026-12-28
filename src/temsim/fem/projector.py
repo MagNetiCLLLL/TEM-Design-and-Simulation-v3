@@ -1,0 +1,254 @@
+"""Calibrated projector and physical continuation of the displayed FEM ray population."""
+from __future__ import annotations
+
+from copy import deepcopy
+from dataclasses import replace
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+from scipy.special import betainc
+
+from temsim.fem import objective_coil
+from temsim.fem.illumination import packs
+from temsim.fem.profiles import input_file, load_profile
+from temsim.fem.projector_calibration import calibrate
+from temsim.fem.projector_field import projector_field
+from temsim.fem.projector_geometry import projector_geometry
+from temsim.fem.projector_transport import ProjectorTransport
+from temsim.fem.relay import reference
+
+
+def imaging_default(report):
+    """The larger Microprobe field clips at the 100,000× Nanoprobe setting."""
+    return 10000. if report.get("illumination", {}).get("mode") == "micro_probe" else 100000.
+
+
+def objective_current(profile, report):
+    plan = report.get("illumination")
+    if plan:
+        if plan["reference"] != reference(profile) or plan["field_sha256"] != report["field_sha256"]:
+            raise ValueError("FEM trial differs from the active reference or trace")
+        currents = plan["current_A"]
+    else:
+        if (report.get("solution_sha256", report["field_sha256"]) != profile["solution_sha256"]
+                or report["electrode_request_sha256"] != profile["electrode_request_sha256"]):
+            raise ValueError("Illumination and projector belong to different instruments")
+        if "current_A" not in report and report["field_sha256"] != profile["solution_sha256"]:
+            raise ValueError("A modified incident field needs its own objective excitation")
+        currents = report.get("current_A", profile["current_A"])
+    keys = packs(currents, "OL")
+    if len(keys) != 2:
+        raise ValueError("The post-field requires the original series objective packs")
+    return currents[keys[0]]
+
+
+def _coil_post_field(field, spec, spectrum):
+    """Replace OL alone with the signed downstream half of the incident P2 solve.
+
+    The calibration fits only DL through P2. Normalize the complete main
+    and ring field by the frozen series current for its existing OL slot.
+    The radial flux integrator recovers Br from the windowed Bz.
+    """
+    main = spec["main_A"]
+    meta = deepcopy(field.meta)
+    start, end = meta["windows_mm"]["OL"]
+    radius = meta["objective_bore_mm"]
+    if (field.names[0] != "OL" or meta["material_model"] != "linear" or not main
+            or abs(radius-2.88) > 1.e-7 or meta["ol_centre_mm"] != objective_coil.CENTER_MM
+            or start != objective_coil.START_MM or abs(end+start-2.*objective_coil.CENTER_MM) > 1.e-8):
+        raise ValueError("The projector and auxiliary objective require the same powered linear objective")
+    z = field.z_mm
+    active = z < end
+    # Mirror only the one-mm C5 support taper. The coils and their fields
+    # are asymmetric, so evaluate at the physical downstream coordinates.
+    r = np.minimum(field.radii_mm, radius)
+    bz = objective_coil.response(z[active], r, spectrum)[1]
+    taper = betainc(6, 6, np.clip(end-z[active], 0., 1.))
+    unit = field.bz_t_per_a.copy()
+    bore = field.bz_t_per_a_r.copy()
+    currents = field.currents_a.copy()
+    currents[0] = main
+    bore[:, :, 0] = 0.
+    bore[active, :, 0] = bz*(taper/main)[:, None]
+    unit[:, 0] = bore[:, 0, 0]
+    if not np.isfinite(bore[:, :, 0]).all() or not np.any(unit[:, 0]):
+        raise ValueError("Invalid auxiliary objective post-field")
+    for k in ("ol_3d_to_rz_ratio", "ol_overlap_mm", "ol_overlap_max_difference_T",
+              "ol_radial_overlap_max_difference_T"):
+        meta.pop(k, None)
+    peak = np.argmax(abs(unit[:, 0]))
+    meta["peak_z_mm"]["OL"] = float(z[peak])
+    meta["peak_t_per_a"]["OL"] = float(abs(unit[peak, 0]))
+    meta.update(objective_field=deepcopy(spec), ol_sample_bz_t=float(bz[0, 0]),
+                ol_downstream_taper_mm=1., ol_post_substeps=8, step_mm=float(z[1]-z[0]),
+                basis_sha256=hashlib.sha256(unit).hexdigest(),
+                radial_basis_sha256=hashlib.sha256(bore).hexdigest(),
+                scope="Linear projector with the signed P2 objective post-field. "
+                      "OL includes the fixed series packs and seven auxiliary rings, "
+                      "normalized by their frozen main current. Only the support taper is mirrored.")
+    return replace(field, bz_t_per_a=unit, bz_t_per_a_r=bore, currents_a=currents, meta=meta)
+
+
+def verify_projector(tracer, solution):
+    """Measure A and B again by tracing symmetric near-axis pencils in both lab directions."""
+    states = np.zeros((8,4))
+    size = 1.e-8
+    states[::2] = size*np.eye(4)
+    states[1::2] = -states[::2]
+    result = tracer.trace(states, solution.energy_ev, canonical=True, keep=0)
+    if np.any(result.stop_index != -1):
+        raise ValueError("Paraxial reference trajectories are obstructed")
+    blocks = (result.final_mm[::2]-result.final_mm[1::2])/(2*size)
+    a, b = [float(np.linalg.norm(v, ord=2)) for v in (blocks[:2],blocks[2:])]
+    diff = solution.mode == "diffraction"
+    residual = a if diff else b
+    scale_error = abs((b if diff else a)/solution.target-1.)
+    if not residual <= solution.validation["tolerance"] or not scale_error <= .001:
+        raise ValueError(f"Nonlinear pencil verification failed at {solution.detector}: "
+                         f"residual {residual:.6g}, relative scale error {scale_error:.6g}")
+    return dict(a_norm=a, b_norm_mm=b, relative_scale_error=scale_error, status="PASS",
+                canonical_step=size, xy_blocks=blocks.tolist())
+
+
+def solve_projector(profile, report, mode, detector, *, target=None, objective_um=None,
+                    selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False,
+                    include_profiles=False):
+    """Calibrate at the design voltage. Hold OL and all four windings fixed during transport."""
+    ol = objective_current(profile, report)
+    plan = report.get("illumination") or {}
+    spec = plan.get("objective_field")
+    use_coils = isinstance(spec, dict) and spec.get("schema") == objective_coil.SCHEMA
+    if use_coils:
+        from temsim.fem.symmetry import trial_fields
+        if nonlinear:
+            raise ValueError("The auxiliary objective requires a linear projector")
+        # Rebuild and check the incident field hash before reusing its exact
+        # spectrum. This also checks both series drives and the P2 basis hash.
+        spectrum = trial_fields(profile, plan)[0]["coil_spectrum"]
+        # The default .05 mm interval under-resolves the stronger post-field.
+        if .025 < step_mm <= .25:
+            step_mm = .025
+    geometry = projector_geometry(profile, detector, objective_um=objective_um,
+                                  selected_area_um=selected_area_um)
+    field = projector_field(profile, geometry.detector_z_mm, step_mm=step_mm, pitch_mm=pitch_mm,
+                            compact=compact and not nonlinear)
+    if use_coils:
+        field = _coil_post_field(field, spec, spectrum)
+    if mode == "imaging" and target is None:
+        target = imaging_default(report)
+    energy = load_profile(input_file(profile, "electrodes"))["request"]["high_tension_v"]
+    if nonlinear:
+        from temsim.fem.projector_nonlinear import calibrate_nonlinear
+        field, solution = calibrate_nonlinear(profile,field,geometry,mode,objective_a=ol,
+            energy_ev=energy,target=target,pitch_mm=pitch_mm,compact=compact)
+    else:
+        solution = calibrate(field, geometry, mode, target=target, objective_a=ol, energy_ev=energy)
+    tracer = ProjectorTransport(field, geometry, solution.currents_a, subdivide=2 if mode=="imaging" else 1)
+    receipt = dict(reference=reference(profile), incident_sha256=report["field_sha256"],
+                   field=field.meta, geometry=geometry.summary(), calibration=solution.report(),
+                   validation=verify_projector(tracer, solution))
+    if compact and not nonlinear:
+        gain = field.meta["coil_a_per_input_a"]
+        receipt["calibration"]["coil_currents_a"] = {
+            name: gain[name]*amps for name, amps in solution.currents_a.items()}
+    if include_profiles and not compact and not nonlinear:
+        from temsim.fem.projector_profiles import installed_lens_profiles
+        receipt["lens_profiles"] = installed_lens_profiles(profile, field, solution.currents_a)
+    return tracer, receipt
+
+
+def trial_trace(directory, profile):
+    report = load_profile(directory / "result.json")
+    plan = report["illumination"]
+    path = directory / "landings.npz"
+    if (plan["reference"] != reference(profile) or plan["field_sha256"] != report["field_sha256"]
+            or report["landings_sha256"] != hashlib.sha256(path.read_bytes()).hexdigest()):
+        raise ValueError("Illumination reference, trial or rays have changed. Retrace the beam.")
+    with np.load(path, allow_pickle=False) as archive:
+        rays = dict(archive)
+    if (len(rays["end"]) != report["sample"]
+            or not np.isclose(rays["current_uA"].sum()*1000, report["sample_nA"], rtol=1.e-10, atol=0.)):
+        raise ValueError("Illumination arrivals differ from the measured beam")
+    report.update(variant="illumination", beam_selection=dict(
+        description=f"{plan['geometry']} geometry · {plan['mode']} · {plan['foil_diameter_um']:g} µm C2"))
+    return report, rays
+
+
+def _specimen(profile, directory):
+    """Read the actual endpoint states, without differentiating displayed ray segments."""
+    if directory is None:
+        report = load_profile(input_file(profile,"result"))
+        path = input_file(profile, "specimen_data")
+    else:
+        directory = Path(directory)
+        if (directory/"result.json").is_file():
+            report, rays = trial_trace(directory, profile)
+            return report, rays["ray_ids"], rays["end"], rays["current_uA"], rays["energy_eV"]
+        report = load_profile(directory/f"{profile['case']}-result.json")
+        path = directory/f"{profile['case']}-landings.npz"
+    if report["field_sha256"] != profile["solution_sha256"]:
+        raise ValueError("Reference and specimen field identities differ")
+    with np.load(path, allow_pickle=False) as d:
+        if not np.isclose(float(d["specimen_z_mm"]), geometry_z := profile["specimen_upper_surface_z_mm"],
+                          rtol=0, atol=1.e-7):
+            raise ValueError(f"Unexpected specimen z, expected {geometry_z} mm")
+        end = np.column_stack((d["xy_um"]*1.e-6, d["slopes_dx_dz_dy_dz"]))
+        return report, d["source_ids"], end, d["current_nA"]*.001, None
+
+
+def project_bundle(profile, directory, mode, detector, *, target=None, objective_um=None,
+                   selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False):
+    """Continue the open-beam diagram. Si scattering is evaluated separately for each dwell."""
+    report, ids, end, current, energy = _specimen(profile, directory)
+    if (len(ids) != report["sample"] or len(np.unique(ids)) != len(ids) or len(ids) == 0
+            or ids.ndim != 1 or end.shape != (len(ids), 4) or current.shape != ids.shape
+            or not np.isfinite(current).all() or np.any(current < 0.) or not current.sum() > 0.
+            or not np.isclose(current.sum()*1.e3, report["sample_nA"], rtol=1.e-8, atol=0)):
+        raise ValueError("No matched specimen arrivals for projector continuation")
+    tracer, receipt = solve_projector(profile, report, mode, detector, target=target,
+                                      objective_um=objective_um, selected_area_um=selected_area_um,
+                                      step_mm=step_mm, pitch_mm=pitch_mm, nonlinear=nonlinear, compact=compact,
+                                      include_profiles=True)
+    if energy is None:
+        energy = np.full(len(ids), receipt["calibration"]["energy_ev"])
+        receipt["energy_source"] = "Design energy (legacy landing file has no energy column)"
+    else:
+        receipt["energy_source"] = "Individual specimen arrival energies"
+    # Use the exact display representatives of the upstream beam while scoring all arrivals.
+    from temsim.fem.ray_paths import representative_indices
+    selected = representative_indices(np.arange(len(ids)), 48 if directory is None or "illumination" not in report else 64)
+    order = np.r_[selected, np.setdiff1d(np.arange(len(ids)), selected)]
+    states = end[order].copy()
+    states[:, :2] *= 1.e3
+    from temsim.fem.projector_turns import TURNED
+    result = tracer.trace(states, np.broadcast_to(energy,len(ids))[order], keep=len(selected), check_turns=True)
+    n = len(selected)
+    turned = result.stop_index == TURNED
+    blocked = result.stop_index >= 0
+    missed = (result.stop_index == -1) & ~result.hit
+    if not np.all(turned | blocked | missed | result.hit):
+        raise ValueError("Unclassified open-beam trajectory")
+    receipt.update(scope="Open-beam continuation without specimen scattering. Rays carry unequal currents.",
+                   specimen_rays=len(ids), detector_rays=int(result.hit.sum()),
+                   blocked=int(blocked.sum()), missed=int(missed.sum()), turned=int(turned.sum()),
+                   turn_checks=[dict(row, source_id=int(ids[order[row["index"]]])) for row in result.turn_checks],
+                   turned_pA=float(current[order][turned].sum()*1.e6),
+                   blocked_pA=float(current[order][blocked].sum()*1.e6),
+                   missed_pA=float(current[order][missed].sum()*1.e6),
+                   sample_pA=float(current.sum()*1.e6),
+                   detector_pA=float(current[order][result.hit].sum()*1.e6))
+    return receipt, dict(z_mm=result.z_mm, xy_mm=result.xy_mm, source_ids=ids[selected],
+                         hit=result.hit[:n], stop_index=result.stop_index[:n],
+                         all_ids=ids[order], final_mm=result.final_mm, all_hit=result.hit,
+                         all_stop_index=result.stop_index, all_stop_z_mm=result.stop_z_mm,
+                         current_uA=current[order])
+
+
+def save_projection(directory, receipt, arrays):
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=False)
+    np.savez_compressed(directory/"paths.npz", **arrays)
+    receipt["path_sha256"] = hashlib.sha256((directory/"paths.npz").read_bytes()).hexdigest()
+    (directory/"projection.json").write_text(json.dumps(receipt, indent=2, allow_nan=False)+"\n", encoding="utf-8")

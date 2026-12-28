@@ -1,0 +1,186 @@
+{
+  "schema": "objective-field-profile-v1",
+  "specimen_z_mm": 1599.1999974999999,
+  "sampled_z_range_mm": [
+    1567.25,
+    1601.0
+  ],
+  "winding_window_start_mm": 1588.2273271070312,
+  "objective_field": {
+    "schema": "objective-gap-wall-v2",
+    "center_mm": 1599.2,
+    "bore_radius_mm": 2.88,
+    "gap_mm": 5.4,
+    "offsets_mm": [
+      -1.8,
+      -0.9,
+      0.0,
+      0.9,
+      1.8
+    ],
+    "half_width_mm": 0.9,
+    "wall_delta_T": [
+      20.430945464265303,
+      9.725392094950028,
+      -30.243787595253753,
+      -1.424193589005187,
+      1.5116436250436116
+    ],
+    "period_mm": 80.0,
+    "harmonics": 480,
+    "propagation": "direct-harmonic-at-rk-nodes"
+  },
+  "scope": "Signed azimuthal means from the linear FEM column. The target adds a vacuum boundary solution. Physical realization needs its own design and solve.",
+  "convention": "On-axis peaks and half-height points use the column cubic spline. Distances run upstream from the stated reference. The downstream table ends inside the gap. Wall and reversal statistics use native grid nodes.",
+  "convergence": {
+    "wall_T": {
+      "min_T": -30.243787595253753,
+      "min_z_mm": 1599.2,
+      "max_T": 20.430945464265303,
+      "max_z_mm": 1597.4
+    },
+    "analytic_wall_integral_T_mm": 1.7985612998927535e-15,
+    "quadrature_wall_integral_T_mm": 3.552713678800501e-15,
+    "wall_step_mm": 0.005000000000109139,
+    "probe_z_range_mm": [
+      1567.2,
+      1601.9
+    ],
+    "probe_z_samples": 695,
+    "probe_radii_mm": [
+      0.0,
+      0.05,
+      0.1,
+      0.15000000000000002,
+      0.2
+    ],
+    "scope": "The continuous target integrates to zero over the gap. The truncated series integrates to zero over its period and leaks slightly outside the gap. The comparisons cover the harmonic addition before table interpolation.",
+    "original": {
+      "modes": 480,
+      "period_mm": 80.0,
+      "gap_wall_integral_T_mm": 0.00023237698938594065,
+      "max_gap_wall_error_T": 0.02612323474605205
+    },
+    "double_modes": {
+      "modes": 960,
+      "period_mm": 80.0,
+      "gap_wall_integral_T_mm": 2.9215565692908285e-05,
+      "max_gap_wall_error_T": 0.006527602298564972,
+      "max_change_br_T": 8.271806125530277e-25,
+      "max_change_bz_T": 1.6543612251060553e-24
+    },
+    "double_period": {
+      "modes": 960,
+      "period_mm": 160.0,
+      "gap_wall_integral_T_mm": 0.00023113722977718965,
+      "max_gap_wall_error_T": 0.02613214820643961,
+      "max_change_br_T": 8.881784197001252e-16,
+      "max_change_bz_T": 1.021405182655144e-14
+    }
+  },
+  "addition_axial_interpolation": {
+    "scope": "Cubic interpolation of the sampled addition compared with direct harmonic evaluation.",
+    "probe_z_range_mm": [
+      1567.25,
+      1599.1999974999999
+    ],
+    "probe_z_samples": 1351,
+    "radii_mm": [
+      0.0,
+      0.14400000500000001
+    ],
+    "max_error_bz_T": 6.285001231765008e-05,
+    "max_specimen_error_bz_T": 2.5202472502261486e-05
+  },
+  "without_target": {
+    "field_sha256": "0b755173fc0323ede1729fcdfa7ff43013ae47448bec758a8ef1bd8543f180db",
+    "series_objective_A": -22.72056451673436,
+    "axis": {
+      "specimen_T": -4.840219787356614,
+      "peak_T": -4.840219791366152,
+      "peak_z_mm": 1599.2001375005095,
+      "peak_at_endpoint": false,
+      "half_peak_incoming_z_mm": 1596.0175834596848,
+      "peak_to_half_peak_mm": 3.182554040824698,
+      "specimen_to_half_peak_mm": 3.1824140403150523,
+      "specimen_to_half_specimen_mm": 3.1824140418607385
+    },
+    "sampled_axis_before_window": {
+      "min_T": 0.0,
+      "min_z_mm": 1567.25,
+      "max_T": 0.0,
+      "max_z_mm": 1567.25
+    },
+    "sampled_gap_wall": {
+      "min_T": -8.006076891073086,
+      "min_z_mm": 1596.5,
+      "max_T": -5.319400804517749,
+      "max_z_mm": 1599.5000000000002
+    },
+    "gap_wall_opposite_axis_z_mm": [],
+    "first_opposite_radius_mm": null
+  },
+  "before": {
+    "field_sha256": "e82c63c516244a13fcf07b3302eb476c9c75a989c1f7079228a58bc6bd072fd0",
+    "series_objective_A": -11.904847586484738,
+    "axis": {
+      "specimen_T": -2.5361200339510805,
+      "peak_T": -2.5361200360519507,
+      "peak_z_mm": 1599.2001375005095,
+      "peak_at_endpoint": false,
+      "half_peak_incoming_z_mm": 1596.0175834596848,
+      "peak_to_half_peak_mm": 3.182554040824698,
+      "specimen_to_half_peak_mm": 3.1824140403150523,
+      "specimen_to_half_specimen_mm": 3.1824140418607385
+    },
+    "sampled_axis_before_window": {
+      "min_T": 0.0,
+      "min_z_mm": 1567.25,
+      "max_T": 0.0,
+      "max_z_mm": 1567.25
+    },
+    "sampled_gap_wall": {
+      "min_T": -4.194927686928871,
+      "min_z_mm": 1596.5,
+      "max_T": -2.787195528639536,
+      "max_z_mm": 1599.5000000000002
+    },
+    "gap_wall_opposite_axis_z_mm": [],
+    "first_opposite_radius_mm": null
+  },
+  "after": {
+    "field_sha256": "20147371d37cbe99975ff71ef85284669238bae17209c76f5e60721adcd951a3",
+    "series_objective_A": -22.72056451673436,
+    "axis": {
+      "specimen_T": -7.119214144308892,
+      "peak_T": -7.711759299310812,
+      "peak_z_mm": 1599.8115235983978,
+      "peak_at_endpoint": false,
+      "half_peak_incoming_z_mm": 1598.1310381845585,
+      "peak_to_half_peak_mm": 1.6804854138392784,
+      "specimen_to_half_peak_mm": 1.0689593154413615,
+      "specimen_to_half_specimen_mm": 1.1547725597072258
+    },
+    "sampled_axis_before_window": {
+      "min_T": 1.325499748803714e-10,
+      "min_z_mm": 1567.25,
+      "max_T": 0.00443729798720893,
+      "max_z_mm": 1588.0
+    },
+    "sampled_gap_wall": {
+      "min_T": -35.363449939195995,
+      "min_z_mm": 1599.25,
+      "max_T": 14.175639088322917,
+      "max_z_mm": 1597.5000000000002
+    },
+    "gap_wall_opposite_axis_z_mm": [
+      1597.0,
+      1597.25,
+      1597.5000000000002,
+      1597.75,
+      1598.0,
+      1598.2500000000002
+    ],
+    "first_opposite_radius_mm": 1.008000035
+  }
+}

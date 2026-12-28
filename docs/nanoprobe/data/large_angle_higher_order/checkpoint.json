@@ -1,0 +1,23 @@
+{
+  "schema": "large-angle-quadrature-start-v1",
+  "training_count": 16384,
+  "training_seed": 8107,
+  "description": "Nine current strata with thirteen azimuths per ring. Intermediate training checkpoint only. Use the complete trajectories to evaluate the refined fit.",
+  "current_A": {
+    "probe_hp1_hexapole": 39.91986944723057,
+    "probe_hp2_hexapole": -75.0310219574707,
+    "probe_hpol_hexapole_x": 709.933927819028,
+    "probe_hpol_hexapole_y": -1209.9678443857933,
+    "probe_hpc_hexapole_x": -42893.73631566942,
+    "probe_hpc_hexapole_y": -78481.69823256147,
+    "qpolx": -0.17070770161229687,
+    "qpoly": -0.05780585462120659,
+    "objective_lens": -11.877337023998805,
+    "probe_tl22_lens": 158.50278360727955,
+    "probe_tl21_lens": 166.7302576039619,
+    "adapter_lens": -3.2263631034642586,
+    "probe_tl12_lens": -69.19087016959193,
+    "mini_condenser": 28.465668158548908,
+    "condenser_lens_3": -5.471672011719076
+  }
+}

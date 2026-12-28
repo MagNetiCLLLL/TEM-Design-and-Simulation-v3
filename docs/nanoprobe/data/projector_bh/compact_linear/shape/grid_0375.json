@@ -1,0 +1,490 @@
+{
+  "installed": {
+    "transfer": {
+      "schema": "fem-projector-calibration-v1",
+      "mode": "imaging",
+      "detector": "camera",
+      "target": 400000.0,
+      "currents_a": {
+        "OL": -11.714,
+        "DL": 41.6797152682543,
+        "IL": 31.819827392902887,
+        "P1": 48.1686924057288,
+        "P2": 32.11322513058658
+      },
+      "energy_ev": 300000.0,
+      "sample_z_mm": 1599.1999974999999,
+      "detector_z_mm": 2986.65,
+      "a": 400000.0000003147,
+      "b_mm": -7.171666083994261e-11,
+      "rotation_rad": 20.841135954478283,
+      "k0_per_mm": -0.5939718757040219,
+      "magnification": 400000.0000003147,
+      "camera_length_mm": null,
+      "cutoff_mrad": 10.833913703272644,
+      "limiting_bore": "objective_aperture",
+      "validation": {
+        "a": 400000.0611795118,
+        "b_mm": -0.0006575264074968887,
+        "relative_scale_error": 1.52948779419404e-07,
+        "conjugacy_error": 0.0006575264074968887,
+        "tolerance": 0.02,
+        "status": "PASS",
+        "maximum_step_mm": 0.0249990991442246
+      },
+      "scope": "First-order canonical Larmor transport. Cutoff is the on-axis bore limit before the active detector. Excitations are simulation settings only."
+    },
+    "lenses": {
+      "DL": {
+        "fwhm_mm": 38.42340651658674,
+        "peak_t": 0.4218639111686782,
+        "peak_z_mm": 1864.6904304108107,
+        "integral_t2_mm": 5.190665623110238
+      },
+      "IL": {
+        "fwhm_mm": 14.887695432282271,
+        "peak_t": 1.4725759705926331,
+        "peak_z_mm": 2106.9317011175676,
+        "integral_t2_mm": 24.564662500585985
+      },
+      "P1": {
+        "fwhm_mm": 48.02311268126459,
+        "peak_t": 0.5174635221239701,
+        "peak_z_mm": 2251.1765031792793,
+        "integral_t2_mm": 10.137988224831323
+      },
+      "P2": {
+        "fwhm_mm": 15.249690385115173,
+        "peak_t": 1.455585863464698,
+        "peak_z_mm": 2376.9219718743243,
+        "integral_t2_mm": 24.573136000385606
+      }
+    },
+    "pencil_test": {
+      "a_norm": 400000.0657497458,
+      "b_norm_mm": 0.004831724285659035,
+      "relative_scale_error": 1.643743645640683e-07,
+      "status": "PASS",
+      "canonical_step": 1e-08,
+      "xy_blocks": [
+        [
+          -163390.2319141743,
+          365107.77137008915
+        ],
+        [
+          -365107.77137008915,
+          -163390.2319141743
+        ],
+        [
+          0.0020657519141335863,
+          -0.0043678631619913115
+        ],
+        [
+          0.0043678631619913115,
+          0.0020657519141335863
+        ]
+      ]
+    }
+  },
+  "fixed_input": {
+    "transfer": {
+      "schema": "fem-projector-calibration-v1",
+      "mode": null,
+      "detector": "camera",
+      "target": null,
+      "currents_a": {
+        "OL": -11.714,
+        "DL": 41.6797152682543,
+        "IL": 31.819827392902887,
+        "P1": 48.1686924057288,
+        "P2": 32.11322513058658
+      },
+      "energy_ev": 300000.0,
+      "sample_z_mm": 1599.1999974999999,
+      "detector_z_mm": 2986.65,
+      "a": -35357153.48927637,
+      "b_mm": 1407650.6459400493,
+      "rotation_rad": 16.5475290699891,
+      "k0_per_mm": -0.5939718757040219,
+      "magnification": null,
+      "camera_length_mm": null,
+      "cutoff_mrad": 0.0071040353860825,
+      "limiting_bore": "grounded_liner",
+      "validation": null,
+      "scope": "First-order canonical Larmor transport. Cutoff is the on-axis bore limit before the active detector. Excitations are simulation settings only."
+    },
+    "lenses": {
+      "DL": {
+        "fwhm_mm": 15.041832418540025,
+        "peak_t": 0.674745842390867,
+        "peak_z_mm": 1862.690502479279,
+        "integral_t2_mm": 5.190665623110237
+      },
+      "IL": {
+        "fwhm_mm": 15.041848149449379,
+        "peak_t": 1.4678543382785236,
+        "peak_z_mm": 2106.9317011175676,
+        "integral_t2_mm": 24.564662500586017
+      },
+      "P1": {
+        "fwhm_mm": 15.041863309475957,
+        "peak_t": 0.9429796791945793,
+        "peak_z_mm": 2252.9264401193695,
+        "integral_t2_mm": 10.13798822483134
+      },
+      "P2": {
+        "fwhm_mm": 15.041892481689501,
+        "peak_t": 1.468099764945629,
+        "peak_z_mm": 2376.9719700726127,
+        "integral_t2_mm": 24.57313600038561
+      }
+    },
+    "coil_currents_a": {
+      "OL": -11.714,
+      "DL": 19.18208326597638,
+      "IL": 41.72916265452354,
+      "P1": 26.807736550384945,
+      "P2": 41.73635825739329
+    },
+    "scope": "Unretuned diagnostic at the installed input drives. No focus constraint."
+  },
+  "recalibrated": {
+    "transfer": {
+      "schema": "fem-projector-calibration-v1",
+      "mode": "imaging",
+      "detector": "camera",
+      "target": 400000.0,
+      "currents_a": {
+        "OL": -11.714,
+        "DL": 6.281959341572201,
+        "IL": 9.663932652178445,
+        "P1": 24.856089361813062,
+        "P2": 13.261497667695728
+      },
+      "energy_ev": 300000.0,
+      "sample_z_mm": 1599.1999974999999,
+      "detector_z_mm": 2986.65,
+      "a": 400000.0000000964,
+      "b_mm": 5.067797395832453e-09,
+      "rotation_rad": 4.679284254734304,
+      "k0_per_mm": -0.5939718757040219,
+      "magnification": 400000.0000000964,
+      "camera_length_mm": null,
+      "cutoff_mrad": 10.833913703272644,
+      "limiting_bore": "objective_aperture",
+      "validation": {
+        "a": 400000.00178467896,
+        "b_mm": -0.00047592979549118805,
+        "relative_scale_error": 4.461697455937497e-09,
+        "conjugacy_error": 0.00047592979549118805,
+        "tolerance": 0.02,
+        "status": "PASS",
+        "maximum_step_mm": 0.0249990991442246
+      },
+      "scope": "First-order canonical Larmor transport. Cutoff is the on-axis bore limit before the active detector. Excitations are simulation settings only."
+    },
+    "lenses": {
+      "DL": {
+        "fwhm_mm": 15.041832418540025,
+        "peak_t": 0.10169757447989987,
+        "peak_z_mm": 1862.690502479279,
+        "integral_t2_mm": 0.11791357545170555
+      },
+      "IL": {
+        "fwhm_mm": 15.041848149449379,
+        "peak_t": 0.44579894457552893,
+        "peak_z_mm": 2106.9317011175676,
+        "integral_t2_mm": 2.265807197714251
+      },
+      "P1": {
+        "fwhm_mm": 15.041863309475957,
+        "peak_t": 0.4865979540197494,
+        "peak_z_mm": 2252.9264401193695,
+        "integral_t2_mm": 2.69952697538075
+      },
+      "P2": {
+        "fwhm_mm": 15.041892481689501,
+        "peak_t": 0.6062674032147417,
+        "peak_z_mm": 2376.9719700726127,
+        "integral_t2_mm": 4.1906161549212495
+      }
+    },
+    "coil_currents_a": {
+      "OL": -11.714,
+      "DL": 2.8911202101060596,
+      "IL": 12.673475960308338,
+      "P1": 13.833373131072618,
+      "P2": 17.235472782251332
+    },
+    "pencil_test": {
+      "a_norm": 400000.0019368994,
+      "b_norm_mm": 0.004631764328144987,
+      "relative_scale_error": 4.842248380043657e-09,
+      "status": "PASS",
+      "canonical_step": 1e-08,
+      "xy_blocks": [
+        [
+          -13239.48168641047,
+          -399780.83705224626
+        ],
+        [
+          399780.83705224626,
+          -13239.48168641047
+        ],
+        [
+          5.18977842037949e-05,
+          0.004631473568041938
+        ],
+        [
+          -0.004631473568041938,
+          5.18977842037949e-05
+        ]
+      ]
+    }
+  },
+  "geometry": {
+    "detector": "camera",
+    "detector_z_mm": 2986.65,
+    "sample_z_mm": 1599.1999974999999,
+    "active_shape": "square",
+    "inner_mm": 0.0,
+    "outer_mm": 28.672,
+    "pixels": 2048,
+    "pitch_um": 28.0,
+    "retracted_upstream": [
+      "haadf",
+      "flu_screen",
+      "df",
+      "bf"
+    ],
+    "lens_z_mm": {
+      "DL": 1896.9,
+      "IL": 2066.9,
+      "P1": 2246.9,
+      "P2": 2449.4
+    },
+    "planes_mm": {
+      "sample": 1599.2,
+      "objective_lens": 1599.2,
+      "objective_aperture": 1600.7,
+      "descan_deflector": 1686.9,
+      "image_diffraction_deflector": 1686.9,
+      "objective_stigmator": 1746.9,
+      "selected_area_aperture": 1824.4,
+      "diffraction_stigmator": 1839.4,
+      "diffraction_lens": 1896.9,
+      "intermediate_lens": 2066.9,
+      "projector_lens_1": 2246.9,
+      "projector_lens_2": 2449.4,
+      "projection_chamber_dpa_aperture": 2586.9,
+      "haadf": 2594.15,
+      "flu_screen": 2714.15,
+      "df": 2804.15,
+      "bf": 2874.15,
+      "camera": 2986.65
+    },
+    "stops": [
+      {
+        "start_mm": 1599.1999974999999,
+        "end_mm": 1601.9,
+        "radius_mm": 2.5,
+        "key": "grounded_liner"
+      },
+      {
+        "start_mm": 1600.6,
+        "end_mm": 1600.8,
+        "radius_mm": 0.015,
+        "key": "objective_aperture"
+      },
+      {
+        "start_mm": 1601.9,
+        "end_mm": 1814.4,
+        "radius_mm": 2.88,
+        "key": "grounded_liner"
+      },
+      {
+        "start_mm": 1814.4,
+        "end_mm": 2986.65,
+        "radius_mm": 10.0,
+        "key": "grounded_liner"
+      },
+      {
+        "start_mm": 2586.8,
+        "end_mm": 2587.0,
+        "radius_mm": 6.0,
+        "key": "projection_chamber_dpa_aperture"
+      }
+    ]
+  },
+  "compact_field": {
+    "schema": "fem-projector-field-v1",
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "compact": true,
+    "material_model": "linear",
+    "saturation": false,
+    "linear_relative_permeability": {
+      "armco_pure_iron": 18302.818457984533
+    },
+    "installed_section_sha256": "6100cb8787d7bdf3f85c237f61a3d2ec83eb6288a50c50726a05db3d4a30b46f",
+    "shape_normalization": "isolated_bz2_integral",
+    "coil_a_per_input_a": {
+      "OL": 1.0,
+      "DL": 0.46022587108666196,
+      "IL": 1.3114201450329313,
+      "P1": 0.5565385982368217,
+      "P2": 1.2996626183659472
+    },
+    "installed_t2_mm_per_a2": {
+      "DL": 0.002987951653520346,
+      "IL": 0.024261361148778932,
+      "P1": 0.0043694026561622535,
+      "P2": 0.02382828228474222
+    },
+    "compact_raw_t2_mm_per_a2": {
+      "DL": 0.014106897451710352,
+      "IL": 0.014106895892964362,
+      "P1": 0.014106896782695994,
+      "P2": 0.014106896532126826
+    },
+    "current_definition": "Installed-equivalent amperes. Scale by coil_a_per_input_a to recover the physical compact winding currents.",
+    "scope": "Linear axisymmetric A-phi projector solve with symmetric continuation of archived 3-D OL",
+    "section_sha256": "8cc1f1153ef177b899c7c78b6b3cabb9716150e3ad3c05dd7528fa3512e82fdd",
+    "mesh": {
+      "nodes_rz": [
+        190,
+        1289
+      ],
+      "relative_residuals": [
+        1.63148006078243e-11,
+        3.902139851348351e-12,
+        3.898799188705409e-12,
+        3.811068504473351e-12,
+        3.906740487841129e-12
+      ],
+      "pitch_mm": 0.375,
+      "padding_mm": 170.0
+    },
+    "ol_centre_mm": 1599.2,
+    "ol_3d_to_rz_ratio": 1.0134129403812848,
+    "ol_overlap_mm": 1.7999999999999545,
+    "ol_overlap_max_difference_T": 0.0001567460753310939,
+    "ol_radial_overlap_max_difference_T": 0.0679188202887386,
+    "windows_mm": {
+      "OL": [
+        1588.2273271070312,
+        1610.1726728929689
+      ],
+      "DL": [
+        1828.7710994446475,
+        1896.5289005553527
+      ],
+      "IL": [
+        2073.0210994446475,
+        2140.7789005553527
+      ],
+      "P1": [
+        2219.0210994446475,
+        2286.7789005553527
+      ],
+      "P2": [
+        2343.0210994446475,
+        2410.7789005553527
+      ]
+    },
+    "peak_z_mm": {
+      "OL": 1599.1999974999999,
+      "DL": 1862.690502479279,
+      "IL": 2106.9317011175676,
+      "P1": 2252.9264401193695,
+      "P2": 2376.9719700726127
+    },
+    "peak_t_per_a": {
+      "OL": 0.21303254960023776,
+      "DL": 0.016188830419021426,
+      "IL": 0.046130179153828936,
+      "P1": 0.019576609455199345,
+      "P2": 0.04571636012813058
+    },
+    "packs_mm": {
+      "DL": [
+        {
+          "inner": 39.0,
+          "outer": 66.0,
+          "start": 1380.65,
+          "stop": 1444.65,
+          "turns": 480
+        }
+      ],
+      "IL": [
+        {
+          "inner": 39.0,
+          "outer": 66.0,
+          "start": 1624.9,
+          "stop": 1688.9,
+          "turns": 480
+        }
+      ],
+      "OL": [
+        {
+          "inner": 40.0,
+          "outer": 66.0,
+          "start": 946.5,
+          "stop": 1091.5,
+          "turns": 580
+        },
+        {
+          "inner": 40.0,
+          "outer": 66.0,
+          "start": 1206.9,
+          "stop": 1351.9,
+          "turns": 580
+        }
+      ],
+      "P1": [
+        {
+          "inner": 39.0,
+          "outer": 66.0,
+          "start": 1770.9,
+          "stop": 1834.9,
+          "turns": 480
+        }
+      ],
+      "P2": [
+        {
+          "inner": 39.0,
+          "outer": 66.0,
+          "start": 1894.9,
+          "stop": 1958.9,
+          "turns": 480
+        }
+      ]
+    },
+    "basis_sha256": "aefbf8b2cd0ed5e65c606899b31b19c953e62a7f312959a8aadf06ecd2b3e4a6",
+    "radial_basis_sha256": "a73baa68f47054596b67dfc7c637176246dc4c0a5fddb50488d924fee51d4476",
+    "radial_step_mm": 0.25,
+    "objective_bore_mm": 2.8800001
+  },
+  "relative_errors": {
+    "DL": 2.220446049250313e-16,
+    "IL": 1.3322676295501878e-15,
+    "P1": 1.5543122344752192e-15,
+    "P2": 2.220446049250313e-16
+  },
+  "nominal_pitch_mm": 0.375,
+  "installed_mesh": {
+    "nodes_rz": [
+      192,
+      1634
+    ],
+    "relative_residuals": [
+      1.6820941207749477e-11,
+      6.111873960659236e-12,
+      1.3354421462758312e-11,
+      4.274920323906976e-12,
+      1.4644873585203448e-11
+    ],
+    "pitch_mm": 0.375,
+    "padding_mm": 170.0
+  },
+  "incident_sha256": "74805111e05052aeb0fb92b27bf0ff2c10bdf8696b052139ed356818b8d9ba5b"
+}

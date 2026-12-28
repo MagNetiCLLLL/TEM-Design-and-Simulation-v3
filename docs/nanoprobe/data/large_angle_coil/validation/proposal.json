@@ -1,0 +1,78 @@
+{
+  "schema": "fem-illumination-v1",
+  "mode": "nano_probe_large_angle",
+  "reference": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+  },
+  "geometry": "installed",
+  "seed": 302781,
+  "count": 1048576,
+  "split": null,
+  "current_A": {
+    "probe_hp2_hexapole": -18.454456825743698,
+    "probe_hp1_hexapole": 0.8859397542891954,
+    "probe_tl22_lens": 156.72431841975717,
+    "probe_tl21_lens": 148.28926933233876,
+    "adapter_lens": -28.71644713448826,
+    "probe_tl12_lens": -63.55330167356549,
+    "probe_hpol_hexapole_x": 132.2249961779921,
+    "probe_hpol_hexapole_y": 30.53317252287169,
+    "condenser_lens_1/physical-pack-0": -15652.340104297211,
+    "condenser_lens_3/physical-pack-2": -4.8100502139116745,
+    "mini_condenser/physical-pack-3": 112.40531886710848,
+    "objective_lens/physical-pack-4": -68.50094897964328,
+    "objective_lens/physical-pack-5": -68.50094897964328,
+    "probe_hpc_hexapole_x": -9797.510148355082,
+    "probe_hpc_hexapole_y": -15014.368200505163,
+    "qpolx": 0.0177790927793788,
+    "qpoly": -0.024918918314489235,
+    "condenser_lens_2/physical-pack-1": 8730.73375878698
+  },
+  "lenses_A": {
+    "C1": -15652.340104297211,
+    "C2": 8730.73375878698,
+    "C3": -4.8100502139116745,
+    "ADL": -28.71644713448826,
+    "TL22": 156.72431841975717,
+    "TL21": 148.28926933233876,
+    "TL12": -63.55330167356549,
+    "Mini": 112.40531886710848,
+    "OL": -68.50094897964328
+  },
+  "focus_calibration": null,
+  "round_only": false,
+  "field_sha256": "346dbce8ab45fc67cfd32fbb4c40aaac2a674446aee7deaebcba08d4ecab799b",
+  "foil_diameter_um": 2.85,
+  "c1_diameter_um": 200.0,
+  "cc_correction": {
+    "schema": "large-angle-coils-v1",
+    "preserve_current": true,
+    "baseline_field_sha256": "b9ed875d64f9123677e3e0f64327edacd2a1b3bf7f664d936e2f49db189693c1",
+    "training_count": 16384,
+    "training_seed": 8107,
+    "target_alpha95_mrad": 35.0,
+    "target_column_waists": 5,
+    "method": "Joint downstream and auxiliary current optimization with fixed C1, C2 and stops.",
+    "model": "Isolated axisymmetric linear P2 objective on the installed iron. Seven finite annular auxiliaries and two series main packs. No wall target, saturation, thermal limits or energy filtering."
+  },
+  "objective_field": {
+    "schema": "objective-coil-fem-v1",
+    "main_A": -68.50094897964328,
+    "coil_at": [
+      -35026.72560055344,
+      -24211.039853550417,
+      -45050.499888496415,
+      129864.15627371505,
+      121879.35796097283,
+      -74830.49561997209,
+      -63646.32526788232
+    ],
+    "rk_substeps": 8,
+    "basis_sha256": "4ad0f921656946fe3cc81736eac3b44e51f73691e2a940483d10be74a5d66a69"
+  },
+  "fixed_current_source": "1716282294397e804d0b05f3bb906d6e06613b42835242d85fcca0985e7687da"
+}

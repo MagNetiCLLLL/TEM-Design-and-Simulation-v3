@@ -1,0 +1,23 @@
+{
+  "schema": "large-angle-energy-derivative-v1",
+  "seed": 19271,
+  "launches": 65536,
+  "old_field": "81ece675f7379a5fa245355c0b8c8a9c8a78be9f574e41b5f95a3360c79ab597",
+  "new_field": "0c730147c5b03e74728503710ee96d2f27074f0a0dc42b0cb79bd35f9b2141da",
+  "strata": 512,
+  "common_strata": 511,
+  "distinct_common_ids": 511,
+  "coarse_delta_eV": 0.25,
+  "fine_delta_eV": 0.125,
+  "before": {
+    "rms_nm_per_eV": 0.15274926977626344,
+    "coarse_nm_per_eV": 0.152749269157055,
+    "step_change_rms_nm_per_eV": 1.2461043099771101e-08
+  },
+  "after": {
+    "rms_nm_per_eV": 0.16862953353720908,
+    "coarse_nm_per_eV": 0.16862953424258748,
+    "step_change_rms_nm_per_eV": 8.139528548304855e-10
+  },
+  "scope": "Current-stratified previous arrivals. Compare the common transmitted subset only. The gun-exit positions and slopes are fixed. This measures the downstream column derivative, separately from the energy regression of the full emission."
+}

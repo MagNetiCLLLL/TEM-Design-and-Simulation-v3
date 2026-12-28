@@ -1,0 +1,221 @@
+{
+  "schema": "objective-coil-profile-v1",
+  "center_from_tip_mm": 1599.2,
+  "specimen_offset_mm": -2.5000001642183634e-06,
+  "previous": {
+    "field_sha256": "20147371d37cbe99975ff71ef85284669238bae17209c76f5e60721adcd951a3",
+    "series_A": -22.72056451673436,
+    "table_end_mm": 1.8,
+    "max_winding_reflection_mismatch_T": 0.0003039174356969099,
+    "downstream": "Beyond the table, reflect only the winding Bz. Evaluate the asymmetric wall correction directly at every z. The extension is for display only.",
+    "axis": {
+      "specimen_T": -7.119238849641696,
+      "specimen_to_half_specimen_mm": 1.154766424047026,
+      "peak_T": -7.71177381829563,
+      "peak_z_mm": 0.6116607592009522,
+      "peak_to_half_peak_mm": 1.680610662613594,
+      "incoming_min_T": -7.119238849641696,
+      "incoming_max_T": 0.044687191472591495
+    }
+  },
+  "main_only": {
+    "specimen_T": -14.455074735908557,
+    "specimen_to_half_specimen_mm": 3.2197597978458465,
+    "peak_T": -14.455074735936943,
+    "peak_z_mm": 4.36445630568488e-06,
+    "peak_to_half_peak_mm": 3.219766662298604,
+    "incoming_min_T": -14.455074735908557,
+    "incoming_max_T": -8.711832019415853e-07
+  },
+  "selected": {
+    "specimen_T": -11.531504503717668,
+    "specimen_to_half_specimen_mm": 0.6930525985753164,
+    "peak_T": -20.886622135446988,
+    "peak_z_mm": 1.758359200441296,
+    "peak_to_half_peak_mm": 1.884611886493074,
+    "incoming_min_T": -11.531504503717668,
+    "incoming_max_T": 0.762967965789935
+  },
+  "objective_field": {
+    "schema": "objective-coil-fem-v1",
+    "main_A": -68.50094897964328,
+    "coil_at": [
+      -35026.72560055344,
+      -24211.039853550417,
+      -45050.499888496415,
+      129864.15627371505,
+      121879.35796097283,
+      -74830.49561997209,
+      -63646.32526788232
+    ],
+    "rk_substeps": 8,
+    "basis_sha256": "4ad0f921656946fe3cc81736eac3b44e51f73691e2a940483d10be74a5d66a69"
+  },
+  "geometry": {
+    "series_A": -68.50094897964328,
+    "series": [
+      {
+        "turns": 580,
+        "zr_bounds_mm": [
+          -202.7,
+          -57.7,
+          40.0,
+          66.0
+        ]
+      },
+      {
+        "turns": 580,
+        "zr_bounds_mm": [
+          57.7,
+          202.7,
+          40.0,
+          66.0
+        ]
+      }
+    ],
+    "rings": [
+      {
+        "ring": 1,
+        "zr_bounds_mm": [
+          -5.55,
+          -4.25,
+          7.45,
+          9.45
+        ],
+        "ampere_turns": -35026.72560055344,
+        "mean_J_A_mm2": -13471.817538674408,
+        "holder_clearance_mm": 3.65
+      },
+      {
+        "ring": 2,
+        "zr_bounds_mm": [
+          -3.98,
+          -2.9,
+          5.65,
+          7.15
+        ],
+        "ampere_turns": -24211.039853550417,
+        "mean_J_A_mm2": -14945.086329352109,
+        "holder_clearance_mm": 2.3
+      },
+      {
+        "ring": 3,
+        "zr_bounds_mm": [
+          -2.57,
+          -2.08,
+          3.02,
+          4.72
+        ],
+        "ampere_turns": -45050.499888496415,
+        "mean_J_A_mm2": -54082.23275929945,
+        "holder_clearance_mm": 1.48
+      },
+      {
+        "ring": 4,
+        "zr_bounds_mm": [
+          -1.99,
+          -1.5,
+          3.02,
+          4.72
+        ],
+        "ampere_turns": 129864.15627371505,
+        "mean_J_A_mm2": 155899.34726736502,
+        "holder_clearance_mm": 0.9
+      },
+      {
+        "ring": 5,
+        "zr_bounds_mm": [
+          -1.41,
+          -0.92,
+          3.02,
+          4.72
+        ],
+        "ampere_turns": 121879.35796097283,
+        "mean_J_A_mm2": 146313.75505518954,
+        "holder_clearance_mm": 0.32000000000000006
+      },
+      {
+        "ring": 6,
+        "zr_bounds_mm": [
+          2.9,
+          3.98,
+          5.65,
+          7.15
+        ],
+        "ampere_turns": -74830.49561997209,
+        "mean_J_A_mm2": -46191.663962945735,
+        "holder_clearance_mm": 2.3
+      },
+      {
+        "ring": 7,
+        "zr_bounds_mm": [
+          4.25,
+          5.55,
+          7.45,
+          9.45
+        ],
+        "ampere_turns": -63646.32526788232,
+        "mean_J_A_mm2": -24479.355872262448,
+        "holder_clearance_mm": 3.65
+      }
+    ],
+    "bore_radius_mm": 2.88,
+    "holder_z_mm": [
+      -0.6,
+      0.6
+    ],
+    "nearest_holder_clearance_mm": 0.32000000000000006,
+    "radial_clearance_to_bore_mm": 0.14000000000000012,
+    "scope": "Bare winding sections and the nominal holder arm at zero tilt. Supports, leads, insulation, stage travel, tilt and detector access require separate checks."
+  },
+  "mesh": {
+    "model": "isolated-linear-axisymmetric-P2",
+    "pitch_mm": 0.04,
+    "padding_mm": 260.0,
+    "nodes": 444435,
+    "elements": 221726,
+    "relative_residuals": [
+      5.855596535878171e-11,
+      3.135232250599631e-12,
+      4.044370257036421e-12,
+      3.561908774119891e-12,
+      3.5667782660380753e-12,
+      3.5026520385583548e-12,
+      3.956222590953982e-12,
+      3.1277743477510593e-12
+    ],
+    "integrated_turns": [
+      1160.0000000000002,
+      1.0000000000000007,
+      0.9999999999999999,
+      0.9999999999999997,
+      1.0,
+      1.0000000000000007,
+      0.9999999999999999,
+      1.0000000000000009
+    ]
+  },
+  "sampled_bore": {
+    "z_mm": [
+      -10.9,
+      8.0
+    ],
+    "z_pitch_mm": 0.01,
+    "radius_mm": 2.82,
+    "r_pitch_mm": 0.02,
+    "Bz_range_T": [
+      -56.67605380543866,
+      26.59693107500466
+    ],
+    "Br_range_T": [
+      -55.10271336490117,
+      26.64913058955128
+    ],
+    "peak_magnitude_T": 68.55299920097787
+  },
+  "incident_axis_delta_T": {
+    "rms": 0.8660151670778852,
+    "max_abs": 4.345884988165525
+  },
+  "convention": "All z except center_from_tip_mm are relative to gap center with +z downstream. Half heights use the last crossing before the reference plane. The peak is the signed value at maximum absolute Bz. The map stops at the P2 extraction radius."
+}

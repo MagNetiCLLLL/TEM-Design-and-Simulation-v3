@@ -1,0 +1,52 @@
+{
+  "schema": "objective-coil-fit-v1",
+  "baseline": "aa934b37f3e5f71fd478958661cb94bbd4f7956c635f0a58ee40c5079c3a83e6",
+  "field": "346dbce8ab45fc67cfd32fbb4c40aaac2a674446aee7deaebcba08d4ecab799b",
+  "training_count": 16384,
+  "arrivals": 8314,
+  "shape_step_mm": null,
+  "before": {
+    "cc_mm": 0.7816603307611847,
+    "geometric": {
+      "threefold_rms_nm": 0.010320125070733724,
+      "energy_sigma_eV": 0.33755435590060756,
+      "effective_sensitivity_nm_per_eV": 0.1272006870889548,
+      "energy_rms_nm": 0.04293714600042686
+    },
+    "wave": {
+      "d50_nm": 0.051426719476531255,
+      "d95_nm": 0.34872108117457895,
+      "alpha95_mrad": 35.362151519749276,
+      "third_harmonic_fraction": 0.03602555742831328,
+      "phase_residual_rms_nm": 0.0008561366189366528,
+      "outside_05_fraction": 0.029267136226842967,
+      "outside_10_fraction": 0.013438009365729874,
+      "sample_pA": 248.4497300990375,
+      "warnings": [
+        "Sparse angular sampling within an energy channel."
+      ]
+    }
+  },
+  "after": {
+    "cc_mm": 0.7817361431769697,
+    "geometric": {
+      "threefold_rms_nm": 0.009951799940379414,
+      "energy_sigma_eV": 0.33755435590060756,
+      "effective_sensitivity_nm_per_eV": 0.1272457237434551,
+      "energy_rms_nm": 0.042952348319328634
+    },
+    "wave": {
+      "d50_nm": 0.051373643486216064,
+      "d95_nm": 0.34816648863498184,
+      "alpha95_mrad": 35.35390479035022,
+      "third_harmonic_fraction": 0.03877128393178956,
+      "phase_residual_rms_nm": 0.0008570412777666231,
+      "outside_05_fraction": 0.029234714514878087,
+      "outside_10_fraction": 0.013444077004404378,
+      "sample_pA": 248.4497300990375,
+      "warnings": [
+        "Sparse angular sampling within an energy channel."
+      ]
+    }
+  }
+}

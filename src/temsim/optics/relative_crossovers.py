@@ -216,6 +216,49 @@ def _covariance(plane, live, normalized_weights):
     return points.T @ (normalized_weights[:,None] * points)
 
 
+def _triplet(planes, positive, weights, prior=None):
+    """Return covariances and their common support. None signals reappearance, () a support gap."""
+    left, mid, right = (p[2] for p in planes)
+    if np.any(positive & ((~left & mid) | (~mid & right))):
+        return None, None, None
+    live = positive & left & mid & right
+    if np.count_nonzero(live) < 3:
+        return (), None, None
+    if prior is not None and prior[1] is not None and np.array_equal(live, prior[1]):
+        moments, _, w = prior
+        return (*moments[1:], _covariance(planes[2], live, w)), live, w
+    w = weights[live]
+    w = w / w.sum()
+    return tuple(_covariance(p, live, w) for p in planes), live, w
+
+
+class CrossoverMoments:
+    """Share one immutable particle history across the three FEM interval surveys.
+
+    Keep only the small covariance triples for each center. The rolling support
+    masks expire after the first pass. A directional search reconstructs that
+    center's exact mask when needed, including any intervening aperture loss.
+    """
+
+    def __init__(self, xy_m, weights):
+        self.xy_m = xy_m
+        self.weights = weights
+        self.triples = None
+
+    def _prepare(self, plane, positive, weights, count):
+        if self.triples is not None:
+            return
+        previous, current = plane(0), plane(1)
+        triples = [None]
+        prior = None
+        for i in range(1, count-1):
+            following = plane(i+1)
+            prior = _triplet((previous, current, following), positive, weights, prior)
+            triples.append(prior[0])
+            previous, current = current, following
+        self.triples = triples
+
+
 def _observed_side(z, plane_at, center, direction, bounds, live, w, covariance):
     """Find a wider, wholly contracting/expanding side inside this radial basin."""
     previous = covariance
@@ -236,7 +279,7 @@ def _observed_side(z, plane_at, center, direction, bounds, live, w, covariance):
     return None
 
 
-def _sampled(z_mm, weights, regions, plane, *, maximum_spacing_mm=None):
+def _sampled(z_mm, weights, regions, plane, *, maximum_spacing_mm=None, cache=None):
     """Use identical live source IDs on all three planes of each measured minimum."""
     z, weights = np.asarray(z_mm, float), np.asarray(weights, float)
     if (z.ndim != 1 or len(z) < 3 or np.any(~np.isfinite(z)) or np.any(np.diff(z) <= 0)
@@ -247,22 +290,26 @@ def _sampled(z_mm, weights, regions, plane, *, maximum_spacing_mm=None):
     intervals = {k:dict(v, waist_z_mm=[], waist_brackets_mm=[], boundary_or_directional_candidates_mm=[], support_gaps=0)
                  for k,v in regions.items()}
     positive = weights > 0
-    previous, current = plane(0), plane(1)
+    if cache is None:
+        previous, current = plane(0), plane(1)
+    else:
+        cache._prepare(plane, positive, weights, len(z))
     for i in range(1,len(z)-1):
-        following = plane(i+1)
+        if cache is None:
+            following = plane(i+1)
         left, mid, right = z[i-1:i+2]
         relevant = [row for row in intervals.values() if row["bounds_mm"][0] < right and left < row["bounds_mm"][1]]
         if relevant:
-            if np.any(positive & ((~previous[2] & current[2]) | (~current[2] & following[2]))):
+            if cache is None:
+                moments, live, w = _triplet((previous, current, following), positive, weights)
+            else:
+                moments, live, w = cache.triples[i], None, None
+            if moments is None:
                 return _unresolved("A lost positive-current particle reappears inside the surveyed intervals.")
-            live = positive & previous[2] & current[2] & following[2]
-            if np.count_nonzero(live) < 3:
+            if not moments:
                 for row in relevant:
                     row["support_gaps"] += 1
             else:
-                w = weights[live]
-                w = w / w.sum()
-                moments = [_covariance(p, live, w) for p in (previous, current, following)]
                 before, after = moments[0]-moments[1], moments[2]-moments[1]
                 eps = 64*np.finfo(float).eps * max(float(np.trace(v)) for v in moments)
                 # A minimum that spans two equal samples needs a finer observation.
@@ -280,6 +327,10 @@ def _sampled(z_mm, weights, regions, plane, *, maximum_spacing_mm=None):
                                 bracket = [float(left), float(right)]
                             else:
                                 # A finite 2D waist can have distinct principal-axis minima.
+                                if live is None:
+                                    live = positive & plane(i-1)[2] & plane(i)[2] & plane(i+1)[2]
+                                    w = weights[live]
+                                    w = w / w.sum()
                                 sides = [_observed_side(z, plane, i, step, (a,b), live, w, moments[1])
                                          for step in (-1,1)]
                                 if all(value is not None for value in sides):
@@ -289,7 +340,8 @@ def _sampled(z_mm, weights, regions, plane, *, maximum_spacing_mm=None):
                         else:
                             row["waist_z_mm"].append(float(mid))
                             row["waist_brackets_mm"].append(bracket)
-        previous, current = current, following
+        if cache is None:
+            previous, current = current, following
     for row in intervals.values():
         left,right = row["bounds_mm"]
         window = z[max(0, np.searchsorted(z, left, side="right")-1):min(len(z), np.searchsorted(z, right)+1)]
@@ -322,14 +374,16 @@ def checkpoint_relative_crossover_report(checkpoints, masks, weights, *, regions
     return _sampled(z, weights, regions, plane, maximum_spacing_mm=maximum_spacing_mm)
 
 
-def sampled_relative_crossover_report(z_mm, xy_m, weights, *, regions):
+def sampled_relative_crossover_report(z_mm, xy_m, weights, *, regions, cache=None):
     xy = np.asarray(xy_m)
     if xy.shape != (len(weights),len(z_mm),2):
         return _unresolved("The particle history does not match its source weights and observation planes.")
+    if cache is not None and (cache.xy_m is not xy_m or cache.weights is not weights):
+        raise ValueError("Crossover moments belong to another particle history or weight vector")
     def plane(i):
         p = xy[:,i,:]
-        return p[:,0], p[:,1], np.isfinite(p).all(axis=1)
-    return _sampled(z_mm, weights, regions, plane)
+        return p[:,0], p[:,1], np.isfinite(p[:,0]) & np.isfinite(p[:,1])
+    return _sampled(z_mm, weights, regions, plane, cache=cache)
 
 
 def branch_relative_crossover_report(state, branch):
@@ -431,12 +485,12 @@ def gun_crossover_report(z_mm, xy_m, weights, *, gun_exit_mm):
 
 
 def fem_relative_crossover_report(z_mm, xy_m, weights, *, geometry, gun_exit_mm, surface_mm,
-                                  c2_aperture_mm=None, large_angle=False):
+                                  c2_aperture_mm=None, large_angle=False, cache=None):
     try:
         regions = fem_regions(geometry, gun_exit_mm, surface_mm, c2_aperture_mm, large_angle=large_angle)
     except (KeyError, ValueError, TypeError, IndexError) as exc:
         return _unresolved(f"Could not resolve the optical boundaries from the solved instrument: {exc}")
-    report = sampled_relative_crossover_report(z_mm, xy_m, weights, regions=regions)
+    report = sampled_relative_crossover_report(z_mm, xy_m, weights, regions=regions, cache=cache)
     if report["intervals"]:
         report["relay_diagnostics"] = fem_relay_diagnostics(report["intervals"], gun_exit_mm)
     return report

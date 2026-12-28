@@ -1,0 +1,107 @@
+{
+  "previous": {
+    "wave_sha256": "81871050c7a889eb73b2278bb47cf0411a995dcf9db00b19bfb4f0bfed103acd",
+    "coarse": {
+      "angles": 1536,
+      "radial_nodes": 8,
+      "refinement": 2,
+      "width_nm": 0.025,
+      "power_fraction": 1.0000000043391897,
+      "third_fraction": 0.023241989322312695,
+      "sixth_fraction": 0.02563011354371535
+    },
+    "fine": {
+      "angles": 2048,
+      "radial_nodes": 10,
+      "refinement": 2,
+      "width_nm": 0.025,
+      "power_fraction": 0.9999999999106307,
+      "third_fraction": 0.023241973235289516,
+      "sixth_fraction": 0.02563010590399311
+    }
+  },
+  "final": {
+    "wave_sha256": "3832cc9f64070d4a6d4eda4cf993f963a4699371a47682d73ef1f784f66c4262",
+    "coarse": {
+      "angles": 1536,
+      "radial_nodes": 8,
+      "refinement": 2,
+      "width_nm": 0.025,
+      "power_fraction": 0.9999999948443815,
+      "third_fraction": 0.06544163891909842,
+      "sixth_fraction": 0.024210506871043893
+    },
+    "fine": {
+      "angles": 2048,
+      "radial_nodes": 10,
+      "refinement": 2,
+      "width_nm": 0.025,
+      "power_fraction": 0.9999999967018517,
+      "third_fraction": 0.06544162254260671,
+      "sixth_fraction": 0.02421052699832643
+    }
+  },
+  "previous_alternate": {
+    "wave_sha256": "67c8ccea6dddae6d7eae7c98510290c36caaee5e028bf58286de3b41bc3f4e14",
+    "coarse": {
+      "angles": 1536,
+      "radial_nodes": 8,
+      "refinement": 2,
+      "width_nm": 0.025,
+      "power_fraction": 0.9999999971304075,
+      "third_fraction": 0.023025080588482478,
+      "sixth_fraction": 0.024755535548427333
+    },
+    "fine": {
+      "angles": 2048,
+      "radial_nodes": 10,
+      "refinement": 2,
+      "width_nm": 0.025,
+      "power_fraction": 0.9999999987279669,
+      "third_fraction": 0.023025102131809312,
+      "sixth_fraction": 0.02475554712899949
+    }
+  },
+  "final_alternate": {
+    "wave_sha256": "f2c6070c47bb91530ad3bc7c38ae6074df0051fde1cc979293a3afc7a601a9c6",
+    "coarse": {
+      "angles": 1536,
+      "radial_nodes": 8,
+      "refinement": 2,
+      "width_nm": 0.025,
+      "power_fraction": 0.999999962662217,
+      "third_fraction": 0.06464583311751163,
+      "sixth_fraction": 0.023507224237049287
+    },
+    "fine": {
+      "angles": 2048,
+      "radial_nodes": 10,
+      "refinement": 2,
+      "width_nm": 0.025,
+      "power_fraction": 0.9999999891004767,
+      "third_fraction": 0.064645850301074,
+      "sixth_fraction": 0.023507225020373123
+    }
+  },
+  "pretrim": {
+    "wave_sha256": "cf975d13cd4008953e2368b48601a49290a9c4d3796f95eca5f66b981a4b2841",
+    "coarse": {
+      "angles": 1536,
+      "radial_nodes": 8,
+      "refinement": 2,
+      "width_nm": 0.025,
+      "power_fraction": 0.9999999946023934,
+      "third_fraction": 0.06563954565056618,
+      "sixth_fraction": 0.02035197280342368
+    },
+    "fine": {
+      "angles": 2048,
+      "radial_nodes": 10,
+      "refinement": 2,
+      "width_nm": 0.025,
+      "power_fraction": 0.9999999966077259,
+      "third_fraction": 0.06563952905847671,
+      "sixth_fraction": 0.02035199295482896
+    }
+  }
+}

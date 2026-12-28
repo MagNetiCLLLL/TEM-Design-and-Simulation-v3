@@ -1,0 +1,173 @@
+[
+  {
+    "pixels": 1024,
+    "pitch_nm": 0.006,
+    "modes": 7,
+    "map_order": 9,
+    "phase_order": 12,
+    "smoothing_scale": 1.0,
+    "d50_nm": 0.25090809314088486,
+    "d95_nm": 0.8450302318340548,
+    "alpha95_mrad": 34.84642263585323,
+    "fwhm_nm": 0.05070355863637584,
+    "boundary_fraction": 0.0005446934248612978,
+    "sample_pA": 676.9360051636307,
+    "max_phase_step_rad": 0.6878485975454769,
+    "phase_residual_rms_nm": 0.0025332005575120172,
+    "warnings": [
+      "Multiple half-height lobes. FWHM describes only the dominant peak."
+    ]
+  },
+  {
+    "pixels": 1280,
+    "pitch_nm": 0.006,
+    "modes": 7,
+    "map_order": 9,
+    "phase_order": 12,
+    "smoothing_scale": 1.0,
+    "d50_nm": 0.25093178112037945,
+    "d95_nm": 0.8449800681453117,
+    "alpha95_mrad": 34.843794570433786,
+    "fwhm_nm": 0.051610780233511726,
+    "boundary_fraction": 0.0004331764368031843,
+    "sample_pA": 676.9360051636307,
+    "max_phase_step_rad": 0.5541407279352608,
+    "phase_residual_rms_nm": 0.0025332005575120172,
+    "warnings": [
+      "Multiple half-height lobes. FWHM describes only the dominant peak."
+    ]
+  },
+  {
+    "pixels": 768,
+    "pitch_nm": 0.008,
+    "modes": 7,
+    "map_order": 9,
+    "phase_order": 12,
+    "smoothing_scale": 1.0,
+    "d50_nm": 0.25092863446566555,
+    "d95_nm": 0.8450575973306585,
+    "alpha95_mrad": 34.84642263585323,
+    "fwhm_nm": 0.05090300953504923,
+    "boundary_fraction": 0.0005447056041434362,
+    "sample_pA": 676.9360051636303,
+    "max_phase_step_rad": 0.6878485975454769,
+    "phase_residual_rms_nm": 0.0025332005575120172,
+    "warnings": [
+      "Multiple half-height lobes. FWHM describes only the dominant peak."
+    ]
+  },
+  {
+    "pixels": 1024,
+    "pitch_nm": 0.006,
+    "modes": 4,
+    "map_order": 9,
+    "phase_order": 12,
+    "smoothing_scale": 1.0,
+    "d50_nm": 0.2587417165488658,
+    "d95_nm": 0.8194366337685752,
+    "alpha95_mrad": 34.82446495666171,
+    "fwhm_nm": 0.08459290237393505,
+    "boundary_fraction": 0.0005410256162057259,
+    "sample_pA": 676.9360051636307,
+    "max_phase_step_rad": 0.614955226493624,
+    "phase_residual_rms_nm": 0.002457146752815979,
+    "warnings": [
+      "Multiple half-height lobes. FWHM describes only the dominant peak."
+    ]
+  },
+  {
+    "pixels": 1024,
+    "pitch_nm": 0.006,
+    "modes": 10,
+    "map_order": 9,
+    "phase_order": 12,
+    "smoothing_scale": 1.0,
+    "d50_nm": 0.24884671339770933,
+    "d95_nm": 0.8496082382663389,
+    "alpha95_mrad": 34.87628565304298,
+    "fwhm_nm": 0.04849227366637192,
+    "boundary_fraction": 0.0005468387714181455,
+    "sample_pA": 676.9360051636307,
+    "max_phase_step_rad": 0.735562317716326,
+    "phase_residual_rms_nm": 0.0025635038226041384,
+    "warnings": [
+      "Multiple half-height lobes. FWHM describes only the dominant peak."
+    ]
+  },
+  {
+    "pixels": 1024,
+    "pitch_nm": 0.006,
+    "modes": 16,
+    "map_order": 9,
+    "phase_order": 12,
+    "smoothing_scale": 1.0,
+    "d50_nm": 0.24758353542102784,
+    "d95_nm": 0.8476313025546727,
+    "alpha95_mrad": 34.886751492121874,
+    "fwhm_nm": 0.04692382159680469,
+    "boundary_fraction": 0.0005491728227251524,
+    "sample_pA": 676.9360051636307,
+    "max_phase_step_rad": 0.7789079192512496,
+    "phase_residual_rms_nm": 0.0025904063523103874,
+    "warnings": [
+      "Multiple half-height lobes. FWHM describes only the dominant peak."
+    ]
+  },
+  {
+    "pixels": 1024,
+    "pitch_nm": 0.006,
+    "modes": 7,
+    "map_order": 10,
+    "phase_order": 12,
+    "smoothing_scale": 1.0,
+    "d50_nm": 0.2507778538402972,
+    "d95_nm": 0.8454149914121116,
+    "alpha95_mrad": 34.84851240739316,
+    "fwhm_nm": 0.05057222291818123,
+    "boundary_fraction": 0.0005408082976159356,
+    "sample_pA": 676.9360051636306,
+    "max_phase_step_rad": 0.685907259191394,
+    "phase_residual_rms_nm": 0.0022268172584560186,
+    "warnings": [
+      "Multiple half-height lobes. FWHM describes only the dominant peak."
+    ]
+  },
+  {
+    "pixels": 1024,
+    "pitch_nm": 0.006,
+    "modes": 7,
+    "map_order": 9,
+    "phase_order": 14,
+    "smoothing_scale": 1.0,
+    "d50_nm": 0.25090144185525853,
+    "d95_nm": 0.8451082991525467,
+    "alpha95_mrad": 34.84642263585323,
+    "fwhm_nm": 0.05069547719154652,
+    "boundary_fraction": 0.0005446623578732046,
+    "sample_pA": 676.9360051636306,
+    "max_phase_step_rad": 0.6870175783640828,
+    "phase_residual_rms_nm": 0.002515758071562746,
+    "warnings": [
+      "Multiple half-height lobes. FWHM describes only the dominant peak."
+    ]
+  },
+  {
+    "pixels": 1024,
+    "pitch_nm": 0.006,
+    "modes": 7,
+    "map_order": 9,
+    "phase_order": 12,
+    "smoothing_scale": 0.6,
+    "d50_nm": 0.25214331462448225,
+    "d95_nm": 0.8457641108758455,
+    "alpha95_mrad": 34.76938501516841,
+    "fwhm_nm": 0.050641839489134255,
+    "boundary_fraction": 0.0005262277331534726,
+    "sample_pA": 676.9360051636307,
+    "max_phase_step_rad": 0.6878485975454769,
+    "phase_residual_rms_nm": 0.0025332005575120172,
+    "warnings": [
+      "Multiple half-height lobes. FWHM describes only the dominant peak."
+    ]
+  }
+]

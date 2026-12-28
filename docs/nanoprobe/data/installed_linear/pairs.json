@@ -1,0 +1,169 @@
+{
+  "schema": "installed-linear-pairs-v1",
+  "reference": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+  },
+  "grid": {
+    "xy_nm": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        3.0,
+        -2.0
+      ]
+    ],
+    "alpha_mrad": [
+      0.1,
+      6.0,
+      10.0,
+      12.0,
+      15.0,
+      25.0,
+      39.0,
+      45.0,
+      70.0,
+      100.0,
+      150.0
+    ],
+    "azimuth_deg": [
+      0.0,
+      30.0,
+      60.0,
+      90.0,
+      120.0,
+      150.0
+    ],
+    "energy_offset_ev": [
+      0.0,
+      0.55
+    ]
+  },
+  "scope": "Gun launches test incident illumination. Separate finite specimen-plane pairs test installed optics at both signs of (x,y,px,py). The path residual uses sampled planes before interception. These are unweighted geometry diagnostics without Si scattering, separate from detector count exposures.",
+  "stem_incident": {
+    "pairs": 96,
+    "first_odd_mm": 1118.13,
+    "arrived_pairs": 54,
+    "max_early_pm": 0.00011102230246251565,
+    "max_rotated_pm": 0.4547473508864641,
+    "max_energy_error_eV": 4.3655745685100555e-09,
+    "max_unrotated_sample_vector_sum_pm": 239.75008200238227,
+    "issues": [],
+    "passed": true,
+    "field_sha256": "86f047addb730b86e090a21b03aafe0dd3f9da6e3d5c9e29f3120a9686166229",
+    "aperture_um": 60.0,
+    "endpoint_pairs": {
+      "specimen_upper_surface": 54,
+      "condenser_aperture_2": 42
+    },
+    "unmatched_pairs": 0,
+    "scope": "Both electrons launched in the unchanged relay. Before the first odd field the direct position sum tests inversion. A separate integration rotates launch and field together through pi to include the hexapoles. The direct specimen sum can contain physical hexapole displacements."
+  },
+  "tem_incident": {
+    "pairs": 96,
+    "arrived_pairs": 96,
+    "unmatched_pairs": 0,
+    "endpoint_pairs": {
+      "specimen_upper_surface": 96
+    },
+    "max_direct_pm": 0.4547473508864641,
+    "max_energy_error_eV": 4.3655745685100555e-09,
+    "field_sha256": "74805111e05052aeb0fb92b27bf0ff2c10bdf8696b052139ed356818b8d9ba5b",
+    "aperture_um": 100.0,
+    "passed": true,
+    "scope": "Direct inversion at common integration steps through the round TEM illumination."
+  },
+  "tem_imaging": {
+    "pairs": 264,
+    "hit_pairs": 72,
+    "missed_pairs": 0,
+    "blocked_pairs": {
+      "objective_aperture": 192
+    },
+    "unmatched_pairs": 0,
+    "max_path_sum_pm": 0.0,
+    "max_endpoint_sum_pm": 0.0,
+    "observed_planes": 1913,
+    "passed": true,
+    "objective_um": 30.0,
+    "mode": "imaging",
+    "detector": "camera",
+    "target": 400000.0,
+    "energy_ev": 300000.0,
+    "currents_a": {
+      "OL": -11.714,
+      "DL": 41.6888497707665,
+      "IL": 31.86339499212816,
+      "P1": 48.0903768197034,
+      "P2": 32.161392169800294
+    },
+    "incident_sha256": "74805111e05052aeb0fb92b27bf0ff2c10bdf8696b052139ed356818b8d9ba5b",
+    "radial_basis_sha256": "ce664bdd4a3bfe591a1ce22f37c736fc72f1c2935db00a3fa688a1077002d05d",
+    "a_norm": 400000.06488128594,
+    "b_norm_mm": 0.004829157098899872
+  },
+  "tem_diffraction": {
+    "pairs": 264,
+    "hit_pairs": 120,
+    "missed_pairs": 0,
+    "blocked_pairs": {
+      "grounded_liner": 96,
+      "projection_chamber_dpa_aperture": 48
+    },
+    "unmatched_pairs": 0,
+    "max_path_sum_pm": 0.0,
+    "max_endpoint_sum_pm": 0.0,
+    "observed_planes": 1911,
+    "passed": true,
+    "objective_um": null,
+    "mode": "diffraction",
+    "detector": "camera",
+    "target": 500.0,
+    "energy_ev": 300000.0,
+    "currents_a": {
+      "OL": -11.714,
+      "DL": 7.3342677831488,
+      "IL": 5.108943041277662,
+      "P1": 4.692049004208226,
+      "P2": 10.40095496477161
+    },
+    "incident_sha256": "74805111e05052aeb0fb92b27bf0ff2c10bdf8696b052139ed356818b8d9ba5b",
+    "radial_basis_sha256": "ce664bdd4a3bfe591a1ce22f37c736fc72f1c2935db00a3fa688a1077002d05d",
+    "a_norm": 5.812735067355705e-05,
+    "b_norm_mm": 500.0000019662773
+  },
+  "haadf": {
+    "pairs": 264,
+    "hit_pairs": 72,
+    "missed_pairs": 168,
+    "blocked_pairs": {
+      "projection_chamber_dpa_aperture": 24
+    },
+    "unmatched_pairs": 0,
+    "max_path_sum_pm": 0.0,
+    "max_endpoint_sum_pm": 0.0,
+    "observed_planes": 1518,
+    "passed": true,
+    "objective_um": null,
+    "mode": "diffraction",
+    "detector": "haadf",
+    "target": 50.0,
+    "energy_ev": 300000.0,
+    "currents_a": {
+      "OL": -11.713839804107067,
+      "DL": 7.143763178358697,
+      "IL": 8.710992358451843,
+      "P1": 6.505982907094405,
+      "P2": 3.774987371023648
+    },
+    "incident_sha256": "86f047addb730b86e090a21b03aafe0dd3f9da6e3d5c9e29f3120a9686166229",
+    "radial_basis_sha256": "1f6c5150f423fde3dcd3da24118d49c12e8b9ff318bbe08757b4ce3fce629d2f",
+    "a_norm": 6.630005663479882e-06,
+    "b_norm_mm": 49.99999982049618
+  }
+}

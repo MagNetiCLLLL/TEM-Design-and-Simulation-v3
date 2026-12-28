@@ -1,0 +1,1853 @@
+{
+  "linear": {
+    "schema": "fem-projector-calibration-v1",
+    "mode": "imaging",
+    "detector": "camera",
+    "target": 400000.0,
+    "currents_a": {
+      "OL": -11.714,
+      "DL": 41.6888497707665,
+      "IL": 31.86339499212816,
+      "P1": 48.0903768197034,
+      "P2": 32.161392169800294
+    },
+    "energy_ev": 300000.0,
+    "sample_z_mm": 1599.1999974999999,
+    "detector_z_mm": 2986.65,
+    "a": 400000.0000000943,
+    "b_mm": -3.2265389769251036e-09,
+    "rotation_rad": 20.831269421535076,
+    "k0_per_mm": -0.5939718757040219,
+    "magnification": 400000.0000000943,
+    "camera_length_mm": null,
+    "cutoff_mrad": 10.833913703272644,
+    "limiting_bore": "objective_aperture",
+    "validation": {
+      "a": 400000.0603590428,
+      "b_mm": -0.0006551443248152759,
+      "relative_scale_error": 1.5089760685427223e-07,
+      "conjugacy_error": 0.0006551443248152759,
+      "tolerance": 0.02,
+      "status": "PASS",
+      "maximum_step_mm": 0.0249990991442246
+    },
+    "scope": "First-order canonical Larmor transport. Cutoff is the on-axis bore limit before the active detector. Excitations are simulation settings only."
+  },
+  "pitch_mm": 0.5,
+  "scope": "300 kV. Fixed incident 3-D OL. Downstream B-H trial only. No heat or supply model.",
+  "installed_same_current": {
+    "field": {
+      "schema": "fem-nonlinear-projector-v1",
+      "material_model": "nonlinear",
+      "compact": false,
+      "scope": "Joint DL/IL/P1/P2 nonlinear B-H solve. Incident OL remains the archived 3-D field.",
+      "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "geometry": "Installed downstream geometry",
+      "current_A": {
+        "OL": -11.714,
+        "DL": 41.6888497707665,
+        "IL": 31.86339499212816,
+        "P1": 48.0903768197034,
+        "P2": 32.161392169800294
+      },
+      "axial_field_sha256": "f51f22246465769c0f9d1ef63bd10baf07441271c956bcbf92a19710329476a4",
+      "radial_field_sha256": "4be999fc6e6a7737b6462e7e16e9ef0d611148b00bed4af0a404400bf3e7b844",
+      "windows_mm": {
+        "OL": [
+          1588.2273271070312,
+          1610.1726728929689
+        ],
+        "DL": [
+          1756.108956434732,
+          1969.1910435652683
+        ],
+        "IL": [
+          2073.0210994446475,
+          2140.7789005553527
+        ],
+        "P1": [
+          2175.4508826877163,
+          2330.349117312284
+        ],
+        "P2": [
+          2342.5210994446475,
+          2411.2789005553527
+        ]
+      },
+      "peak_z_mm": {
+        "OL": 1599.1999974999999,
+        "DL": 1864.9404214022522,
+        "IL": 2106.881702919279,
+        "P1": 2252.3764599381984,
+        "P2": 2377.071966469189
+      },
+      "signed_peak_t": {
+        "OL": -2.495463286017185,
+        "DL": 0.24655198401414952,
+        "IL": 0.38298471583793925,
+        "P1": 0.39510330633218504,
+        "P2": 0.3305244348269485
+      },
+      "materials": {
+        "armco_pure_iron": {
+          "label": "ARMCO Pure Iron (recrystallization annealed)",
+          "limit_T": 2.7793710850611286,
+          "peak_T": 2.5221449667350497,
+          "source_sha256": "b3306c48e295f80ad1c63e93854d495338682906665850121159a7e4e4c8a0e9",
+          "curve_sha256": "6dfa647959a0a2827169e10b8d476d9098459e1d7b159223728d7bcb4772b568"
+        }
+      },
+      "mesh": {
+        "pitch_mm": 0.5,
+        "nodes_rz": [
+          143,
+          882
+        ],
+        "padding_mm": 170.0,
+        "relative_residual": 7.445981721369703e-13
+      },
+      "calibration_history": []
+    },
+    "transfer": {
+      "schema": "fem-projector-calibration-v1",
+      "mode": null,
+      "detector": "camera",
+      "target": null,
+      "currents_a": {
+        "OL": -11.714,
+        "DL": 41.6888497707665,
+        "IL": 31.86339499212816,
+        "P1": 48.0903768197034,
+        "P2": 32.161392169800294
+      },
+      "energy_ev": 300000.0,
+      "sample_z_mm": 1599.1999974999999,
+      "detector_z_mm": 2986.65,
+      "a": -209128.99176971542,
+      "b_mm": 8725.16620704547,
+      "rotation_rad": 13.378411487355647,
+      "k0_per_mm": -0.5939718757040218,
+      "magnification": null,
+      "camera_length_mm": null,
+      "cutoff_mrad": 1.1461099723149246,
+      "limiting_bore": "grounded_liner",
+      "validation": null,
+      "scope": "First-order canonical Larmor transport. Cutoff is the on-axis bore limit before the active detector. Excitations are simulation settings only."
+    },
+    "verification": {
+      "status": "DIAGNOSTIC",
+      "message": "Linear currents held fixed without retuning"
+    },
+    "pack_average_A_per_mm2": {
+      "DL": 4.632094418974067,
+      "IL": 3.5403772213475735,
+      "P1": 5.343375202189267,
+      "P2": 3.573488018866699
+    },
+    "iron": {
+      "diffraction_lens_lower_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1424.4,
+            26.0
+          ],
+          [
+            1499.4,
+            26.0
+          ],
+          [
+            1499.4,
+            20.0
+          ],
+          [
+            1424.4,
+            20.0
+          ]
+        ]
+      },
+      "diffraction_lens_upper_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1396.9,
+            70.0
+          ],
+          [
+            1400.9,
+            70.0
+          ],
+          [
+            1400.9,
+            33.0
+          ],
+          [
+            1396.9,
+            33.0
+          ]
+        ]
+      },
+      "diffraction_lens_yoke/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1396.9,
+            70.0
+          ],
+          [
+            1396.9,
+            85.0
+          ],
+          [
+            1496.9,
+            85.0
+          ],
+          [
+            1496.9,
+            70.0
+          ]
+        ]
+      },
+      "dl_il_return_yoke/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1496.9,
+            26.0
+          ],
+          [
+            1496.9,
+            85.0
+          ],
+          [
+            1501.9,
+            85.0
+          ],
+          [
+            1501.9,
+            26.0
+          ]
+        ]
+      },
+      "il_p1_return_yoke/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1731.9,
+            26.0
+          ],
+          [
+            1731.9,
+            85.0
+          ],
+          [
+            1736.9,
+            85.0
+          ],
+          [
+            1736.9,
+            26.0
+          ]
+        ]
+      },
+      "intermediate_lens_lower_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1659.9,
+            20.0
+          ],
+          [
+            1662.9,
+            20.0
+          ],
+          [
+            1677.9,
+            26.0
+          ],
+          [
+            1734.4,
+            26.0
+          ],
+          [
+            1734.4,
+            20.0
+          ],
+          [
+            1677.9,
+            20.0
+          ],
+          [
+            1662.9,
+            10.75
+          ],
+          [
+            1659.9,
+            10.75
+          ]
+        ]
+      },
+      "intermediate_lens_upper_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1499.4,
+            26.0
+          ],
+          [
+            1635.9,
+            26.0
+          ],
+          [
+            1650.9,
+            20.0
+          ],
+          [
+            1653.9,
+            20.0
+          ],
+          [
+            1653.9,
+            10.75
+          ],
+          [
+            1650.9,
+            10.75
+          ],
+          [
+            1635.9,
+            20.0
+          ],
+          [
+            1499.4,
+            20.0
+          ]
+        ]
+      },
+      "intermediate_lens_yoke/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1501.9,
+            70.0
+          ],
+          [
+            1501.9,
+            85.0
+          ],
+          [
+            1731.9,
+            85.0
+          ],
+          [
+            1731.9,
+            70.0
+          ]
+        ]
+      },
+      "p1_p2_return_yoke/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1856.9,
+            26.0
+          ],
+          [
+            1856.9,
+            85.0
+          ],
+          [
+            1861.9,
+            85.0
+          ],
+          [
+            1861.9,
+            26.0
+          ]
+        ]
+      },
+      "p2_exit_return_yoke/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            2131.9,
+            26.0
+          ],
+          [
+            2131.9,
+            70.0
+          ],
+          [
+            2136.9,
+            70.0
+          ],
+          [
+            2136.9,
+            26.0
+          ]
+        ]
+      },
+      "projector_lens_1_lower_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1822.9,
+            26.0
+          ],
+          [
+            1859.4,
+            26.0
+          ],
+          [
+            1859.4,
+            20.0
+          ],
+          [
+            1822.9,
+            20.0
+          ]
+        ]
+      },
+      "projector_lens_1_upper_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1734.4,
+            26.0
+          ],
+          [
+            1782.9,
+            26.0
+          ],
+          [
+            1782.9,
+            20.0
+          ],
+          [
+            1734.4,
+            20.0
+          ]
+        ]
+      },
+      "projector_lens_1_yoke/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1736.9,
+            70.0
+          ],
+          [
+            1736.9,
+            85.0
+          ],
+          [
+            1856.9,
+            85.0
+          ],
+          [
+            1856.9,
+            70.0
+          ]
+        ]
+      },
+      "projector_lens_2_lower_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1930.4,
+            18.0
+          ],
+          [
+            1933.4,
+            18.0
+          ],
+          [
+            1952.4,
+            26.0
+          ],
+          [
+            2136.9,
+            26.0
+          ],
+          [
+            2136.9,
+            22.0
+          ],
+          [
+            1952.4,
+            22.0
+          ],
+          [
+            1933.4,
+            10.75
+          ],
+          [
+            1930.4,
+            10.75
+          ]
+        ]
+      },
+      "projector_lens_2_upper_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1859.4,
+            26.0
+          ],
+          [
+            1901.4,
+            26.0
+          ],
+          [
+            1920.4,
+            18.0
+          ],
+          [
+            1923.4,
+            18.0
+          ],
+          [
+            1923.4,
+            10.75
+          ],
+          [
+            1920.4,
+            10.75
+          ],
+          [
+            1901.4,
+            20.0
+          ],
+          [
+            1859.4,
+            20.0
+          ]
+        ]
+      },
+      "projector_lens_2_yoke/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1861.9,
+            70.0
+          ],
+          [
+            1861.9,
+            85.0
+          ],
+          [
+            2136.9,
+            85.0
+          ],
+          [
+            2136.9,
+            70.0
+          ]
+        ]
+      }
+    },
+    "packs": {
+      "DL": [
+        {
+          "inner": 30.0,
+          "outer": 66.0,
+          "start": 1401.9,
+          "stop": 1491.8999999999999,
+          "turns": 360
+        }
+      ],
+      "IL": [
+        {
+          "inner": 30.0,
+          "outer": 66.0,
+          "start": 1535.9,
+          "stop": 1697.9,
+          "turns": 648
+        }
+      ],
+      "P1": [
+        {
+          "inner": 30.0,
+          "outer": 66.0,
+          "start": 1742.9,
+          "stop": 1850.9,
+          "turns": 432
+        }
+      ],
+      "P2": [
+        {
+          "inner": 30.0,
+          "outer": 66.0,
+          "start": 1918.4,
+          "stop": 2080.4,
+          "turns": 648
+        }
+      ]
+    },
+    "origin_mm": 450.0
+  },
+  "installed_lower_magnification": {
+    "field": {
+      "schema": "fem-nonlinear-projector-v1",
+      "material_model": "nonlinear",
+      "compact": false,
+      "scope": "Joint DL/IL/P1/P2 nonlinear B-H solve. Incident OL remains the archived 3-D field.",
+      "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "geometry": "Installed downstream geometry",
+      "current_A": {
+        "OL": -11.714,
+        "DL": 6.492215376099603,
+        "IL": 12.256515877357685,
+        "P1": 28.02258108521558,
+        "P2": 13.901976376872279
+      },
+      "axial_field_sha256": "50460e5ef189c200bdbdd98f1c307d43df86388a1fbf534ffd9b4fd622a9fd98",
+      "radial_field_sha256": "265900c25b4e2c77734daf720e1a387bf303b05061afc3dc25a4e58ee6f10ad1",
+      "windows_mm": {
+        "OL": [
+          1588.2273271070312,
+          1610.1726728929689
+        ],
+        "DL": [
+          1756.108956434732,
+          1969.1910435652683
+        ],
+        "IL": [
+          2073.0210994446475,
+          2140.7789005553527
+        ],
+        "P1": [
+          2175.4508826877163,
+          2330.349117312284
+        ],
+        "P2": [
+          2342.5210994446475,
+          2411.2789005553527
+        ]
+      },
+      "peak_z_mm": {
+        "OL": 1599.1999974999999,
+        "DL": 1864.7404286090991,
+        "IL": 2106.9317011175676,
+        "P1": 2251.9764743518917,
+        "P2": 2376.9719700726127
+      },
+      "signed_peak_t": {
+        "OL": -2.495463286017185,
+        "DL": 0.06552236019317018,
+        "IL": 0.2780923667893219,
+        "P1": 0.2763807790885301,
+        "P2": 0.22411493488798495
+      },
+      "materials": {
+        "armco_pure_iron": {
+          "label": "ARMCO Pure Iron (recrystallization annealed)",
+          "limit_T": 2.7793710850611286,
+          "peak_T": 2.2289658441668774,
+          "source_sha256": "b3306c48e295f80ad1c63e93854d495338682906665850121159a7e4e4c8a0e9",
+          "curve_sha256": "6dfa647959a0a2827169e10b8d476d9098459e1d7b159223728d7bcb4772b568"
+        }
+      },
+      "mesh": {
+        "pitch_mm": 0.5,
+        "nodes_rz": [
+          143,
+          882
+        ],
+        "padding_mm": 170.0,
+        "relative_residual": 1.1150245388916381e-12
+      },
+      "calibration_history": [
+        {
+          "currents_A": [
+            6.52,
+            12.28,
+            27.92,
+            13.94
+          ],
+          "a": 9750.306580703817,
+          "b_mm": 14.41597431014131,
+          "iterations": 16,
+          "relative_residual": 1.1280731491495813e-10,
+          "peak_T": {
+            "armco_pure_iron": 2.22719140962537
+          }
+        },
+        {
+          "currents_A": [
+            6.4925820222677855,
+            12.256528537411121,
+            28.02274043700455,
+            13.90192333538481
+          ],
+          "a": 9995.209161653442,
+          "b_mm": 0.18431667596728799,
+          "iterations": 2,
+          "relative_residual": 1.118776250162798e-12,
+          "peak_T": {
+            "armco_pure_iron": 2.22896856380586
+          }
+        },
+        {
+          "currents_A": [
+            6.492215376099603,
+            12.256515877357685,
+            28.02258108521558,
+            13.901976376872279
+          ],
+          "a": 9999.999958458835,
+          "b_mm": 1.583066194527362e-06,
+          "iterations": 1,
+          "relative_residual": 1.1150245388916381e-12,
+          "peak_T": {
+            "armco_pure_iron": 2.2289658441668774
+          }
+        }
+      ]
+    },
+    "transfer": {
+      "schema": "fem-projector-calibration-v1",
+      "mode": "imaging",
+      "detector": "camera",
+      "target": 10000.0,
+      "currents_a": {
+        "OL": -11.714,
+        "DL": 6.492215376099603,
+        "IL": 12.256515877357685,
+        "P1": 28.02258108521558,
+        "P2": 13.901976376872279
+      },
+      "energy_ev": 300000.0,
+      "sample_z_mm": 1599.1999974999999,
+      "detector_z_mm": 2986.65,
+      "a": 9999.999958458835,
+      "b_mm": 1.583066194527362e-06,
+      "rotation_rad": 4.734746491310049,
+      "k0_per_mm": -0.5939718757040218,
+      "magnification": 9999.999958458835,
+      "camera_length_mm": null,
+      "cutoff_mrad": 10.833913703272644,
+      "limiting_bore": "objective_aperture",
+      "validation": {
+        "a": 9999.999973780712,
+        "b_mm": -1.0018113101884627e-05,
+        "relative_scale_error": 2.6219287851958484e-09,
+        "conjugacy_error": 1.0018113101884627e-05,
+        "tolerance": 0.02,
+        "status": "PASS",
+        "maximum_step_mm": 0.0249990991442246
+      },
+      "scope": "First-order canonical Larmor transport. Cutoff is the on-axis bore limit before the active detector. Excitations are simulation settings only."
+    },
+    "verification": {
+      "a_norm": 9999.999974936502,
+      "b_norm_mm": 0.00011388651136617076,
+      "relative_scale_error": 2.5063497943733637e-09,
+      "status": "PASS",
+      "canonical_step": 1e-08,
+      "xy_blocks": [
+        [
+          223.55674939772828,
+          -9997.500781621811
+        ],
+        [
+          9997.500781621811,
+          223.55674939772828
+        ],
+        [
+          -5.08040605394583e-06,
+          0.00011377313806643453
+        ],
+        [
+          -0.00011377313806643453,
+          -5.08040605394583e-06
+        ]
+      ]
+    },
+    "pack_average_A_per_mm2": {
+      "DL": 0.7213572640110688,
+      "IL": 1.3618350974841873,
+      "P1": 3.113620120579509,
+      "P2": 1.5446640418746975
+    },
+    "iron": {
+      "diffraction_lens_lower_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1424.4,
+            26.0
+          ],
+          [
+            1499.4,
+            26.0
+          ],
+          [
+            1499.4,
+            20.0
+          ],
+          [
+            1424.4,
+            20.0
+          ]
+        ]
+      },
+      "diffraction_lens_upper_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1396.9,
+            70.0
+          ],
+          [
+            1400.9,
+            70.0
+          ],
+          [
+            1400.9,
+            33.0
+          ],
+          [
+            1396.9,
+            33.0
+          ]
+        ]
+      },
+      "diffraction_lens_yoke/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1396.9,
+            70.0
+          ],
+          [
+            1396.9,
+            85.0
+          ],
+          [
+            1496.9,
+            85.0
+          ],
+          [
+            1496.9,
+            70.0
+          ]
+        ]
+      },
+      "dl_il_return_yoke/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1496.9,
+            26.0
+          ],
+          [
+            1496.9,
+            85.0
+          ],
+          [
+            1501.9,
+            85.0
+          ],
+          [
+            1501.9,
+            26.0
+          ]
+        ]
+      },
+      "il_p1_return_yoke/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1731.9,
+            26.0
+          ],
+          [
+            1731.9,
+            85.0
+          ],
+          [
+            1736.9,
+            85.0
+          ],
+          [
+            1736.9,
+            26.0
+          ]
+        ]
+      },
+      "intermediate_lens_lower_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1659.9,
+            20.0
+          ],
+          [
+            1662.9,
+            20.0
+          ],
+          [
+            1677.9,
+            26.0
+          ],
+          [
+            1734.4,
+            26.0
+          ],
+          [
+            1734.4,
+            20.0
+          ],
+          [
+            1677.9,
+            20.0
+          ],
+          [
+            1662.9,
+            10.75
+          ],
+          [
+            1659.9,
+            10.75
+          ]
+        ]
+      },
+      "intermediate_lens_upper_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1499.4,
+            26.0
+          ],
+          [
+            1635.9,
+            26.0
+          ],
+          [
+            1650.9,
+            20.0
+          ],
+          [
+            1653.9,
+            20.0
+          ],
+          [
+            1653.9,
+            10.75
+          ],
+          [
+            1650.9,
+            10.75
+          ],
+          [
+            1635.9,
+            20.0
+          ],
+          [
+            1499.4,
+            20.0
+          ]
+        ]
+      },
+      "intermediate_lens_yoke/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1501.9,
+            70.0
+          ],
+          [
+            1501.9,
+            85.0
+          ],
+          [
+            1731.9,
+            85.0
+          ],
+          [
+            1731.9,
+            70.0
+          ]
+        ]
+      },
+      "p1_p2_return_yoke/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1856.9,
+            26.0
+          ],
+          [
+            1856.9,
+            85.0
+          ],
+          [
+            1861.9,
+            85.0
+          ],
+          [
+            1861.9,
+            26.0
+          ]
+        ]
+      },
+      "p2_exit_return_yoke/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            2131.9,
+            26.0
+          ],
+          [
+            2131.9,
+            70.0
+          ],
+          [
+            2136.9,
+            70.0
+          ],
+          [
+            2136.9,
+            26.0
+          ]
+        ]
+      },
+      "projector_lens_1_lower_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1822.9,
+            26.0
+          ],
+          [
+            1859.4,
+            26.0
+          ],
+          [
+            1859.4,
+            20.0
+          ],
+          [
+            1822.9,
+            20.0
+          ]
+        ]
+      },
+      "projector_lens_1_upper_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1734.4,
+            26.0
+          ],
+          [
+            1782.9,
+            26.0
+          ],
+          [
+            1782.9,
+            20.0
+          ],
+          [
+            1734.4,
+            20.0
+          ]
+        ]
+      },
+      "projector_lens_1_yoke/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1736.9,
+            70.0
+          ],
+          [
+            1736.9,
+            85.0
+          ],
+          [
+            1856.9,
+            85.0
+          ],
+          [
+            1856.9,
+            70.0
+          ]
+        ]
+      },
+      "projector_lens_2_lower_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1930.4,
+            18.0
+          ],
+          [
+            1933.4,
+            18.0
+          ],
+          [
+            1952.4,
+            26.0
+          ],
+          [
+            2136.9,
+            26.0
+          ],
+          [
+            2136.9,
+            22.0
+          ],
+          [
+            1952.4,
+            22.0
+          ],
+          [
+            1933.4,
+            10.75
+          ],
+          [
+            1930.4,
+            10.75
+          ]
+        ]
+      },
+      "projector_lens_2_upper_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1859.4,
+            26.0
+          ],
+          [
+            1901.4,
+            26.0
+          ],
+          [
+            1920.4,
+            18.0
+          ],
+          [
+            1923.4,
+            18.0
+          ],
+          [
+            1923.4,
+            10.75
+          ],
+          [
+            1920.4,
+            10.75
+          ],
+          [
+            1901.4,
+            20.0
+          ],
+          [
+            1859.4,
+            20.0
+          ]
+        ]
+      },
+      "projector_lens_2_yoke/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            1861.9,
+            70.0
+          ],
+          [
+            1861.9,
+            85.0
+          ],
+          [
+            2136.9,
+            85.0
+          ],
+          [
+            2136.9,
+            70.0
+          ]
+        ]
+      }
+    },
+    "packs": {
+      "DL": [
+        {
+          "inner": 30.0,
+          "outer": 66.0,
+          "start": 1401.9,
+          "stop": 1491.8999999999999,
+          "turns": 360
+        }
+      ],
+      "IL": [
+        {
+          "inner": 30.0,
+          "outer": 66.0,
+          "start": 1535.9,
+          "stop": 1697.9,
+          "turns": 648
+        }
+      ],
+      "P1": [
+        {
+          "inner": 30.0,
+          "outer": 66.0,
+          "start": 1742.9,
+          "stop": 1850.9,
+          "turns": 432
+        }
+      ],
+      "P2": [
+        {
+          "inner": 30.0,
+          "outer": 66.0,
+          "start": 1918.4,
+          "stop": 2080.4,
+          "turns": 648
+        }
+      ]
+    },
+    "origin_mm": 450.0
+  },
+  "compact": {
+    "field": {
+      "schema": "fem-nonlinear-projector-v1",
+      "material_model": "nonlinear",
+      "compact": true,
+      "scope": "Joint DL/IL/P1/P2 nonlinear B-H solve. Incident OL remains the archived 3-D field.",
+      "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "geometry": "Compact independent returns (design trial)",
+      "current_A": {
+        "OL": -11.714,
+        "DL": 2.8833417323139496,
+        "IL": 14.682807682345207,
+        "P1": 13.893355798086573,
+        "P2": 14.89260665130671
+      },
+      "axial_field_sha256": "0e518737da1cc18d569574c1211830487378eac98b8ab0f4c437a0cae47a725d",
+      "radial_field_sha256": "4cd136a322b0e5467d1e2fc6f3d45b99fc7f4d03bf8ab26696bae491f65a8fed",
+      "windows_mm": {
+        "OL": [
+          1588.2273271070312,
+          1610.1726728929689
+        ],
+        "DL": [
+          1828.7710994446475,
+          1896.5289005553527
+        ],
+        "IL": [
+          2073.0210994446475,
+          2140.7789005553527
+        ],
+        "P1": [
+          2219.0210994446475,
+          2286.7789005553527
+        ],
+        "P2": [
+          2343.0210994446475,
+          2410.7789005553527
+        ]
+      },
+      "peak_z_mm": {
+        "OL": 1599.1999974999999,
+        "DL": 1862.690502479279,
+        "IL": 2106.9816993158556,
+        "P1": 2252.9764383176575,
+        "P2": 2376.9719700726127
+      },
+      "signed_peak_t": {
+        "OL": -2.495463286017185,
+        "DL": 0.10135751752136535,
+        "IL": 0.5036475372615604,
+        "P1": 0.47996244990785125,
+        "P2": 0.5097718048990345
+      },
+      "materials": {
+        "armco_pure_iron": {
+          "label": "ARMCO Pure Iron (recrystallization annealed)",
+          "limit_T": 2.7793710850611286,
+          "peak_T": 2.5282973263120208,
+          "source_sha256": "b3306c48e295f80ad1c63e93854d495338682906665850121159a7e4e4c8a0e9",
+          "curve_sha256": "6dfa647959a0a2827169e10b8d476d9098459e1d7b159223728d7bcb4772b568"
+        }
+      },
+      "mesh": {
+        "pitch_mm": 0.5,
+        "nodes_rz": [
+          144,
+          629
+        ],
+        "padding_mm": 170.0,
+        "relative_residual": 2.3836075088839503e-11
+      },
+      "calibration_history": [
+        {
+          "currents_A": [
+            2.883,
+            14.68,
+            13.89,
+            14.89
+          ],
+          "a": 400159.3668050171,
+          "b_mm": -16.109696549308435,
+          "iterations": 11,
+          "relative_residual": 1.7743736061116646e-12,
+          "peak_T": {
+            "armco_pure_iron": 2.5281845349481324
+          }
+        },
+        {
+          "currents_A": [
+            2.8833419699172835,
+            14.682807197033252,
+            13.89335517686525,
+            14.892606168655151
+          ],
+          "a": 399999.6846191065,
+          "b_mm": 0.01071298767109151,
+          "iterations": 1,
+          "relative_residual": 2.3828368311657355e-11,
+          "peak_T": {
+            "armco_pure_iron": 2.5282973054582296
+          }
+        },
+        {
+          "currents_A": [
+            2.8833417323139496,
+            14.682807682345207,
+            13.893355798086573,
+            14.89260665130671
+          ],
+          "a": 399999.999999877,
+          "b_mm": 2.4330956326865283e-09,
+          "iterations": 0,
+          "relative_residual": 2.3836075088839503e-11,
+          "peak_T": {
+            "armco_pure_iron": 2.5282973263120208
+          }
+        }
+      ]
+    },
+    "transfer": {
+      "schema": "fem-projector-calibration-v1",
+      "mode": "imaging",
+      "detector": "camera",
+      "target": 400000.0,
+      "currents_a": {
+        "OL": -11.714,
+        "DL": 2.8833417323139496,
+        "IL": 14.682807682345207,
+        "P1": 13.893355798086573,
+        "P2": 14.89260665130671
+      },
+      "energy_ev": 300000.0,
+      "sample_z_mm": 1599.1999974999999,
+      "detector_z_mm": 2986.65,
+      "a": 399999.999999877,
+      "b_mm": 2.4330956326865283e-09,
+      "rotation_rad": 4.6369378648743504,
+      "k0_per_mm": -0.5939718757040218,
+      "magnification": 399999.999999877,
+      "camera_length_mm": null,
+      "cutoff_mrad": 10.833913703272644,
+      "limiting_bore": "objective_aperture",
+      "validation": {
+        "a": 400000.00186799385,
+        "b_mm": -0.0004769914124469356,
+        "relative_scale_error": 4.669984621230583e-09,
+        "conjugacy_error": 0.0004769914124469356,
+        "tolerance": 0.02,
+        "status": "PASS",
+        "maximum_step_mm": 0.0249990991442246
+      },
+      "scope": "First-order canonical Larmor transport. Cutoff is the on-axis bore limit before the active detector. Excitations are simulation settings only."
+    },
+    "verification": {
+      "a_norm": 400000.0020365706,
+      "b_norm_mm": 0.004632893571591198,
+      "relative_scale_error": 5.091426391601317e-09,
+      "status": "PASS",
+      "canonical_step": 1e-08,
+      "xy_blocks": [
+        [
+          -30151.829715016283,
+          -398861.96709399734
+        ],
+        [
+          398861.96709399734,
+          -30151.829715016283
+        ],
+        [
+          0.0002480040244872824,
+          0.00462625084161345
+        ],
+        [
+          -0.00462625084161345,
+          0.0002480040244872824
+        ]
+      ]
+    },
+    "pack_average_A_per_mm2": {
+      "DL": 0.8009282589760971,
+      "IL": 4.078557689540335,
+      "P1": 3.8592654994684925,
+      "P2": 4.13683518091853
+    },
+    "iron": {
+      "DL_upper": {
+        "zr_mm": [
+          [
+            1409.65,
+            10.75
+          ],
+          [
+            1409.65,
+            18.0
+          ],
+          [
+            1406.65,
+            18.0
+          ],
+          [
+            1390.65,
+            35.0
+          ],
+          [
+            1376.65,
+            35.0
+          ],
+          [
+            1376.65,
+            70.0
+          ],
+          [
+            1361.65,
+            70.0
+          ],
+          [
+            1361.65,
+            10.75
+          ]
+        ],
+        "material": "armco_pure_iron"
+      },
+      "DL_lower": {
+        "zr_mm": [
+          [
+            1415.65,
+            10.75
+          ],
+          [
+            1415.65,
+            18.0
+          ],
+          [
+            1418.65,
+            18.0
+          ],
+          [
+            1434.65,
+            35.0
+          ],
+          [
+            1448.65,
+            35.0
+          ],
+          [
+            1448.65,
+            70.0
+          ],
+          [
+            1463.65,
+            70.0
+          ],
+          [
+            1463.65,
+            10.75
+          ]
+        ],
+        "material": "armco_pure_iron"
+      },
+      "DL_yoke": {
+        "zr_mm": [
+          [
+            1361.65,
+            70.0
+          ],
+          [
+            1361.65,
+            85.0
+          ],
+          [
+            1463.65,
+            85.0
+          ],
+          [
+            1463.65,
+            70.0
+          ]
+        ],
+        "material": "armco_pure_iron"
+      },
+      "IL_upper": {
+        "zr_mm": [
+          [
+            1653.9,
+            10.75
+          ],
+          [
+            1653.9,
+            18.0
+          ],
+          [
+            1650.9,
+            18.0
+          ],
+          [
+            1634.9,
+            35.0
+          ],
+          [
+            1620.9,
+            35.0
+          ],
+          [
+            1620.9,
+            70.0
+          ],
+          [
+            1605.9,
+            70.0
+          ],
+          [
+            1605.9,
+            10.75
+          ]
+        ],
+        "material": "armco_pure_iron"
+      },
+      "IL_lower": {
+        "zr_mm": [
+          [
+            1659.9,
+            10.75
+          ],
+          [
+            1659.9,
+            18.0
+          ],
+          [
+            1662.9,
+            18.0
+          ],
+          [
+            1678.9,
+            35.0
+          ],
+          [
+            1692.9,
+            35.0
+          ],
+          [
+            1692.9,
+            70.0
+          ],
+          [
+            1707.9,
+            70.0
+          ],
+          [
+            1707.9,
+            10.75
+          ]
+        ],
+        "material": "armco_pure_iron"
+      },
+      "IL_yoke": {
+        "zr_mm": [
+          [
+            1605.9,
+            70.0
+          ],
+          [
+            1605.9,
+            85.0
+          ],
+          [
+            1707.9,
+            85.0
+          ],
+          [
+            1707.9,
+            70.0
+          ]
+        ],
+        "material": "armco_pure_iron"
+      },
+      "P1_upper": {
+        "zr_mm": [
+          [
+            1799.9,
+            10.75
+          ],
+          [
+            1799.9,
+            18.0
+          ],
+          [
+            1796.9,
+            18.0
+          ],
+          [
+            1780.9,
+            35.0
+          ],
+          [
+            1766.9,
+            35.0
+          ],
+          [
+            1766.9,
+            70.0
+          ],
+          [
+            1751.9,
+            70.0
+          ],
+          [
+            1751.9,
+            10.75
+          ]
+        ],
+        "material": "armco_pure_iron"
+      },
+      "P1_lower": {
+        "zr_mm": [
+          [
+            1805.9,
+            10.75
+          ],
+          [
+            1805.9,
+            18.0
+          ],
+          [
+            1808.9,
+            18.0
+          ],
+          [
+            1824.9,
+            35.0
+          ],
+          [
+            1838.9,
+            35.0
+          ],
+          [
+            1838.9,
+            70.0
+          ],
+          [
+            1853.9,
+            70.0
+          ],
+          [
+            1853.9,
+            10.75
+          ]
+        ],
+        "material": "armco_pure_iron"
+      },
+      "P1_yoke": {
+        "zr_mm": [
+          [
+            1751.9,
+            70.0
+          ],
+          [
+            1751.9,
+            85.0
+          ],
+          [
+            1853.9,
+            85.0
+          ],
+          [
+            1853.9,
+            70.0
+          ]
+        ],
+        "material": "armco_pure_iron"
+      },
+      "P2_upper": {
+        "zr_mm": [
+          [
+            1923.9,
+            10.75
+          ],
+          [
+            1923.9,
+            18.0
+          ],
+          [
+            1920.9,
+            18.0
+          ],
+          [
+            1904.9,
+            35.0
+          ],
+          [
+            1890.9,
+            35.0
+          ],
+          [
+            1890.9,
+            70.0
+          ],
+          [
+            1875.9,
+            70.0
+          ],
+          [
+            1875.9,
+            10.75
+          ]
+        ],
+        "material": "armco_pure_iron"
+      },
+      "P2_lower": {
+        "zr_mm": [
+          [
+            1929.9,
+            10.75
+          ],
+          [
+            1929.9,
+            18.0
+          ],
+          [
+            1932.9,
+            18.0
+          ],
+          [
+            1948.9,
+            35.0
+          ],
+          [
+            1962.9,
+            35.0
+          ],
+          [
+            1962.9,
+            70.0
+          ],
+          [
+            1977.9,
+            70.0
+          ],
+          [
+            1977.9,
+            10.75
+          ]
+        ],
+        "material": "armco_pure_iron"
+      },
+      "P2_yoke": {
+        "zr_mm": [
+          [
+            1875.9,
+            70.0
+          ],
+          [
+            1875.9,
+            85.0
+          ],
+          [
+            1977.9,
+            85.0
+          ],
+          [
+            1977.9,
+            70.0
+          ]
+        ],
+        "material": "armco_pure_iron"
+      }
+    },
+    "packs": {
+      "DL": [
+        {
+          "start": 1380.65,
+          "stop": 1444.65,
+          "inner": 39.0,
+          "outer": 66.0,
+          "turns": 480
+        }
+      ],
+      "IL": [
+        {
+          "start": 1624.9,
+          "stop": 1688.9,
+          "inner": 39.0,
+          "outer": 66.0,
+          "turns": 480
+        }
+      ],
+      "P1": [
+        {
+          "start": 1770.9,
+          "stop": 1834.9,
+          "inner": 39.0,
+          "outer": 66.0,
+          "turns": 480
+        }
+      ],
+      "P2": [
+        {
+          "start": 1894.9,
+          "stop": 1958.9,
+          "inner": 39.0,
+          "outer": 66.0,
+          "turns": 480
+        }
+      ]
+    },
+    "origin_mm": 450.0
+  }
+}

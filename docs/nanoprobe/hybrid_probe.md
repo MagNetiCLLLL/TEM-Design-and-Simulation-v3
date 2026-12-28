@@ -1,5 +1,7 @@
 # Nanoprobe Normal optical design and validation
 
+For a working point using only the original magnetic optics with the full source bandwidth, see the [100 µm C2 Normal correction](normal_geometry.md). The augmented experiment below uses a different optical configuration.
+
 **The augmented design passes the geometric Si [110] screen on both independent populations.** It requires two ideal elements beyond the installed 300 kV Hard-Edge FEM column. The installed currents, saved trajectories, thin-lens model and ideal-coil settings are unchanged. The calculated wave probe has a median half-height width of 35.7–35.8 pm and a 95% angular power radius of 28.95–28.99 mrad. The aperture edge remains an estimate.
 
 Open **Ray Diagram → Hard-Edge Lens FEM → Nanoprobe Normal → Diffraction probe…** for the saved design. The ordinary ray view and its Retrace button continue to use the selected instrument. Use the command below to evaluate the design with a new population.

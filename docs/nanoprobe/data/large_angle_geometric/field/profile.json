@@ -1,0 +1,756 @@
+{
+  "schema": "geometric-objective-field-v1",
+  "center_from_tip_mm": 1599.2,
+  "specimen_offset_mm": -2.5000001642183634e-06,
+  "before": {
+    "field_sha256": "346dbce8ab45fc67cfd32fbb4c40aaac2a674446aee7deaebcba08d4ecab799b",
+    "objective_field": {
+      "schema": "objective-coil-fem-v1",
+      "main_A": -68.50094897964328,
+      "coil_at": [
+        -35026.72560055344,
+        -24211.039853550417,
+        -45050.499888496415,
+        129864.15627371505,
+        121879.35796097283,
+        -74830.49561997209,
+        -63646.32526788232
+      ],
+      "rk_substeps": 8,
+      "basis_sha256": "4ad0f921656946fe3cc81736eac3b44e51f73691e2a940483d10be74a5d66a69"
+    },
+    "geometry": {
+      "series_A": -68.50094897964328,
+      "series": [
+        {
+          "turns": 580,
+          "zr_bounds_mm": [
+            -202.7,
+            -57.7,
+            40.0,
+            66.0
+          ],
+          "ampere_turns": -39730.55040819311,
+          "mean_J_A_mm2": -10.538607535329737
+        },
+        {
+          "turns": 580,
+          "zr_bounds_mm": [
+            57.7,
+            202.7,
+            40.0,
+            66.0
+          ],
+          "ampere_turns": -39730.55040819311,
+          "mean_J_A_mm2": -10.538607535329737
+        }
+      ],
+      "rings": [
+        {
+          "ring": 1,
+          "zr_bounds_mm": [
+            -5.55,
+            -4.25,
+            7.45,
+            9.45
+          ],
+          "ampere_turns": -35026.72560055344,
+          "mean_J_A_mm2": -13471.817538674408,
+          "holder_clearance_mm": 3.65
+        },
+        {
+          "ring": 2,
+          "zr_bounds_mm": [
+            -3.98,
+            -2.9,
+            5.65,
+            7.15
+          ],
+          "ampere_turns": -24211.039853550417,
+          "mean_J_A_mm2": -14945.086329352109,
+          "holder_clearance_mm": 2.3
+        },
+        {
+          "ring": 3,
+          "zr_bounds_mm": [
+            -2.57,
+            -2.08,
+            3.02,
+            4.72
+          ],
+          "ampere_turns": -45050.499888496415,
+          "mean_J_A_mm2": -54082.23275929945,
+          "holder_clearance_mm": 1.48
+        },
+        {
+          "ring": 4,
+          "zr_bounds_mm": [
+            -1.99,
+            -1.5,
+            3.02,
+            4.72
+          ],
+          "ampere_turns": 129864.15627371505,
+          "mean_J_A_mm2": 155899.34726736502,
+          "holder_clearance_mm": 0.9
+        },
+        {
+          "ring": 5,
+          "zr_bounds_mm": [
+            -1.41,
+            -0.92,
+            3.02,
+            4.72
+          ],
+          "ampere_turns": 121879.35796097283,
+          "mean_J_A_mm2": 146313.75505518954,
+          "holder_clearance_mm": 0.32000000000000006
+        },
+        {
+          "ring": 6,
+          "zr_bounds_mm": [
+            2.9,
+            3.98,
+            5.65,
+            7.15
+          ],
+          "ampere_turns": -74830.49561997209,
+          "mean_J_A_mm2": -46191.663962945735,
+          "holder_clearance_mm": 2.3
+        },
+        {
+          "ring": 7,
+          "zr_bounds_mm": [
+            4.25,
+            5.55,
+            7.45,
+            9.45
+          ],
+          "ampere_turns": -63646.32526788232,
+          "mean_J_A_mm2": -24479.355872262448,
+          "holder_clearance_mm": 3.65
+        }
+      ],
+      "bore_radius_mm": 2.88,
+      "holder_z_mm": [
+        -0.6,
+        0.6
+      ],
+      "nearest_holder_clearance_mm": 0.32000000000000006,
+      "radial_clearance_to_bore_mm": 0.14000000000000012,
+      "scope": "Bare winding sections and the nominal holder arm at zero tilt. Supports, leads, insulation, stage travel, tilt and detector access require separate checks."
+    },
+    "axis": {
+      "specimen_T": -11.531504503715698,
+      "specimen_to_half_specimen_mm": 0.6930525985754454,
+      "peak_T": -20.88662213544699,
+      "peak_z_mm": 1.75835920044139,
+      "peak_to_half_peak_mm": 1.8846118864930599,
+      "incoming_min_T": -11.531504503715698,
+      "incoming_max_T": 0.762967965789935
+    },
+    "sampled_bore": {
+      "radius_mm": 2.82,
+      "r_pitch_mm": 0.02,
+      "z_mm": [
+        -10.98,
+        10.98
+      ],
+      "z_pitch_mm": 0.009999999999999787,
+      "peak_magnitude_T": 68.55299920097787,
+      "peak_z_mm": 2.67,
+      "peak_r_mm": 2.82,
+      "Bz_range_T": [
+        -56.67605380543866,
+        26.59693107500466
+      ],
+      "Br_range_T": [
+        -55.10271336490117,
+        26.64913058955128
+      ]
+    }
+  },
+  "after": {
+    "field_sha256": "cb05fc733fa85a40649b8106d77a14eba16ed4070e34a91f3ecd932752a1f5f6",
+    "objective_field": {
+      "schema": "objective-coil-fem-v1",
+      "main_A": -108.41415760669614,
+      "coil_at": [
+        -49767.19117971231,
+        -28083.323734360034,
+        -144706.2019069234,
+        176605.5023781404,
+        316936.22026912525,
+        -138055.9955472164,
+        -112897.601611426
+      ],
+      "rk_substeps": 8,
+      "basis_sha256": "4ad0f921656946fe3cc81736eac3b44e51f73691e2a940483d10be74a5d66a69"
+    },
+    "geometry": {
+      "series_A": -108.41415760669614,
+      "series": [
+        {
+          "turns": 580,
+          "zr_bounds_mm": [
+            -202.7,
+            -57.7,
+            40.0,
+            66.0
+          ],
+          "ampere_turns": -62880.211411883756,
+          "mean_J_A_mm2": -16.679101170260942
+        },
+        {
+          "turns": 580,
+          "zr_bounds_mm": [
+            57.7,
+            202.7,
+            40.0,
+            66.0
+          ],
+          "ampere_turns": -62880.211411883756,
+          "mean_J_A_mm2": -16.679101170260942
+        }
+      ],
+      "rings": [
+        {
+          "ring": 1,
+          "zr_bounds_mm": [
+            -5.55,
+            -4.25,
+            7.45,
+            9.45
+          ],
+          "ampere_turns": -49767.19117971231,
+          "mean_J_A_mm2": -19141.22737681244,
+          "holder_clearance_mm": 3.65
+        },
+        {
+          "ring": 2,
+          "zr_bounds_mm": [
+            -3.98,
+            -2.9,
+            5.65,
+            7.15
+          ],
+          "ampere_turns": -28083.323734360034,
+          "mean_J_A_mm2": -17335.385021209895,
+          "holder_clearance_mm": 2.3
+        },
+        {
+          "ring": 3,
+          "zr_bounds_mm": [
+            -2.57,
+            -2.08,
+            3.02,
+            4.72
+          ],
+          "ampere_turns": -144706.2019069234,
+          "mean_J_A_mm2": -173716.92905993215,
+          "holder_clearance_mm": 1.48
+        },
+        {
+          "ring": 4,
+          "zr_bounds_mm": [
+            -1.99,
+            -1.5,
+            3.02,
+            4.72
+          ],
+          "ampere_turns": 176605.5023781404,
+          "mean_J_A_mm2": 212011.40741673522,
+          "holder_clearance_mm": 0.9
+        },
+        {
+          "ring": 5,
+          "zr_bounds_mm": [
+            -1.41,
+            -0.92,
+            3.02,
+            4.72
+          ],
+          "ampere_turns": 316936.22026912525,
+          "mean_J_A_mm2": 380475.65458478435,
+          "holder_clearance_mm": 0.32000000000000006
+        },
+        {
+          "ring": 6,
+          "zr_bounds_mm": [
+            2.9,
+            3.98,
+            5.65,
+            7.15
+          ],
+          "ampere_turns": -138055.9955472164,
+          "mean_J_A_mm2": -85219.75033778789,
+          "holder_clearance_mm": 2.3
+        },
+        {
+          "ring": 7,
+          "zr_bounds_mm": [
+            4.25,
+            5.55,
+            7.45,
+            9.45
+          ],
+          "ampere_turns": -112897.601611426,
+          "mean_J_A_mm2": -43422.154465933105,
+          "holder_clearance_mm": 3.65
+        }
+      ],
+      "bore_radius_mm": 2.88,
+      "holder_z_mm": [
+        -0.6,
+        0.6
+      ],
+      "nearest_holder_clearance_mm": 0.32000000000000006,
+      "radial_clearance_to_bore_mm": 0.14000000000000012,
+      "scope": "Bare winding sections and the nominal holder arm at zero tilt. Supports, leads, insulation, stage travel, tilt and detector access require separate checks."
+    },
+    "axis": {
+      "specimen_T": -14.55479232842317,
+      "specimen_to_half_specimen_mm": 0.5406140496364887,
+      "peak_T": -31.940241360367885,
+      "peak_z_mm": 1.8671664247498743,
+      "peak_to_half_peak_mm": 1.7684102197048603,
+      "incoming_min_T": -14.55479232842317,
+      "incoming_max_T": 1.13946528847827
+    },
+    "sampled_bore": {
+      "radius_mm": 2.82,
+      "r_pitch_mm": 0.02,
+      "z_mm": [
+        -10.98,
+        10.98
+      ],
+      "z_pitch_mm": 0.009999999999999787,
+      "peak_magnitude_T": 111.37167592947651,
+      "peak_z_mm": 2.67,
+      "peak_r_mm": 2.82,
+      "Bz_range_T": [
+        -92.51922318784713,
+        62.11632269990473
+      ],
+      "Br_range_T": [
+        -89.22765101838533,
+        47.93667559583424
+      ]
+    }
+  },
+  "ring_delta_ampere_turns": [
+    -14740.465579158874,
+    -3872.2838808096167,
+    -99655.702018427,
+    46741.34610442535,
+    195056.86230815243,
+    -63225.499927244295,
+    -49251.27634354368
+  ],
+  "series_delta_A": -39.91320862705285,
+  "incident_axis_delta_T": {
+    "rms": 0.7018076789640391,
+    "max_abs": 3.023287824707472
+  },
+  "basis_geometry": {
+    "center_mm": 1599.2,
+    "elements": 221726,
+    "integrated_turns": [
+      1160.0000000000002,
+      1.0000000000000007,
+      0.9999999999999999,
+      0.9999999999999997,
+      1.0,
+      1.0000000000000007,
+      0.9999999999999999,
+      1.0000000000000009
+    ],
+    "iron": {
+      "objective_end_plates/lower": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            204.7,
+            30.5
+          ],
+          [
+            204.7,
+            70.0
+          ],
+          [
+            207.7,
+            70.0
+          ],
+          [
+            207.7,
+            30.5
+          ]
+        ]
+      },
+      "objective_end_plates/upper": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            -207.7,
+            30.5
+          ],
+          [
+            -207.7,
+            70.0
+          ],
+          [
+            -204.7,
+            70.0
+          ],
+          [
+            -204.7,
+            30.5
+          ]
+        ]
+      },
+      "objective_inner_tubes/lower": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            52.7,
+            30.5
+          ],
+          [
+            52.7,
+            38.0
+          ],
+          [
+            204.7,
+            38.0
+          ],
+          [
+            204.7,
+            30.5
+          ]
+        ]
+      },
+      "objective_inner_tubes/upper": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            -204.7,
+            30.5
+          ],
+          [
+            -204.7,
+            38.0
+          ],
+          [
+            -52.7,
+            38.0
+          ],
+          [
+            -52.7,
+            30.5
+          ]
+        ]
+      },
+      "objective_lens_yoke/lower": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            52.7,
+            70.0
+          ],
+          [
+            52.7,
+            85.0
+          ],
+          [
+            207.7,
+            85.0
+          ],
+          [
+            207.7,
+            70.0
+          ]
+        ]
+      },
+      "objective_lens_yoke/upper": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            -207.7,
+            70.0
+          ],
+          [
+            -207.7,
+            85.0
+          ],
+          [
+            -52.7,
+            85.0
+          ],
+          [
+            -52.7,
+            70.0
+          ]
+        ]
+      },
+      "objective_lower_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            64.7,
+            3.6
+          ],
+          [
+            64.7,
+            9.6
+          ],
+          [
+            63.2,
+            9.6
+          ],
+          [
+            63.2,
+            11.0
+          ],
+          [
+            37.7,
+            11.0
+          ],
+          [
+            37.7,
+            25.0
+          ],
+          [
+            52.7,
+            25.0
+          ],
+          [
+            52.7,
+            48.0
+          ],
+          [
+            50.2,
+            48.0
+          ],
+          [
+            50.2,
+            46.0
+          ],
+          [
+            37.7,
+            46.0
+          ],
+          [
+            26.7,
+            42.0
+          ],
+          [
+            26.7,
+            36.0
+          ],
+          [
+            12.2,
+            14.0
+          ],
+          [
+            2.7,
+            4.0
+          ],
+          [
+            2.7,
+            2.88
+          ],
+          [
+            63.2,
+            2.88
+          ]
+        ]
+      },
+      "objective_upper_pole/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            -64.7,
+            3.6
+          ],
+          [
+            -64.7,
+            9.6
+          ],
+          [
+            -63.2,
+            9.6
+          ],
+          [
+            -63.2,
+            11.0
+          ],
+          [
+            -37.7,
+            11.0
+          ],
+          [
+            -37.7,
+            25.0
+          ],
+          [
+            -52.7,
+            25.0
+          ],
+          [
+            -52.7,
+            48.0
+          ],
+          [
+            -50.2,
+            48.0
+          ],
+          [
+            -50.2,
+            46.0
+          ],
+          [
+            -37.7,
+            46.0
+          ],
+          [
+            -26.7,
+            42.0
+          ],
+          [
+            -26.7,
+            36.0
+          ],
+          [
+            -12.2,
+            14.0
+          ],
+          [
+            -2.7,
+            4.0
+          ],
+          [
+            -2.7,
+            2.88
+          ],
+          [
+            -63.2,
+            2.88
+          ]
+        ]
+      },
+      "objective_yoke_bridge/body": {
+        "material": "armco_pure_iron",
+        "mu_r": 18302.818457984533,
+        "zr_mm": [
+          [
+            -52.7,
+            70.0
+          ],
+          [
+            -52.7,
+            85.0
+          ],
+          [
+            52.7,
+            85.0
+          ],
+          [
+            52.7,
+            70.0
+          ]
+        ]
+      }
+    },
+    "model": "isolated-linear-axisymmetric-P2",
+    "nodes": 444435,
+    "padding_mm": 260.0,
+    "pitch_mm": 0.04,
+    "relative_residuals": [
+      5.855596535878171e-11,
+      3.135232250599631e-12,
+      4.044370257036421e-12,
+      3.561908774119891e-12,
+      3.5667782660380753e-12,
+      3.5026520385583548e-12,
+      3.956222590953982e-12,
+      3.1277743477510593e-12
+    ],
+    "rings_mm": [
+      [
+        -5.55,
+        -4.25,
+        7.45,
+        9.45
+      ],
+      [
+        -3.98,
+        -2.9,
+        5.65,
+        7.15
+      ],
+      [
+        -2.57,
+        -2.08,
+        3.02,
+        4.72
+      ],
+      [
+        -1.99,
+        -1.5,
+        3.02,
+        4.72
+      ],
+      [
+        -1.41,
+        -0.92,
+        3.02,
+        4.72
+      ],
+      [
+        2.9,
+        3.98,
+        5.65,
+        7.15
+      ],
+      [
+        4.25,
+        5.55,
+        7.45,
+        9.45
+      ]
+    ],
+    "series": [
+      {
+        "turns": 580,
+        "zr_bounds_mm": [
+          -202.7,
+          -57.7,
+          40.0,
+          66.0
+        ]
+      },
+      {
+        "turns": 580,
+        "zr_bounds_mm": [
+          57.7,
+          202.7,
+          40.0,
+          66.0
+        ]
+      }
+    ],
+    "support_mm": [
+      1588.2273271070312,
+      1610.1726728929689
+    ]
+  },
+  "convention": "Positive z points downstream. Offsets are from the objective gap center. The basis support endpoints are absolute distances from the tip. The axial peak is the signed extremum of greatest magnitude. Half heights use the closest preceding crossing. Bore maxima are sampled through the extraction radius. Current densities use full winding sections. This local linear model neglects saturation and heat."
+}

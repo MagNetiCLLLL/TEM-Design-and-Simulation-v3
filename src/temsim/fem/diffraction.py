@@ -266,9 +266,9 @@ def _translate(image, residual, weight, pitch):
     return np.maximum(result, 0.)
 
 
-def _groups(energies, current, mode_ids, energy_bins):
-    if type(energy_bins) is not int or not 1 <= energy_bins <= 64:
-        raise ValueError("Select 1–64 energy bands")
+def _groups(energies, current, mode_ids, energy_bins, *, max_bins=64):
+    if type(energy_bins) is not int or not 1 <= energy_bins <= max_bins:
+        raise ValueError(f"Select 1–{max_bins} energy bands")
     if mode_ids is not None:
         values = np.asarray(mode_ids)
         if (energy_bins != 1 or values.shape != current.shape or values.dtype.kind not in "iu"
@@ -287,13 +287,16 @@ def _groups(energies, current, mode_ids, energy_bins):
 def calculate_probe(end, current_uA, energy_eV, *, ray_ids=None, mode_ids=None,
                     canonical_shift_inv_nm=None, axial_field_T=None, pixels=512, pitch_nm=.008,
                     pupil_edge_mrad=None, phase_order=4, include_residuals=True, energy_bins=1,
-                    smoothing_scale=1.):
+                    smoothing_scale=1., mode_callback=None):
     """Reconstruct one specimen probe from positive-current, transmitted rays.
 
     end is [x_m, y_m, dx/dz, dy/dz]. Energies are scalar or per ray. Input
     weights are absolute µA. Do not renormalize the current after apertures.
     A supplied circular aperture constrains the density estimator, and must
     already contain all the rays. See the accompanying model notes.
+    Optional mode_callback(pupil, diagnostic, residual_xy_nm, weights) receives
+    each coherent pupil and its translation distribution for multislice.
+    Arrays are read-only inputs. Weights sum to one within a mode.
     """
     end, current = np.asarray(end, float), np.asarray(current_uA, float)
     if (current.ndim != 1 or end.shape != (current.size, 4) or not len(current)
@@ -423,6 +426,8 @@ def calculate_probe(end, current_uA, energy_eV, *, ray_ids=None, mode_ids=None,
                                 sampled_edge_mrad=float(1000*np.arcsin(sampled*wavelength)),
                                 center_inv_nm=center.tolist(), radius_inv_nm=float(radius),
                                 kde_sigma_inv_nm=float(sigma*dq), max_phase_step_rad=max_step, **fit))
+        if mode_callback is not None:
+            mode_callback(pupil, diagnostics[-1], residual, w)
     return _result(x, q, intensity, far, angular, representative, diagnostics, warnings,
                    origin_xy_nm=(origin*1e9).tolist(), rays=len(current),
                    effective_rays=float(current.sum()**2/(current @ current)),

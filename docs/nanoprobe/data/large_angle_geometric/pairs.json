@@ -1,0 +1,38 @@
+{
+  "schema": "installed-c12-pairs-v1",
+  "passed": true,
+  "trials": [
+    {
+      "pairs": 96,
+      "first_odd_mm": 1118.13,
+      "arrived_pairs": 84,
+      "max_early_pm": 3.651568466931449e-05,
+      "max_rotated_pm": 6.985731403296751e-05,
+      "max_energy_error_eV": 4.3655745685100555e-09,
+      "max_unrotated_sample_vector_sum_pm": 34.042439759717226,
+      "issues": [],
+      "passed": true,
+      "field_sha256": "cb05fc733fa85a40649b8106d77a14eba16ed4070e34a91f3ecd932752a1f5f6",
+      "aperture_um": 2.85,
+      "flagged_records": [],
+      "endpoint_pairs": {
+        "specimen_upper_surface": 84,
+        "condenser_aperture_2": 12
+      },
+      "unmatched_pairs": 0,
+      "scope": "Direct inversion before the first odd field. A separate integration rotates the launch and magnetic field together by pi. The original specimen vector sum includes physical hexapole deflections.",
+      "mode": "nano_probe_large_angle",
+      "lenses_A": {
+        "C1": -15652.340104297211,
+        "C2": 8730.73375878698,
+        "C3": -4.945286454525429,
+        "ADL": -16.245518065592655,
+        "TL22": 156.60878388942064,
+        "TL21": 152.57099290619416,
+        "TL12": -38.147473559762794,
+        "Mini": 121.0663575998189,
+        "OL": -108.41415760669614
+      }
+    }
+  ]
+}

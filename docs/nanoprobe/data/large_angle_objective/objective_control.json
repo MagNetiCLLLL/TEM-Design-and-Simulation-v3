@@ -1,0 +1,203 @@
+{
+  "schema": "objective-focus-control-v1",
+  "launches": 524288,
+  "seed": 98731,
+  "field_sha256": "20147371d37cbe99975ff71ef85284669238bae17209c76f5e60721adcd951a3",
+  "effective_object_mm": 70.98246390651207,
+  "selected": {
+    "cc_mm": 1.0636111950221745,
+    "radius_step_change_mm": 3.612483645554221e-09,
+    "energy_step_change_mm": 1.093774626426125e-09,
+    "paraxial_focus_offset_nm": -3.0383835999781112,
+    "pencils": [
+      {
+        "exit_radius_um": 0.5,
+        "rms_angle_mrad": 1.0420787876901374,
+        "focus_offsets_nm": [
+          -3.9132691512206907,
+          -3.470109965163001,
+          -3.0269415280836833,
+          -2.583763838104711,
+          -2.140576895183387
+        ],
+        "coarse_cc_mm": 1.0636153536223827,
+        "fine_cc_mm": 1.0636153524699479
+      },
+      {
+        "exit_radius_um": 0.25,
+        "rms_angle_mrad": 0.5210256270045237,
+        "focus_offsets_nm": [
+          -3.921844579526691,
+          -3.4786866952435624,
+          -3.0355195583063153,
+          -2.592343168413377,
+          -2.1491575227788045
+        ],
+        "coarse_cc_mm": 1.0636122340487322,
+        "fine_cc_mm": 1.0636122321962223
+      },
+      {
+        "exit_radius_um": 0.125,
+        "rms_angle_mrad": 0.2605110925078321,
+        "focus_offsets_nm": [
+          -3.923991962018166,
+          -3.480834402499486,
+          -3.0376675895601624,
+          -2.5944915236752104,
+          -2.1513062022305185
+        ],
+        "coarse_cc_mm": 1.0636114558725887,
+        "fine_cc_mm": 1.0636114545891302
+      }
+    ]
+  },
+  "selected_series_A": -22.72056451673436,
+  "unshaped_matched_focus": {
+    "cc_mm": 3.8973463449331445,
+    "radius_step_change_mm": 1.0937849292957935e-08,
+    "energy_step_change_mm": 8.836694931346756e-09,
+    "paraxial_focus_offset_nm": -3.038383599389349,
+    "pencils": [
+      {
+        "exit_radius_um": 0.5,
+        "rms_angle_mrad": 0.4266041597835152,
+        "focus_offsets_nm": [
+          -3.8893476306431944,
+          -2.2657687083655818,
+          -0.6421335205049452,
+          0.981557944533905,
+          2.6053056854544403
+        ],
+        "coarse_cc_mm": 3.896791989658581,
+        "fine_cc_mm": 3.8967919834793836
+      },
+      {
+        "exit_radius_um": 0.25,
+        "rms_angle_mrad": 0.21329662236302735,
+        "focus_offsets_nm": [
+          -5.686925157316161,
+          -4.063172983697368,
+          -2.4393645471990073,
+          -0.8154998450254741,
+          0.808421140768198
+        ],
+        "coarse_cc_mm": 3.897207778850616,
+        "fine_cc_mm": 3.8972077664062725
+      },
+      {
+        "exit_radius_um": 0.125,
+        "rms_angle_mrad": 0.1066476289303457,
+        "focus_offsets_nm": [
+          -6.1362760624683785,
+          -4.512480580653315,
+          -2.888628836341763,
+          -1.2647208285611478,
+          0.3592434579469671
+        ],
+        "coarse_cc_mm": 3.8973117122492074,
+        "fine_cc_mm": 3.8973117025106
+      }
+    ]
+  },
+  "matched_series_A": -11.958455978175367,
+  "direct_harmonic": {
+    "cc_mm": 1.0636111950221745,
+    "radius_step_change_mm": 3.612483645554221e-09,
+    "energy_step_change_mm": 1.093774626426125e-09,
+    "paraxial_focus_offset_nm": -3.0383835999781112,
+    "pencils": [
+      {
+        "exit_radius_um": 0.5,
+        "rms_angle_mrad": 1.0420787876901374,
+        "focus_offsets_nm": [
+          -3.9132691512206907,
+          -3.470109965163001,
+          -3.0269415280836833,
+          -2.583763838104711,
+          -2.140576895183387
+        ],
+        "coarse_cc_mm": 1.0636153536223827,
+        "fine_cc_mm": 1.0636153524699479
+      },
+      {
+        "exit_radius_um": 0.25,
+        "rms_angle_mrad": 0.5210256270045237,
+        "focus_offsets_nm": [
+          -3.921844579526691,
+          -3.4786866952435624,
+          -3.0355195583063153,
+          -2.592343168413377,
+          -2.1491575227788045
+        ],
+        "coarse_cc_mm": 1.0636122340487322,
+        "fine_cc_mm": 1.0636122321962223
+      },
+      {
+        "exit_radius_um": 0.125,
+        "rms_angle_mrad": 0.2605110925078321,
+        "focus_offsets_nm": [
+          -3.923991962018166,
+          -3.480834402499486,
+          -3.0376675895601624,
+          -2.5944915236752104,
+          -2.1513062022305185
+        ],
+        "coarse_cc_mm": 1.0636114558725887,
+        "fine_cc_mm": 1.0636114545891302
+      }
+    ]
+  },
+  "focus_matched_cc_change_mm": -2.8337351499109698,
+  "direct_cc_difference_mm": 0.0,
+  "direct_focus_difference_nm": 0.0,
+  "combined_grid_spline": {
+    "cc_mm": 1.063620438407657,
+    "radius_step_change_mm": 3.206368726083042e-09,
+    "energy_step_change_mm": 1.4048922025722277e-09,
+    "paraxial_focus_offset_nm": -7.561039709820138,
+    "pencils": [
+      {
+        "exit_radius_um": 0.5,
+        "rms_angle_mrad": 1.042072308091659,
+        "focus_offsets_nm": [
+          -8.435926312842556,
+          -7.992763276054971,
+          -7.549590987823344,
+          -7.106409446681654,
+          -6.663218652736514
+        ],
+        "coarse_cc_mm": 1.0636245960636255,
+        "fine_cc_mm": 1.0636245952479815
+      },
+      {
+        "exit_radius_um": 0.25,
+        "rms_angle_mrad": 0.521022387295039,
+        "focus_offsets_nm": [
+          -8.444506729586267,
+          -8.00134499403222,
+          -7.558174005606431,
+          -7.114993764251146,
+          -6.6718042670626305
+        ],
+        "coarse_cc_mm": 1.0636214775141823,
+        "fine_cc_mm": 1.063621475737289
+      },
+      {
+        "exit_radius_um": 0.125,
+        "rms_angle_mrad": 0.2605094726643095,
+        "focus_offsets_nm": [
+          -8.446655359101726,
+          -8.00349394796266,
+          -7.560323283766711,
+          -7.1171433662199215,
+          -6.6739541931197595
+        ],
+        "coarse_cc_mm": 1.0636206995891806,
+        "fine_cc_mm": 1.0636206980912881
+      }
+    ]
+  },
+  "spline_cc_difference_mm": 9.243385482582411e-06,
+  "spline_focus_difference_nm": -4.522656109842027,
+  "scope": "Same fixed upstream pencils and all non-objective currents. The control removes the boundary and matches only paraxial focus. Its angular magnification can change. The accepted field evaluates the harmonic addition at RK4 nodes. The interpolation control uses the combined 0.25 mm grid without retuning. Neither control changes the accepted field or the full wave."
+}

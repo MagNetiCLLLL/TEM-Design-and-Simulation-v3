@@ -13,6 +13,7 @@ from scipy.interpolate import CubicHermiteSpline, CubicSpline
 
 from temsim.fem.profiles import (default_fem_profile, gun_inputs, input_file, load_profile,
                               validate_active_fem_profile, validate_gun_handoff)
+from temsim.fem.objective_grid import refined_z
 from temsim.physics.fei_tip_transport import REST_EV, momentum_energy, transport
 from temsim.physics.fem_column_geometry import column_grid, column_stops
 from temsim.physics.bore_interpolation import column_samples
@@ -63,7 +64,8 @@ def _potential(voltage, r2, ez, positions):
 
 def _column(electric, table, gun_ends, grid, stops, owners, *, stage, finished):
     """Build each field block once and advance every surviving launch through it."""
-    knots, samples, scales = table["z_m"], column_samples(table), table["radii_m"]
+    knots, scales = table["z_m"], table["radii_m"]
+    samples = column_samples(table, table["winding_only_T"]) if "objective_field" in table else column_samples(table)
     if grid[0] < knots[0] or grid[-1] > knots[-1] or not np.allclose(gun_ends[:, 2], grid[0], rtol=0, atol=1e-14):
         raise ValueError("The gun exit, column grid and magnetic field do not meet")
     # Derivatives specify exactly the same not-a-knot spline as the full bundle.
@@ -93,6 +95,9 @@ def _column(electric, table, gun_ends, grid, stops, owners, *, stage, finished):
         hi = min(len(knots), int(np.searchsorted(knots, z[-1])) + 2)
         field = CubicHermiteSpline(knots[lo:hi], samples[lo:hi], slopes[lo:hi])(nodes)
         flux.apply(nodes, field)
+        if "objective_field" in table:
+            from temsim.fem.objective_field import add_at_nodes
+            add_at_nodes(table, nodes, field)
         j = np.searchsorted(ez, nodes, side="right") - 1
         if np.any(j < 0) or np.any(j >= len(ez)-1):
             raise ValueError("Particle left the solved electrostatic volume")
@@ -100,9 +105,10 @@ def _column(electric, table, gun_ends, grid, stops, owners, *, stage, finished):
         ep = electric_coefficients(voltage, r2, j, (nodes-ez[j])/dz, dz)
         energy = energy0[active] + _potential(voltage, r2, ez, last[active]) - phi0[active]
         contact = np.full((len(active), 3), np.nan)
+        # At tens of micrometres one float32 spacing can exceed the 1 pm symmetry limit.
         end, losses, xy = trace_column(state[active], energy, z, stops[start:start+len(z)-1],
                                        np.arange(len(z)), field, scales, np.ascontiguousarray(ep),
-                                       r2, -c, True, contact)
+                                       r2, -c, True, contact, precise_paths=True)
         if np.any(losses < -1):
             raise ValueError("The electron left the validated column field before a physical contact")
         for i, ray in enumerate(active):
@@ -134,7 +140,8 @@ def _column(electric, table, gun_ends, grid, stops, owners, *, stage, finished):
             for i in range(len(gun_ends))]
 
 
-def trace_electrons(emissions, *, profile=None, field=None, progress=None, stage=None):
+def trace_electrons(emissions, *, profile=None, field=None, progress=None, stage=None,
+                    diagnostic=None, illumination=None):
     """Trace the requested independent launches using one solved field and common column grid.
 
     Returned (xyz in mm, metadata) pairs retain input order. Specimen slopes are the
@@ -173,6 +180,24 @@ def trace_electrons(emissions, *, profile=None, field=None, progress=None, stage
     field_meta = {"working_point": point["case"], "specimen_z_mm": point["specimen_upper_surface_z_mm"]}
 
     def load_table(kind):
+        if illumination is not None:
+            if field is not None or diagnostic not in (None, "rotated"):
+                raise ValueError("Incompatible illumination and field controls")
+            from temsim.fem.symmetry import rotate_table
+            trial, diameter = illumination
+            field_meta["foil_diameter_um"] = diameter
+            original = trial if kind == "column" else load_bore_table(point, kind)
+            table = dict(original, field_sha=trial["field_sha"])
+            if diagnostic:
+                field_meta["symmetry_control"] = diagnostic
+                return rotate_table(table)
+            return table
+        if diagnostic is not None:
+            if field is not None:
+                raise ValueError("Select either a winding scan or a symmetry diagnostic")
+            from temsim.fem.symmetry import diagnostic_table
+            field_meta["symmetry_control"] = diagnostic
+            return diagnostic_table(point, kind, diagnostic)
         return load_bore_table(point, kind) if field is None else retune_table(point, field, kind)
 
     gun = load_table("gun")
@@ -185,6 +210,12 @@ def trace_electrons(emissions, *, profile=None, field=None, progress=None, stage
         if str(electric["sha"]) != electric_sha:
             raise ValueError("The electrostatic field and selected gun differ")
         ef, bf, metal = gun_inputs(source_profile, electric, gun)
+        if illumination is not None and "c1_diameter_um" in illumination[0]:
+            from temsim.fem.large_angle import c1_insert
+            c1, = (r for r in request["rings"] if r["key"] == "C1_aperture")
+            diameter = illumination[0]["c1_diameter_um"]
+            metal, _ = c1_insert(metal, c1, diameter)
+            field_meta["c1_diameter_um"] = diameter
         gun_steps = np.empty((100001, 3))
         for index, phase in enumerate(phases):
             if stage is not None and (index % 8 == 0 or index == len(phases)-1):
@@ -213,9 +244,14 @@ def trace_electrons(emissions, *, profile=None, field=None, progress=None, stage
                 raise ValueError("The gun and column force tables come from different FEM solutions")
             with np.load(input_file(point, "original_source"), allow_pickle=False) as tracker:
                 grid = column_grid(tracker["z"], gun_exit_m, magnetic_z_m=table["z_m"])
+            grid = refined_z(grid, table.get("objective_field"))
             if not np.isclose(grid[-1] * 1000, point["specimen_upper_surface_z_mm"], atol=1e-7, rtol=0):
                 raise ValueError("The column endpoint and specimen upper surface differ")
             stops, keys, ids = column_stops(grid, request)
+            if illumination is not None:
+                from temsim.fem.illumination import restrict_aperture
+                foil, = (r for r in request["rings"] if r["key"] == "condenser_aperture_2")
+                restrict_aperture(dict(z=grid, radius=stops), foil, illumination[1])
             completed = _column(electric, table, np.array(gun_ends), grid, stops, keys[ids], stage=stage, finished=finished)
             for index, (rest, owner, energy, sample_slope) in zip(entering, completed, strict=True):
                 paths[index] = np.vstack((paths[index], rest))

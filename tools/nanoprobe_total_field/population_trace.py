@@ -90,7 +90,7 @@ def prepare_population(profile, *, angular=False, seed=17, count=100000, gun_cac
     return mesh, table, exits, entering, weights, parents
 
 
-def _column(mesh, table, exits, observations, *, chunk=4096):
+def _column(mesh, table, exits, observations, *, chunk=4096, specimen=None):
     """Prepare the full RK grid once, then retain only common beam observation planes."""
     initial, energies, field, scales, ep, r2, factor, polar = column_inputs(mesh, table, exits)
     inner = inner_coefficients(field) if polar else np.empty((0, 21, 3))
@@ -99,9 +99,14 @@ def _column(mesh, table, exits, observations, *, chunk=4096):
     # Store each plane contiguously. The covariance tests visit all particles
     # at one plane at a time and preserve the NaNs after each actual stop.
     paths = np.empty((len(observations), len(initial), 2), dtype=np.float32)
+    propagate = _trace_column
+    if mesh.get("capture_large_angle_entrance"):
+        from functools import partial
+        from temsim.physics.fem_inner_batch import trace_batch
+        propagate = partial(trace_batch, vector=bool(mesh.get("objective_rk_substeps")))
     for start in range(0, len(initial), chunk):
         block = slice(start, start+chunk)
-        final, losses, history = _trace_column(
+        final, losses, history = propagate(
             initial[block], energies[block], mesh["z"], mesh["radius"], observations,
             field, scales, ep, r2, factor, polar, None, inner)
         if np.any(losses < -1):
@@ -109,6 +114,12 @@ def _column(mesh, table, exits, observations, *, chunk=4096):
         end[block], loss[block] = final, losses
         paths[:, block] = history.swapaxes(0, 1)
         print(f"Column {start+len(final)}/{len(initial)}", flush=True)
+    if specimen is not None:
+        from temsim.fem.pupil_corrector import potential
+        live = loss == -1
+        specimen.update(energy_eV=energies[live] + (potential(end[live], ep[-1], r2)
+                                                   - potential(initial[live], ep[0], r2)),
+                        axial_field_T=float(field[-1, 0, 0, 2]))
     return end, loss, paths.swapaxes(0, 1)
 
 
@@ -128,9 +139,10 @@ def _metrics(end, loss, last, entering, weights, parents):
                 geometric_probe=landing_metrics(end[landed], weights[ids], parents[ids]))
 
 
-def evaluate_population(profile, mesh, table, exits, entering, weights, parents, *, column_runner=None):
+def evaluate_population(profile, mesh, table, exits, entering, weights, parents, *, column_runner=None,
+                        extra_observations_m=()):
     """Trace every gun survivor. Compare three interval rules on the same weighted live histories."""
-    from temsim.optics.relative_crossovers import fem_microprobe_regions, sampled_relative_crossover_report
+    from temsim.optics.relative_crossovers import CrossoverMoments, fem_microprobe_regions, sampled_relative_crossover_report
 
     if (weights.ndim != 1 or parents.shape != weights.shape or not np.isfinite(weights).all()
             or np.any(weights <= 0) or entering.shape != (len(exits),)
@@ -149,20 +161,26 @@ def evaluate_population(profile, mesh, table, exits, entering, weights, parents,
         raise ValueError("Column grid, gun exit and specimen must match the selected working point")
     reference = dict(geometry=load_profile(input_file(profile, "geometry_recipe")),
                      gun_exit_mm=float(z[0]*1000), surface_mm=float(z[-1]*1000), c2_aperture_mm=c2_mm)
-    desired = np.r_[np.arange(z[0], z[-1], .001), column_landmarks(z[0])]
+    desired = np.r_[np.arange(z[0], z[-1], .001), column_landmarks(z[0]), extra_observations_m]
+    # Extra objective RK nodes must not shift the comparison's waist observations.
+    if "objective_base_z" in mesh:
+        planes = mesh["objective_base_z"]
+        requested = np.searchsorted(planes, desired)
+        desired = planes[requested[requested < len(planes)]]
     obs = np.unique(np.r_[0, np.searchsorted(z, desired), foil[0], foil[-1]+1, len(z)-1])
     obs = obs[obs < len(z)]
     end, loss, paths = (column_runner or _column)(mesh, table, exits, obs)
     data = _metrics(end, loss, foil[-1], entering, weights, parents)
     history = (z[obs]*1000., paths, weights[entering]*1e3)
-    normal = fem_relative_crossover_report(*history, **reference)
-    large = fem_relative_crossover_report(*history, **reference, large_angle=True)
+    cache = CrossoverMoments(paths, history[2])
+    normal = fem_relative_crossover_report(*history, **reference, cache=cache)
+    large = fem_relative_crossover_report(*history, **reference, large_angle=True, cache=cache)
     try:
         regions = fem_microprobe_regions(**reference)
     except (KeyError, ValueError, TypeError, IndexError) as exc:
         micro = dict(status="UNRESOLVED", message=str(exc), intervals={})
     else:
-        micro = sampled_relative_crossover_report(*history, regions=regions)
+        micro = sampled_relative_crossover_report(*history, regions=regions, cache=cache)
     return dict(data, schema="temsim-population-trace-v1",
                 source_sampling=mesh.get("population", dict(method="external_launches")),
                 source_sha256=profile["source_phase_current_sha256"],

@@ -1,0 +1,353 @@
+{
+  "schema": "mini-nonlinear-study-v1",
+  "count": 1024,
+  "seed": 1249,
+  "scope": "Joint nonlinear Mini / objective, linear upstream and split C1/C2. Geometric Microprobe only. No projector, thermal or power supply validation.",
+  "pitch_mm": 0.875,
+  "effective_source_mm": 70.92619940472309,
+  "reference": {
+    "solution": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "table": "7e51df03cbb13e53ba6b4ac06f7543f929056651b8d4b43641aca592720a989f",
+    "c2_unit": "887f677fef063c7dccf89ff6f070050668b323a97418204dc2a96a09a3d184b0"
+  },
+  "upstream_linear_design_a": {
+    "C1": -7.548438877098919,
+    "C2": -6.912045972206411,
+    "C3": -3.3,
+    "ADL": -37.27586102837497,
+    "TL22": 0.0,
+    "TL21": 152.38250338727744,
+    "TL12": -171.0,
+    "Mini": 829.7773725463813,
+    "OL": -11.714
+  },
+  "trials": [
+    {
+      "redesign": true,
+      "mini_a": 72.0,
+      "objective_a": -11.714,
+      "field": {
+        "recipe_sha256": "04e436514719ce054f092218682a70fde8f500bd2b0546596b608af1062a7bba",
+        "mini_a": 72.0,
+        "objective_a": -11.714,
+        "mini_turns": 216,
+        "mini_ampere_turns": 15552.0,
+        "mini_gross_a_mm2": 72.00000000000091,
+        "iterations": 16,
+        "relative_residual": 1.1186968008098183e-10,
+        "peak_iron_t": 2.772343919779705,
+        "peaks": {
+          "Mini": {
+            "z_mm": 1523.5,
+            "bz_t": 0.7836786825790677
+          },
+          "OL": {
+            "z_mm": 1599.25,
+            "bz_t": -0.7360294022060649
+          }
+        },
+        "bz_sha256": "4264137d86d9372a2b23af66d269153f6aaf7399733c4478085d50517b037ce5"
+      },
+      "joint_window_crossings_mm": [
+        1522.573075032545,
+        1584.267655148316
+      ],
+      "candidates": [
+        {
+          "tl12_a": -196.66407205834176,
+          "crossings_mm": [
+            589.7729179429795,
+            709.0000000000032,
+            1178.9999999999998,
+            1338.9999709762192,
+            1522.573075032545,
+            1584.2676551483155
+          ],
+          "diameter_um": 4.874031289854345,
+          "edge_mrad": 3.6364724580508344e-15
+        }
+      ],
+      "status": "TRACED",
+      "traces": [
+        {
+          "tl12_a": -196.66407205834176,
+          "symmetry": {
+            "gun_exit_pairs": 449,
+            "specimen_pairs": 448,
+            "max_opposite_xy_pm": 1.7820549289813354e-05,
+            "max_opposite_slope_rad": 3.4493461835517265e-15,
+            "max_path_sum_pm": 0.05684341862797737
+          },
+          "landings": "landings-0-0.npz",
+          "sample": 896,
+          "sample_nA": 1.865737698804783,
+          "geometric_probe": {
+            "sample": 896,
+            "sample_pA": 1865.737698804783,
+            "effective_rays": 204.36075339874773,
+            "effective_source_pairs": 99.96801345131406,
+            "rms_radius_nm": 1153.5485128167995,
+            "d95_nm": 3397.6228454496413,
+            "alpha95_mrad": 0.2975956620930915,
+            "linear_focus": {
+              "rms_offset_nm": 58315.12430508094,
+              "rms_radius_nm": 1153.4883188284166,
+              "d95_offset_nm": 195612.08956689422,
+              "d95_nm": 3395.6274525884446
+            }
+          },
+          "field_sha256": "4e2c652db423605514823176d3f4d4ac7cbe35485507a9797999c6c6d13b21ac",
+          "gun_crossovers": {
+            "schema": "gun-axis-crossings-v1",
+            "status": "PASS",
+            "intervals": {
+              "tip_to_gun_exit": {
+                "between": [
+                  "tip",
+                  "gun_exit"
+                ],
+                "bounds_mm": [
+                  0.0,
+                  450.0
+                ],
+                "expected_count": 1,
+                "median_crossings": 1,
+                "current_share_by_crossings": {
+                  "1": 0.9999999999999999
+                },
+                "crossings": [
+                  {
+                    "current_share": 0.9999999999999999,
+                    "z_mm_p10_p50_p90": [
+                      145.23333333333335,
+                      145.23333333333335,
+                      145.23333333333335
+                    ]
+                  }
+                ],
+                "particles": 898,
+                "maximum_sample_spacing_mm": 2.7333333333334053,
+                "status": "PASS"
+              }
+            },
+            "message": "PASS: the current-weighted median electron crosses the axis 1 time(s) between the tip and the gun exit.",
+            "method": "Per gun-exit survivor, sign changes of its centroid-relative position projected on its own exit direction, with 2 % hysteresis; current-weighted median over the beam."
+          },
+          "microprobe_crossovers": {
+            "schema": "relative-crossover-counts-v3",
+            "status": "PASS",
+            "intervals": {
+              "upstream_of_condenser_lens_1_to_condenser_lens_2": {
+                "between": [
+                  "gun_exit",
+                  "condenser_lens_1"
+                ],
+                "bounds_mm": [
+                  450.0,
+                  500.0
+                ],
+                "expected_count": 0,
+                "waist_z_mm": [],
+                "waist_brackets_mm": [],
+                "boundary_or_directional_candidates_mm": [],
+                "support_gaps": 0,
+                "observation_planes": 51,
+                "maximum_sample_spacing_mm": 1.0199644961000445,
+                "status": "PASS"
+              },
+              "condenser_lens_1_to_condenser_lens_2": {
+                "between": [
+                  "condenser_lens_1",
+                  "condenser_lens_2"
+                ],
+                "bounds_mm": [
+                  500.0,
+                  650.0
+                ],
+                "expected_count": 1,
+                "waist_z_mm": [
+                  589.0151610216
+                ],
+                "waist_brackets_mm": [
+                  [
+                    588.0551944371,
+                    591.0550900137
+                  ]
+                ],
+                "boundary_or_directional_candidates_mm": [],
+                "support_gaps": 0,
+                "observation_planes": 151,
+                "maximum_sample_spacing_mm": 1.0582227144000171,
+                "status": "PASS"
+              },
+              "condenser_lens_2_to_condenser_aperture_2": {
+                "between": [
+                  "condenser_lens_2",
+                  "condenser_aperture_2"
+                ],
+                "bounds_mm": [
+                  650.0,
+                  765.0
+                ],
+                "expected_count": 1,
+                "waist_z_mm": [
+                  708.0510175027
+                ],
+                "waist_brackets_mm": [
+                  [
+                    707.0310530067,
+                    711.0509130794001
+                  ]
+                ],
+                "boundary_or_directional_candidates_mm": [],
+                "support_gaps": 0,
+                "observation_planes": 118,
+                "maximum_sample_spacing_mm": 1.0199644961001013,
+                "status": "PASS"
+              },
+              "upstream_of_probe_tl22_lens_to_probe_dp22_deflector": {
+                "between": [
+                  "condenser_aperture_2",
+                  "probe_tl22_lens"
+                ],
+                "bounds_mm": [
+                  765.0,
+                  1166.35
+                ],
+                "expected_count": 0,
+                "waist_z_mm": [],
+                "waist_brackets_mm": [],
+                "boundary_or_directional_candidates_mm": [],
+                "support_gaps": 0,
+                "observation_planes": 410,
+                "maximum_sample_spacing_mm": 1.0199644961003287,
+                "status": "PASS"
+              },
+              "probe_tl22_lens_to_probe_dp22_deflector": {
+                "between": [
+                  "probe_tl22_lens",
+                  "probe_dp22_deflector"
+                ],
+                "bounds_mm": [
+                  1166.35,
+                  1186.35
+                ],
+                "expected_count": 1,
+                "waist_z_mm": [
+                  1179.0346230355
+                ],
+                "waist_brackets_mm": [
+                  [
+                    1178.0146585395,
+                    1180.0545875316
+                  ]
+                ],
+                "boundary_or_directional_candidates_mm": [],
+                "support_gaps": 0,
+                "observation_planes": 22,
+                "maximum_sample_spacing_mm": 1.0199644961003287,
+                "status": "PASS"
+              },
+              "upstream_of_probe_qpol_quadrupole_to_probe_dp11_deflector": {
+                "between": [
+                  "probe_dp22_deflector",
+                  "probe_qpol_quadrupole"
+                ],
+                "bounds_mm": [
+                  1186.35,
+                  1331.75
+                ],
+                "expected_count": 0,
+                "waist_z_mm": [],
+                "waist_brackets_mm": [],
+                "boundary_or_directional_candidates_mm": [],
+                "support_gaps": 0,
+                "observation_planes": 147,
+                "maximum_sample_spacing_mm": 1.0199644961003287,
+                "status": "PASS"
+              },
+              "probe_qpol_quadrupole_to_probe_dp11_deflector": {
+                "between": [
+                  "probe_qpol_quadrupole",
+                  "probe_dp11_deflector"
+                ],
+                "bounds_mm": [
+                  1331.75,
+                  1346.3
+                ],
+                "expected_count": 1,
+                "waist_z_mm": [
+                  1339.0490530936
+                ],
+                "waist_brackets_mm": [
+                  [
+                    1338.0290885976,
+                    1340.0090196781
+                  ]
+                ],
+                "boundary_or_directional_candidates_mm": [],
+                "support_gaps": 0,
+                "observation_planes": 17,
+                "maximum_sample_spacing_mm": 1.0199644961003287,
+                "status": "PASS"
+              },
+              "upstream_of_mini_condenser_to_objective_lens+sample": {
+                "between": [
+                  "probe_dp11_deflector",
+                  "mini_condenser"
+                ],
+                "bounds_mm": [
+                  1346.3,
+                  1522.5
+                ],
+                "expected_count": 0,
+                "waist_z_mm": [],
+                "waist_brackets_mm": [],
+                "boundary_or_directional_candidates_mm": [],
+                "support_gaps": 0,
+                "observation_planes": 320,
+                "maximum_sample_spacing_mm": 1.0199644961003287,
+                "status": "PASS"
+              },
+              "mini_condenser_to_objective_lens+sample": {
+                "between": [
+                  "mini_condenser",
+                  "objective_lens"
+                ],
+                "bounds_mm": [
+                  1522.5,
+                  1599.1999974999999
+                ],
+                "expected_count": 2,
+                "waist_z_mm": [
+                  1522.5826644725998,
+                  1583.9605279707
+                ],
+                "waist_brackets_mm": [
+                  [
+                    1522.522666561,
+                    1522.6250000000002
+                  ],
+                  [
+                    1583.9005300591,
+                    1584.0805237937
+                  ]
+                ],
+                "boundary_or_directional_candidates_mm": [],
+                "support_gaps": 0,
+                "observation_planes": 998,
+                "maximum_sample_spacing_mm": 1.0199644961003287,
+                "status": "PASS"
+              }
+            },
+            "message": "PASS at the recorded observation planes.",
+            "method": "A current-weighted radial minimum with transverse covariance growth in both directions on two measured sides in the same radial basin. Each bracket follows the same particle IDs."
+          },
+          "observation_planes": 2220,
+          "column_grid_nodes": 28404
+        }
+      ]
+    }
+  ]
+}

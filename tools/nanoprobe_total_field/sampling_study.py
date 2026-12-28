@@ -85,7 +85,7 @@ def prepare_launches(profile, budgets, repeats, seed, trial=None, *, original_po
         j = np.searchsorted(ez, nodes, side="right") - 1
         dz = ez[j+1] - ez[j]
         mesh = dict(z=grid, radius=radius, observations=np.array([0, len(grid)-1]),
-                    electric_r=electric["r"], electric_v=electric["voltage"],
+                    electric_r=electric["r"], electric_z=ez, electric_v=electric["voltage"],
                     electric_index=j, electric_dz=dz, electric_fraction=(nodes-ez[j])/dz,
                     reference_factor=c/(2*np.sqrt(300000.*(300000.+2*REST_EV))))
         if gun_report is not None:

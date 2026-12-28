@@ -1,0 +1,34 @@
+{
+  "schema": "mini-nonlinear-study-v1",
+  "count": 1024,
+  "seed": 1249,
+  "scope": "Joint nonlinear Mini / objective, linear upstream and split C1/C2. Geometric Microprobe only. No projector, thermal or power supply validation.",
+  "pitch_mm": 0.75,
+  "effective_source_mm": 70.92619940472309,
+  "reference": {
+    "solution": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "table": "7e51df03cbb13e53ba6b4ac06f7543f929056651b8d4b43641aca592720a989f",
+    "c2_unit": "887f677fef063c7dccf89ff6f070050668b323a97418204dc2a96a09a3d184b0"
+  },
+  "upstream_linear_design_a": {
+    "C1": -7.548438877098919,
+    "C2": -6.912045972206411,
+    "C3": -3.3,
+    "ADL": -37.27586102837497,
+    "TL22": 0.0,
+    "TL21": 152.38250338727744,
+    "TL12": -171.0,
+    "Mini": 829.7773725463813,
+    "OL": -11.714
+  },
+  "trials": [
+    {
+      "redesign": true,
+      "mini_a": 72.5,
+      "objective_a": -11.714,
+      "status": "OUTSIDE_CURVE",
+      "error": "B-H data range exceeded for ARMCO Pure Iron (recrystallization annealed): max 2.78181 T, supported 2.77937 T"
+    }
+  ]
+}

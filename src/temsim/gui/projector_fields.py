@@ -1,0 +1,192 @@
+"""Read-only field and pole comparisons from one installed FEM projection."""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QCheckBox, QDialog, QDialogButtonBox, QHBoxLayout, QHeaderView, QLabel, QTableWidget,
+    QTableWidgetItem, QVBoxLayout,
+)
+
+from temsim.fem.projector_options import check_projector_model
+
+LENSES = ("DL", "IL", "P1", "P2")
+HEADERS = ("Lens", "Drive\nA", "Peak Bz\nT", "FWHM\nmm", "Gap\nmm", "Upper bore\nradius (mm)",
+           "Lower bore\nradius (mm)", "Coil length\nmm", "Turns")
+
+
+def check_fields(data):
+    """Reject partial or misregistered profiles without invalidating a usable ray overlay."""
+    from temsim.fem.projector_profiles import principal_lobe
+
+    check_projector_model(data, "linear")
+    profiles = data["lens_profiles"]
+    if not isinstance(profiles, dict) or profiles.keys() != set(LENSES):
+        raise ValueError("Missing installed lens profiles")
+    for name in LENSES:
+        p = profiles[name]
+        z, b = (np.asarray(p[k], dtype=float) for k in ("z_mm", "bz_t"))
+        centre, peak = p["gap_center_mm"], p["peak_z_mm"]
+        dims = ("gap_mm", "upper_radius_mm", "lower_radius_mm", "turns", "coil_length_mm", "fwhm_mm")
+        if (any(not math.isfinite(p[k]) or p[k] <= 0 for k in dims)
+                or not math.isfinite(p["current_a"]) or p["current_a"] != data["calibration"]["currents_a"][name]
+                or z.ndim != 1 or len(z) < 3 or z.shape != b.shape
+                or not np.isfinite([z, b]).all() or not np.all(np.diff(z) > 0)
+                or not z[0] <= centre <= z[-1] or not z[0] <= peak <= z[-1]
+                or not math.isfinite(p["peak_t"]) or b[np.argmax(abs(b))] != p["peak_t"]
+                or bool(p["current_a"]) != bool(p["peak_t"])):
+            raise ValueError(f"Invalid {name} field")
+        if p["peak_t"]:
+            i, _, _, width = principal_lobe(z, b)
+            if z[i] != peak or not math.isclose(width, p["fwhm_mm"], abs_tol=1.e-7):
+                raise ValueError(f"Inconsistent {name} peak or width")
+        for side, direction in (("upper", -1), ("lower", 1)):
+            points = np.asarray(p[f"{side}_zr_mm"], dtype=float)
+            if (points.ndim != 2 or points.shape[1] != 2 or len(points) < 3
+                    or not np.isfinite(points).all() or np.min(points[:, 1]) < 0):
+                raise ValueError(f"Invalid {name} pole section")
+            face = np.isclose(points[:, 0], centre + direction*p["gap_mm"]/2, atol=1.e-7, rtol=0)
+            if not face.any() or not math.isclose(points[face, 1].min(), p[f"{side}_radius_mm"]):
+                raise ValueError(f"Misaligned {name} pole face")
+        if not (0 < p["coil_inner_mm"] < p["coil_outer_mm"] < math.inf
+                and math.isclose(p["coil_stop_mm"] - p["coil_start_mm"], p["coil_length_mm"],
+                                 abs_tol=1.e-6)):
+            raise ValueError(f"Invalid {name} winding")
+
+
+class ProjectorFieldsDialog(QDialog):
+    """Compare the isolated winding responses and inspect each actual pole section."""
+
+    def __init__(self, data, parent=None):
+        super().__init__(parent)
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+        from matplotlib.figure import Figure
+
+        self.profiles = data["lens_profiles"]
+        self.setWindowTitle("Installed projector fields · Hard-Edge Lens FEM")
+        self.resize(1050, 659)
+        layout = QVBoxLayout(self)
+        cal = data["calibration"]
+        setting = (f"Imaging at {cal['target']:,.0f}×" if cal["mode"] == "imaging"
+                   else f"Diffraction at {cal['target']:g} mm")
+        detector = "HAADF" if data["geometry"]["detector"] == "haadf" else "camera"
+        title = QLabel(f"Installed poles   ·   Fixed permeability   ·   {setting}   ·   {detector}")
+        font = title.font()
+        font.setBold(True)
+        title.setFont(font)
+        layout.addWidget(title)
+        tools = QHBoxLayout()
+        self.normalize = QCheckBox("Normalize each peak for display")
+        self.normalize.setToolTip("Divide by the magnitude of each lens peak. Currents and FWHM stay fixed.")
+        self.full = QCheckBox("Full pole and coil section")
+        tools.addWidget(self.normalize)
+        tools.addStretch()
+        tools.addWidget(self.full)
+        layout.addLayout(tools)
+        self.canvas = FigureCanvasQTAgg(Figure(layout="constrained", dpi=100))
+        self.canvas.setAccessibleName("Axial fields relative to gap centres and selected pole cross section")
+        self.canvas.setMinimumSize(710, 270)
+        layout.addWidget(self.canvas, 1)
+        self.detail = QLabel()
+        self.detail.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.detail.setWordWrap(True)
+        layout.addWidget(self.detail)
+        self.table = QTableWidget(len(LENSES), len(HEADERS))
+        self.table.setAccessibleName("Select a lens to inspect its pole section and field")
+        self.table.setHorizontalHeaderLabels(HEADERS)
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.table.verticalHeader().hide()
+        self.table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.table.setSelectionBehavior(QTableWidget.SelectRows)
+        self.table.setSelectionMode(QTableWidget.SingleSelection)
+        self.table.setAlternatingRowColors(True)
+        for row, name in enumerate(LENSES):
+            p = self.profiles[name]
+            values = (name, f"{cal['currents_a'][name]:+.5g}", f"{p['peak_t']:+.5g}",
+                      f"{p['fwhm_mm']:.3f}", f"{p['gap_mm']:g}", f"{p['upper_radius_mm']:g}",
+                      f"{p['lower_radius_mm']:g}", f"{p['coil_length_mm']:g}", f"{p['turns']:g}")
+            for col, value in enumerate(values):
+                item = QTableWidgetItem(value)
+                item.setTextAlignment(Qt.AlignCenter)
+                self.table.setItem(row, col, item)
+        self.table.resizeRowsToContents()
+        self.table.setFixedHeight(self.table.verticalHeader().length() +
+                                  self.table.horizontalHeader().sizeHint().height() + 2*self.table.frameWidth())
+        layout.addWidget(self.table)
+        footer = QHBoxLayout()
+        footer.addWidget(QLabel("Select a lens row to inspect its section. Widths use the main |Bz| peak."))
+        buttons = QDialogButtonBox(QDialogButtonBox.Close)
+        buttons.rejected.connect(self.reject)
+        footer.addWidget(buttons)
+        layout.addLayout(footer)
+        self.table.selectRow(0)
+        self.table.currentCellChanged.connect(self._draw)
+        self.normalize.toggled.connect(self._draw)
+        self.full.toggled.connect(self._draw)
+        self._draw()
+
+    def _draw(self):
+        from temsim.fem.projector_profiles import principal_lobe
+
+        fig = self.canvas.figure
+        fig.clear()
+        bg, ink = self.palette().base().color(), self.palette().text().color().name()
+        dark = bg.lightness() < 128
+        colors = (("#71bcff", "#ffaa61", "#64d7b0", "#e0adff") if dark else
+                  ("#1666a0", "#b14c00", "#007566", "#7746a7"))
+        fig.set_facecolor(bg.name())
+        field, pole = fig.subplots(1, 2)
+        for axis in (field, pole):
+            axis.set_facecolor(bg.name())
+            axis.spines[["top", "right"]].set_visible(False)
+            axis.spines[["bottom", "left"]].set_color(ink)
+            axis.tick_params(colors=ink, labelsize=9)
+            axis.set_xlabel("Distance from gap centre (mm)", color=ink, fontsize=10)
+            axis.grid(color=ink, alpha=.1)
+            axis.axvline(0, color=ink, lw=.8, ls=":", alpha=.5)
+        selected = max(0, self.table.currentRow())
+        relative = self.normalize.isChecked()
+        for i, name in enumerate(LENSES):
+            p = self.profiles[name]
+            b = np.asarray(p["bz_t"])
+            z = np.asarray(p["z_mm"])-p["gap_center_mm"]
+            if relative and p["peak_t"]:
+                b = b/abs(p["peak_t"])
+            field.plot(z, b,
+                       label=name, color=colors[i], ls=("-", "--", "-.", ":")[i],
+                       linewidth=2.6 if i == selected else 1.7, zorder=5 if i == selected else 3)
+            if i == selected and p["peak_t"]:
+                peak, left, _, width = principal_lobe(z, b)
+                half = b[peak]/2.
+                zl = np.interp(abs(half), abs(b[left:left+2]), z[left:left+2])
+                field.plot([zl, zl+width], [half, half], color=colors[i], marker="o",
+                           ms=5, lw=1.6, zorder=6, markeredgecolor=bg.name())
+        field.set_title("Individual winding contributions", color=ink, fontsize=11, weight="bold")
+        field.set_ylabel("Bz / |peak Bz|" if relative else "Axial field Bz (T)", color=ink, fontsize=10)
+        field.legend(frameon=False, labelcolor=ink, loc="upper right", fontsize=9)
+        name = LENSES[selected]
+        p = self.profiles[name]
+        centre = p["gap_center_mm"]
+        pole.set_title(f"{name}   ·   " + ("Full section" if self.full.isChecked() else "Pole tips"),
+                       color=ink, fontsize=11, weight="bold")
+        pole.set_ylabel("Radial position (mm)", color=ink, fontsize=10)
+        for key in ("upper_zr_mm", "lower_zr_mm"):
+            z, r = np.asarray(p[key]).T
+            pole.fill(z-centre, r, fc=colors[selected], ec=colors[selected], alpha=.7)
+        z0, z1 = p["coil_start_mm"]-centre, p["coil_stop_mm"]-centre
+        r0, r1 = p["coil_inner_mm"], p["coil_outer_mm"]
+        pole.fill([z0, z1, z1, z0], [r0, r0, r1, r1], fc="#daa545", ec=ink, hatch="///", alpha=.6)
+        if self.full.isChecked():
+            pole.margins(.05)
+            pole.set_ylim(bottom=0)
+        else:
+            span = max(35., p["gap_mm"]/2+22.)
+            pole.set_xlim(-span, span)
+            pole.set_ylim(0., max(42., max(p["upper_radius_mm"], p["lower_radius_mm"])+12.))
+        pole.set_aspect("equal", adjustable="box")
+        self.detail.setText(
+            f"{name}   ·   Gap centre {centre:,.2f} mm from tip   ·   Peak at {p['peak_z_mm']:,.2f} mm"
+            f"   ·   Coil spans radii {r0:g}–{r1:g} mm (hatched)")
+        self.canvas.draw_idle()

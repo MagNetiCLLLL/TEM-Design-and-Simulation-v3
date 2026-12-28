@@ -14,6 +14,38 @@ The [Hard-Edge window survey](nanoprobe/data/window_survey.json) compares the th
 
 ## Nanoprobe Normal
 
+The [full-bandwidth Normal correction](nanoprobe/normal_geometry.md) uses the installed magnetic circuits and the 100 µm C2 opening. It compares matched 128-group wave probes, geometric orders, third and sixth harmonics, distant sidelobes and all four measured column waists.
+
+The [Normal C50 and focus study](nanoprobe/normal_focus.md) constrains the individual sixth, seventh and eighth geometric degrees and measures the effect of an isolated series objective current adjustment through focus.
+
+The [Normal sixfold and sidelobe study](nanoprobe/normal_sixfold.md) measures the sixth angular harmonic, the strongest sidelobe beyond 1 nm and the current outside seven radii. It includes matched 128-group results before and after the objective trim.
+
+The [installed C1/C2 study](nanoprobe/installed_c12.md) covers shared-gap field responses, independent adjustments, measured crossovers and Microprobe camera frames.
+
+See [Large Angle aberration correction](nanoprobe/large_angle_correction.md) for the matched launch comparison and independent 16,384-launch check at fixed currents.
+
+The [higher-order Large Angle fit](nanoprobe/large_angle_higher_order.md) includes the independent 65,536-launch comparison, fitted aberrations and crossover positions.
+
+The [threefold and chromatic study](nanoprobe/large_angle_threefold.md) compares propagated wave intensities, current containment, single-electron symmetry and separate source and downstream energy responses.
+
+The [Large Angle Cc and sidelobe study](nanoprobe/large_angle_cc.md) measures the fixed-exit focal derivative, compares wave D50 and D95 on 131,072 matched launches and quantifies the loss of transmitted current.
+
+The [current-preserving Large Angle study](nanoprobe/large_angle_flux.md) fixes both condenser drives and apertures, divides the chromatic response into six axial intervals and compares wave probes on two matched launch populations.
+
+The [experimental objective-gap study](nanoprobe/large_angle_objective.md) shows the axial field and wall reversal, compares chromatic response at equal paraxial focus and measures the distant halo on 524,288 matched launches.
+
+The [objective coil FEM study](nanoprobe/large_angle_coil.md) replaces the prescribed wall field with finite winding sections. It compares both designs at equal integration steps and checks magnetic mesh sensitivity, probe containment, and distant sidelobes.
+
+The [Large Angle geometric correction](nanoprobe/large_angle_geometric.md) compares orders five through nine, threefold residuals and distant sidelobes with the same 2.85 µm C2 aperture and identical transmitted electrons. It includes the matched 128-channel probes and objective field profiles.
+
+The [C83, C90 and outer-current study](nanoprobe/large_angle_outer.md) compares two fixed Large Angle settings on 2,097,152 matched launches. It includes the threefold residual, integrated outer current, peak density and independent continuous-disk calculation.
+
+The [Si [110] TEM camera study](nanoprobe/tem_camera.md) compares real-space imaging and diffraction on a shared exit wave. The linked TIFFs contain the full simulated electron counts.
+
+The [installed linear projector](nanoprobe/installed_projector.md) shows all four original pole sections, field widths and independent calibrations at two mesh pitches. The [compact geometry trial](nanoprobe/projector_shape.md) compares pole shapes at equal isolated field strength. The [nonlinear projector study](nanoprobe/projector_bh.md) covers coupled B–H calibration, symmetric launches and mesh sensitivity.
+
+Use [projector calibration and Si detector counts](nanoprobe/projector_validation.md) for diffraction, imaging and HAADF reception. See [illumination controls and validation](nanoprobe/illumination_validation.md) for the upstream beam and its crossovers.
+
 Start with the [augmented optical design and controls](nanoprobe/hybrid_probe.md), the [particle-to-wave model](nanoprobe/fem_diffraction.md) and the [abTEM Si line check](nanoprobe/abtem_probe_check.md). They use a separate design with an ideal gun-exit energy selector and a scalar phase plate at C2.
 
 | Question | Study | Numerical record |

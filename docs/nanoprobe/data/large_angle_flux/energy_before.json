@@ -1,0 +1,35 @@
+{
+  "field_sha256": "42fca3c49ab603b83d903648e87a3bc63397db927fc1cf81bb875949938b67f8",
+  "landings_sha256": "1b030bd6dee2ac67289af277f966e2b9f9b4659c58f1e2c29c72ed3b62279ae0",
+  "energy_checks": [
+    {
+      "modes": 16,
+      "rays": 133332,
+      "d50_nm": 0.18965396229386336,
+      "d95_nm": 0.6137251723072747,
+      "alpha95_mrad": 35.0831056782339,
+      "outside_05_fraction": 0.07848247795765805,
+      "outside_05_peak_ratio": 0.018791907574654113,
+      "third_harmonic_fraction": 0.10337920615676918,
+      "sample_pA": 248.6296990315606,
+      "boundary_fraction": 0.0005178203486396749,
+      "phase_residual_rms_nm": 0.0008615931526990241,
+      "warnings": []
+    },
+    {
+      "modes": 32,
+      "rays": 133332,
+      "d50_nm": 0.1894068682325609,
+      "d95_nm": 0.6201677302389941,
+      "alpha95_mrad": 35.08384260683528,
+      "outside_05_fraction": 0.07830189329269159,
+      "outside_05_peak_ratio": 0.01818398880920098,
+      "third_harmonic_fraction": 0.10368091215979118,
+      "sample_pA": 248.62969903156056,
+      "boundary_fraction": 0.0005190756421904474,
+      "phase_residual_rms_nm": 0.0008695992894333833,
+      "warnings": []
+    }
+  ],
+  "scope": "All arrivals, varying the energy discretization only."
+}

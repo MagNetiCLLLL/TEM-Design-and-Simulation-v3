@@ -1,0 +1,205 @@
+"""Relativistic post-specimen transport with circular bores and physical stops.
+
+The fixed-momentum canonical Hamiltonian in mm is -p_z/p. With F=A_phi/r
+and k=eF/p for electrons, the two mechanical direction cosines are
+(P_x-k*y, P_y+k*x), where P is canonical momentum divided by p.
+Integrating axial flux preserves the hard-edge fringe action without
+differentiating noisy axial field samples.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from math import sqrt
+
+import numpy as np
+from numba import njit, prange
+from scipy.constants import c
+from scipy.interpolate import CubicSpline, CubicHermiteSpline
+
+from temsim.fem import objective_coil
+from temsim.physics.fei_tip_transport import REST_EV
+
+
+@dataclass(frozen=True)
+class ProjectionPaths:
+    z_mm: np.ndarray
+    xy_mm: np.ndarray
+    final_mm: np.ndarray
+    stop_index: np.ndarray
+    hit: np.ndarray
+    stop_z_mm: np.ndarray
+    turn_checks: tuple = ()
+
+
+def _flux_coefficients(radii_mm, bz):
+    """Cubic Hermite k(s) from Bz(s) and its integral, s=r², before rigidity scaling."""
+    s = radii_mm**2
+    basis = CubicSpline(s, np.eye(len(s))).antiderivative()
+    matrix = basis(s)-basis(0.)
+    matrix[1:] /= 2*s[1:, None]
+    matrix[0, 0] = .5
+    flux = bz @ matrix.T
+    slope = np.empty_like(flux)
+    slope[:, 1:] = (.5*bz[:, 1:] - flux[:, 1:])/s[1:]
+    slope[:, 0] = .25*(bz @ basis(0., 2))
+    coeff = CubicHermiteSpline(s, flux, slope, axis=1).c
+    return np.ascontiguousarray(coeff.transpose(2, 1, 0))
+
+
+@njit(inline="always")
+def _k(x, y, coeff, dr, node, factor):
+    s = x*x+y*y
+    j = min(int(sqrt(s)/dr), coeff.shape[1]-1)
+    t = s-(j*dr)**2
+    a, b, d, e = coeff[node, j]
+    return factor*(((a*t+b)*t+d)*t+e), factor*((3*a*t+2*b)*t+d)
+
+
+@njit(inline="always")
+def _velocity(p, coeff, dr, node, factor):
+    x, y, px, py = p
+    if not np.isfinite(x+y+px+py):
+        return np.nan, np.nan, np.nan, np.nan
+    k, dk = _k(x, y, coeff, dr, node, factor)
+    u, v = px-k*y, py+k*x
+    w2 = 1.-u*u-v*v
+    if w2 <= 0 or not np.isfinite(w2):
+        return np.nan, np.nan, np.nan, np.nan
+    inv = 1./sqrt(w2)
+    radial = -2.*dk*(x*v-y*u)
+    return u*inv, v*inv, (radial*x-k*v)*inv, (radial*y+k*u)*inv
+
+
+@njit(inline="always")
+def _advance(p, k, h):
+    return p[0]+k[0]*h, p[1]+k[1]*h, p[2]+k[2]*h, p[3]+k[3]*h
+
+
+@njit(parallel=True, nogil=True, cache=True)
+def _trace(initial, factor, canonical, z, coeff, dr, radii, owners, obs, keep, checkpoint=None):
+    paths = np.full((keep, len(obs), 2), np.nan)
+    final = np.full((len(initial), 2), np.nan)
+    loss = np.full(len(initial), -1, dtype=np.int32)
+    end_z = np.full(len(initial), z[-1])
+    for i in prange(len(initial)):
+        x, y, u, v = initial[i]
+        if not canonical:
+            k, _ = _k(x, y, coeff, dr, 0, factor[i])
+            norm = sqrt(1.+u*u+v*v)
+            u, v = u/norm+k*y, v/norm-k*x
+        p = (x, y, u, v)
+        if i < keep:
+            paths[i, 0, 0], paths[i, 0, 1] = x, y
+        oi = 1
+        for j in range(len(z)-1):
+            if p[0]*p[0]+p[1]*p[1] >= radii[j]**2:
+                loss[i], end_z[i] = owners[j], z[j]
+                break
+            h = z[j+1]-z[j]
+            a = _velocity(p, coeff, dr, 2*j, factor[i])
+            b = _velocity(_advance(p, a, h*.5), coeff, dr, 2*j+1, factor[i])
+            d = _velocity(_advance(p, b, h*.5), coeff, dr, 2*j+1, factor[i])
+            e = _velocity(_advance(p, d, h), coeff, dr, 2*j+2, factor[i])
+            nxt = _advance(_advance(_advance(_advance(p, a, h/6.), b, h/3.), d, h/3.), e, h/6.)
+            if not np.isfinite(nxt[0]+nxt[1]+nxt[2]+nxt[3]):
+                loss[i], end_z[i] = -2, z[j]
+                break
+            if nxt[0]**2+nxt[1]**2 >= radii[j]**2:
+                loss[i], end_z[i] = owners[j], z[j+1]
+                break
+            p = nxt
+            if i < keep and oi < len(obs) and j+1 == obs[oi]:
+                paths[i, oi, 0], paths[i, oi, 1] = p[0], p[1]
+                oi += 1
+        if loss[i] == -1:
+            final[i, 0], final[i, 1] = p[0], p[1]
+            if checkpoint is not None:
+                for q in range(4):
+                    checkpoint[i, q] = p[q]
+    return paths, final, loss, end_z
+
+
+class ProjectorTransport:
+    """Prepare one fixed-current instrument. Each ray retains its own energy."""
+
+    def __init__(self, field, geometry, currents_a, *, subdivide=1):
+        self.geometry = geometry
+        amps = np.array([currents_a[k] for k in field.names])
+        r, knots = field.radii_mm, field.z_mm
+        h = np.diff(knots)
+        if (not np.isfinite(amps).all() or not np.allclose(h, h[0]) or
+                not np.allclose(np.diff(r), r[1]) or r[0] != 0 or
+                not np.allclose(knots[[0,-1]], [geometry.sample_z_mm, geometry.detector_z_mm], rtol=0, atol=1.e-8)):
+            raise ValueError("Invalid field, projection grid or detector reference")
+        # In field-free drifts transport is exactly linear. Keep <=1 mm for
+        # display. Retain the full FEM grid and adjacent samples at every edge.
+        fixed = hasattr(field, "bz_t")
+        if fixed:
+            field.require_currents(amps)
+        active = np.any(field.bz_t_r != 0.,axis=1) if fixed else np.any(field.bz_t_per_a != 0., axis=1)
+        dense = np.convolve(active.astype(int), np.ones(min(9, len(knots))), "same") > 0
+        dense[::max(1, round(1./h[0]))] = True
+        faces = geometry.boundaries_mm
+        selected = knots[dense]
+        selected = selected[np.all(abs(selected[:, None]-faces)>1.e-9, axis=1)]
+        z = np.unique(np.r_[faces, selected])
+        if fixed:
+            from temsim.fem.projector_calibration import resolve_window_edges
+            z = resolve_window_edges(z, field)
+        if subdivide not in (1, 2, 4):
+            raise ValueError("Use 1, 2 or 4 integration steps per field interval")
+        if subdivide > 1:
+            split = (np.diff(z) <= 1.01*h[0])
+            extra = z[:-1][split, None] + np.diff(z)[split, None]*np.arange(1,subdivide)/subdivide
+            z = np.unique(np.r_[z, extra.ravel()])
+        spec = field.meta.get("objective_field")
+        if isinstance(spec, dict) and spec.get("schema") == objective_coil.SCHEMA:
+            if fixed or amps[0] != spec["main_A"]:
+                raise ValueError("The auxiliary objective needs its frozen linear series current")
+            # The much stronger asymmetric post-field needs smaller RK steps
+            # only inside its own support. Preserve all physical stop faces.
+            factor = field.meta["ol_post_substeps"] // subdivide
+            local = z[:-1] < field.meta["windows_mm"]["OL"][1]
+            extra = z[:-1][local, None] + np.diff(z)[local, None]*np.arange(1, factor)/factor
+            z = np.unique(np.r_[z, extra.ravel()])
+        self.z = z
+        self.radii = limits = geometry.radii_mm(z)
+        if np.max(limits) > r[-1]+1.e-9:
+            raise ValueError("Bore exceeds the computed radial field")
+        self.owners = owners = np.full(len(limits), -1, dtype=np.int32)
+        mid = (z[:-1]+z[1:])*.5
+        for i,(lo, hi, radius, _) in enumerate(geometry.stops):
+            owners[(mid >= lo) & (mid <= hi) & (limits == radius)] = i
+        if (owners < 0).any():
+            raise ValueError("Unidentified physical projector stop")
+        self.obs = np.unique(np.searchsorted(z, np.r_[faces, np.arange(z[0], z[-1], .5)]))
+        nodes = np.sort(np.r_[z, mid])
+        bz = field.bz_t_r if fixed else field.bz_t_per_a_r @ amps
+        axis = field.bz_t if fixed else field.bz_t_per_a @ amps
+        if not np.allclose(bz[:, 0], axis, atol=1.e-10, rtol=1.e-10):
+            raise ValueError("Radial field differs from projector calibration on axis")
+        self.coeff = _flux_coefficients(r, CubicSpline(knots, bz)(nodes))
+        self.field_samples = knots, r, bz
+        self.dr = float(r[1])
+        self.sample_bz_t = float(bz[0, 0])
+
+    def trace(self, states, energy_ev, *, canonical=False, keep=64, check_turns=False):
+        """Input [x_mm,y_mm,tx,ty]. tx,ty are slopes or normalised canonical momenta."""
+        initial = np.ascontiguousarray(states, dtype=float)
+        energy = np.broadcast_to(np.asarray(energy_ev, float), len(initial))
+        if (initial.shape != (len(initial), 4) or not np.isfinite(initial).all()
+                or not np.isfinite(energy).all() or np.any(energy <= 0) or keep < 0
+                or np.any(np.hypot(initial[:, 0], initial[:, 1]) > self.radii[0])):
+            raise ValueError("Invalid specimen exit states")
+        factor = c*.001/np.sqrt(energy*(energy+2.*REST_EV))
+        paths, final, loss, end_z = _trace(initial, factor, canonical, self.z, self.coeff, self.dr,
+                                            self.radii, self.owners, self.obs, min(keep, len(initial)))
+        checks = ()
+        if check_turns and np.any(loss == -2):
+            from temsim.fem.projector_turns import check_forward_limit
+            checks = tuple(check_forward_limit(self, initial, factor, canonical, i, paths, loss, end_z)
+                           for i in np.flatnonzero(loss == -2))
+        if np.any(loss == -2):
+            raise ValueError("An outgoing electron lost forward momentum or left the field domain")
+        hit = (loss == -1) & self.geometry.active(final[:, 0], final[:, 1])
+        return ProjectionPaths(self.z[self.obs], paths, final, loss, hit, end_z, checks)

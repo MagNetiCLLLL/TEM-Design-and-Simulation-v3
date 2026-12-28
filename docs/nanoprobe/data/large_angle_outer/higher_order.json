@@ -1,0 +1,1738 @@
+{
+  "schema": "objective-pitch-check-v1",
+  "pixels": 1536,
+  "pitch_nm": 0.004,
+  "field_size_nm": 6.144,
+  "requested_bins": 128,
+  "scope": "Repeat the pupil fit and propagation on the specified grid. Verify identical launch IDs, parents, energies, entrance states and currents across both fields.",
+  "before": {
+    "schema": "large-angle-mapped-pupil-v1",
+    "pixels": 1536,
+    "pitch_nm": 0.004,
+    "rays": 1066542,
+    "modes": 128,
+    "map_order": 10,
+    "phase_order": 14,
+    "chromatic_order": 5,
+    "smoothing_scale": 1.0,
+    "include_residuals": true,
+    "sample_pA": 249.05324726330798,
+    "energy_eV": 300000.5465058567,
+    "energy_sigma_eV": 0.3370766243366019,
+    "axial_field_T": -14.554792328423169,
+    "origin_xy_nm": [
+      0.0031986757618952194,
+      -0.004945717956351423
+    ],
+    "incident_slope_radius": 0.00019523174680818517,
+    "map_condition": 33709.08758291765,
+    "residual_rms_nm": 0.00671178601103118,
+    "max_phase_step_rad": 0.3260722346582057,
+    "min_jacobian": 275.6001566318767,
+    "folded": false,
+    "phase_residual_rms_nm": 0.0002983146690458631,
+    "warnings": [],
+    "model": "Single mapped incident disk. Local symmetric Bz gauge. Energy modes are incoherent. The empirical support and residual translations are model assumptions.",
+    "centroid_xy_nm": [
+      3.5027754670238846e-05,
+      -4.357072242371309e-06
+    ],
+    "peak_xy_nm": [
+      0.0,
+      0.0
+    ],
+    "boundary_fraction": 0.0003966121161285141,
+    "d50_nm": 0.04877726868958907,
+    "d80_nm": 0.13562307830710596,
+    "d95_nm": 0.35175313849188344,
+    "fwhm_nm": 0.03133089672881008,
+    "fwhm_min_nm": 0.03129040918556293,
+    "fwhm_max_nm": 0.03137747345049316,
+    "fwhm_x_nm": 0.03131251331191873,
+    "fwhm_y_nm": 0.031354138191403605,
+    "outside_05_fraction": 0.029416734476543346,
+    "outside_10_fraction": 0.012851298009041685,
+    "outside_05_peak_ratio": 0.00042641433862982683,
+    "third_harmonic_fraction": 0.01866630182606319,
+    "alpha50_mrad": 23.841619385572088,
+    "alpha95_mrad": 35.294827415812485,
+    "alpha99_mrad": 37.75525971174334,
+    "angular_axis_xyz": [
+      -3.2414167841732897e-06,
+      3.1025230769188954e-06,
+      0.9999999999899337
+    ],
+    "spectral_edge_mrad": 39.084248664175476,
+    "min_effective_rays_per_channel": 422.8268755759893,
+    "channels": [
+      {
+        "mode_id": 0,
+        "energy_eV": 300000.20172712544,
+        "current_uA": 1.94508884908845e-06,
+        "effective_rays": 6265.659390901699
+      },
+      {
+        "mode_id": 1,
+        "energy_eV": 300000.20467575494,
+        "current_uA": 1.9461445556732902e-06,
+        "effective_rays": 6585.5925140016525
+      },
+      {
+        "mode_id": 2,
+        "energy_eV": 300000.20747162437,
+        "current_uA": 1.9458636911592977e-06,
+        "effective_rays": 5807.353108972987
+      },
+      {
+        "mode_id": 3,
+        "energy_eV": 300000.2103406349,
+        "current_uA": 1.945963485339273e-06,
+        "effective_rays": 7077.667669280983
+      },
+      {
+        "mode_id": 4,
+        "energy_eV": 300000.2131758228,
+        "current_uA": 1.9396061143048886e-06,
+        "effective_rays": 5066.449853191188
+      },
+      {
+        "mode_id": 5,
+        "energy_eV": 300000.215930827,
+        "current_uA": 1.9508711083125302e-06,
+        "effective_rays": 6775.759183911066
+      },
+      {
+        "mode_id": 6,
+        "energy_eV": 300000.2190801187,
+        "current_uA": 1.946928656757105e-06,
+        "effective_rays": 7794.98011296389
+      },
+      {
+        "mode_id": 7,
+        "energy_eV": 300000.22293435625,
+        "current_uA": 1.9440052235641167e-06,
+        "effective_rays": 6340.0429671579395
+      },
+      {
+        "mode_id": 8,
+        "energy_eV": 300000.22549431963,
+        "current_uA": 1.9460004893770005e-06,
+        "effective_rays": 6295.3901577180095
+      },
+      {
+        "mode_id": 9,
+        "energy_eV": 300000.2288657817,
+        "current_uA": 1.94577018559779e-06,
+        "effective_rays": 6686.073482339075
+      },
+      {
+        "mode_id": 10,
+        "energy_eV": 300000.23165017983,
+        "current_uA": 1.9460867268599216e-06,
+        "effective_rays": 5710.1964385354995
+      },
+      {
+        "mode_id": 11,
+        "energy_eV": 300000.2341322474,
+        "current_uA": 1.946143892028496e-06,
+        "effective_rays": 6023.356187362066
+      },
+      {
+        "mode_id": 12,
+        "energy_eV": 300000.23711579497,
+        "current_uA": 1.9463117534949265e-06,
+        "effective_rays": 7377.90826956514
+      },
+      {
+        "mode_id": 13,
+        "energy_eV": 300000.23983075505,
+        "current_uA": 1.94587029559309e-06,
+        "effective_rays": 5188.863404562021
+      },
+      {
+        "mode_id": 14,
+        "energy_eV": 300000.2426998372,
+        "current_uA": 1.9425713389497495e-06,
+        "effective_rays": 4894.624668016221
+      },
+      {
+        "mode_id": 15,
+        "energy_eV": 300000.2456787118,
+        "current_uA": 1.9480200400900837e-06,
+        "effective_rays": 6009.729736910628
+      },
+      {
+        "mode_id": 16,
+        "energy_eV": 300000.2484355455,
+        "current_uA": 1.946666626084373e-06,
+        "effective_rays": 6653.244454506067
+      },
+      {
+        "mode_id": 17,
+        "energy_eV": 300000.2513694464,
+        "current_uA": 1.9465498150827834e-06,
+        "effective_rays": 5522.296324978632
+      },
+      {
+        "mode_id": 18,
+        "energy_eV": 300000.2539059687,
+        "current_uA": 1.9445120941732333e-06,
+        "effective_rays": 6342.666098266791
+      },
+      {
+        "mode_id": 19,
+        "energy_eV": 300000.2568534106,
+        "current_uA": 1.944625097220795e-06,
+        "effective_rays": 5958.835479105639
+      },
+      {
+        "mode_id": 20,
+        "energy_eV": 300000.25998500746,
+        "current_uA": 1.9470233156934656e-06,
+        "effective_rays": 6000.974456916364
+      },
+      {
+        "mode_id": 21,
+        "energy_eV": 300000.26328784414,
+        "current_uA": 1.945195911347013e-06,
+        "effective_rays": 7406.162777035144
+      },
+      {
+        "mode_id": 22,
+        "energy_eV": 300000.26702185546,
+        "current_uA": 1.9472397469602966e-06,
+        "effective_rays": 6708.2085014534905
+      },
+      {
+        "mode_id": 23,
+        "energy_eV": 300000.2706018553,
+        "current_uA": 1.9429586020775105e-06,
+        "effective_rays": 5764.9429367648045
+      },
+      {
+        "mode_id": 24,
+        "energy_eV": 300000.27386663045,
+        "current_uA": 1.9503563059800334e-06,
+        "effective_rays": 6433.383657024211
+      },
+      {
+        "mode_id": 25,
+        "energy_eV": 300000.2772111015,
+        "current_uA": 1.940285144064522e-06,
+        "effective_rays": 6428.905159967779
+      },
+      {
+        "mode_id": 26,
+        "energy_eV": 300000.28102482634,
+        "current_uA": 1.9463961739582015e-06,
+        "effective_rays": 6656.478327589746
+      },
+      {
+        "mode_id": 27,
+        "energy_eV": 300000.2849185861,
+        "current_uA": 1.947454187292747e-06,
+        "effective_rays": 5747.969558624311
+      },
+      {
+        "mode_id": 28,
+        "energy_eV": 300000.28838685964,
+        "current_uA": 1.945460248769451e-06,
+        "effective_rays": 6919.400843384953
+      },
+      {
+        "mode_id": 29,
+        "energy_eV": 300000.2916258059,
+        "current_uA": 1.945479082610711e-06,
+        "effective_rays": 6839.357989760049
+      },
+      {
+        "mode_id": 30,
+        "energy_eV": 300000.295043894,
+        "current_uA": 1.946913946685197e-06,
+        "effective_rays": 6262.559639388882
+      },
+      {
+        "mode_id": 31,
+        "energy_eV": 300000.29804593604,
+        "current_uA": 1.942175828283283e-06,
+        "effective_rays": 5928.022682374732
+      },
+      {
+        "mode_id": 32,
+        "energy_eV": 300000.30224157235,
+        "current_uA": 1.9487031936190702e-06,
+        "effective_rays": 6330.364539486282
+      },
+      {
+        "mode_id": 33,
+        "energy_eV": 300000.30603232345,
+        "current_uA": 1.9447296788149173e-06,
+        "effective_rays": 6417.09935897082
+      },
+      {
+        "mode_id": 34,
+        "energy_eV": 300000.30968296656,
+        "current_uA": 1.9459603410300393e-06,
+        "effective_rays": 5950.409527264015
+      },
+      {
+        "mode_id": 35,
+        "energy_eV": 300000.31414375483,
+        "current_uA": 1.946181559711017e-06,
+        "effective_rays": 5903.192442595041
+      },
+      {
+        "mode_id": 36,
+        "energy_eV": 300000.3179270503,
+        "current_uA": 1.9468392749649494e-06,
+        "effective_rays": 7206.656018555329
+      },
+      {
+        "mode_id": 37,
+        "energy_eV": 300000.32187546836,
+        "current_uA": 1.9425490449839305e-06,
+        "effective_rays": 6445.168096624268
+      },
+      {
+        "mode_id": 38,
+        "energy_eV": 300000.32601877855,
+        "current_uA": 1.947543569084902e-06,
+        "effective_rays": 6116.023443103687
+      },
+      {
+        "mode_id": 39,
+        "energy_eV": 300000.3300031845,
+        "current_uA": 1.946019323218261e-06,
+        "effective_rays": 6229.111321827767
+      },
+      {
+        "mode_id": 40,
+        "energy_eV": 300000.3343886479,
+        "current_uA": 1.9437222654487253e-06,
+        "effective_rays": 5143.243717078886
+      },
+      {
+        "mode_id": 41,
+        "energy_eV": 300000.3386419237,
+        "current_uA": 1.946856611509023e-06,
+        "effective_rays": 4750.778196629088
+      },
+      {
+        "mode_id": 42,
+        "energy_eV": 300000.3428496823,
+        "current_uA": 1.9467900415197554e-06,
+        "effective_rays": 7141.1010493757685
+      },
+      {
+        "mode_id": 43,
+        "energy_eV": 300000.34724896203,
+        "current_uA": 1.943776736804553e-06,
+        "effective_rays": 6665.922283550764
+      },
+      {
+        "mode_id": 44,
+        "energy_eV": 300000.35130961245,
+        "current_uA": 1.948598335443195e-06,
+        "effective_rays": 5327.301644969197
+      },
+      {
+        "mode_id": 45,
+        "energy_eV": 300000.3557773677,
+        "current_uA": 1.9456217581839662e-06,
+        "effective_rays": 4287.280485248556
+      },
+      {
+        "mode_id": 46,
+        "energy_eV": 300000.35903637216,
+        "current_uA": 1.942913602882957e-06,
+        "effective_rays": 4356.105780114734
+      },
+      {
+        "mode_id": 47,
+        "energy_eV": 300000.3642662788,
+        "current_uA": 1.947997082479471e-06,
+        "effective_rays": 7594.941644926399
+      },
+      {
+        "mode_id": 48,
+        "energy_eV": 300000.36746069003,
+        "current_uA": 1.945453470420924e-06,
+        "effective_rays": 5947.910398692962
+      },
+      {
+        "mode_id": 49,
+        "energy_eV": 300000.3720681164,
+        "current_uA": 1.9481493963144657e-06,
+        "effective_rays": 5242.119628960494
+      },
+      {
+        "mode_id": 50,
+        "energy_eV": 300000.37578582915,
+        "current_uA": 1.943514042487027e-06,
+        "effective_rays": 5367.078440840638
+      },
+      {
+        "mode_id": 51,
+        "energy_eV": 300000.3815492076,
+        "current_uA": 1.939246161333938e-06,
+        "effective_rays": 2982.0977711770797
+      },
+      {
+        "mode_id": 52,
+        "energy_eV": 300000.3873199321,
+        "current_uA": 1.9586909249009225e-06,
+        "effective_rays": 1687.6641306616816
+      },
+      {
+        "mode_id": 53,
+        "energy_eV": 300000.3928690735,
+        "current_uA": 1.93428977179758e-06,
+        "effective_rays": 8787.215703893067
+      },
+      {
+        "mode_id": 54,
+        "energy_eV": 300000.39711126836,
+        "current_uA": 1.9482924831506368e-06,
+        "effective_rays": 8062.072049051757
+      },
+      {
+        "mode_id": 55,
+        "energy_eV": 300000.402904036,
+        "current_uA": 1.948148558754937e-06,
+        "effective_rays": 4017.287827641876
+      },
+      {
+        "mode_id": 56,
+        "energy_eV": 300000.4066309579,
+        "current_uA": 1.942430764792163e-06,
+        "effective_rays": 10425.109456026279
+      },
+      {
+        "mode_id": 57,
+        "energy_eV": 300000.4107925146,
+        "current_uA": 1.95046700227789e-06,
+        "effective_rays": 7454.145463227643
+      },
+      {
+        "mode_id": 58,
+        "energy_eV": 300000.4150622535,
+        "current_uA": 1.9424368794958966e-06,
+        "effective_rays": 11564.434437729462
+      },
+      {
+        "mode_id": 59,
+        "energy_eV": 300000.419670979,
+        "current_uA": 1.954497508335883e-06,
+        "effective_rays": 5845.601270515044
+      },
+      {
+        "mode_id": 60,
+        "energy_eV": 300000.4229895363,
+        "current_uA": 1.933837237863129e-06,
+        "effective_rays": 4837.544377822196
+      },
+      {
+        "mode_id": 61,
+        "energy_eV": 300000.428084899,
+        "current_uA": 1.9470578226811475e-06,
+        "effective_rays": 2861.8972160311673
+      },
+      {
+        "mode_id": 62,
+        "energy_eV": 300000.435842777,
+        "current_uA": 1.9476096454369753e-06,
+        "effective_rays": 4845.533967150574
+      },
+      {
+        "mode_id": 63,
+        "energy_eV": 300000.44145181926,
+        "current_uA": 1.942590990057798e-06,
+        "effective_rays": 3297.6538478261723
+      },
+      {
+        "mode_id": 64,
+        "energy_eV": 300000.44713970495,
+        "current_uA": 1.9491603410529327e-06,
+        "effective_rays": 7731.925543502687
+      },
+      {
+        "mode_id": 65,
+        "energy_eV": 300000.45044111623,
+        "current_uA": 1.943671491565637e-06,
+        "effective_rays": 5674.656822331216
+      },
+      {
+        "mode_id": 66,
+        "energy_eV": 300000.45629321464,
+        "current_uA": 1.9496055114612058e-06,
+        "effective_rays": 3865.88628809515
+      },
+      {
+        "mode_id": 67,
+        "energy_eV": 300000.46216917766,
+        "current_uA": 1.9390936597538315e-06,
+        "effective_rays": 1140.43531497463
+      },
+      {
+        "mode_id": 68,
+        "energy_eV": 300000.4678597582,
+        "current_uA": 1.9557519657211458e-06,
+        "effective_rays": 6254.1597639995025
+      },
+      {
+        "mode_id": 69,
+        "energy_eV": 300000.47475518123,
+        "current_uA": 1.942479267251982e-06,
+        "effective_rays": 5645.56991135092
+      },
+      {
+        "mode_id": 70,
+        "energy_eV": 300000.4799089857,
+        "current_uA": 1.940003963735205e-06,
+        "effective_rays": 9851.309807330745
+      },
+      {
+        "mode_id": 71,
+        "energy_eV": 300000.48439890845,
+        "current_uA": 1.950018102382732e-06,
+        "effective_rays": 4372.486050821869
+      },
+      {
+        "mode_id": 72,
+        "energy_eV": 300000.492425972,
+        "current_uA": 1.9480144582571164e-06,
+        "effective_rays": 3389.479438303193
+      },
+      {
+        "mode_id": 73,
+        "energy_eV": 300000.4968014952,
+        "current_uA": 1.942481684482976e-06,
+        "effective_rays": 4340.616704305546
+      },
+      {
+        "mode_id": 74,
+        "energy_eV": 300000.5053290912,
+        "current_uA": 1.9460192394920746e-06,
+        "effective_rays": 2622.0862528995167
+      },
+      {
+        "mode_id": 75,
+        "energy_eV": 300000.5105272808,
+        "current_uA": 1.9515818407658104e-06,
+        "effective_rays": 4314.241055711146
+      },
+      {
+        "mode_id": 76,
+        "energy_eV": 300000.5187760485,
+        "current_uA": 1.947924452499993e-06,
+        "effective_rays": 737.9366247131973
+      },
+      {
+        "mode_id": 77,
+        "energy_eV": 300000.5244142266,
+        "current_uA": 1.938782512133302e-06,
+        "effective_rays": 2701.676221965981
+      },
+      {
+        "mode_id": 78,
+        "energy_eV": 300000.5295240344,
+        "current_uA": 1.944381063276049e-06,
+        "effective_rays": 835.3055312657225
+      },
+      {
+        "mode_id": 79,
+        "energy_eV": 300000.5373846828,
+        "current_uA": 1.9460564377372754e-06,
+        "effective_rays": 5009.389229965109
+      },
+      {
+        "mode_id": 80,
+        "energy_eV": 300000.54592199187,
+        "current_uA": 1.9530567858466757e-06,
+        "effective_rays": 3295.750008305856
+      },
+      {
+        "mode_id": 81,
+        "energy_eV": 300000.55094983015,
+        "current_uA": 1.943691278558168e-06,
+        "effective_rays": 1060.620381127197
+      },
+      {
+        "mode_id": 82,
+        "energy_eV": 300000.56466126855,
+        "current_uA": 1.9404309526718616e-06,
+        "effective_rays": 851.5654959876505
+      },
+      {
+        "mode_id": 83,
+        "energy_eV": 300000.57018754544,
+        "current_uA": 1.946653339952963e-06,
+        "effective_rays": 1374.9734641374864
+      },
+      {
+        "mode_id": 84,
+        "energy_eV": 300000.57949035225,
+        "current_uA": 1.94504420283382e-06,
+        "effective_rays": 1077.6810967505785
+      },
+      {
+        "mode_id": 85,
+        "energy_eV": 300000.58585405466,
+        "current_uA": 1.9485833324039292e-06,
+        "effective_rays": 2568.8031888188043
+      },
+      {
+        "mode_id": 86,
+        "energy_eV": 300000.59191343514,
+        "current_uA": 1.9417743655526672e-06,
+        "effective_rays": 947.8226104561774
+      },
+      {
+        "mode_id": 87,
+        "energy_eV": 300000.5995226593,
+        "current_uA": 1.9511219019626373e-06,
+        "effective_rays": 1005.0881083564967
+      },
+      {
+        "mode_id": 88,
+        "energy_eV": 300000.6098890661,
+        "current_uA": 1.945097618371359e-06,
+        "effective_rays": 10704.43806869164
+      },
+      {
+        "mode_id": 89,
+        "energy_eV": 300000.62063807755,
+        "current_uA": 1.942201832646566e-06,
+        "effective_rays": 1048.8800950684313
+      },
+      {
+        "mode_id": 90,
+        "energy_eV": 300000.63174653926,
+        "current_uA": 1.953348232756089e-06,
+        "effective_rays": 4515.108925150001
+      },
+      {
+        "mode_id": 91,
+        "energy_eV": 300000.63994422497,
+        "current_uA": 1.9342096744215867e-06,
+        "effective_rays": 1350.7198873941666
+      },
+      {
+        "mode_id": 92,
+        "energy_eV": 300000.65060296375,
+        "current_uA": 1.949978231063778e-06,
+        "effective_rays": 860.691755065867
+      },
+      {
+        "mode_id": 93,
+        "energy_eV": 300000.65682003263,
+        "current_uA": 1.9489705014360076e-06,
+        "effective_rays": 5413.509493777892
+      },
+      {
+        "mode_id": 94,
+        "energy_eV": 300000.6664036664,
+        "current_uA": 1.9493474552892202e-06,
+        "effective_rays": 874.9076159932902
+      },
+      {
+        "mode_id": 95,
+        "energy_eV": 300000.6761430005,
+        "current_uA": 1.9362406208897443e-06,
+        "effective_rays": 1275.1164877866258
+      },
+      {
+        "mode_id": 96,
+        "energy_eV": 300000.6900590907,
+        "current_uA": 1.9525195057103835e-06,
+        "effective_rays": 1171.9916505337364
+      },
+      {
+        "mode_id": 97,
+        "energy_eV": 300000.70088433335,
+        "current_uA": 1.9440668361316384e-06,
+        "effective_rays": 3980.1313017498896
+      },
+      {
+        "mode_id": 98,
+        "energy_eV": 300000.71625886456,
+        "current_uA": 1.9404580190181296e-06,
+        "effective_rays": 1008.3799728629544
+      },
+      {
+        "mode_id": 99,
+        "energy_eV": 300000.7269162977,
+        "current_uA": 1.9479343181866706e-06,
+        "effective_rays": 565.8787838690677
+      },
+      {
+        "mode_id": 100,
+        "energy_eV": 300000.74363081594,
+        "current_uA": 1.942947679666891e-06,
+        "effective_rays": 3128.9555132727114
+      },
+      {
+        "mode_id": 101,
+        "energy_eV": 300000.75234779576,
+        "current_uA": 1.9542168634325587e-06,
+        "effective_rays": 1580.081194363347
+      },
+      {
+        "mode_id": 102,
+        "energy_eV": 300000.7639459884,
+        "current_uA": 1.9188524513071426e-06,
+        "effective_rays": 1551.9849121850298
+      },
+      {
+        "mode_id": 103,
+        "energy_eV": 300000.77797244384,
+        "current_uA": 1.9736068462907526e-06,
+        "effective_rays": 807.7806241856161
+      },
+      {
+        "mode_id": 104,
+        "energy_eV": 300000.7952588618,
+        "current_uA": 1.941489590417629e-06,
+        "effective_rays": 917.0058293427613
+      },
+      {
+        "mode_id": 105,
+        "energy_eV": 300000.8105706463,
+        "current_uA": 1.9443395112813297e-06,
+        "effective_rays": 1983.7622921081843
+      },
+      {
+        "mode_id": 106,
+        "energy_eV": 300000.8293277496,
+        "current_uA": 1.9417954362478246e-06,
+        "effective_rays": 1324.456760817116
+      },
+      {
+        "mode_id": 107,
+        "energy_eV": 300000.84746426984,
+        "current_uA": 1.950334787343616e-06,
+        "effective_rays": 1095.6801784341578
+      },
+      {
+        "mode_id": 108,
+        "energy_eV": 300000.86780225806,
+        "current_uA": 1.9434575944734506e-06,
+        "effective_rays": 1498.6563061240738
+      },
+      {
+        "mode_id": 109,
+        "energy_eV": 300000.8826367196,
+        "current_uA": 1.948019456710596e-06,
+        "effective_rays": 1103.544311071658
+      },
+      {
+        "mode_id": 110,
+        "energy_eV": 300000.89967129007,
+        "current_uA": 1.943868391223297e-06,
+        "effective_rays": 1135.5641191366478
+      },
+      {
+        "mode_id": 111,
+        "energy_eV": 300000.91917002713,
+        "current_uA": 1.9388853466035857e-06,
+        "effective_rays": 1447.5371924227304
+      },
+      {
+        "mode_id": 112,
+        "energy_eV": 300000.94120179635,
+        "current_uA": 1.943560748666194e-06,
+        "effective_rays": 944.9561764875926
+      },
+      {
+        "mode_id": 113,
+        "energy_eV": 300000.9565398451,
+        "current_uA": 1.95912865722301e-06,
+        "effective_rays": 1323.8985690127404
+      },
+      {
+        "mode_id": 114,
+        "energy_eV": 300000.97890378634,
+        "current_uA": 1.942959247984792e-06,
+        "effective_rays": 1396.4325548017214
+      },
+      {
+        "mode_id": 115,
+        "energy_eV": 300001.0031914232,
+        "current_uA": 1.9421405794813302e-06,
+        "effective_rays": 506.7475463903414
+      },
+      {
+        "mode_id": 116,
+        "energy_eV": 300001.03365918226,
+        "current_uA": 1.9504569721403216e-06,
+        "effective_rays": 665.6669651978948
+      },
+      {
+        "mode_id": 117,
+        "energy_eV": 300001.0717111152,
+        "current_uA": 1.9444141096448883e-06,
+        "effective_rays": 875.5827410926317
+      },
+      {
+        "mode_id": 118,
+        "energy_eV": 300001.1048125989,
+        "current_uA": 1.941555156746903e-06,
+        "effective_rays": 794.0213819178566
+      },
+      {
+        "mode_id": 119,
+        "energy_eV": 300001.15017960465,
+        "current_uA": 1.9511105864728688e-06,
+        "effective_rays": 594.7509720212912
+      },
+      {
+        "mode_id": 120,
+        "energy_eV": 300001.18195776484,
+        "current_uA": 1.928044292670957e-06,
+        "effective_rays": 613.8687255497598
+      },
+      {
+        "mode_id": 121,
+        "energy_eV": 300001.2224299888,
+        "current_uA": 1.958007023095303e-06,
+        "effective_rays": 461.94506702501985
+      },
+      {
+        "mode_id": 122,
+        "energy_eV": 300001.2688685436,
+        "current_uA": 1.9474037490583243e-06,
+        "effective_rays": 422.8268755759893
+      },
+      {
+        "mode_id": 123,
+        "energy_eV": 300001.33101989224,
+        "current_uA": 1.9466686846570018e-06,
+        "effective_rays": 456.93226489968015
+      },
+      {
+        "mode_id": 124,
+        "energy_eV": 300001.40361193917,
+        "current_uA": 1.9466276034515096e-06,
+        "effective_rays": 781.2013508359253
+      },
+      {
+        "mode_id": 125,
+        "energy_eV": 300001.4779658774,
+        "current_uA": 1.9467754435787095e-06,
+        "effective_rays": 515.6223311087779
+      },
+      {
+        "mode_id": 126,
+        "energy_eV": 300001.6095444679,
+        "current_uA": 1.9450015500687985e-06,
+        "effective_rays": 486.83637354971813
+      },
+      {
+        "mode_id": 127,
+        "energy_eV": 300002.19211296656,
+        "current_uA": 1.9457702938215167e-06,
+        "effective_rays": 520.3650404992368
+      }
+    ],
+    "tails": {
+      "0.25": {
+        "radius_nm": 0.25,
+        "fraction": 0.029416734476543346,
+        "current_pA": 7.3263332452656265,
+        "subpixel_fraction": 0.02943865528508075,
+        "peak_ratio": 0.00042641433862982683,
+        "peak_pA_nm2": 58.752661058854336
+      },
+      "0.50": {
+        "radius_nm": 0.5,
+        "fraction": 0.012851298009041683,
+        "current_pA": 3.200657500700316,
+        "subpixel_fraction": 0.012848753624718805,
+        "peak_ratio": 4.112655537894586e-05,
+        "peak_pA_nm2": 5.6665415531324586
+      },
+      "0.75": {
+        "radius_nm": 0.75,
+        "fraction": 0.00839938768119718,
+        "current_pA": 2.0918947770255842,
+        "subpixel_fraction": 0.00840015651971861,
+        "peak_ratio": 1.2044983234713005e-05,
+        "peak_pA_nm2": 1.6595943272513016
+      },
+      "1.00": {
+        "radius_nm": 1.0,
+        "fraction": 0.006200820319416794,
+        "current_pA": 1.5443344362470552,
+        "subpixel_fraction": 0.006200123818323282,
+        "peak_ratio": 5.973741432185377e-06,
+        "peak_pA_nm2": 0.8230802152342837
+      }
+    },
+    "landings_sha256": "42db6245d7de43ff9fc8d8a2b3bac7561d40db8d13e1108f5ca478be21407fc9"
+  },
+  "after": {
+    "schema": "large-angle-mapped-pupil-v1",
+    "pixels": 1536,
+    "pitch_nm": 0.004,
+    "rays": 1066542,
+    "modes": 128,
+    "map_order": 10,
+    "phase_order": 14,
+    "chromatic_order": 5,
+    "smoothing_scale": 1.0,
+    "include_residuals": true,
+    "sample_pA": 249.05324726330792,
+    "energy_eV": 300000.5465058567,
+    "energy_sigma_eV": 0.3370766243366019,
+    "axial_field_T": -14.948972105127316,
+    "origin_xy_nm": [
+      0.0033379299852969815,
+      -0.005246828758582922
+    ],
+    "incident_slope_radius": 0.00019523174680818517,
+    "map_condition": 33709.08758291765,
+    "residual_rms_nm": 0.006617052959698905,
+    "max_phase_step_rad": 0.32632456756569184,
+    "min_jacobian": 284.05995572036335,
+    "folded": false,
+    "phase_residual_rms_nm": 0.000435583867734666,
+    "warnings": [],
+    "model": "Single mapped incident disk. Local symmetric Bz gauge. Energy modes are incoherent. The empirical support and residual translations are model assumptions.",
+    "centroid_xy_nm": [
+      3.115660702985297e-05,
+      4.1122691684575955e-06
+    ],
+    "peak_xy_nm": [
+      0.0,
+      0.0
+    ],
+    "boundary_fraction": 0.00039103470267842777,
+    "d50_nm": 0.04851019910889151,
+    "d80_nm": 0.13482309008095814,
+    "d95_nm": 0.34817999496796087,
+    "fwhm_nm": 0.030925728804563027,
+    "fwhm_min_nm": 0.030878519024467158,
+    "fwhm_max_nm": 0.03097775438167842,
+    "fwhm_x_nm": 0.030910919094081175,
+    "fwhm_y_nm": 0.030943789646923903,
+    "outside_05_fraction": 0.02881250266970552,
+    "outside_10_fraction": 0.012636018395670832,
+    "outside_05_peak_ratio": 0.0004023413245320771,
+    "third_harmonic_fraction": 0.017579429769715195,
+    "alpha50_mrad": 24.174110874799748,
+    "alpha95_mrad": 35.81364468628554,
+    "alpha99_mrad": 38.27847687817899,
+    "angular_axis_xyz": [
+      4.785862405296748e-06,
+      4.816726986583086e-06,
+      0.9999999999769473
+    ],
+    "spectral_edge_mrad": 39.635071171112735,
+    "min_effective_rays_per_channel": 422.8268755759893,
+    "channels": [
+      {
+        "mode_id": 0,
+        "energy_eV": 300000.20172712544,
+        "current_uA": 1.94508884908845e-06,
+        "effective_rays": 6265.659390901699
+      },
+      {
+        "mode_id": 1,
+        "energy_eV": 300000.20467575494,
+        "current_uA": 1.9461445556732902e-06,
+        "effective_rays": 6585.5925140016525
+      },
+      {
+        "mode_id": 2,
+        "energy_eV": 300000.20747162437,
+        "current_uA": 1.9458636911592977e-06,
+        "effective_rays": 5807.353108972987
+      },
+      {
+        "mode_id": 3,
+        "energy_eV": 300000.2103406349,
+        "current_uA": 1.945963485339273e-06,
+        "effective_rays": 7077.667669280983
+      },
+      {
+        "mode_id": 4,
+        "energy_eV": 300000.2131758228,
+        "current_uA": 1.9396061143048886e-06,
+        "effective_rays": 5066.449853191188
+      },
+      {
+        "mode_id": 5,
+        "energy_eV": 300000.215930827,
+        "current_uA": 1.9508711083125302e-06,
+        "effective_rays": 6775.759183911066
+      },
+      {
+        "mode_id": 6,
+        "energy_eV": 300000.2190801187,
+        "current_uA": 1.946928656757105e-06,
+        "effective_rays": 7794.98011296389
+      },
+      {
+        "mode_id": 7,
+        "energy_eV": 300000.22293435625,
+        "current_uA": 1.9440052235641167e-06,
+        "effective_rays": 6340.0429671579395
+      },
+      {
+        "mode_id": 8,
+        "energy_eV": 300000.22549431963,
+        "current_uA": 1.9460004893770005e-06,
+        "effective_rays": 6295.3901577180095
+      },
+      {
+        "mode_id": 9,
+        "energy_eV": 300000.2288657817,
+        "current_uA": 1.94577018559779e-06,
+        "effective_rays": 6686.073482339075
+      },
+      {
+        "mode_id": 10,
+        "energy_eV": 300000.23165017983,
+        "current_uA": 1.9460867268599216e-06,
+        "effective_rays": 5710.1964385354995
+      },
+      {
+        "mode_id": 11,
+        "energy_eV": 300000.2341322474,
+        "current_uA": 1.946143892028496e-06,
+        "effective_rays": 6023.356187362066
+      },
+      {
+        "mode_id": 12,
+        "energy_eV": 300000.23711579497,
+        "current_uA": 1.9463117534949265e-06,
+        "effective_rays": 7377.90826956514
+      },
+      {
+        "mode_id": 13,
+        "energy_eV": 300000.23983075505,
+        "current_uA": 1.94587029559309e-06,
+        "effective_rays": 5188.863404562021
+      },
+      {
+        "mode_id": 14,
+        "energy_eV": 300000.2426998372,
+        "current_uA": 1.9425713389497495e-06,
+        "effective_rays": 4894.624668016221
+      },
+      {
+        "mode_id": 15,
+        "energy_eV": 300000.2456787118,
+        "current_uA": 1.9480200400900837e-06,
+        "effective_rays": 6009.729736910628
+      },
+      {
+        "mode_id": 16,
+        "energy_eV": 300000.2484355455,
+        "current_uA": 1.946666626084373e-06,
+        "effective_rays": 6653.244454506067
+      },
+      {
+        "mode_id": 17,
+        "energy_eV": 300000.2513694464,
+        "current_uA": 1.9465498150827834e-06,
+        "effective_rays": 5522.296324978632
+      },
+      {
+        "mode_id": 18,
+        "energy_eV": 300000.2539059687,
+        "current_uA": 1.9445120941732333e-06,
+        "effective_rays": 6342.666098266791
+      },
+      {
+        "mode_id": 19,
+        "energy_eV": 300000.2568534106,
+        "current_uA": 1.944625097220795e-06,
+        "effective_rays": 5958.835479105639
+      },
+      {
+        "mode_id": 20,
+        "energy_eV": 300000.25998500746,
+        "current_uA": 1.9470233156934656e-06,
+        "effective_rays": 6000.974456916364
+      },
+      {
+        "mode_id": 21,
+        "energy_eV": 300000.26328784414,
+        "current_uA": 1.945195911347013e-06,
+        "effective_rays": 7406.162777035144
+      },
+      {
+        "mode_id": 22,
+        "energy_eV": 300000.26702185546,
+        "current_uA": 1.9472397469602966e-06,
+        "effective_rays": 6708.2085014534905
+      },
+      {
+        "mode_id": 23,
+        "energy_eV": 300000.2706018553,
+        "current_uA": 1.9429586020775105e-06,
+        "effective_rays": 5764.9429367648045
+      },
+      {
+        "mode_id": 24,
+        "energy_eV": 300000.27386663045,
+        "current_uA": 1.9503563059800334e-06,
+        "effective_rays": 6433.383657024211
+      },
+      {
+        "mode_id": 25,
+        "energy_eV": 300000.2772111015,
+        "current_uA": 1.940285144064522e-06,
+        "effective_rays": 6428.905159967779
+      },
+      {
+        "mode_id": 26,
+        "energy_eV": 300000.28102482634,
+        "current_uA": 1.9463961739582015e-06,
+        "effective_rays": 6656.478327589746
+      },
+      {
+        "mode_id": 27,
+        "energy_eV": 300000.2849185861,
+        "current_uA": 1.947454187292747e-06,
+        "effective_rays": 5747.969558624311
+      },
+      {
+        "mode_id": 28,
+        "energy_eV": 300000.28838685964,
+        "current_uA": 1.945460248769451e-06,
+        "effective_rays": 6919.400843384953
+      },
+      {
+        "mode_id": 29,
+        "energy_eV": 300000.2916258059,
+        "current_uA": 1.945479082610711e-06,
+        "effective_rays": 6839.357989760049
+      },
+      {
+        "mode_id": 30,
+        "energy_eV": 300000.295043894,
+        "current_uA": 1.946913946685197e-06,
+        "effective_rays": 6262.559639388882
+      },
+      {
+        "mode_id": 31,
+        "energy_eV": 300000.29804593604,
+        "current_uA": 1.942175828283283e-06,
+        "effective_rays": 5928.022682374732
+      },
+      {
+        "mode_id": 32,
+        "energy_eV": 300000.30224157235,
+        "current_uA": 1.9487031936190702e-06,
+        "effective_rays": 6330.364539486282
+      },
+      {
+        "mode_id": 33,
+        "energy_eV": 300000.30603232345,
+        "current_uA": 1.9447296788149173e-06,
+        "effective_rays": 6417.09935897082
+      },
+      {
+        "mode_id": 34,
+        "energy_eV": 300000.30968296656,
+        "current_uA": 1.9459603410300393e-06,
+        "effective_rays": 5950.409527264015
+      },
+      {
+        "mode_id": 35,
+        "energy_eV": 300000.31414375483,
+        "current_uA": 1.946181559711017e-06,
+        "effective_rays": 5903.192442595041
+      },
+      {
+        "mode_id": 36,
+        "energy_eV": 300000.3179270503,
+        "current_uA": 1.9468392749649494e-06,
+        "effective_rays": 7206.656018555329
+      },
+      {
+        "mode_id": 37,
+        "energy_eV": 300000.32187546836,
+        "current_uA": 1.9425490449839305e-06,
+        "effective_rays": 6445.168096624268
+      },
+      {
+        "mode_id": 38,
+        "energy_eV": 300000.32601877855,
+        "current_uA": 1.947543569084902e-06,
+        "effective_rays": 6116.023443103687
+      },
+      {
+        "mode_id": 39,
+        "energy_eV": 300000.3300031845,
+        "current_uA": 1.946019323218261e-06,
+        "effective_rays": 6229.111321827767
+      },
+      {
+        "mode_id": 40,
+        "energy_eV": 300000.3343886479,
+        "current_uA": 1.9437222654487253e-06,
+        "effective_rays": 5143.243717078886
+      },
+      {
+        "mode_id": 41,
+        "energy_eV": 300000.3386419237,
+        "current_uA": 1.946856611509023e-06,
+        "effective_rays": 4750.778196629088
+      },
+      {
+        "mode_id": 42,
+        "energy_eV": 300000.3428496823,
+        "current_uA": 1.9467900415197554e-06,
+        "effective_rays": 7141.1010493757685
+      },
+      {
+        "mode_id": 43,
+        "energy_eV": 300000.34724896203,
+        "current_uA": 1.943776736804553e-06,
+        "effective_rays": 6665.922283550764
+      },
+      {
+        "mode_id": 44,
+        "energy_eV": 300000.35130961245,
+        "current_uA": 1.948598335443195e-06,
+        "effective_rays": 5327.301644969197
+      },
+      {
+        "mode_id": 45,
+        "energy_eV": 300000.3557773677,
+        "current_uA": 1.9456217581839662e-06,
+        "effective_rays": 4287.280485248556
+      },
+      {
+        "mode_id": 46,
+        "energy_eV": 300000.35903637216,
+        "current_uA": 1.942913602882957e-06,
+        "effective_rays": 4356.105780114734
+      },
+      {
+        "mode_id": 47,
+        "energy_eV": 300000.3642662788,
+        "current_uA": 1.947997082479471e-06,
+        "effective_rays": 7594.941644926399
+      },
+      {
+        "mode_id": 48,
+        "energy_eV": 300000.36746069003,
+        "current_uA": 1.945453470420924e-06,
+        "effective_rays": 5947.910398692962
+      },
+      {
+        "mode_id": 49,
+        "energy_eV": 300000.3720681164,
+        "current_uA": 1.9481493963144657e-06,
+        "effective_rays": 5242.119628960494
+      },
+      {
+        "mode_id": 50,
+        "energy_eV": 300000.37578582915,
+        "current_uA": 1.943514042487027e-06,
+        "effective_rays": 5367.078440840638
+      },
+      {
+        "mode_id": 51,
+        "energy_eV": 300000.3815492076,
+        "current_uA": 1.939246161333938e-06,
+        "effective_rays": 2982.0977711770797
+      },
+      {
+        "mode_id": 52,
+        "energy_eV": 300000.3873199321,
+        "current_uA": 1.9586909249009225e-06,
+        "effective_rays": 1687.6641306616816
+      },
+      {
+        "mode_id": 53,
+        "energy_eV": 300000.3928690735,
+        "current_uA": 1.93428977179758e-06,
+        "effective_rays": 8787.215703893067
+      },
+      {
+        "mode_id": 54,
+        "energy_eV": 300000.39711126836,
+        "current_uA": 1.9482924831506368e-06,
+        "effective_rays": 8062.072049051757
+      },
+      {
+        "mode_id": 55,
+        "energy_eV": 300000.402904036,
+        "current_uA": 1.948148558754937e-06,
+        "effective_rays": 4017.287827641876
+      },
+      {
+        "mode_id": 56,
+        "energy_eV": 300000.4066309579,
+        "current_uA": 1.942430764792163e-06,
+        "effective_rays": 10425.109456026279
+      },
+      {
+        "mode_id": 57,
+        "energy_eV": 300000.4107925146,
+        "current_uA": 1.95046700227789e-06,
+        "effective_rays": 7454.145463227643
+      },
+      {
+        "mode_id": 58,
+        "energy_eV": 300000.4150622535,
+        "current_uA": 1.9424368794958966e-06,
+        "effective_rays": 11564.434437729462
+      },
+      {
+        "mode_id": 59,
+        "energy_eV": 300000.419670979,
+        "current_uA": 1.954497508335883e-06,
+        "effective_rays": 5845.601270515044
+      },
+      {
+        "mode_id": 60,
+        "energy_eV": 300000.4229895363,
+        "current_uA": 1.933837237863129e-06,
+        "effective_rays": 4837.544377822196
+      },
+      {
+        "mode_id": 61,
+        "energy_eV": 300000.428084899,
+        "current_uA": 1.9470578226811475e-06,
+        "effective_rays": 2861.8972160311673
+      },
+      {
+        "mode_id": 62,
+        "energy_eV": 300000.435842777,
+        "current_uA": 1.9476096454369753e-06,
+        "effective_rays": 4845.533967150574
+      },
+      {
+        "mode_id": 63,
+        "energy_eV": 300000.44145181926,
+        "current_uA": 1.942590990057798e-06,
+        "effective_rays": 3297.6538478261723
+      },
+      {
+        "mode_id": 64,
+        "energy_eV": 300000.44713970495,
+        "current_uA": 1.9491603410529327e-06,
+        "effective_rays": 7731.925543502687
+      },
+      {
+        "mode_id": 65,
+        "energy_eV": 300000.45044111623,
+        "current_uA": 1.943671491565637e-06,
+        "effective_rays": 5674.656822331216
+      },
+      {
+        "mode_id": 66,
+        "energy_eV": 300000.45629321464,
+        "current_uA": 1.9496055114612058e-06,
+        "effective_rays": 3865.88628809515
+      },
+      {
+        "mode_id": 67,
+        "energy_eV": 300000.46216917766,
+        "current_uA": 1.9390936597538315e-06,
+        "effective_rays": 1140.43531497463
+      },
+      {
+        "mode_id": 68,
+        "energy_eV": 300000.4678597582,
+        "current_uA": 1.9557519657211458e-06,
+        "effective_rays": 6254.1597639995025
+      },
+      {
+        "mode_id": 69,
+        "energy_eV": 300000.47475518123,
+        "current_uA": 1.942479267251982e-06,
+        "effective_rays": 5645.56991135092
+      },
+      {
+        "mode_id": 70,
+        "energy_eV": 300000.4799089857,
+        "current_uA": 1.940003963735205e-06,
+        "effective_rays": 9851.309807330745
+      },
+      {
+        "mode_id": 71,
+        "energy_eV": 300000.48439890845,
+        "current_uA": 1.950018102382732e-06,
+        "effective_rays": 4372.486050821869
+      },
+      {
+        "mode_id": 72,
+        "energy_eV": 300000.492425972,
+        "current_uA": 1.9480144582571164e-06,
+        "effective_rays": 3389.479438303193
+      },
+      {
+        "mode_id": 73,
+        "energy_eV": 300000.4968014952,
+        "current_uA": 1.942481684482976e-06,
+        "effective_rays": 4340.616704305546
+      },
+      {
+        "mode_id": 74,
+        "energy_eV": 300000.5053290912,
+        "current_uA": 1.9460192394920746e-06,
+        "effective_rays": 2622.0862528995167
+      },
+      {
+        "mode_id": 75,
+        "energy_eV": 300000.5105272808,
+        "current_uA": 1.9515818407658104e-06,
+        "effective_rays": 4314.241055711146
+      },
+      {
+        "mode_id": 76,
+        "energy_eV": 300000.5187760485,
+        "current_uA": 1.947924452499993e-06,
+        "effective_rays": 737.9366247131973
+      },
+      {
+        "mode_id": 77,
+        "energy_eV": 300000.5244142266,
+        "current_uA": 1.938782512133302e-06,
+        "effective_rays": 2701.676221965981
+      },
+      {
+        "mode_id": 78,
+        "energy_eV": 300000.5295240344,
+        "current_uA": 1.944381063276049e-06,
+        "effective_rays": 835.3055312657225
+      },
+      {
+        "mode_id": 79,
+        "energy_eV": 300000.5373846828,
+        "current_uA": 1.9460564377372754e-06,
+        "effective_rays": 5009.389229965109
+      },
+      {
+        "mode_id": 80,
+        "energy_eV": 300000.54592199187,
+        "current_uA": 1.9530567858466757e-06,
+        "effective_rays": 3295.750008305856
+      },
+      {
+        "mode_id": 81,
+        "energy_eV": 300000.55094983015,
+        "current_uA": 1.943691278558168e-06,
+        "effective_rays": 1060.620381127197
+      },
+      {
+        "mode_id": 82,
+        "energy_eV": 300000.56466126855,
+        "current_uA": 1.9404309526718616e-06,
+        "effective_rays": 851.5654959876505
+      },
+      {
+        "mode_id": 83,
+        "energy_eV": 300000.57018754544,
+        "current_uA": 1.946653339952963e-06,
+        "effective_rays": 1374.9734641374864
+      },
+      {
+        "mode_id": 84,
+        "energy_eV": 300000.57949035225,
+        "current_uA": 1.94504420283382e-06,
+        "effective_rays": 1077.6810967505785
+      },
+      {
+        "mode_id": 85,
+        "energy_eV": 300000.58585405466,
+        "current_uA": 1.9485833324039292e-06,
+        "effective_rays": 2568.8031888188043
+      },
+      {
+        "mode_id": 86,
+        "energy_eV": 300000.59191343514,
+        "current_uA": 1.9417743655526672e-06,
+        "effective_rays": 947.8226104561774
+      },
+      {
+        "mode_id": 87,
+        "energy_eV": 300000.5995226593,
+        "current_uA": 1.9511219019626373e-06,
+        "effective_rays": 1005.0881083564967
+      },
+      {
+        "mode_id": 88,
+        "energy_eV": 300000.6098890661,
+        "current_uA": 1.945097618371359e-06,
+        "effective_rays": 10704.43806869164
+      },
+      {
+        "mode_id": 89,
+        "energy_eV": 300000.62063807755,
+        "current_uA": 1.942201832646566e-06,
+        "effective_rays": 1048.8800950684313
+      },
+      {
+        "mode_id": 90,
+        "energy_eV": 300000.63174653926,
+        "current_uA": 1.953348232756089e-06,
+        "effective_rays": 4515.108925150001
+      },
+      {
+        "mode_id": 91,
+        "energy_eV": 300000.63994422497,
+        "current_uA": 1.9342096744215867e-06,
+        "effective_rays": 1350.7198873941666
+      },
+      {
+        "mode_id": 92,
+        "energy_eV": 300000.65060296375,
+        "current_uA": 1.949978231063778e-06,
+        "effective_rays": 860.691755065867
+      },
+      {
+        "mode_id": 93,
+        "energy_eV": 300000.65682003263,
+        "current_uA": 1.9489705014360076e-06,
+        "effective_rays": 5413.509493777892
+      },
+      {
+        "mode_id": 94,
+        "energy_eV": 300000.6664036664,
+        "current_uA": 1.9493474552892202e-06,
+        "effective_rays": 874.9076159932902
+      },
+      {
+        "mode_id": 95,
+        "energy_eV": 300000.6761430005,
+        "current_uA": 1.9362406208897443e-06,
+        "effective_rays": 1275.1164877866258
+      },
+      {
+        "mode_id": 96,
+        "energy_eV": 300000.6900590907,
+        "current_uA": 1.9525195057103835e-06,
+        "effective_rays": 1171.9916505337364
+      },
+      {
+        "mode_id": 97,
+        "energy_eV": 300000.70088433335,
+        "current_uA": 1.9440668361316384e-06,
+        "effective_rays": 3980.1313017498896
+      },
+      {
+        "mode_id": 98,
+        "energy_eV": 300000.71625886456,
+        "current_uA": 1.9404580190181296e-06,
+        "effective_rays": 1008.3799728629544
+      },
+      {
+        "mode_id": 99,
+        "energy_eV": 300000.7269162977,
+        "current_uA": 1.9479343181866706e-06,
+        "effective_rays": 565.8787838690677
+      },
+      {
+        "mode_id": 100,
+        "energy_eV": 300000.74363081594,
+        "current_uA": 1.942947679666891e-06,
+        "effective_rays": 3128.9555132727114
+      },
+      {
+        "mode_id": 101,
+        "energy_eV": 300000.75234779576,
+        "current_uA": 1.9542168634325587e-06,
+        "effective_rays": 1580.081194363347
+      },
+      {
+        "mode_id": 102,
+        "energy_eV": 300000.7639459884,
+        "current_uA": 1.9188524513071426e-06,
+        "effective_rays": 1551.9849121850298
+      },
+      {
+        "mode_id": 103,
+        "energy_eV": 300000.77797244384,
+        "current_uA": 1.9736068462907526e-06,
+        "effective_rays": 807.7806241856161
+      },
+      {
+        "mode_id": 104,
+        "energy_eV": 300000.7952588618,
+        "current_uA": 1.941489590417629e-06,
+        "effective_rays": 917.0058293427613
+      },
+      {
+        "mode_id": 105,
+        "energy_eV": 300000.8105706463,
+        "current_uA": 1.9443395112813297e-06,
+        "effective_rays": 1983.7622921081843
+      },
+      {
+        "mode_id": 106,
+        "energy_eV": 300000.8293277496,
+        "current_uA": 1.9417954362478246e-06,
+        "effective_rays": 1324.456760817116
+      },
+      {
+        "mode_id": 107,
+        "energy_eV": 300000.84746426984,
+        "current_uA": 1.950334787343616e-06,
+        "effective_rays": 1095.6801784341578
+      },
+      {
+        "mode_id": 108,
+        "energy_eV": 300000.86780225806,
+        "current_uA": 1.9434575944734506e-06,
+        "effective_rays": 1498.6563061240738
+      },
+      {
+        "mode_id": 109,
+        "energy_eV": 300000.8826367196,
+        "current_uA": 1.948019456710596e-06,
+        "effective_rays": 1103.544311071658
+      },
+      {
+        "mode_id": 110,
+        "energy_eV": 300000.89967129007,
+        "current_uA": 1.943868391223297e-06,
+        "effective_rays": 1135.5641191366478
+      },
+      {
+        "mode_id": 111,
+        "energy_eV": 300000.91917002713,
+        "current_uA": 1.9388853466035857e-06,
+        "effective_rays": 1447.5371924227304
+      },
+      {
+        "mode_id": 112,
+        "energy_eV": 300000.94120179635,
+        "current_uA": 1.943560748666194e-06,
+        "effective_rays": 944.9561764875926
+      },
+      {
+        "mode_id": 113,
+        "energy_eV": 300000.9565398451,
+        "current_uA": 1.95912865722301e-06,
+        "effective_rays": 1323.8985690127404
+      },
+      {
+        "mode_id": 114,
+        "energy_eV": 300000.97890378634,
+        "current_uA": 1.942959247984792e-06,
+        "effective_rays": 1396.4325548017214
+      },
+      {
+        "mode_id": 115,
+        "energy_eV": 300001.0031914232,
+        "current_uA": 1.9421405794813302e-06,
+        "effective_rays": 506.7475463903414
+      },
+      {
+        "mode_id": 116,
+        "energy_eV": 300001.03365918226,
+        "current_uA": 1.9504569721403216e-06,
+        "effective_rays": 665.6669651978948
+      },
+      {
+        "mode_id": 117,
+        "energy_eV": 300001.0717111152,
+        "current_uA": 1.9444141096448883e-06,
+        "effective_rays": 875.5827410926317
+      },
+      {
+        "mode_id": 118,
+        "energy_eV": 300001.1048125989,
+        "current_uA": 1.941555156746903e-06,
+        "effective_rays": 794.0213819178566
+      },
+      {
+        "mode_id": 119,
+        "energy_eV": 300001.15017960465,
+        "current_uA": 1.9511105864728688e-06,
+        "effective_rays": 594.7509720212912
+      },
+      {
+        "mode_id": 120,
+        "energy_eV": 300001.18195776484,
+        "current_uA": 1.928044292670957e-06,
+        "effective_rays": 613.8687255497598
+      },
+      {
+        "mode_id": 121,
+        "energy_eV": 300001.2224299888,
+        "current_uA": 1.958007023095303e-06,
+        "effective_rays": 461.94506702501985
+      },
+      {
+        "mode_id": 122,
+        "energy_eV": 300001.2688685436,
+        "current_uA": 1.9474037490583243e-06,
+        "effective_rays": 422.8268755759893
+      },
+      {
+        "mode_id": 123,
+        "energy_eV": 300001.33101989224,
+        "current_uA": 1.9466686846570018e-06,
+        "effective_rays": 456.93226489968015
+      },
+      {
+        "mode_id": 124,
+        "energy_eV": 300001.40361193917,
+        "current_uA": 1.9466276034515096e-06,
+        "effective_rays": 781.2013508359253
+      },
+      {
+        "mode_id": 125,
+        "energy_eV": 300001.4779658774,
+        "current_uA": 1.9467754435787095e-06,
+        "effective_rays": 515.6223311087779
+      },
+      {
+        "mode_id": 126,
+        "energy_eV": 300001.6095444679,
+        "current_uA": 1.9450015500687985e-06,
+        "effective_rays": 486.83637354971813
+      },
+      {
+        "mode_id": 127,
+        "energy_eV": 300002.19211296656,
+        "current_uA": 1.9457702938215167e-06,
+        "effective_rays": 520.3650404992368
+      }
+    ],
+    "tails": {
+      "0.25": {
+        "radius_nm": 0.25,
+        "fraction": 0.028812502669705524,
+        "current_pA": 7.175847351672889,
+        "subpixel_fraction": 0.028834821408414896,
+        "peak_ratio": 0.00040234132453207717,
+        "peak_pA_nm2": 56.57111775861763
+      },
+      "0.50": {
+        "radius_nm": 0.5,
+        "fraction": 0.012636018395670834,
+        "current_pA": 3.1470414139207152,
+        "subpixel_fraction": 0.012632997321730826,
+        "peak_ratio": 4.2832614723327504e-05,
+        "peak_pA_nm2": 6.022470831801607
+      },
+      "0.75": {
+        "radius_nm": 0.75,
+        "fraction": 0.008276669765577001,
+        "current_pA": 2.061331481642994,
+        "subpixel_fraction": 0.008277069292279,
+        "peak_ratio": 1.2446002197890134e-05,
+        "peak_pA_nm2": 1.7499675351014625
+      },
+      "1.00": {
+        "radius_nm": 1.0,
+        "fraction": 0.006106737616045327,
+        "current_pA": 1.5209028334610804,
+        "subpixel_fraction": 0.00610590181077281,
+        "peak_ratio": 6.041626740578585e-06,
+        "peak_pA_nm2": 0.8494816638394682
+      }
+    },
+    "landings_sha256": "3e5ade65e94e731d8daf7954895bfc722307fdad57a6134e6eb31915031f1e52"
+  }
+}

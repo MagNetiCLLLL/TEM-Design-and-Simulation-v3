@@ -1,0 +1,159 @@
+{
+  "schema": "fem-illumination-v1",
+  "mode": "micro_probe",
+  "reference": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+  },
+  "geometry": "installed",
+  "seed": 1249,
+  "count": 4096,
+  "split": null,
+  "current_A": {
+    "probe_hp2_hexapole": 0.0,
+    "probe_hp1_hexapole": 0.0,
+    "probe_tl22_lens": 0.0,
+    "probe_tl21_lens": 152.3825033872776,
+    "adapter_lens": -58.05678479698041,
+    "probe_tl12_lens": -171.0,
+    "probe_hpol_hexapole_x": 0.0,
+    "probe_hpol_hexapole_y": 0.0,
+    "condenser_lens_1/physical-pack-0": -7.9402987020618845,
+    "condenser_lens_3/physical-pack-2": -3.3,
+    "mini_condenser/physical-pack-3": 829.7773725463812,
+    "objective_lens/physical-pack-4": -11.714,
+    "objective_lens/physical-pack-5": -11.714,
+    "probe_hpc_hexapole_x": 0.0,
+    "probe_hpc_hexapole_y": 0.0,
+    "qpolx": 0.0,
+    "qpoly": 0.0,
+    "condenser_lens_2/physical-pack-1": -21.194475205930246
+  },
+  "lenses_A": {
+    "C1": -7.9402987020618845,
+    "C2": -21.194475205930246,
+    "C3": -3.3,
+    "ADL": -58.05678479698041,
+    "TL22": 0.0,
+    "TL21": 152.3825033872776,
+    "TL12": -171.0,
+    "Mini": 829.7773725463812,
+    "OL": -11.714
+  },
+  "focus_calibration": null,
+  "round_only": true,
+  "field_sha256": "b99dfd9e1160e55dfc7259fdddbdcb67c5a4ec17f76aeaab970c4e3e41172ca8",
+  "effective_source_mm": 70.97082986362534,
+  "foil_diameter_um": 20.0,
+  "pencil": {
+    "crossings_mm": [
+      549.9224126315793,
+      733.5414668758722,
+      1178.9999999999998,
+      1338.9999780569497,
+      1522.6376081490382,
+      1596.4321191711006
+    ],
+    "edge_mrad": 4.6878786434013854e-14,
+    "diameter_um": 0.8344890404821381,
+    "focus_offset_nm": null,
+    "aperture_gain": 0.22396940358361245
+  },
+  "coupled": {
+    "schema": "installed-c12-coordinates-v1",
+    "spot_mm": 549.897,
+    "second_mm": 709.0,
+    "foil_gain": null,
+    "condition_number": 922.5302556754701,
+    "current_transform_a": [
+      [
+        0.23767623756975725,
+        392.68450596983416
+      ],
+      [
+        0.4256603006286372,
+        -219.26352021321193
+      ]
+    ],
+    "field_coordinates": [
+      -45.897926371998,
+      0.007559625361221611
+    ],
+    "target_units": [
+      "mm",
+      "mm"
+    ],
+    "differential_currents_a_per_target": [
+      [
+        1389.3988584269102,
+        -1.1288238250088045
+      ],
+      [
+        -775.7958594493878,
+        0.6323335289108304
+      ]
+    ],
+    "predicted_images_mm": [
+      549.9224126315793,
+      733.5414668758722
+    ],
+    "predicted_foil_gain": 0.22396940358361245,
+    "evaluations": 4,
+    "assumption": "Fixed linear permeability, original two windings, original windows and no thermal limits.",
+    "beam_iterations": [
+      {
+        "input_mm": [
+          549.897,
+          709.0
+        ],
+        "measured_mm": [
+          549.8715885931864,
+          690.3738358011478
+        ],
+        "currents_a": [
+          -11.117937044222595,
+          -19.478225407952735
+        ]
+      },
+      {
+        "input_mm": [
+          549.9224114068137,
+          727.6261641988522
+        ],
+        "measured_mm": [
+          549.8969987752935,
+          704.5104803023652
+        ],
+        "currents_a": [
+          -1.0325588408525157,
+          -25.063988326894002
+        ]
+      },
+      {
+        "input_mm": [
+          549.9224126315793,
+          733.541466875872
+        ],
+        "measured_mm": [
+          549.8969953384077,
+          708.9127236688264
+        ],
+        "currents_a": [
+          -7.9402987020618845,
+          -21.194475205930246
+        ]
+      }
+    ],
+    "achieved_mm": [
+      549.8969953384077,
+      708.9127236688264
+    ],
+    "pencil_inputs_mm": [
+      549.9224126315793,
+      733.541466875872
+    ]
+  }
+}

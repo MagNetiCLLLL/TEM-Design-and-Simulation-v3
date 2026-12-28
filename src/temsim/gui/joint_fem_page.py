@@ -11,6 +11,7 @@ import pyqtgraph as pg
 from PySide6.QtCore import QObject, QProcess, QRunnable, Qt, QThreadPool, Signal, Slot, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QHBoxLayout,
     QLabel,
@@ -21,14 +22,26 @@ from PySide6.QtWidgets import (
 
 from temsim.branding import application_cache_root
 from temsim.gui.projection_angle_controls import ProjectionAngleControls
+from temsim.gui.projector_controls import ProjectorBar
 from temsim.gui.transverse_projection import project_transverse_values, projection_axis_name
 from temsim.fem.profiles import (CURRENT_FIELD_STATUS, TIP_PAIR_SCHEMA, default_c1_fem_profile, default_fem_profile, input_file,
                               load_profile, validate_active_fem_profile, validate_gun_handoff)
 from temsim.paths import bundled_root
 
 
+def _trial_excitation(plan):
+    lines = ["Trial lens currents (A)"]
+    lines.extend(f"{lens}  {current:.7g}" for lens, current in plan["lenses_A"].items())
+    coils = plan.get("objective_field", {}).get("coil_at")
+    if coils:
+        lines.append("Auxiliary objective coils (A·turns)")
+        lines.extend(f"Coil {i}  {amp_turns:+.7g}" for i, amp_turns in enumerate(coils, 1))
+    return "\n".join(lines)
+
+
 def _probe_summary(result, shared_gap=False):
-    """Keep static geometric diagnostics distinct from calibration and wave resolution."""
+    """Keep geometric landings, reconstructed wave widths and calibration distinct."""
+    from temsim.gui.illumination_controls import objective_design, wave_probe_summary
     metrics = result.get("geometric_probe")
     if not metrics:
         return "Archived trace. Retrace for current interpolation and sampling diagnostics."
@@ -40,19 +53,55 @@ def _probe_summary(result, shared_gap=False):
         f"Effective rays {metrics['effective_rays']:.2f} of {metrics['sample']:,}   "
         "Sampling convergence unverified."
     ]
+    wave = wave_probe_summary(result)
+    if wave:
+        lines.append(wave)
     focus = metrics.get("linear_focus")
     if focus:
         lines.append(f"Tangent estimates from specimen (+ downstream)   "
                      f"RMS minimum {focus['rms_offset_nm']:+.4g} nm   "
                      f"D95 minimum {focus['d95_offset_nm']:+.4g} nm")
-    report = result.get("relative_crossovers", {})
+    from temsim.fem.illumination import MODE_REPORT
+    plan = result.get("illumination", {})
+    mode = plan.get("mode", "nano_probe")
+    report = result.get(MODE_REPORT.get(mode), {})
     diagnostics = report.get("relay_diagnostics", {}).get("positions", {})
     offsets = diagnostics.get("downstream_output", {}).get("waist_offset_mm", [])
     notes = []
     if len(offsets) == 1:
         notes.append(f"Output waist relative to virtual DP12 {offsets[0]:+.2f} mm.")
-    if shared_gap:
-        notes.append("C1 and C2 share a magnetic gap. Independent zoom is unverified.")
+    if mode == "nano_probe_large_angle":
+        correction = next((name for key, name in (
+            ("cc_correction", "Cc and sidelobe"),
+            ("threefold_correction", "threefold and chromatic"),
+            ("higher_order_correction", "higher-order aberration"),
+            ("large_angle_correction", "aberration"),
+        ) if plan.get(key) is not None), None)
+        if correction:
+            design = objective_design(plan)
+            if design:
+                correction = f"experimental {design}"
+            elif (plan.get("cc_correction") or {}).get("preserve_current"):
+                correction = "current-preserving Cc"
+            notes.append(f"Large Angle {correction} correction applied.")
+            if "c1_diameter_um" in plan:
+                notes.append(f"Fixed currents · C1 {plan['c1_diameter_um']:g} µm · C2 {plan['foil_diameter_um']:g} µm.")
+                if "seed" in plan:
+                    notes.append(f"Launch seed {plan['seed']}.")
+        elif plan.get("coupled"):
+            notes.append("Original Large Angle relay.")
+        intervals = report.get("intervals")
+        if intervals:
+            count = sum(len(row.get("waist_z_mm", ())) for row in intervals.values())
+            notes.append(f"Column crossovers {count} of 5   ·   {report.get('status', 'UNRESOLVED')}.")
+        else:
+            notes.append("Column crossover count unavailable.")
+    if plan.get("coupled"):
+        currents = plan["lenses_A"]
+        notes.append(f"Coordinated C1/C2   C1 {currents['C1']:+.8g} A   C2 {currents['C2']:+.8g} A   "
+                     f"Condition number {plan['coupled']['condition_number']:.4g}.")
+    elif shared_gap:
+        notes.append("C1 and C2 share a magnetic gap. Changing either current affects both images.")
     if notes:
         lines.append("  ".join(notes))
     return "\n".join(lines)
@@ -118,12 +167,15 @@ class _TraceLoad(QRunnable):
 class JointFEMPage(QWidget):
     status_changed = Signal(str)
     profile_changed = Signal(object)
+    illumination_changed = Signal()
 
     _RAY_GROUPS = (
         ("Intercepted in gun", "#94a3b8"),
         ("Intercepted by C2 exit", "#fb923c"),
         ("Intercepted after C2", "#facc15"),
         ("Reached specimen", "#60a5fa"),
+        ("Detector hit", "#34d399"),
+        ("Undetected", "#c084fc"),
     )
 
     def __init__(self, parent=None):
@@ -142,12 +194,14 @@ class JointFEMPage(QWidget):
         self._active = False
         self._load_token = None
         self._rebuild_destination = None
+        self._trial = None
+        self._trial_options = None
         self._rebuild_log = ""
         self.process.readyReadStandardOutput.connect(self._read_rebuild_output)
         layout = QVBoxLayout(self)
         controls = QHBoxLayout()
         layout.addLayout(controls)
-        controls.addWidget(QLabel("FEM working point"))
+        controls.addWidget(QLabel("FEM reference"))
         self.working_point = QComboBox()
         self.working_point.setAccessibleName("Joint FEM working point")
         self.working_point.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -162,6 +216,9 @@ class JointFEMPage(QWidget):
         self.retrace = QPushButton("Trace particles")
         self.retrace.clicked.connect(self._replay)
         controls.addWidget(self.retrace)
+        self.restore = QPushButton("Restore reference")
+        self.restore.clicked.connect(self.start)
+        controls.addWidget(self.restore)
         tools_row = QHBoxLayout()
         layout.addLayout(tools_row)
         self.open_folder = QPushButton("Open result folder")
@@ -181,7 +238,17 @@ class JointFEMPage(QWidget):
         self.view_probe.setToolTip("Inspect a saved specimen probe and diffraction pattern for this FEM reference.")
         self.view_probe.clicked.connect(self._view_probe)
         tools_row.addWidget(self.view_probe)
+        self.si110 = QPushButton("Si [110] HAADF…")
+        self.si110.clicked.connect(self._si110)
+        tools_row.addWidget(self.si110)
+        self.tem_camera = QPushButton("Si [110] TEM…")
+        self.tem_camera.setToolTip("Expose the pixelated camera with parallel TEM illumination in imaging or diffraction.")
+        self.tem_camera.clicked.connect(self._tem_camera)
+        tools_row.addWidget(self.tem_camera)
         tools_row.addStretch()
+        self.projector = ProjectorBar()
+        self.projector.changed.connect(self._overlay)
+        layout.addWidget(self.projector)
         self.status = QLabel()
         self.status.setWordWrap(True)
         self.status.setTextInteractionFlags(Qt.TextSelectableByMouse)
@@ -195,6 +262,10 @@ class JointFEMPage(QWidget):
         view_controls.addWidget(self.projection_controls)
         self.fit = QPushButton("Fit rays")
         view_controls.addWidget(self.fit)
+        self.arrivals = QCheckBox("Specimen arrivals only")
+        self.arrivals.setToolTip("Hide intercepted rays in the plot. Current and waists still use the full population.")
+        self.arrivals.toggled.connect(self._fit_rays)
+        view_controls.addWidget(self.arrivals)
         view_controls.addStretch()
         layout.addLayout(view_controls)
         self.plot = pg.PlotWidget(background="#050816")
@@ -219,10 +290,13 @@ class JointFEMPage(QWidget):
 
     def _clear_rays(self):
         self._close_probe()
+        self.projector.reset()
+        self.projection = None
         self.result = self.ray_paths = None
         self.probe_details.clear()
         self.plot.clear()
         self._curves.clear()
+        self.arrivals.setEnabled(False)
         self.fit.setEnabled(False)
         self.projection_controls.setEnabled(False)
 
@@ -230,8 +304,8 @@ class JointFEMPage(QWidget):
         self.plot.setLabel("left", projection_axis_name(angle), units="mm")
         if self.ray_paths is None:
             return
-        paths = self.ray_paths
         for group, curve in self._curves.items():
+            paths = self.ray_paths if group <= 3 else self.projection[1]
             xy = paths.xy_mm[paths.groups == group]
             projected = project_transverse_values(xy[:, :, 0], xy[:, :, 1], angle)
             # A NaN per row breaks the line between different source particles.
@@ -240,28 +314,67 @@ class JointFEMPage(QWidget):
             curve.setData(z, y, connect="finite")
 
     def _fit_rays(self):
-        if self._curves:
-            self.plot.getViewBox().autoRange(items=list(self._curves.values()), padding=0.03)
+        selected = self.arrivals.isChecked() and 3 in self._curves
+        for group, curve in self._curves.items():
+            curve.setVisible(not selected or group >= 3)
+            self.plot.plotItem.legend.getLabel(curve).setVisible(curve.isVisible())
+        visible = [curve for curve in self._curves.values() if curve.isVisible()]
+        if visible:
+            self.plot.getViewBox().autoRange(items=visible, padding=0.04)
+
+    def _overlay(self, projection):
+        if projection is None and self.projection is None:
+            return
+        self.projection = projection
+        if self.ray_paths is not None:
+            self.plot.clear()
+            self._draw_rays()
 
     def _draw_rays(self):
         self._curves = {}
         for group, (label, colour) in enumerate(self._RAY_GROUPS):
-            if np.any(self.ray_paths.groups == group):
+            if group > 3 and self.projection is None:
+                continue
+            paths = self.ray_paths if group <= 3 else self.projection[1]
+            if np.any(paths.groups == group):
                 self._curves[group] = self.plot.plot(pen=pg.mkPen(colour, width=1), name=label)
         self._project_rays(self.projection_controls.angle_deg)
         markers = [(self.result["gun_exit_z_mm"], "Gun exit")]
+        if "illumination" in self.result:
+            from temsim.fem.illumination import MODE_REPORT
+            from temsim.fem.profiles import input_file
+            request = load_profile(input_file(self.profile, "electrodes"))["request"]
+            for ring in request["rings"]:
+                if ring["key"] in ("condenser_aperture_2", "condenser_aperture_3"):
+                    markers.append((ring["stop_m"]*1000., f"C{ring['key'][-1]} aperture"))
+            report = self.result[MODE_REPORT[self.illumination_mode]]
+            for row in report["intervals"].values():
+                for waist in row["waist_z_mm"]:
+                    marker = pg.InfiniteLine(pos=waist, angle=90, movable=False,
+                                             pen=pg.mkPen("#34d399", style=Qt.PenStyle.DashLine))
+                    marker.setToolTip(f"Weighted waist at {waist:.3f} mm")
+                    self.plot.addItem(marker, ignoreBounds=True)
         labels = {"C2_exit": "C2 exit", "C3_mid": "C3", "ADL_mid": "ADL", "HP2_mid": "HP2"}
         for key, plane in self.result.get("planes", {}).items():
             if key in labels:
                 markers.append((plane[0], labels[key]))
-        markers.append((self.result["sample_z_mm"], "Specimen"))
+        markers.append((self.result["sample_z_mm"], "OL · specimen"))
+        if self.projection:
+            data, _ = self.projection
+            geometry = data["geometry"]
+            peaks = data["field"]["peak_z_mm"]
+            markers.extend((peaks[k], k) for k in ("DL", "IL", "P1", "P2"))
+            markers.append((geometry["planes_mm"]["projection_chamber_dpa_aperture"], "DPA"))
+            markers.append((geometry["detector_z_mm"], "HAADF" if geometry["detector"] == "haadf" else "Camera"))
         for index, (z, label) in enumerate(markers):
             marker = pg.InfiniteLine(pos=z, angle=90, movable=False, label=label,
                                      pen=pg.mkPen("#64748b", style=Qt.PenStyle.DotLine),
-                                     labelOpts={"position": .96 if index % 2 == 0 else .89,
-                                                "color": "#cbd5e1", "anchors": [(1, 1), (1, 1)]})
+                                     labelOpts={"position": .96 if index % 2 == 0 else .84,
+                                                "color": "#cbd5e1", "anchors": [(0 if index == 0 else 1, 1)]*2})
+            marker.setToolTip(f"{label}   {z:.4f} mm")
             self.plot.addItem(marker, ignoreBounds=True)
         self.fit.setEnabled(True)
+        self.arrivals.setEnabled(3 in self._curves)
         self.projection_controls.setEnabled(True)
         self._fit_rays()
 
@@ -303,8 +416,13 @@ class JointFEMPage(QWidget):
 
     def _geometry_saved(self):
         self._close_probe()
+        self.projector.reset()
+        self._overlay(None)
         self._outdated_profiles.add(self.total_field_manifest)
         self.retrace.setEnabled(False)
+        self.si110.setEnabled(False)
+        self.tem_camera.setEnabled(False)
+        self.illumination_changed.emit()
         self._set_status("Instrument geometry saved. Displayed trajectories use the previous FEM solution. Rebuild the fields for the edited instrument.")
 
     def _rebuild(self):
@@ -333,18 +451,25 @@ class JointFEMPage(QWidget):
                            str(destination), "--profile", str(self.total_field_manifest), "--settings", str(settings_file)])
 
     def _read_rebuild_output(self):
-        if self._rebuild_destination is not None:
+        if self._rebuild_destination is not None or self._trial is not None:
             chunk = bytes(self.process.readAllStandardOutput()).decode(errors="replace")
             self._rebuild_log = (self._rebuild_log + chunk)[-4000:]
             lines = self._rebuild_log.rstrip().splitlines()
             if lines:
-                self._set_status(f"Rebuilding FEM fields · {lines[-1][-400:]}")
+                action = "Tracing illumination" if self._trial is not None else "Rebuilding FEM fields"
+                self._set_status(f"{action} · {lines[-1][-400:]}")
 
     def _set_job_controls(self, enabled):
         ready = enabled and self.profile is not None
+        self.projector.setEnabled(ready and self.projector.inputs is not None)
+        self.restore.setVisible(self._trial_options is not None)
+        self.restore.setEnabled(enabled)
         self.retrace.setEnabled(ready and self.result is not None
                                 and self.total_field_manifest not in self._outdated_profiles)
-        self.view_probe.setEnabled(self.retrace.isEnabled())
+        self.view_probe.setEnabled(self.retrace.isEnabled() and not self._trial_options
+                                   and self.total_field_manifest.with_name("probe.npz").is_file())
+        self.si110.setEnabled(self.retrace.isEnabled())
+        self.tem_camera.setEnabled(self.retrace.isEnabled())
         self.rebuild.setEnabled(ready)
         self.edit_geometry.setEnabled(ready)
         self.working_point.setEnabled(enabled)
@@ -353,8 +478,10 @@ class JointFEMPage(QWidget):
         if self.process.state() != QProcess.NotRunning:
             return
         self._active = True
+        self._trial_options = None
         self._cancel_load()
         self._clear_rays()
+        self.illumination_changed.emit()
         self.open_folder.setEnabled(False)
         self.output = None
         selected = self.working_point.currentData()
@@ -382,6 +509,8 @@ class JointFEMPage(QWidget):
         job.signals.finished.connect(self._trace_loaded, Qt.QueuedConnection)
         self.retrace.setEnabled(False)
         self.view_probe.setEnabled(False)
+        self.si110.setEnabled(False)
+        self.tem_camera.setEnabled(False)
         self.rebuild.setEnabled(False)
         self.edit_geometry.setEnabled(False)
         self._set_status("Loading FEM particle trajectories for the selected working point…")
@@ -425,12 +554,104 @@ class JointFEMPage(QWidget):
             self.open_folder.setEnabled(True)
             if self.total_field_manifest in self._outdated_profiles:
                 self._geometry_saved()
+            else:
+                self.projector.bind(self.total_field_manifest, self.profile, result, tracks,
+                                    output if is_replay else None)
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             self._clear_rays()
             self._set_status(f"Unable to display FEM trajectories: {exc}")
 
+    @property
+    def illumination_mode(self):
+        return (self.result or {}).get("illumination", {}).get("mode", "nano_probe")
+
+    @property
+    def trial_directory(self):
+        if self._trial_options and self.total_field_manifest not in self._outdated_profiles:
+            return self.output
+        return None
+
+    def _tem_camera(self):
+        from temsim.gui.fem_tem_camera import TEMCameraDialog
+        mode = "diffraction" if self.projector.mode.currentData() == ("diffraction", "camera") else "imaging"
+        dialog = TEMCameraDialog(self.total_field_manifest, self.profile, self.trial_directory, self,
+                                 mode=mode, projector_model=self.projector.material.currentData())
+        dialog.exec()
+        dialog.deleteLater()
+
+    def _si110(self):
+        from temsim.gui.fem_si110 import Si110Dialog
+        length = self.projector.targets[("diffraction", "haadf")]
+        dialog = Si110Dialog(self.total_field_manifest, self.profile, self.trial_directory, self,
+                             camera_length=length, projector_model=self.projector.material.currentData())
+        dialog.exec()
+        dialog.deleteLater()
+
+    def apply_illumination(self, mode):
+        from temsim.gui.illumination_controls import FEMIlluminationDialog
+        if not self.retrace.isEnabled() or self.process.state() != QProcess.NotRunning:
+            self._set_status("Load a current FEM reference and finish its running job first.")
+            return
+        dialog = FEMIlluminationDialog(mode, self.profile, self.total_field_manifest, self)
+        if dialog.exec():
+            self._run_illumination(mode, dialog.arguments())
+
+    def _run_illumination(self, mode, options):
+        root = application_cache_root("fem_illumination") / uuid4().hex
+        self._trial = root / mode, mode, options
+        self._rebuild_log = ""
+        self._set_job_controls(False)
+        self._set_status("Tracing a new weighted population from the FEM emitter…")
+        script = bundled_root() / "tools/nanoprobe_total_field/illumination.py"
+        self.process.start(sys.executable, ["-u", str(script), str(root), "--profile",
+                                            str(self.total_field_manifest), *options])
+
+    def _show_illumination(self, directory, mode, options):
+        from temsim.fem.illumination import MODE_REPORT
+        from temsim.fem.ray_paths import FEMRayPaths
+        from temsim.fem.relay import reference
+        from temsim.gui.illumination_controls import MODES, objective_design, relay_label
+        report = load_profile(directory / "result.json")
+        plan = report["illumination"]
+        if (plan["mode"] != mode or plan["reference"] != reference(self.profile)
+                or plan["field_sha256"] != report["field_sha256"]
+                or report["emitted"] != plan["count"]):
+            raise ValueError("Mismatched illumination, source or field")
+        with np.load(directory / "paths.npz", allow_pickle=False) as files:
+            paths = FEMRayPaths(*(files[k] for k in ("z_mm", "xy_mm", "source_ids", "groups")))
+            if (str(files["field_sha"]) != report["field_sha256"]
+                    or paths.xy_mm.shape != (len(paths.groups), len(paths.z_mm), 2)
+                    or not np.allclose(paths.z_mm[[0,-1]], [report["gun_exit_z_mm"], report["sample_z_mm"]])):
+                raise ValueError("Trajectory and measurement identities differ")
+        details = _probe_summary(report, shared_gap=plan["geometry"] == "installed")
+        self._clear_rays()
+        self._trial_options = mode, options
+        self.output, self.result, self.ray_paths = directory, report, paths
+        self._draw_rays()
+        self.probe_details.setText(details)
+        self.open_folder.setEnabled(True)
+        self.retrace.setText("Retrace trial")
+        column = report[MODE_REPORT[mode]]
+        objective = objective_design(plan)
+        design = f"experimental {objective}" if objective else f"{plan['geometry']} geometry"
+        if "--relay" in options:
+            design += " + " + relay_label(mode, options)
+        self._set_status(
+            f"{MODES[mode]} · {design} · "
+            f"{plan['foil_diameter_um']:g} µm C2 · "
+            f"{report['emitted']:,} emitted · {report['C2_transmitted']:,} through C2 · "
+            f"{report['sample']:,} at specimen ({report['sample_nA']*1000:.4g} pA) · "
+            f"Gun {report['gun_crossovers']['status']} · Column {column['status']} · "
+            "Column view from gun exit. Green lines mark measured waists.")
+        self.status.setToolTip(_trial_excitation(plan))
+        self.projector.bind(self.total_field_manifest, self.profile, report, paths, directory)
+        self.illumination_changed.emit()
+
     def _replay(self):
         if not self.retrace.isEnabled() or self.process.state() != QProcess.NotRunning:
+            return
+        if isinstance(self._trial_options, tuple):
+            self._run_illumination(*self._trial_options)
             return
         self._run_destination = application_cache_root("joint_fem_runs") / uuid4().hex
         self._set_job_controls(False)
@@ -440,6 +661,17 @@ class JointFEMPage(QWidget):
 
     def _finished(self, code, exit_status):
         if not self._active:
+            return
+        if self._trial is not None:
+            self._read_rebuild_output()
+            trial, self._trial = self._trial, None
+            try:
+                if code or exit_status != QProcess.NormalExit:
+                    raise ValueError(self._rebuild_log[-850:] or "Worker exited unexpectedly")
+                self._show_illumination(*trial)
+            except (KeyError, IndexError, OSError, TypeError, ValueError) as exc:
+                self._set_status(f"Illumination trial failed. {exc}")
+            self._set_job_controls(True)
             return
         self._set_job_controls(True)
         if self._rebuild_destination is not None:
@@ -462,6 +694,7 @@ class JointFEMPage(QWidget):
 
     def _error(self, error):
         if error == QProcess.FailedToStart:
+            self._trial = None
             self._set_job_controls(True)
             self._rebuild_destination = None
             self._set_status(
@@ -486,6 +719,8 @@ class JointFEMPage(QWidget):
         return self.process.state() == QProcess.NotRunning
 
     def cancel_run(self):
+        if self.projector.worker is not None:
+            self.projector.cancel()
         if self.process.state() == QProcess.NotRunning:
             return
         self._active = False
@@ -493,15 +728,18 @@ class JointFEMPage(QWidget):
         self._active = True
         if stopped:
             self._rebuild_destination = None
+            self._trial = None
             self._set_job_controls(True)
             self._set_status("FEM calculation cancelled. The selected working point is ready.")
 
     def shutdown(self):
         self._close_probe()
+        self.projector.reset()
         self._active = False
         self._cancel_load()
         if not self._stop_process():
             self._active = True
             return False
         self._rebuild_destination = None
+        self._trial = None
         return True

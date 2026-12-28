@@ -246,9 +246,10 @@ def main():
     result["variant"] = args.variant
     result["design_sha256"] = sha256(args.design.read_bytes()).hexdigest()
     args.output.mkdir(parents=True)
-    write_json(args.output / "particles.json", result)
     with (args.output / "landings.npz").open("xb") as stream:
         np.savez_compressed(stream, **landing)
+    result["landings_sha256"] = sha256((args.output / "landings.npz").read_bytes()).hexdigest()
+    write_json(args.output / "particles.json", result)
     print("Specimen", result["geometric_probe"], flush=True)
     print(
         "Geometry", result["screen"]["status"], "topology", result["screen"]["topology_status"], flush=True

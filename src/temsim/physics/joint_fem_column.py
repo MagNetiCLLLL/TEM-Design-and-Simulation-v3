@@ -204,19 +204,20 @@ def advance(p, k, h):
 
 def trace_column(
     initial, energies, z, aperture, observations, fields, scales, ep, r2, factor, polar=False,
-    contacts=None,
+    contacts=None, *, precise_paths=False,
 ):
+    """Keep the compact population history or retain double precision for single rays."""
     inner = inner_coefficients(fields) if polar else np.empty((0, 21, 3))
     return _trace_column(initial, energies, z, aperture, observations, fields, scales, ep, r2,
-                         factor, polar, contacts, inner)
+                         factor, polar, contacts, inner, np.float64 if precise_paths else np.float32)
 
 
 @njit(parallel=True, nogil=True, cache=True)
 def _trace_column(
     initial, energies, z, aperture, observations, fields, scales, ep, r2, factor, polar,
-    contacts, inner,
+    contacts, inner, path_dtype=np.float32,
 ):
-    paths = np.full((len(initial), len(observations), 2), np.nan, np.float32)
+    paths = np.full((len(initial), len(observations), 2), np.nan, path_dtype)
     endpoint = initial.copy()
     loss = np.full(len(initial), -1)
     slopes = axis_slopes(fields) if polar and not len(inner) else np.empty((0, 2, 3))
@@ -333,6 +334,11 @@ def column_inputs(mesh, table, gun_exit):
             or nodes[-1] > table["z_m"][-1]
         ):
             raise ValueError("Invalid periodic polar magnetic field table")
+        # For inverse objective designs the combined native grid is for
+        # display. Interpolate just the FEM part and evaluate the harmonic
+        # addition at every actual RK node, including half steps.
+        if "objective_field" in table:
+            samples = table["winding_only_T"]
         samples = column_samples(table, samples)
     else:
         if int(table["degree"]) != 5 or table["layers"].shape[2:] != (21, 3):
@@ -342,6 +348,9 @@ def column_inputs(mesh, table, gun_exit):
     field = CubicSpline(table["z_m"], samples, axis=0)(nodes)
     if polar:
         RoundFlux(table["z_m"], scales, samples).apply(nodes, field)
+        if "objective_field" in table:
+            from temsim.fem.objective_field import add_at_nodes
+            add_at_nodes(table, nodes, field)
     r = mesh["electric_r"]
     r = r[: np.searchsorted(r, 0.004) + 2]
     r2 = r * r

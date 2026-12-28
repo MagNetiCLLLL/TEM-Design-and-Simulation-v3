@@ -1,0 +1,382 @@
+{
+  "analysis": "Independent measurement on raw integer cameras, no display transform",
+  "lattice_nm": 0.544370237,
+  "frames": {
+    "diffraction": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "counts": {
+        "incident": 1830160,
+        "unresolved": 2037,
+        "blocked": 22943,
+        "missed": 0,
+        "detected": 1805180
+      },
+      "count_sha256": "0e0bd99f359e4d1cdfbdaea7160b1745a0b6062fd8c9fe4df2374d4cefa6ee62",
+      "all_pixels_recounted": true
+    },
+    "imaging": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "counts": {
+        "incident": 1830160,
+        "unresolved": 2037,
+        "blocked": 232553,
+        "missed": 0,
+        "detected": 1595570
+      },
+      "count_sha256": "94b270e52214ec8db7fc8f3d22fa273c6e478e35dfc1ef8d663ba621dfd4ed85",
+      "all_pixels_recounted": true
+    }
+  },
+  "exit_wave_sha256": "4b9c7548a23aaeea04906464892325ede0c56216a1b842664c09fb6907115ea2",
+  "cif_sha256": "b41985a5ec1dd921dca85da25b32076a2b8181beea224fede741ca2d973c7ad6",
+  "diffraction": {
+    "method": "Count-weighted centroids in radius 15 px, from camera midpoint. Predictions from signed B, rotation, wavelength, camera pitch and CIF. Pair spacing uses separation of opposite centroids.",
+    "center_xy_pixel": [
+      0.0003393056535621686,
+      0.0013477599067788133
+    ],
+    "center_counts": 1109619,
+    "pairs": [
+      {
+        "indices": [
+          1,
+          -1,
+          1
+        ],
+        "d_cif_nm": 0.3142923028707703,
+        "d_measured_nm": 0.31425294687110067,
+        "relative_error": -0.00012522101021938958,
+        "expected_xy_pixel": [
+          110.64677967281733,
+          16.41916508228887
+        ],
+        "plus_xy": [
+          110.65383014966908,
+          16.437570705954254
+        ],
+        "minus_xy": [
+          -110.6594678780013,
+          -16.45857235561324
+        ],
+        "plus_counts": 76903,
+        "minus_counts": 77050,
+        "max_centroid_error_pixel": 0.0413995620949281,
+        "pair_midpoint_error_pixel": 0.01226225904401289,
+        "difference_in_shot_sigma": 0.37464786035971903
+      },
+      {
+        "indices": [
+          1,
+          -1,
+          -1
+        ],
+        "d_cif_nm": 0.3142923028707703,
+        "d_measured_nm": 0.3142569760375963,
+        "relative_error": -0.00011240120375632934,
+        "expected_xy_pixel": [
+          21.402122596128656,
+          109.79183932490028
+        ],
+        "plus_xy": [
+          21.38552675779736,
+          109.81328974908914
+        ],
+        "minus_xy": [
+          -21.381289083785255,
+          -109.80330314746101
+        ],
+        "plus_counts": 77398,
+        "minus_counts": 77078,
+        "max_centroid_error_pixel": 0.02712088766615762,
+        "pair_midpoint_error_pixel": 0.0040566858815034215,
+        "difference_in_shot_sigma": 0.8141782017015369
+      },
+      {
+        "indices": [
+          2,
+          -2,
+          0
+        ],
+        "d_cif_nm": 0.192463943029414,
+        "d_measured_nm": 0.19243296834033624,
+        "relative_error": -0.0001609376207833968,
+        "expected_xy_pixel": [
+          132.048902268946,
+          126.21100440718915
+        ],
+        "plus_xy": [
+          132.04740320257562,
+          126.27041430144878
+        ],
+        "minus_xy": [
+          -132.02633178043345,
+          -126.26186618054147
+        ],
+        "plus_counts": 59015,
+        "minus_counts": 59244,
+        "max_centroid_error_pixel": 0.05942880392472359,
+        "pair_midpoint_error_pixel": 0.010608011987603413,
+        "difference_in_shot_sigma": 0.6659143614353966
+      },
+      {
+        "indices": [
+          0,
+          0,
+          4
+        ],
+        "d_cif_nm": 0.13609255925,
+        "d_measured_nm": 0.13606885397549617,
+        "relative_error": -0.00017418494173704335,
+        "expected_xy_pixel": [
+          178.48931415337736,
+          -186.74534848522282
+        ],
+        "plus_xy": [
+          178.60365348031803,
+          -186.67194283205697
+        ],
+        "minus_xy": [
+          -178.6376483071284,
+          186.69209993247807
+        ],
+        "plus_counts": 20501,
+        "minus_counts": 20734,
+        "max_centroid_error_pixel": 0.15760212415586994,
+        "pair_midpoint_error_pixel": 0.019411041369543823,
+        "difference_in_shot_sigma": 1.1474213369577373
+      }
+    ],
+    "max_pair_midpoint_error_px": 0.019411041369543823,
+    "max_centroid_error_px": 0.15760212415586994,
+    "max_relative_error": 0.00017418494173704335
+  },
+  "imaging": {
+    "method": "Mean-subtracted direct Fourier transform of camera counts. Radial window unity to 1.5 nm, cosine taper to 2.3 nm. Continuous local magnitude peak search within 0.25 nm^-1 per axis of each nonredundant 111 prediction.",
+    "object_pixel_nm": 0.06999999999998349,
+    "underfocus_nm": 70.0,
+    "measurement": {
+      "relative_rms": 0.3377181851918,
+      "amplitudes_111": [
+        0.13672197570255096,
+        0.137707012767544
+      ],
+      "peaks": [
+        {
+          "indices": [
+            1,
+            -1,
+            1
+          ],
+          "q_expected_nm_inv": [
+            -3.1154117848295106,
+            0.6463372921629125
+          ],
+          "q_observed_nm_inv": [
+            -3.1116117095307514,
+            0.6476473118842304
+          ],
+          "d_cif_nm": 0.31429230287077037,
+          "d_measured_nm": 0.31463386485574546,
+          "relative_error": 0.0010867653514108344
+        },
+        {
+          "indices": [
+            1,
+            -1,
+            -1
+          ],
+          "q_expected_nm_inv": [
+            -1.6478432379060317,
+            -2.7217926349342725
+          ],
+          "q_observed_nm_inv": [
+            -1.644267248978864,
+            -2.7204837113851474
+          ],
+          "d_cif_nm": 0.31429230287077037,
+          "d_measured_nm": 0.31458603491130716,
+          "relative_error": 0.0009345823548774224
+        }
+      ]
+    },
+    "pupil_mrad": 10.833482708635591,
+    "scattering_mrad": {
+      "111": 6.2640696949624965,
+      "220": 10.229182977259724,
+      "004": 14.466249298436697
+    }
+  },
+  "controls": {
+    "method": "Controls compare pre-shot camera probabilities in the same window and with the same FEM transfer.",
+    "si_nominal": {
+      "relative_rms": 0.3351884685129684,
+      "amplitudes_111": [
+        0.13782171032823246,
+        0.13787830941174303
+      ]
+    },
+    "vacuum": {
+      "underfocus_nm": 70.0,
+      "subdivisions": 4,
+      "detected_fraction": 0.999998769294564,
+      "fraction_sum": 1.0,
+      "relative_rms": 0.001787752062492571,
+      "amplitudes_111": [
+        2.5116355014480043e-07,
+        1.0616277519261383e-06
+      ],
+      "total_variation_over_nominal_probability": 0.18767720641014873
+    },
+    "si_focus": {
+      "underfocus_nm": 0.0,
+      "subdivisions": 4,
+      "detected_fraction": 0.8722249355981262,
+      "fraction_sum": 1.0,
+      "relative_rms": 0.8407838103618615,
+      "amplitudes_111": [
+        0.38722769214058245,
+        0.387391921148314
+      ],
+      "total_variation_over_nominal_probability": 0.4482740430055184
+    },
+    "si_double_quadrature": {
+      "underfocus_nm": 70.0,
+      "subdivisions": 8,
+      "detected_fraction": 0.8722249355981262,
+      "fraction_sum": 1.0,
+      "relative_rms": 0.33515669798355907,
+      "amplitudes_111": [
+        0.13781224280192703,
+        0.1378714608455511
+      ],
+      "total_variation_over_nominal_probability": 0.0002883220129007296
+    }
+  },
+  "objective_aperture_control": {
+    "mode": "diffraction",
+    "target": 500.0,
+    "objective_um": 20.0,
+    "counts": {
+      "incident": 1830160,
+      "unresolved": 2037,
+      "blocked": 356845,
+      "missed": 0,
+      "detected": 1471278
+    },
+    "current_pa": 0.029325176454515777,
+    "seed": 4721,
+    "exposure_ms": 10000.0,
+    "transfer": {
+      "pupil_mrad": 7.222481802206382,
+      "first_stop": "objective_aperture",
+      "edge_error_pixels": 9.333598545998427e-05,
+      "padding": 5,
+      "u_step_mrad": 0.048065158441717944,
+      "reciprocal_pixel_nm_inv": 0.028444460373028096,
+      "axis_rotation_rad": -0.8079927753460927,
+      "subdivisions": 3,
+      "balance": 1.0,
+      "objective_pupil_loss": 0.0,
+      "final_or_angular_clip": 0.19455468195469217
+    },
+    "reflections": [
+      {
+        "hkl": [
+          1,
+          -1,
+          1
+        ],
+        "spacing_nm": 0.31429230287077037,
+        "angle_mrad": 6.2640696949624965,
+        "transmitted": true,
+        "roi_radius_px": 15.820303640799729,
+        "predicted_px": [
+          110.65587215237912,
+          16.434324187795777
+        ],
+        "electrons": 77406,
+        "centroid_px": [
+          110.6411001731132,
+          16.437472547347753
+        ],
+        "error_px": 0.015103759111597548,
+        "open_beam_roi_hits": 77406
+      },
+      {
+        "hkl": [
+          2,
+          -2,
+          0
+        ],
+        "spacing_nm": 0.19246394302941403,
+        "angle_mrad": 10.229182977259722,
+        "transmitted": false,
+        "roi_radius_px": 15.820303640799729,
+        "open_beam_roi_hits": 0
+      },
+      {
+        "hkl": [
+          0,
+          0,
+          4
+        ],
+        "spacing_nm": 0.13609255925,
+        "angle_mrad": 14.466249298436697,
+        "transmitted": false,
+        "roi_radius_px": 15.820303640799729,
+        "open_beam_roi_hits": 0
+      }
+    ]
+  },
+  "convergence": {
+    "imaging": {
+      "2": {
+        "tv": 0.0002883220129007296,
+        "detected_fraction": 0.8722249355981262,
+        "base_fraction": 0.872224935598126,
+        "subdivision": 8,
+        "padding": 2
+      },
+      "4": {
+        "tv": 0.0010175039791675115,
+        "detected_fraction": 0.8721252741931986,
+        "base_fraction": 0.872224935598126,
+        "subdivision": 4,
+        "padding": 4
+      }
+    },
+    "diffraction": {
+      "5": {
+        "tv": 5.181748961058271e-07,
+        "detected_fraction": 0.986517055783927,
+        "base_fraction": 0.986517392645017,
+        "subdivision": 5,
+        "padding": 5,
+        "reflection_ratios": [
+          1.000000000914307,
+          1.0000000007835887,
+          1.0000000008501337
+        ]
+      },
+      "8": {
+        "tv": 2.8435024652976555e-08,
+        "detected_fraction": 0.9865174398544615,
+        "base_fraction": 0.986517392645017,
+        "subdivision": 3,
+        "padding": 8,
+        "reflection_ratios": [
+          1.0000000440271606,
+          1.0000000441570445,
+          1.0000000442333488
+        ]
+      }
+    },
+    "definition": "tv equals half the L1 distance between per-incident-electron pixel masses divided by the nominal total detection probability. Each key is the linear Fourier padding factor. Reflection ratios follow the 111, 220 and 004 disks."
+  }
+}

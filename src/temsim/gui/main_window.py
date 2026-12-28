@@ -252,6 +252,10 @@ class MainWindow(QMainWindow):
         self._configuration_dialog = None
 
         self.workspace = workspace
+        bar = self.workspace.illumination_bar
+        bar.method_requested.connect(self.set_simulation_mode)
+        bar.apply_requested.connect(self._apply_ray_illumination)
+        bar.report_requested.connect(self._show_beam_report)
         self._physical_revision = 0
         self._alignment_commits = AlignmentCommitGate()
         self._active_working_checkpoint = None
@@ -625,6 +629,7 @@ class MainWindow(QMainWindow):
             self.fem_page = JointFEMPage(self.workspace.ray_models)
             self.fem_page.status_changed.connect(self._fem_status_changed)
             self.fem_page.profile_changed.connect(self.workspace.set_fem_profile)
+            self.fem_page.illumination_changed.connect(self._sync_illumination)
         self._cancel_calculations()
         if self._direct_alignment_state_token is not None or self._preset_state_token is not None:
             self._invalidate_direct_alignment()
@@ -638,6 +643,30 @@ class MainWindow(QMainWindow):
     def _fem_status_changed(self, text):
         if self._material_fields_active:
             self.status_label.setText(text)
+
+    def _sync_illumination(self):
+        mode = self.fem_page.illumination_mode if self._material_fields_active else None
+        self.workspace.illumination_bar.sync(self.state, mode)
+        trial = self.fem_page.trial_directory if mode else None
+        self.workspace.single_electron_rays.emission.set_illumination_trial(trial / "proposal.json" if trial else None)
+
+    def _apply_ray_illumination(self, mode):
+        if self._material_fields_active:
+            self.fem_page.apply_illumination(mode)
+        elif mode:
+            self.apply_operating_modes(mode, None)
+        self._sync_illumination()
+
+    def _show_beam_report(self):
+        from temsim.gui.illumination_controls import BeamReport
+        if self._material_fields_active:
+            method, result = "hard_edge_lens_fem", self.fem_page.result
+        else:
+            method, result = editor_optics_mode(self.state), self.workspace._last_result
+        if method:
+            dialog = BeamReport(method, result, self)
+            dialog.setAttribute(Qt.WA_DeleteOnClose)
+            dialog.open()
 
     def _set_editable_instrument_access(self, enabled):
         # The fixed material-field checkpoint has its own excitation, precision and geometry.
@@ -788,6 +817,7 @@ class MainWindow(QMainWindow):
         self.simulation_menu.configure_requested.connect(self._configure_lens_models)
         self.simulation_menu.aboutToShow.connect(self._refresh_simulation_mode)
         self.simulation_menu.set_state(self.state, material_fields=self._material_fields_active)
+        self._sync_illumination()
         self.cache_settings_action = self.simulation_menu.cache_settings_action
         self.cache_settings_action.triggered.connect(self._show_cache_settings)
 
@@ -896,6 +926,7 @@ class MainWindow(QMainWindow):
         single = self.workspace.viewing_single_electron()
         scanning = self.workspace.viewing_lens_current_scan()
         self.simulation_menu.set_state(self.state, material_fields=self._material_fields_active)
+        self._sync_illumination()
         self._toolbar_preview.setText("Run lens scan" if scanning else "Emit one electron" if single else "Update rays")
         emission_controls_visible = single and self.workspace.tabs.currentWidget() is self.workspace.ray_page
         self._toolbar_setup.setVisible(not scanning and not emission_controls_visible)

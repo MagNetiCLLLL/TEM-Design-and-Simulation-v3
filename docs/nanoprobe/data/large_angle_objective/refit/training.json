@@ -1,0 +1,53 @@
+{
+  "schema": "objective-gap-training-v1",
+  "count": 16384,
+  "seed": 8107,
+  "arrivals": 8314,
+  "shape_step_mm": null,
+  "before": {
+    "cc_mm": 1.0634365855529213,
+    "field_sha256": "1aaad9cac3cb22742bca4ead416852940433a5eaf4ba911bd190863484ce5e40",
+    "geometric": {
+      "threefold_rms_nm": 0.017458955900556232,
+      "energy_sigma_eV": 0.33755435590060756,
+      "effective_sensitivity_nm_per_eV": 0.1499357274168507,
+      "energy_rms_nm": 0.05061145789468411
+    },
+    "wave": {
+      "d50_nm": 0.058824982264375665,
+      "d95_nm": 0.39365422878931033,
+      "alpha95_mrad": 35.014516745230864,
+      "third_harmonic_fraction": 0.03340915462838415,
+      "outside_05_fraction": 0.033586638036193314,
+      "outside_10_fraction": 0.014319336679083285,
+      "sample_pA": 248.44973009903745,
+      "warnings": [
+        "Sparse angular sampling within an energy channel.",
+        "Phase-gradient mismatch is appreciable relative to D50."
+      ]
+    }
+  },
+  "after": {
+    "cc_mm": 1.0636092644908748,
+    "field_sha256": "cbd912439c38a76c80395218cd1853bb810dc4179a757101ec30441efa9fdcb8",
+    "geometric": {
+      "threefold_rms_nm": 0.01680190406008928,
+      "energy_sigma_eV": 0.33755435590060756,
+      "effective_sensitivity_nm_per_eV": 0.14999361843437448,
+      "energy_rms_nm": 0.050630999259816775
+    },
+    "wave": {
+      "d50_nm": 0.058290821336550024,
+      "d95_nm": 0.3910678119346549,
+      "alpha95_mrad": 35.141139535770904,
+      "third_harmonic_fraction": 0.041526534873032275,
+      "outside_05_fraction": 0.03327654274279401,
+      "outside_10_fraction": 0.014234446915982453,
+      "sample_pA": 248.4497300990375,
+      "warnings": [
+        "Sparse angular sampling within an energy channel.",
+        "Phase-gradient mismatch is appreciable relative to D50."
+      ]
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "cc-axial-partials-v1",
+  "effective_object_mm": 70.98214010182363,
+  "scope": "Partial energy derivatives in the complete magnetic field. The field at a given z can include several windings.",
+  "before": {
+    "field_sha256": "b9ed875d64f9123677e3e0f64327edacd2a1b3bf7f664d936e2f49db189693c1",
+    "bounds_mm": [
+      450.0,
+      860.0,
+      1050.0,
+      1237.2,
+      1512.5,
+      1560.0,
+      1599.1999974999999
+    ],
+    "partial_cc_mm": [
+      0.1809670374950649,
+      0.01477625443450497,
+      0.07137641531622362,
+      0.08559907145542513,
+      0.0010208572912056508,
+      0.7098703557651667
+    ],
+    "full_cc_mm": 1.0636099884505212,
+    "closure_error_mm": 3.3070697291748274e-09
+  },
+  "after": {
+    "field_sha256": "346dbce8ab45fc67cfd32fbb4c40aaac2a674446aee7deaebcba08d4ecab799b",
+    "bounds_mm": [
+      450.0,
+      860.0,
+      1050.0,
+      1237.2,
+      1512.5,
+      1560.0,
+      1599.1999974999999
+    ],
+    "partial_cc_mm": [
+      0.17491183938927035,
+      0.013937227291062318,
+      0.05604600920963579,
+      0.0646769184300226,
+      0.0002433420022603198,
+      0.47192249084488874
+    ],
+    "full_cc_mm": 0.781737827812294,
+    "closure_error_mm": -6.451538192564499e-10
+  }
+}

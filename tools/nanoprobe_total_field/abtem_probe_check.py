@@ -141,35 +141,8 @@ def _load_mode(path):
 
 
 def _si110(length_A):
-    """Orient the unstrained CIF as X=[001], Y=[1,-1,0], beam Z=[110]."""
-    from ase.build import make_supercell
-    from ase.io import read
-
-    crystal = read(BUNDLED_SI_CIF)
-    if len(crystal) != 8 or set(crystal.get_chemical_symbols()) != {"Si"} or not np.allclose(
-            crystal.cell, np.eye(3) * crystal.cell[0, 0]):
-        raise ValueError("Expected a conventional cubic 8-atom Si CIF")
-    transform = np.array([[0, 0, 1], [1, -1, 0], [1, 1, 0]])
-    unit = make_supercell(crystal, transform)
-    basis = transform / np.linalg.norm(transform, axis=1)[:, None]
-    a, b, c = unit.cell.lengths()
-    unit.set_cell([a, b, c])
-    unit.positions[:] = unit.positions @ basis.T
-    unit.wrap()
-    nx, ny = np.ceil(length_A / (2 * np.array([a, b]))).astype(int)
-    atoms = unit * (2 * nx, 2 * ny, 1)
-    # Put the central dumbbell at x = +/-a/8 and the four planes at slice centres.
-    atoms.positions[:] += [length_A / 2 - a / 8 - nx * a, length_A / 2 - ny * b, c / 8]
-    xy = atoms.positions[:, :2]
-    atoms = atoms[np.all((xy > 3.) & (xy < length_A - 3.), axis=1)]
-    atoms.set_cell([length_A, length_A, c])
-    atoms.pbc = False
-    near = atoms.positions[:, :2] - length_A / 2
-    pair = near[np.linalg.norm(near, axis=1) < a / 4]
-    if (len(pair) != 4 or not np.allclose(pair[:, 1], 0.)
-            or not np.allclose(np.sort(pair[:, 0]), np.array([-1, -1, 1, 1]) * a / 8)):
-        raise ValueError("Projected [110] central pair not found")
-    return atoms, a / 8
+    from temsim.fem.tem_exit import silicon_110_unit
+    return silicon_110_unit(length_A)
 
 
 def _dip(values):

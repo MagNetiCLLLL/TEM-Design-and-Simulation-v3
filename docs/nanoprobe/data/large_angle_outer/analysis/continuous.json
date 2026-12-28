@@ -1,0 +1,82 @@
+{
+  "schema": "outer-continuous-disk-v1",
+  "scope": "Integrate the periodic Fourier interpolant of each stored intensity around its own current centroid. The original fields and intensities stay unchanged. The omission bound covers dropped coefficients only, excluding model and grid errors.",
+  "before": {
+    "d50_nm": 0.04857063537282648,
+    "d80_nm": 0.13561726475477656,
+    "d95_nm": 0.35179180467425947,
+    "d99_nm": 1.2692768117782494,
+    "outer": {
+      "0.25": {
+        "fraction": 0.0294376305506846,
+        "current_pA": 7.33153748038556
+      },
+      "0.50": {
+        "fraction": 0.012845994130631477,
+        "current_pA": 3.1993365525591635
+      },
+      "0.75": {
+        "fraction": 0.008398991925159693,
+        "current_pA": 2.091796212699324
+      },
+      "1.00": {
+        "fraction": 0.00619948573744189,
+        "current_pA": 1.544002054272466
+      },
+      "1.25": {
+        "fraction": 0.00485400520753132,
+        "current_pA": 1.208905759168682
+      },
+      "1.50": {
+        "fraction": 0.003916791805679165,
+        "current_pA": 0.9754897180587114
+      },
+      "2.00": {
+        "fraction": 0.0026276595267870073,
+        "current_pA": 0.6544271378486712
+      }
+    },
+    "roundoff_omission_bound": 1.35508871923712e-11,
+    "wave_sha256": "ebbb67cf20a6c39321f2054b26c02e9cb051577c8c90d47eaa564eab5a009dc5",
+    "landings_sha256": "42db6245d7de43ff9fc8d8a2b3bac7561d40db8d13e1108f5ca478be21407fc9"
+  },
+  "after": {
+    "d50_nm": 0.04825200020618425,
+    "d80_nm": 0.13483194849919378,
+    "d95_nm": 0.3482275478793458,
+    "d99_nm": 1.2496174751508013,
+    "outer": {
+      "0.25": {
+        "fraction": 0.028831456070550376,
+        "current_pA": 7.180567757699984
+      },
+      "0.50": {
+        "fraction": 0.012630082621434835,
+        "current_pA": 3.1455630900722182
+      },
+      "0.75": {
+        "fraction": 0.008276259595474844,
+        "current_pA": 2.061229327447121
+      },
+      "1.00": {
+        "fraction": 0.0061054796030513,
+        "current_pA": 1.5205895212398186
+      },
+      "1.25": {
+        "fraction": 0.004774979461091067,
+        "current_pA": 1.1892241404003303
+      },
+      "1.50": {
+        "fraction": 0.00385192077273544,
+        "current_pA": 0.9593333766507516
+      },
+      "2.00": {
+        "fraction": 0.002581372912304425,
+        "current_pA": 0.6428993062069592
+      }
+    },
+    "roundoff_omission_bound": 1.4244447498284504e-11,
+    "wave_sha256": "26ec5e4c56c853c5ec35541ca57f6e8981cfd33df838f157f19b59fbf24f3e5f",
+    "landings_sha256": "3e5ade65e94e731d8daf7954895bfc722307fdad57a6134e6eb31915031f1e52"
+  }
+}

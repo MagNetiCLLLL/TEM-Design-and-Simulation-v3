@@ -1,0 +1,135 @@
+{
+  "schema": "normal-b-vacuum-check-v1",
+  "landings_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+  "scope": "Independent Poisson exposures with the same mean dose. Imaging counts use the four central pixels. Diffraction counts use centres outside the nominal 35 mrad radius of a 50 mm camera. This is a scattering control only.",
+  "imaging": {
+    "seed": 4722,
+    "shot_ms": 1.0,
+    "current_pa": 770.2469719046791,
+    "vacuum_wave_sha256": "4175012df55d656ef63ad5fdf69f9a8152bbd1e72bacb07adfcc367eb5403eff",
+    "si_wave_sha256": "c233b4f7a05b6106e64fd0cf1e54eb42717569392cd88a37d1f797af385a175f",
+    "blank_file_sha256": "85509b3f43e44ee5937d324a95f9e938d456c02c3fdeb8cfe73beb46ef78e8d8",
+    "audit": {
+      "status": "PASS",
+      "pixels": 4194304,
+      "occupied_pixels": 191,
+      "counts": {
+        "incident": 4808099,
+        "unresolved": 0,
+        "blocked": 301,
+        "missed": 0,
+        "detected": 4807798
+      }
+    },
+    "dose": {
+      "schema": "temsim-fem-camera-counts-v1",
+      "shape": [
+        2048,
+        2048
+      ],
+      "current_pa": 770.2469719046791,
+      "exposure_ms": 1.0,
+      "seed": 4722,
+      "probability": {
+        "incident": 1.0,
+        "unresolved": 7.492328815067874e-16,
+        "blocked": 6.69692874332084e-05,
+        "missed": 0.0,
+        "detected": 0.9999330307125661
+      },
+      "expected": {
+        "incident": 4807503.464718979,
+        "unresolved": 3.601939673725264e-09,
+        "blocked": 321.95508136491054,
+        "missed": 0.0,
+        "detected": 4807181.509637611
+      },
+      "counts": {
+        "incident": 4808099,
+        "unresolved": 0,
+        "blocked": 301,
+        "missed": 0,
+        "detected": 4807798
+      },
+      "encoding": "Row-major pixel_id = y * width + x, one multiplicity per occupied pixel. Losses in order of unresolved, blocked, missed."
+    },
+    "blank_counts": {
+      "central_four": 4048450
+    },
+    "si_counts": {
+      "central_four": 4040875
+    },
+    "si_dose": {
+      "incident": 4807221,
+      "unresolved": 217,
+      "blocked": 8556,
+      "missed": 0,
+      "detected": 4798448
+    }
+  },
+  "diffraction": {
+    "seed": 4722,
+    "shot_ms": 1.0,
+    "current_pa": 770.2469719046791,
+    "vacuum_wave_sha256": "4175012df55d656ef63ad5fdf69f9a8152bbd1e72bacb07adfcc367eb5403eff",
+    "si_wave_sha256": "c233b4f7a05b6106e64fd0cf1e54eb42717569392cd88a37d1f797af385a175f",
+    "blank_file_sha256": "a48090c0dd080574b4376dd6ae66dd501beb32ec397b061fa6ab09a3a514b877",
+    "audit": {
+      "status": "PASS",
+      "pixels": 4194304,
+      "occupied_pixels": 11160,
+      "counts": {
+        "incident": 4808099,
+        "unresolved": 0,
+        "blocked": 30,
+        "missed": 0,
+        "detected": 4808069
+      }
+    },
+    "dose": {
+      "schema": "temsim-fem-camera-counts-v1",
+      "shape": [
+        2048,
+        2048
+      ],
+      "current_pa": 770.2469719046791,
+      "exposure_ms": 1.0,
+      "seed": 4722,
+      "probability": {
+        "incident": 1.0,
+        "unresolved": 7.492328815067874e-16,
+        "blocked": 6.83218461592359e-06,
+        "missed": 0.0,
+        "detected": 0.9999931678153834
+      },
+      "expected": {
+        "incident": 4807503.464718979,
+        "unresolved": 3.601939673725264e-09,
+        "blocked": 32.84575121265236,
+        "missed": 0.0,
+        "detected": 4807470.618967763
+      },
+      "counts": {
+        "incident": 4808099,
+        "unresolved": 0,
+        "blocked": 30,
+        "missed": 0,
+        "detected": 4808069
+      },
+      "encoding": "Row-major pixel_id = y * width + x, one multiplicity per occupied pixel. Losses in order of unresolved, blocked, missed."
+    },
+    "blank_counts": {
+      "beyond_35_mrad": 383
+    },
+    "si_counts": {
+      "beyond_35_mrad": 9436
+    },
+    "si_dose": {
+      "incident": 4807221,
+      "unresolved": 217,
+      "blocked": 543,
+      "missed": 0,
+      "detected": 4806461
+    }
+  }
+}

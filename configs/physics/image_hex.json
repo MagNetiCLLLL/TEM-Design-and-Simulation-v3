@@ -1,0 +1,16 @@
+{
+  "schema": "image-hexapole-3d-v1",
+  "pole_count": 6,
+  "turns_per_pole": 80,
+  "relative_permeability": 2000.0,
+  "tip_radius_mm": 4.0,
+  "pole_half_angle_deg": 12.0,
+  "pole_half_length_mm": 6.0,
+  "return_inner_mm": 20.0,
+  "return_outer_mm": 28.0,
+  "endcap_start_mm": 10.0,
+  "endcap_stop_mm": 11.0,
+  "winding_radius_mm": [8.0, 18.0],
+  "winding_side_deg": [14.0, 22.0],
+  "winding_end_mm": [6.5, 9.5]
+}

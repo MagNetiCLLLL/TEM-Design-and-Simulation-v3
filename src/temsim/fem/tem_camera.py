@@ -67,7 +67,7 @@ def camera_axes(profile):
 
 def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=4721,
              exposure_ms=None, objective_um=None, underfocus_nm=None, nonlinear=False,
-             compact=False, baseline=False, previous=False):
+             compact=False, baseline=False, previous=False, equivalent=False):
     """A single exposure. Electrons are counted after coherent transfer and pixel integration."""
     from temsim.fem.projector import solve_projector, trial_trace
     from temsim.fem.tem_exit import si110_exit
@@ -75,8 +75,8 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=
     imaging = mode == "imaging"
     if mode not in ("imaging","diffraction"):
         raise ValueError("Select TEM imaging or diffraction")
-    if previous and baseline:
-        raise ValueError("Choose either previous or baseline projection")
+    if sum((previous, baseline, equivalent)) > 1:
+        raise ValueError("Choose either previous, baseline or equivalent projection")
     source = Path(illumination) if illumination else bundled_illumination()
     report, rays = trial_trace(source,profile)
     plan = report["illumination"]
@@ -101,9 +101,11 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=
     print(f"Calibrating TEM {mode} at the camera plane",flush=True)
     tracer, pr = solve_projector(profile,report,mode,"camera",target=target,
                                  objective_um=objective_um or None,nonlinear=nonlinear,compact=compact,
-                                 baseline=baseline, previous=previous)
+                                 baseline=baseline, previous=previous, equivalent=equivalent)
     if previous and pr["calibration"].get("branch") != "normal-b-projection-v1":
         raise ValueError("The previous Normal B projection is unavailable for these settings")
+    if equivalent and pr["calibration"].get("branch") != "normal-b-projection-v2":
+        raise ValueError("The equivalent Normal B projection is unavailable for these settings")
     if (not np.isclose(tracer.sample_bz_t,float(rays["axial_field_T"]),rtol=1.e-6,atol=1.e-9)
             or not np.isclose(report["sample_z_mm"],tracer.geometry.sample_z_mm,rtol=0,atol=1.e-7)):
         raise ValueError("Illumination and camera objective fields or specimen positions differ")
@@ -129,7 +131,8 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=
                 mode=mode,target=target,exposure_ms=exposure_ms,seed=seed,cells=cells,
                 objective_um=objective_um,underfocus_nm=underfocus_nm,current_pa=current,
                 thickness_nm=specimen["thickness_nm"],specimen=specimen,projection=pr,transfer=transfer,
-                exit_wave_sha256=wave_hash, baseline=baseline, previous=previous, convergent=convergent,
+                exit_wave_sha256=wave_hash, baseline=baseline, previous=previous, equivalent=equivalent,
+                convergent=convergent,
                 counts=stats["counts"],stats=stats,audit=audit,
                 scope="Simulated integer camera landings. Static elastic Si, coherent transfer per source state, "
                       "isoplanatic transfer, ideal pixel response with Poisson dose. No phonons, "
@@ -144,9 +147,20 @@ def load_camera(directory, profile, *, repeat_draw=False):
     meta = json.loads((root/"camera.json").read_text(encoding="utf-8"))
     pr = meta["projection"]
     cal, geom = pr["calibration"], pr["geometry"]
+    if cal.get("branch") == "normal-b-projection-v3":
+        insert = cal.get("image_corrector", {})
+        currents = insert.get("currents_a", {})
+        if (not meta.get("convergent") or meta.get("previous") or meta.get("baseline")
+                or cal.get("cs_corrector") or insert != pr["field"].get("image_insert")
+                or any(k not in currents or not np.isfinite(currents[k])
+                       or (currents[k] == 0.) != (meta["mode"] == "diffraction")
+                       for k in ("HP1", "HP2"))):
+            raise ValueError("Camera exposure and distributed corrector settings disagree")
     aperture = next((2000*s["radius_mm"] for s in geom["stops"]
                      if s["key"]=="objective_aperture"),0.)
     if (meta["schema"]!=SCHEMA or meta["mode"] not in ("imaging","diffraction")
+            or (meta.get("equivalent") and (meta.get("baseline") or meta.get("previous")
+                                           or cal.get("branch") != "normal-b-projection-v2"))
             or (meta.get("previous") and (meta.get("baseline")
                                          or cal.get("branch") != "normal-b-projection-v1"))
             or not meta["reference"]==pr["reference"]==reference(profile) or cal["mode"]!=meta["mode"]

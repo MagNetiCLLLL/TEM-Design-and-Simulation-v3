@@ -71,6 +71,29 @@ def _velocity(p, coeff, dr, node, factor):
 
 
 @njit(inline="always")
+def _rhs(p, coeff, dr, node, factor, hexes):
+    if hexes is None or hexes[node, 0] == 0.:
+        return _velocity(p, coeff, dr, node, factor)
+    # Within each separated hexapole the state uses mechanical direction
+    # cosines. A_phi vanishes at both interfaces with the round-lens track.
+    x, y, u, v = p
+    w2 = 1.-u*u-v*v
+    if not w2 > 0.:
+        return np.nan, np.nan, np.nan, np.nan
+    tx, ty = u/sqrt(w2), v/sqrt(w2)
+    c, s, g, grad, second, third = hexes[node, 1:]
+    r2 = x*x+y*y
+    # Regular m=3 magnetic scalar potential through fifth degree in radius.
+    # Retain the longitudinal fringe and its leading transverse correction.
+    poly = (c*y*(3*x*x-y*y)-s*x*(x*x-3*y*y))/3.
+    main = g-r2*second/16.
+    bx = main*(2*c*x*y-s*(x*x-y*y))-x*poly*second/8.
+    by = main*(c*(x*x-y*y)+2*s*x*y)-y*poly*second/8.
+    bz = poly*(grad-r2*third/16.)
+    return tx, ty, factor*(by-ty*bz), factor*(tx*bz-bx)
+
+
+@njit(inline="always")
 def _advance(p, k, h):
     return p[0]+k[0]*h, p[1]+k[1]*h, p[2]+k[2]*h, p[3]+k[3]*h
 
@@ -92,7 +115,7 @@ def _multipole_map(p, rigidity_inverse, excitation):
 
 @njit(parallel=True, nogil=True, cache=True)
 def _trace(initial, factor, canonical, z, coeff, dr, radii, owners, obs, keep, checkpoint=None,
-           cs_index=-1, excitation=(1., 0., 0., 0.)):
+           cs_index=-1, excitation=(1., 0., 0., 0.), hexes=None):
     paths = np.full((keep, len(obs), 2), np.nan)
     final = np.full((len(initial), 2), np.nan)
     loss = np.full(len(initial), -1, dtype=np.int32)
@@ -114,10 +137,10 @@ def _trace(initial, factor, canonical, z, coeff, dr, radii, owners, obs, keep, c
             if j == cs_index:
                 p = _multipole_map(p, factor[i], excitation)
             h = z[j+1]-z[j]
-            a = _velocity(p, coeff, dr, 2*j, factor[i])
-            b = _velocity(_advance(p, a, h*.5), coeff, dr, 2*j+1, factor[i])
-            d = _velocity(_advance(p, b, h*.5), coeff, dr, 2*j+1, factor[i])
-            e = _velocity(_advance(p, d, h), coeff, dr, 2*j+2, factor[i])
+            a = _rhs(p, coeff, dr, 2*j, factor[i], hexes)
+            b = _rhs(_advance(p, a, h*.5), coeff, dr, 2*j+1, factor[i], hexes)
+            d = _rhs(_advance(p, b, h*.5), coeff, dr, 2*j+1, factor[i], hexes)
+            e = _rhs(_advance(p, d, h), coeff, dr, 2*j+2, factor[i], hexes)
             nxt = _advance(_advance(_advance(_advance(p, a, h/6.), b, h/3.), d, h/3.), e, h/6.)
             if not np.isfinite(nxt[0]+nxt[1]+nxt[2]+nxt[3]):
                 loss[i], end_z[i] = -2, z[j]
@@ -157,6 +180,12 @@ class ProjectorTransport:
         active = np.any(field.bz_t_r != 0.,axis=1) if fixed else np.any(field.bz_t_per_a != 0., axis=1)
         dense = np.convolve(active.astype(int), np.ones(min(9, len(knots))), "same") > 0
         dense[::max(1, round(1./h[0]))] = True
+        physical = field.meta.get("image_insert")
+        if physical:
+            if corrector is not None:
+                raise ValueError("The distributed transfer excludes an equivalent Cs map")
+            for key in ("HP1", "HP2"):
+                dense |= abs(knots-physical["z_mm"][key]) < 20.5
         faces = geometry.boundaries_mm
         selected = knots[dense]
         selected = selected[np.all(abs(selected[:, None]-faces)>1.e-9, axis=1)]
@@ -182,19 +211,24 @@ class ProjectorTransport:
             z = np.unique(np.r_[z, extra.ravel()])
         self.cs_index = -1
         self.excitation = (1., 0., 0., 0.)
-        if corrector is not None:
-            position = float(corrector["z_mm"])
-            if (fixed or not field.meta["windows_mm"]["OL"][1] < position < field.meta["windows_mm"]["DL"][0]
-                    or np.any(active[np.abs(knots-position) < 4*h[0]])):
-                raise ValueError("Place the multipole equivalent in the field-free OL to DL drift")
-            # Avoid fitting the cubic term to the objective's RK4 defocus.
-            # The independent meridional audit can reduce this refinement.
+        if physical or corrector is not None:
             if ol_substeps not in (1, 2, 4, 8, 16) or ol_substeps < subdivide:
                 raise ValueError("Invalid corrected objective integration refinement")
             local = z[:-1] < field.meta["windows_mm"]["OL"][1]+4*h[0]
             ratio = ol_substeps//subdivide
             extra = z[:-1][local, None] + np.diff(z)[local, None]*np.arange(1, ratio)/ratio
-            z = np.unique(np.r_[z, extra.ravel()])
+            z = np.unique(np.r_[z,extra.ravel()])
+        if physical:
+            for key in ("HP1","HP2"):
+                if np.any(active[abs(knots-physical["z_mm"][key]) < 20.+2*h[0]]):
+                    raise ValueError("The mechanical hexapole interval must be free of round-lens flux")
+            for centre in physical["z_mm"].values():
+                z = np.unique(np.r_[z[abs(z-centre)>1.e-8],centre])
+        if corrector is not None:
+            position = float(corrector["z_mm"])
+            if (fixed or not field.meta["windows_mm"]["OL"][1] < position < field.meta["windows_mm"]["DL"][0]
+                    or np.any(active[np.abs(knots-position) < 4*h[0]])):
+                raise ValueError("Place the multipole equivalent in the field-free OL to DL drift")
             z = np.unique(np.r_[z[abs(z-position)>1.e-10], position])
             self.cs_index = int(np.searchsorted(z, position))
             self.set_corrector(corrector["energy_ev"], corrector["strengths"])
@@ -211,6 +245,8 @@ class ProjectorTransport:
         self.obs = np.unique(np.searchsorted(z, np.r_[faces, np.arange(z[0], z[-1], .5)]))
         if self.cs_index >= 0:
             self.obs = np.union1d(self.obs, [self.cs_index])
+        if physical:
+            self.obs = np.union1d(self.obs, np.searchsorted(z, list(physical["z_mm"].values())))
         nodes = np.sort(np.r_[z, mid])
         bz = field.bz_t_r if fixed else field.bz_t_per_a_r @ amps
         axis = field.bz_t if fixed else field.bz_t_per_a @ amps
@@ -220,6 +256,10 @@ class ProjectorTransport:
         self.field_samples = knots, r, bz
         self.dr = float(r[1])
         self.sample_bz_t = float(bz[0, 0])
+        self.hexes = None
+        if physical:
+            from .image_column import hex_samples
+            self.hexes = hex_samples(nodes, physical)
 
     def set_corrector(self, energy_ev, strengths):
         """Set fixed equivalent strengths in mm^-3, mm^-5 and mm^-7 at design energy."""
@@ -240,7 +280,7 @@ class ProjectorTransport:
         factor = c*.001/np.sqrt(energy*(energy+2.*REST_EV))
         paths, final, loss, end_z = _trace(initial, factor, canonical, self.z, self.coeff, self.dr,
                                             self.radii, self.owners, self.obs, min(keep, len(initial)),
-                                            None, self.cs_index, self.excitation)
+                                            None, self.cs_index, self.excitation, self.hexes)
         checks = ()
         if check_turns and np.any(loss == -2):
             from temsim.fem.projector_turns import check_forward_limit

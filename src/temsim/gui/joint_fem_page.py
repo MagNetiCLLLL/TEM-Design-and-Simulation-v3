@@ -26,6 +26,7 @@ from temsim.fem import normal_default
 from temsim.gui.illumination_controls import DUAL_GAP_LABEL, TECNAI_LABEL
 from temsim.gui.projection_angle_controls import ProjectionAngleControls
 from temsim.gui.projector_controls import ProjectorBar
+from temsim.gui.projector_fields import IMAGE_STAGES
 from temsim.gui.transverse_projection import project_transverse_values, projection_axis_name
 from temsim.fem.profiles import (CURRENT_FIELD_STATUS, TIP_PAIR_SCHEMA, default_c1_fem_profile, default_fem_profile, input_file,
                               load_profile, validate_active_fem_profile, validate_gun_handoff)
@@ -444,6 +445,9 @@ class JointFEMPage(QWidget):
             receiver = {"flu_screen": "Fluorescent screen", "camera": "Camera", "haadf": "HAADF"}[geometry["detector"]]
             markers.append((geometry["detector_z_mm"], "Screen" if geometry["detector"] == "flu_screen" else receiver))
             self._mark_planes(self.plot, markers)
+            stage = data["calibration"].get("image_corrector")
+            if stage:
+                self._mark_image_corrector(stage)
             correction = data["calibration"].get("cs_corrector")
             if correction:
                 z = correction["z_mm"]
@@ -456,11 +460,15 @@ class JointFEMPage(QWidget):
                                   "Thin multipole transfer model")
                 self.plot.addItem(marker, ignoreBounds=True)
             planes = data["calibration"].get("intermediate_planes", {})
+            previous = -np.inf
+            bottom = .04
             for i, plane in enumerate(planes.get("images", ()), 1):
                 z = plane["z_mm"]
+                bottom = .145 if z-previous < 150. and bottom == .04 else .04
+                previous = z
                 marker = pg.InfiniteLine(pos=z, angle=90, movable=False, label=f"Image {i}",
                                          pen=pg.mkPen("#fbbf24", style=Qt.PenStyle.DashLine),
-                                         labelOpts={"position": .04, "color": "#fbbf24",
+                                         labelOpts={"position": bottom, "color": "#fbbf24",
                                                     "fill": pg.mkBrush(5, 8, 22, 185),
                                                     "anchors": [(.5, 1)]*2})
                 marker.setToolTip(f"Paraxial specimen image {i} (B = 0) at {z:.4f} mm\n"
@@ -473,6 +481,23 @@ class JointFEMPage(QWidget):
         self.arrivals.setEnabled(3 in self._curves)
         self.projection_controls.setEnabled(True)
         self._fit_rays()
+
+    def _mark_image_corrector(self, stage):
+        """Keep the transfer lens and hexapole labels distinct on the full tip-to-receiver view."""
+        for i, key in enumerate(IMAGE_STAGES):
+            z, current = stage["z_mm"][key], stage["currents_a"][key]
+            hexapole = key.startswith("HP")
+            color = ("#ff98c3" if current else "#a5adbe") if hexapole else "#c4a7ff"
+            label = "Image ADL" if key == "ADL" else key
+            marker = pg.InfiniteLine(pos=z, angle=90, movable=False, label=label,
+                                     pen=pg.mkPen(color, style=Qt.PenStyle.DashDotLine),
+                                     labelOpts={"position": .985-.10*((i+2) % 3), "color": color,
+                                                "fill": pg.mkBrush(5, 8, 22, 185),
+                                                "anchors": [(.5, 0)]*2})
+            role = "hexapole" if hexapole else "round lens"
+            marker.setToolTip(f"Image corrector {role} {key} at {z:.4f} mm from tip\n"
+                              f"Signed winding current {current:+.8g} A")
+            self.plot.addItem(marker, ignoreBounds=True)
 
     @staticmethod
     def _mark_planes(plot, markers):

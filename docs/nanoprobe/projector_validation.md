@@ -2,15 +2,15 @@
 
 See the [installed lens viewer and validation](installed_projector.md) for the 400,000× imaging and 500 mm diffraction checks, two mesh pitches, symmetry diagnostics and the separate count of axial turns.
 
-Open **Ray Diagram → Column Rays → Hard-Edge Lens FEM**. The default **Diffraction · fluorescent screen** mode calibrates DL, IL, P1 and P2 for a 50 mm camera length at the inserted screen. The screen is an 80 mm disk with its front face 2,714.15 mm from the tip. HAADF is retracted. Selecting camera diffraction, camera imaging or HAADF diffraction starts a separate solve for that receiver. After editing a target, press **Calibrate**. Hover over the measured scale to read signed currents. **Projection files** opens the numerical report and paths.
+Open **Ray Diagram → Column Rays → Hard-Edge Lens FEM**. The default **Diffraction · fluorescent screen** mode calibrates DL, IL, P1 and P2 for a 50 mm camera length at the inserted screen. The screen is an 80 mm disk with its front face 3,314.15 mm from the tip. HAADF is retracted. Selecting camera diffraction, camera imaging or HAADF diffraction starts a separate solve for that receiver. After editing a target, press **Calibrate**. Hover over the measured scale to read signed currents. **Projection files** opens the numerical report and paths.
 
 ## Full Normal B ray diagram
 
-[The FEM page](data/project_b3/Ray-Diagram.png) shows both the complete trajectory in millimetres and an enlarged view of the illumination in micrometres. Both horizontal axes give millimetres from the emitting tip. Green dashed lines in the detail plot mark measured waists. Clear **Specimen arrivals only** to inspect where additional rays were intercepted. **Illumination only** selects a diagnostic view ending at the specimen.
+[The FEM page](data/project_b4/Ray-Diagram.png) shows both the complete trajectory in millimetres and an enlarged view of the illumination in micrometres. Both horizontal axes give millimetres from the emitting tip. Green dashed lines in the detail plot mark measured waists. Clear **Specimen arrivals only** to inspect where additional rays were intercepted. **Illumination only** selects a diagnostic view ending at the specimen.
 
-The gun and column traces must share the same particle IDs, interception groups and exit coordinates at 450 mm. The projector checks the specimen landing file digest, the source IDs and coordinates at the handoff, and the weighted detector census. A trace without gun history requires a fresh launch for a full diagram. The fluorescent screen terminates the trajectory at the first active surface. The camera at 2,986.65 mm requires a separate calculation with the screen retracted.
+The gun and column traces must share the same particle IDs, interception groups and exit coordinates at 450 mm. The projector checks the specimen landing file digest, the source IDs and coordinates at the handoff, and the weighted detector census. A trace without gun history requires a fresh launch for a full diagram. The fluorescent screen terminates the trajectory at the first active surface. The camera at 3,586.65 mm requires a separate calculation with the screen retracted.
 
-Reproduce the [screen calibration and current ledger](data/project_b3/screen-projection.json) and GUI capture with fresh output directories. The standalone projector defaults to the camera for compatibility with existing camera workflows, so specify the screen explicitly.
+Reproduce the [screen calibration and current ledger](data/project_b4/screen-projection.json) and GUI capture with fresh output directories. The standalone projector defaults to the camera for compatibility with existing camera workflows, so specify the screen explicitly.
 
 ```powershell
 $env:PYTHONPATH = (Resolve-Path src).Path
@@ -25,7 +25,7 @@ $t = 'tools/nanoprobe_total_field'
 
 The main diagram follows an **open beam**. All specimen arrivals contribute to its current ledger. The plot continues the displayed subset by source ID, using the saved positions and slopes. Green trajectories hit the receiver and purple trajectories miss or intercept a stop. The reference landing file lacks an energy column, so it uses the design energy. New illumination trials retain individual energies. When the reference or geometry changes the previous projection is invalidated.
 
-![Complete Normal B trajectory from the emitting tip to the inserted screen](data/project_b3/Ray-Diagram.png)
+![Complete Normal B trajectory from the emitting tip to the inserted screen](data/project_b4/Ray-Diagram.png)
 
 The [earlier comparison of 536 specimen arrivals](projector_modes.png) used separate upstream and downstream panels. The current `plot_projector.py` shows complete tip-to-camera paths in both diffraction and imaging, with one enlarged illumination panel.
 
@@ -33,17 +33,19 @@ The [earlier comparison of 536 specimen arrivals](projector_modes.png) used sepa
 
 An intermediate image need not fall in every gap. In the FEM page amber markers identify the intermediate real images of the specimen. Hover over the calibration to inspect their cumulative scales and the diffraction planes. The count of green illumination waists describes the incident beam. Even downstream, a waist of the displayed envelope alone cannot establish conjugacy.
 
-The [paired pencil measurements](data/project_b3/pencils/audit.json) check symmetric transverse object displacements along x and y and several incident momenta in the laboratory frame. The [full camera view](data/project_b3/Ray-Diagram-Imaging.png) uses the imaging currents. The [corrected projection](project_b3.md) preserves the intermediate image between IL and P1 and models the downstream OL trim plus a multipole equivalent in imaging. The [diffraction camera view](data/project_b3/Ray-Diagram-Diffraction.png) uses a separate calibration. All distances below are measured from the emitting tip.
+The [pencil measurements](data/project_b4/correction.json) include the 30 mrad axial ring and translated object sites. The [full imaging view](data/project_b4/Ray-Diagram-Imaging.png) follows the [physical insert](project_b4.md) through the four downstream lenses. The [diffraction camera view](data/project_b4/Ray-Diagram-Diffraction.png) uses a separate calibration with both hexapoles off. All distances below are measured from the emitting tip.
 
 | Mode and receiver | Intermediate specimen images in mm | Final condition |
 | --- | --- | --- |
-| Imaging, camera | 1711.986, 2098.932, 2200.550, 2368.922 | B ≈ 0 at 2986.65 mm |
-| Diffraction, camera | 1711.986, 2125.337, 2339.867 | A ≈ 0 at 2986.65 mm |
-| Diffraction, fluorescent screen | 1711.986, 2123.926, 2333.572 | A ≈ 0 at 2714.15 mm |
+| Imaging, camera | 1711.986, 2152.685, 2690.342, 2960.827 | B ≈ 0 at 3586.65 mm |
+| Diffraction, camera | 1711.986, 2170.061, 2322.479, 2874.875, 3108.168 | A ≈ 0 at 3586.65 mm |
+| Diffraction, fluorescent screen | 1711.986, 2170.061, 2324.107, 2902.499, 3034.314 | A ≈ 0 at 3314.15 mm |
 
-Two specimen sites at ±0.1 nm give an on-axis camera scale of 100000.0017× from continuous ray coordinates. The separation at the camera is about 20 µm, below the 28 µm pixel pitch. With the post-field trim and ideal multipole equivalent active, the energy-weighted RMS object displacement for a 30 mrad axial pencil is 0.122 nm, down from 30.690 nm with the previous relay. The design-energy result is substantially smaller and sensitive to the field mesh. This single-angle measurement is distinct from image resolution. The Si [110] STEM doublet is measured in scan coordinates using an annular detector.
+With the 3D FEM hexapoles, 144 azimuths at 30 mrad give 45.1 pm RMS object displacement at 300 keV. With 64 energy groups from the fresh specimen arrivals and 24 azimuths, the RMS is 140.5 pm. The camera pitch corresponds to 280 pm at the specimen. The Si [110] STEM doublet test uses scan coordinates and an annular detector.
 
 At the camera the objective image and diffraction pattern correspond to different conjugate planes. See [ETH Zürich on TEM imaging and diffraction](https://scopem.ethz.ch/education/EM-ken/basics_theory/TEM_image-formation/TEM-imag-diff.html). In the rotating frame the first-order detector position is A times specimen position plus B times normalized canonical transverse momentum. The specimen sits in a magnetic field, so momentum includes the vector potential. Imaging targets B = 0 and the requested magnification |A|. Diffraction targets A = 0 and the requested camera length |B|.
+
+## Earlier straight-column validation
 
 For the full-bandwidth trial below, OL stayed at −11.7138398041 A for both series packs. The four downstream lens currents were fitted together. The camera and HAADF have different axial positions and require separate fits. These values describe numerical experiments only. Manufacturer calibration, magnetic saturation, available power and heating remain unverified.
 
@@ -57,7 +59,7 @@ The [numerical report](data/projector_validation.json) includes unrounded curren
 
 The original 3-D field table stops inside the objective. The extension checks the two pack and pole sections for symmetry and compares the 1.8 mm of overlapping 3-D field before reflecting the objective. DL, IL, P1 and P2 use a joint axisymmetric magnetic vector potential solve with the FEM winding geometry, permeability, pole pieces, return iron, shields and field windows. The lens labels mark on-axis field maxima. The transport integrates the radial flux to obtain the vector potential, then advances the relativistic canonical equations through the fringe fields. A wall interception is localized to an integration step. The solve reads the active FEM reference and its trial excitation only. The thin-lens and ideal-coil methods retain independent state.
 
-The sample surface is at 1,599.20 mm from the tip. The grounded liners have successive radii of 2.50, 2.88 and 10 mm. The fixed DPA has a 6 mm radius at 2,586.9 mm. HAADF is an annulus of radii 2 and 11 mm at 2,594.15 mm. The 2,048² camera has 28 µm pitch and a half-width of 28.672 mm at 2,986.65 mm. Earlier receivers are retracted. The objective and selected-area inserts default to out. A trajectory passing through the HAADF hole contributes zero signal.
+The sample surface is at 1,599.20 mm from the tip. The grounded liners have successive radii of 2.50, 2.88 and 10 mm. The fixed DPA has a 6 mm radius at 2,586.9 mm. HAADF is an annulus of radii 2 and 11 mm at 2,594.15 mm. The 2,048² camera has 28 µm pitch and a half-width of 28.672 mm at 3,586.65 mm. Earlier receivers are retracted. The objective and selected-area inserts default to out. A trajectory passing through the HAADF hole contributes zero signal.
 
 | Open beam at 300 kV | At specimen | Camera diffraction, 50 mm | Camera imaging | Magnification |
 |---|---:|---:|---:|---:|

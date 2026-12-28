@@ -16,7 +16,7 @@ from temsim.fem.projector_options import MODELS, MODEL_HELP, check_projector_mod
 from temsim.fem.ray_paths import FEMRayPaths
 from temsim.fem.relay import reference
 from temsim.gui.input_policy import WheelSafeComboBox, WheelSafeDoubleSpinBox
-from temsim.gui.projector_fields import post_field_caption
+from temsim.gui.projector_fields import IMAGE_STAGES, post_field_caption
 from temsim.paths import bundled_root
 
 
@@ -72,7 +72,12 @@ def _projection_tooltip(data, model):
         lines.append("Normal B · " + caption)
         lines.append("The illumination and OL current stay fixed. The post-field assumes ideal isolation.")
         lines.append("Select Lens fields → Show OL post-field to compare axial profiles.")
-        if cal["mode"] == "imaging":
+        if "image_corrector" in cal:
+            stage = cal["image_corrector"]
+            lines.append("Image corrector   ·   Centre from tip   ·   Signed winding current")
+            for key in IMAGE_STAGES:
+                lines.append(f"{key}   {stage['z_mm'][key]:,.3f} mm   {stage['currents_a'][key]:+.8g} A")
+        elif cal["mode"] == "imaging":
             lines.append(f"Equivalent multipole transfer at {cal['cs_corrector']['z_mm']:,.4f} mm from tip. "
                          "Individual corrector poles are not resolved.")
             if "strengths" in cal["cs_corrector"]:
@@ -115,6 +120,9 @@ def load_projection(folder, profile, result, upstream, mode, detector, target, *
         corrector = cal.get("cs_corrector")
         if corrector and not np.any(np.isclose(z, corrector["z_mm"], atol=1.e-8, rtol=0.)):
             raise ValueError("Recorded paths omit the projection Cs corrector")
+        stage = cal.get("image_corrector")
+        if stage and any(not np.any(np.isclose(z, stage["z_mm"][k], atol=1.e-8, rtol=0.)) for k in IMAGE_STAGES):
+            raise ValueError("Recorded paths omit a physical image corrector plane")
         if (not np.array_equal(upstream.source_ids[source], ids) or z.ndim != 1 or z.size < 2
                 or xy.shape != (len(ids), len(z), 2) or hit.shape != ids.shape or hit.dtype.kind != "b"
                 or not np.isfinite(xy[hit]).all() or not np.isfinite(z).all()
@@ -248,6 +256,8 @@ class ProjectorBar(QWidget):
                 tip = "Compare DL, IL, P1 and P2 at the current calibration."
                 if data["field"].get("post_objective"):
                     tip += " Select Show OL post-field to inspect the change downstream of the specimen."
+                if "image_corrector" in data["calibration"]:
+                    tip += " Select Image corrector for the transfer and hexapole geometry."
         self.fields.setEnabled(self._field_data is not None)
         self.fields.setToolTip(tip)
 

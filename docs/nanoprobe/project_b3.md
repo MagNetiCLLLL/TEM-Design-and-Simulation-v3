@@ -1,6 +1,6 @@
 # Normal B · objective post-field and projection-side spherical correction
 
-[Active settings](../../configs/physics/normal_projector_cs.json) · [Previous relay](project_b2.md) · [Fit](data/project_b3/fit.json) · [Angle, energy and mesh audit](data/project_b3/pencils/audit.json) · [Si camera recount](data/project_b3/tem/comparison.json)
+[Current physical insert](project_b4.md) · [Historical settings](../../configs/physics/normal_projector_cs.json) · [Previous relay](project_b2.md) · [Fit](data/project_b3/fit.json) · [Angle, energy and mesh audit](data/project_b3/pencils/audit.json) · [Si camera recount](data/project_b3/tem/comparison.json)
 
 With the measured specimen energy distribution, a 30 mrad axial pencil gives an RMS object displacement of **0.1222 nm** on the nominal mesh, down from **30.6901 nm** in the previous four-image relay. The magnetic trim alone gives 30.2133 nm. The largest change comes from an **equivalent multipole corrector**. This is a numerical design study. Neither a pole-resolved corrector nor a physical shielding system has been validated.
 
@@ -114,7 +114,7 @@ The camera has 2048² pixels at 28 µm. The imaging pitch at the specimen is 280
 
 After setup, launch **Hard-Edge Lens FEM** and keep **Default · B · Dual-gap · Normal** and **Installed · linear, no saturation**. Select the desired projector receiver. Run **Si [110] TEM… → Current Normal B probe** in each mode. The **Lens fields** dialog includes the post-field comparison.
 
-Use a fresh destination on a checkout with the project Python environment. Commands below start from installed inputs and a newly transported beam. The previous branch is recomputed. Numeric libraries and fonts may affect low-order digits and exported image hashes. Compare the paired count ledgers and scales within each run.
+For the original commands and GUI use the [v2 checkout](https://github.com/MagNetiCLLLL/TEM-Design-and-Simulation-v3/tree/9711244e42b31a99fa75afae2582d8203c0b1b14) with a fresh destination. On the current checkout pass `--equivalent` to the three projection calls and the second TEM exposure for a numerical comparison. Commands below start from installed inputs and a newly transported beam. The previous branch is recomputed. Numeric libraries and fonts may affect low-order digits and exported image hashes. Compare the paired count ledgers and scales within each run.
 
 ```powershell
 $env:PYTHONPATH = (Resolve-Path src).Path

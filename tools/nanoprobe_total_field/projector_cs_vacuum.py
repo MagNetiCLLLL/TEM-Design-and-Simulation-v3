@@ -38,11 +38,13 @@ def reference(illumination, camera, output):
                 "35 mrad radius of a 50 mm camera. This is a scattering control only.")
     for mode in ("imaging", "diffraction"):
         image, meta = load_camera(camera/mode, profile, repeat_draw=True)
+        branch = meta["projection"]["calibration"].get("branch")
         if (meta["source_sha256"] != report["landings_sha256"] or meta["mode"] != mode
-                or meta["projection"]["calibration"].get("branch") != "normal-b-projection-v2"):
+                or branch not in ("normal-b-projection-v2", "normal-b-projection-v3")):
             raise ValueError("Choose the matched corrected Si camera trial")
         tr, projection = solve_projector(profile, report, mode, "camera", target=meta["target"],
-                                         objective_um=meta["objective_um"])
+                                         objective_um=meta["objective_um"],
+                                         equivalent=branch == "normal-b-projection-v2")
         if (projection["calibration"] != meta["projection"]["calibration"]
                 or projection["field"]["radial_basis_sha256"] != meta["projection"]["field"]["radial_basis_sha256"]):
             raise ValueError("Projection calibration changed")
@@ -68,6 +70,38 @@ def reference(illumination, camera, output):
     return data
 
 
+def verify_reference(camera, output):
+    """Recount landing records from disk, then replay the independent dose draws."""
+    profile = load_profile(default_fem_profile())
+    report = json.loads((output/"comparison.json").read_text(encoding="utf-8"))
+    if any(report["imaging"][k] != report["diffraction"][k]
+           for k in ("vacuum_wave_sha256", "si_wave_sha256", "seed", "shot_ms", "current_pa")):
+        raise ValueError("Imaging and diffraction used different reference waves or doses")
+    for mode in ("imaging", "diffraction"):
+        image, meta = load_camera(camera/mode, profile, repeat_draw=True)
+        row = report[mode]
+        stats = row["dose"]
+        path = output/(mode+".npz")
+        if (report["landings_sha256"] != meta["source_sha256"]
+                or digest(path) != row["blank_file_sha256"] or meta["mode"] != mode
+                or row["si_wave_sha256"] != meta["exit_wave_sha256"]
+                or row["vacuum_wave_sha256"] == row["si_wave_sha256"]
+                or row["current_pa"] != meta["current_pa"] or row["shot_ms"] != meta["exposure_ms"]
+                or row["seed"] != meta["seed"]+1 or row["si_dose"] != meta["counts"]
+                or row["si_counts"] != regions(image, mode, meta["projection"])):
+            raise ValueError("Unmatched camera and vacuum records")
+        with np.load(path, allow_pickle=False) as data:
+            recorded = data["detected"]
+            events = {k: data[k] for k in ("pixel_id", "multiplicity", "losses")}
+            repeated, _, dose = count_camera(data["probability"], current_pa=row["current_pa"],
+                exposure_ms=row["shot_ms"], seed=row["seed"],
+                **{k: stats["probability"][k] for k in ("unresolved", "blocked", "missed")})
+            if (audit_camera(recorded, events, stats) != row["audit"]
+                    or dose["counts"] != stats["counts"] or not np.array_equal(repeated, recorded)
+                    or row["blank_counts"] != regions(recorded, mode, meta["projection"])):
+                raise ValueError("Vacuum landing records disagree with the recorded dose")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("illumination", "camera", "output"):
@@ -77,6 +111,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=False)
     result = reference(args.illumination, args.camera, args.output)
     (args.output/"comparison.json").write_text(json.dumps(result, indent=2, allow_nan=False)+"\n", encoding="utf8")
+    verify_reference(args.camera, args.output)
 
 
 if __name__ == "__main__":

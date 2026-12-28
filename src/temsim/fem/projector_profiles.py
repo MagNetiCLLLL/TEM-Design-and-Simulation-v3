@@ -41,13 +41,19 @@ def installed_lens_profiles(profile, field, currents):
             or hashlib.sha256(field.bz_t_per_a.tobytes()).hexdigest() != field.meta["basis_sha256"]):
         raise ValueError("Projector sections or sampled fields differ from the calibrated geometry")
     spec = json.loads(recipe)
+    shift = float(field.meta.get("projection_shift_mm", 0.))
+    if not np.isfinite(shift) or shift < 0.:
+        raise ValueError("Invalid projection column extension")
+    # The objective stays fixed. Translate all downstream hardware together,
+    # including field windows and winding endpoints, in emitter coordinates.
+    origin += shift
     z = field.z_mm
     profiles = {}
     for j, name in enumerate(field.names[1:], 1):
         lens = LENSES[name]
         current = float(currents[name])
-        gap_z = np.asarray(windows[name]["gap_from_tip_mm"])
-        lo, hi = windows[name]["window_from_tip_mm"]
+        gap_z = np.asarray(windows[name]["gap_from_tip_mm"])+shift
+        lo, hi = (v+shift for v in windows[name]["window_from_tip_mm"])
         if (not np.isfinite(current) or [lo, hi] != field.meta["windows_mm"][name]
                 or not lo < gap_z[0] < gap_z[1] < hi):
             raise ValueError(f"Inconsistent {name} geometry, support or drive")
@@ -62,6 +68,9 @@ def installed_lens_profiles(profile, field, currents):
             sections[f"{side}_zr_mm"] = zr.tolist()
             sections[f"{side}_radius_mm"] = float(face.min())
         pack, = spec["packs"][name]
+        installed, = field.meta["packs_mm"][name]
+        if {**pack, "start": pack["start"]+shift, "stop": pack["stop"]+shift} != installed:
+            raise ValueError(f"Inconsistent {name} winding position")
         unit = field.bz_t_per_a[:, j]
         peak, left, right, width = principal_lobe(z, unit)
         start = max(0, int(np.searchsorted(z, lo))-1)

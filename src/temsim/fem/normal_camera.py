@@ -7,6 +7,7 @@ import numpy as np
 from scipy import fft
 
 from temsim.fem.si110 import _scan_source
+from temsim.fem.tem_angular import BRANCH, angular_table, wave_surface
 from temsim.fem.tem_exit import silicon_110_unit
 from temsim.fem.tem_transfer import sample_projector, transfer_wave, wide_image_map
 
@@ -98,7 +99,8 @@ def project_normal(tracer, projection, rays, cells, underfocus_nm, cif_hash, *, 
     modes, atoms, thickness, axis, _, total, metrics = _scan_source(
         rays, silicon_110_unit, 17, 3, pixels, pitch_nm, register_peak=True)
     imaging = projection["calibration"]["mode"] == "imaging"
-    corrected = projection["calibration"].get("branch") == "normal-b-projection-v2"
+    generation = projection["calibration"].get("branch")
+    corrected = generation in ("normal-b-projection-v2", BRANCH)
     subdivisions = (4 if corrected else 2) if imaging else 5
     sampling = None
     period_A = thickness/2.
@@ -147,6 +149,8 @@ def project_normal(tracer, projection, rays, cells, underfocus_nm, cif_hash, *, 
                 channel.update(transmitted_fraction=transmitted, cutoff_mrad=cutoff)
                 if j == 0:
                     radial = sample_projector(tracer, projection, channel, spacing_mrad=.05, channel_energy_ev=energy)
+                    if imaging and generation == BRANCH:
+                        radial.update(angular_table(tracer, projection, channel, radial))
                     radial_records.update({f"group_{k}_{key}": value for key, value in radial.items()})
                     image_map = (wide_image_map(radial, projection["calibration"], channel, underfocus_nm)
                                  if imaging else None)
@@ -216,6 +220,14 @@ def audit_normal(meta, radial, probability):
             if (data["image_width_nm"]*.5 <= meta["specimen"]["illumination_radius_nm"]+data["max_shift_nm"]
                     or data["image_pitch_nm"]*theta[-1] >= .25*channel["wavelength_nm"]):
                 raise ValueError("The image field or intensity bandwidth is undersampled")
+            cal = meta.get("projection", {}).get("calibration", {})
+            if cal.get("branch") == BRANCH:
+                table = {k[len(prefix):]: radial[k] for k in radial if k.startswith(prefix)}
+                _, check = wave_surface(table, cal, channel["wavelength_nm"], meta["underfocus_nm"])
+                for name, value in check.items():
+                    if (name not in data or (data[name] != value if isinstance(value, str)
+                                             else not np.isclose(data[name], value, rtol=1.e-7, atol=1.e-9))):
+                        raise ValueError("The saved angular pupil disagrees with the observed camera rays")
         nodes = channel["nodes"]
         if not np.isclose(sum(row["fraction"] for row in nodes), 1., atol=1.e-12, rtol=0.):
             raise ValueError("Incomplete source quadrature")

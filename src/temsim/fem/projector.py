@@ -112,7 +112,7 @@ def verify_projector(tracer, solution):
                 canonical_step=size, xy_blocks=blocks.tolist())
 
 
-def _normal_settings(profile, report, mode, detector, target, ol, energy, *, previous=False):
+def _normal_settings(profile, report, mode, detector, target, ol, energy, *, previous=False, equivalent=False):
     """Use the dedicated settings only on the matching installed Normal B column."""
     from temsim.fem.normal_default import DUAL_GAP, matches_relay
     from temsim.paths import project_root
@@ -121,9 +121,11 @@ def _normal_settings(profile, report, mode, detector, target, ol, energy, *, pre
             or (report.get("illumination") or {}).get("geometry") != DUAL_GAP
             or not matches_relay(report, profile)):
         return None
-    name = "normal_projector.json" if previous else "normal_projector_cs.json"
+    name, schema = (("normal_projector.json", "normal-b-projection-v1") if previous else
+                    ("normal_projector_cs.json", "normal-b-projection-v2") if equivalent else
+                    ("normal_projector_3d.json", "normal-b-projection-v3"))
     config = load_profile(project_root()/"configs/physics"/name)
-    if config["schema"] != ("normal-b-projection-v1" if previous else "normal-b-projection-v2"):
+    if config["schema"] != schema:
         raise ValueError("Unknown Normal B projector settings")
     if config["voltage_V"] != energy or config["objective_A"] != ol:
         return None
@@ -131,21 +133,22 @@ def _normal_settings(profile, report, mode, detector, target, ol, energy, *, pre
         target = 50. if mode == "diffraction" else 100000.
     for entry in config["branches"]:
         if (entry["mode"], entry["detector"], entry["target"]) == (mode, detector, target):
-            return config, entry["drives_A"]
+            return config, entry
     return None
 
 
-def normal_projection_drives(profile, report, mode, detector, target, ol, energy, *, previous=False):
-    settings = _normal_settings(profile, report, mode, detector, target, ol, energy, previous=previous)
-    return settings[1] if settings else None
+def normal_projection_drives(profile, report, mode, detector, target, ol, energy, *, previous=False, equivalent=False):
+    settings = _normal_settings(profile, report, mode, detector, target, ol, energy,
+                                previous=previous, equivalent=equivalent)
+    return settings[1]["drives_A"] if settings else None
 
 
 def solve_projector(profile, report, mode, detector, *, target=None, objective_um=None,
                     selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False,
-                    include_profiles=False, baseline=False, previous=False):
+                    include_profiles=False, baseline=False, previous=False, equivalent=False):
     """Calibrate at the design voltage. Hold OL and all four windings fixed during transport."""
-    if baseline and previous:
-        raise ValueError("Choose either the original or the previous Normal B calibration")
+    if sum((baseline, previous, equivalent)) > 1:
+        raise ValueError("Select only one historical Normal B calibration")
     ol = objective_current(profile, report)
     plan = report.get("illumination") or {}
     spec = plan.get("objective_field")
@@ -160,35 +163,42 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         # The default .05 mm interval under-resolves the stronger post-field.
         if .025 < step_mm <= .25:
             step_mm = .025
-    geometry = projector_geometry(profile, detector, objective_um=objective_um,
-                                  selected_area_um=selected_area_um)
-    field = projector_field(profile, geometry.detector_z_mm, step_mm=step_mm, pitch_mm=pitch_mm,
-                            compact=compact and not nonlinear)
-    if use_coils:
-        field = _coil_post_field(field, spec, spectrum)
     if mode == "imaging" and target is None:
         target = imaging_default(report)
     energy = load_profile(input_file(profile, "electrodes"))["request"]["high_tension_v"]
-    drives = corrector = None
+    drives = corrector = insert = settings = None
+    if not (baseline or compact or use_coils or nonlinear):
+        settings = _normal_settings(profile, report, mode, detector, target, ol, energy,
+                                    previous=previous, equivalent=equivalent)
+    if settings:
+        config, entry = settings
+        drives = entry["drives_A"]
+    elif previous or equivalent:
+        raise ValueError("Historical Normal B calibration unavailable at this setting")
+    if settings and not (previous or equivalent):
+        from temsim.fem import image_column
+        geometry = image_column.geometry(profile, detector, objective_um, selected_area_um)
+        field, insert = image_column.assemble(profile, geometry, ol, entry, step_mm, pitch_mm)
+    else:
+        geometry = projector_geometry(profile, detector, objective_um=objective_um,
+                                      selected_area_um=selected_area_um)
+        field = projector_field(profile, geometry.detector_z_mm, step_mm=step_mm, pitch_mm=pitch_mm,
+                                compact=compact and not nonlinear)
+        if use_coils:
+            field = _coil_post_field(field, spec, spectrum)
     if nonlinear:
         from temsim.fem.projector_nonlinear import calibrate_nonlinear
         field, solution = calibrate_nonlinear(profile,field,geometry,mode,objective_a=ol,
             energy_ev=energy,target=target,pitch_mm=pitch_mm,compact=compact)
     else:
-        if not (baseline or compact or use_coils):
-            settings = _normal_settings(profile, report, mode, detector, target, ol, energy, previous=previous)
-            if settings:
-                config, drives = settings
-                if not previous:
-                    from temsim.fem.post_objective import apply_trim
-                    field = apply_trim(field, ol)
-                    if mode == "imaging":
-                        corrector = config["cs_corrector"]
-                        if corrector["energy_ev"] != energy:
-                            raise ValueError("Corrector energy differs from the installed voltage")
+        if equivalent:
+            from temsim.fem.post_objective import apply_trim
+            field = apply_trim(field, ol)
+            if mode == "imaging":
+                corrector = config["cs_corrector"]
+                if corrector["energy_ev"] != energy:
+                    raise ValueError("Corrector energy differs from the installed voltage")
         solution = calibrate(field, geometry, mode, target=target, objective_a=ol, energy_ev=energy, drives=drives)
-    if previous and drives is None:
-        raise ValueError("Previous Normal B calibration unavailable at this setting")
     tracer = ProjectorTransport(field, geometry, solution.currents_a,
                                 subdivide=2 if mode=="imaging" else 1, corrector=corrector)
     receipt = dict(reference=reference(profile), incident_sha256=report["field_sha256"],
@@ -197,6 +207,10 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
     if drives is not None:
         cal = receipt["calibration"]
         cal["branch"] = config["schema"]
+        if insert is not None:
+            cal["image_corrector"] = insert
+            if mode == "imaging" and len(cal["intermediate_planes"]["images"]) != 4:
+                raise ValueError("Expected four intermediate real images in Normal B imaging")
         if corrector is not None:
             centre = [field.meta["peak_z_mm"][k] for k in field.names]
             images = cal["intermediate_planes"]["images"]
@@ -257,7 +271,7 @@ def _specimen(profile, directory):
 
 def project_bundle(profile, directory, mode, detector, *, target=None, objective_um=None,
                    selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False,
-                   baseline=False, previous=False):
+                   baseline=False, previous=False, equivalent=False):
     """Continue the open-beam diagram. Si scattering is evaluated separately for each dwell."""
     report, ids, end, current, energy = _specimen(profile, directory)
     if (len(ids) != report["sample"] or len(np.unique(ids)) != len(ids) or len(ids) == 0
@@ -268,7 +282,8 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
     tracer, receipt = solve_projector(profile, report, mode, detector, target=target,
                                       objective_um=objective_um, selected_area_um=selected_area_um,
                                       step_mm=step_mm, pitch_mm=pitch_mm, nonlinear=nonlinear, compact=compact,
-                                      include_profiles=True, baseline=baseline, previous=previous)
+                                      include_profiles=True, baseline=baseline, previous=previous,
+                                      equivalent=equivalent)
     if directory is not None and "illumination" in report:
         # The field identity alone cannot distinguish launches with different seeds or energies.
         receipt["incident_landings_sha256"] = report["landings_sha256"]

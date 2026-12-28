@@ -21,9 +21,36 @@ def select_receiver(bar, *, imaging=False, diffraction_camera=False):
     return option
 
 
-def capture(incident, projection, output, *, imaging=False, diffraction_camera=False):
+def capture_corrector(app, data, output):
+    """Export the calibrated Lens fields view without loading a saved illustration."""
+    from temsim.gui.projector_fields import check_fields, ProjectorFieldsDialog
+
+    check_fields(data)
+    view = ProjectorFieldsDialog(data)
+    try:
+        view.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+        if not view.image_corrector:
+            raise ValueError("The projection has no physical image corrector")
+        view.resize(1210, 770)
+        view.show()
+        view.insert.click()
+        for _ in range(3):
+            app.processEvents()
+            view.canvas.draw()
+        if len(view.canvas.figure.axes) != 3:
+            raise ValueError("The installed geometry does not match this projection")
+        if not view.grab().save(str(output), "PNG"):
+            raise OSError(f"Cannot write {output}")
+        print(f"Saved {output} with calibrated lens and hexapole sections")
+    finally:
+        view.close()
+
+
+def capture(incident, projection, output, *, imaging=False, diffraction_camera=False, image_corrector=None):
     """Use the same checks and plotting code as a finished GUI worker."""
     app = QApplication.instance() or QApplication([])
+    if image_corrector is not None and image_corrector.resolve() == output.resolve():
+        raise ValueError("Choose distinct outputs for the ray diagram and image corrector")
     page = JointFEMPage()
     try:
         page.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
@@ -47,6 +74,8 @@ def capture(incident, projection, output, *, imaging=False, diffraction_camera=F
             raise OSError(f"Cannot write {output}")
         print(page.projector.info.text())
         print(f"Saved {output} with {len(page.projection[1].source_ids)} matched display rays")
+        if image_corrector is not None:
+            capture_corrector(app, page.projection[0], image_corrector)
     finally:
         page.close()
 
@@ -56,13 +85,15 @@ def main(argv=None):
     parser.add_argument("incident", type=Path, help="Completed default Normal B replay")
     parser.add_argument("projection", type=Path, help="Matching 50 mm diffraction or 100000x imaging projection")
     parser.add_argument("output", type=Path, help="Output PNG")
+    parser.add_argument("--image-corrector", type=Path, metavar="PNG",
+                        help="Additionally export the physical image corrector and signed winding currents")
     camera = parser.add_mutually_exclusive_group()
     camera.add_argument("--imaging", action="store_true", help="Image at the camera with the screen retracted")
     camera.add_argument("--diffraction-camera", action="store_true",
                         help="Record diffraction at the camera with the screen retracted")
     args = parser.parse_args(argv)
     capture(args.incident.resolve(), args.projection.resolve(), args.output,
-            imaging=args.imaging, diffraction_camera=args.diffraction_camera)
+            imaging=args.imaging, diffraction_camera=args.diffraction_camera, image_corrector=args.image_corrector)
 
 
 if __name__ == "__main__":

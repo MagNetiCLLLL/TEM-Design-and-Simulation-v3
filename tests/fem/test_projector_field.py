@@ -131,6 +131,24 @@ class ProjectorFieldTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "nonzero"):
             _match_strength(z, reference, unit, bore)
 
+    def test_image_column_moves_all_projector_sections_but_not_the_ol(self):
+        from temsim.fem import image_column
+        from temsim.fem.post_objective import CURRENT_A
+        geometry = image_column.geometry(self.profile, "camera")
+        shifted = image_column.extend(self.field, geometry, CURRENT_A)
+        currents = dict.fromkeys(self.field.names, 1.)
+        old = installed_lens_profiles(self.profile, self.field, currents)
+        new = installed_lens_profiles(self.profile, shifted, currents)
+        self.assertEqual(shifted.meta["windows_mm"]["OL"], self.field.meta["windows_mm"]["OL"])
+        for name in old:
+            for key in ("gap_center_mm", "coil_start_mm", "coil_stop_mm"):
+                self.assertAlmostEqual(new[name][key]-old[name][key], image_column.SHIFT)
+            for key in ("upper_zr_mm", "lower_zr_mm"):
+                np.testing.assert_allclose(new[name][key], np.asarray(old[name][key])+[image_column.SHIFT, 0.])
+        shifted.meta["projection_shift_mm"] += .1
+        with self.assertRaisesRegex(ValueError, "geometry"):
+            installed_lens_profiles(self.profile, shifted, currents)
+
     def test_open_detector_and_asymmetric_objectives_are_rejected(self):
         for detector in (float("nan"), 1500., 2380.):
             with self.assertRaises(ValueError):

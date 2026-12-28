@@ -1,0 +1,73 @@
+"""Physical image-corrector conventions and end-to-end tests without historical output files."""
+import json
+from unittest import TestCase
+from unittest.mock import patch
+
+import numpy as np
+
+from temsim.fem import image_column as col, projector as pj
+from temsim.fem.profiles import default_fem_profile, load_profile
+from temsim.fem.projector_transport import _rhs
+from temsim.paths import project_root
+from tools.nanoprobe_total_field.image_corrector_fit import rays
+
+
+class ImageTransferTests(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.controls = json.loads((project_root()/"configs/physics/normal_projector_3d.json").read_bytes())
+
+    def test_winding_drives_and_positions(self):
+        entries = self.controls["branches"]
+        self.assertEqual(len(entries), 3)
+        self.assertEqual(len({row["hp2_rad"] for row in entries}), 1)
+        for row in entries:
+            self.assertEqual(set(row["insert_A"]), set(col.CENTRES))
+            for key in ("HP1", "HP2"):
+                self.assertEqual(bool(row["insert_A"][key]), row["mode"] == "imaging")
+                for stage in col.ROUND:
+                    self.assertGreater(abs(col.CENTRES[key]-col.CENTRES[stage]), 19.+20.)
+        self.assertNotEqual(entries[0]["insert_A"]["HP1"], entries[0]["insert_A"]["HP2"])
+        with self.assertRaisesRegex(ValueError, "winding"):
+            col.assemble(None, None, None, dict(entries[0],insert_A={}))
+
+    def test_hex_fringe_with_longitudinal_field_and_rotated_poles(self):
+        # Independent numerical gradient of the local scalar potential.
+        x, y, u, v = .071, -.035, .012, -.002
+        for theta in (0., .103):
+            def scalar(x,y,z):
+                g = 3.+2.*z+.25*z**2-.2*z**3/6.
+                second = .5-.2*z
+                poly = ((x+1j*y)*np.exp(-1j*theta))**3/3
+                return poly.imag*(g-(x*x+y*y)*second/16.)
+            p = np.array([x,y,0.])
+            bx,by,bz = [(scalar(*(p+d))-scalar(*(p-d)))/2.e-7 for d in 1.e-7*np.eye(3)]
+            field = np.array([[1., np.cos(3*theta), np.sin(3*theta), 3.,2.,.5,-.2]])
+            tx,ty = np.array([u,v])/np.sqrt(1.-u*u-v*v)
+            actual = _rhs((x,y,u,v),np.zeros((1,1,4)),1.,0,.52,field)
+            np.testing.assert_allclose(actual,[tx,ty,.52*(by-ty*bz),.52*(tx*bz-bx)],atol=2.e-11)
+
+    def test_live_image_winding_on_off(self):
+        # Only replace the source selector. All field solves and all rays are live.
+        profile = load_profile(default_fem_profile())
+        g = col.geometry(profile,"camera")
+        self.assertAlmostEqual(g.detector_z_mm,3586.65)
+        report = dict(illumination=dict(geometry="split_return"),field_sha256="synthetic-source")
+        with (patch.object(pj,"objective_current", return_value=self.controls["objective_A"]),
+              patch("temsim.fem.normal_default.matches_relay",return_value=True)):
+            tr, record = pj.solve_projector(profile,report,"imaging","camera")
+        cal = record["calibration"]
+        self.assertEqual(cal["branch"],"normal-b-projection-v3")
+        self.assertEqual(tr.cs_index,-1)
+        self.assertNotIn("cs_corrector",cal)
+        self.assertEqual(len(cal["intermediate_planes"]["images"]),4)
+        self.assertAlmostEqual(record["validation"]["a_norm"],1.e5,delta=.01)
+        self.assertTrue(set(col.CENTRES.values()) <= set(tr.z[tr.obs]))
+        angle = np.arange(18)*np.pi/9
+        e, _ = rays(tr,cal,np.sin(.03),angle,300000.)
+        self.assertLess(abs(e).max(),.08)
+        np.testing.assert_allclose(e[:6],e[6:12],atol=1.e-6)
+        self.assertGreater(np.ptp(abs(e)),.001)
+        tr.hexes[:,3:] = 0.
+        off, _ = rays(tr,cal,np.sin(.03),angle,300000.)
+        self.assertGreater(abs(off).min(),25.)

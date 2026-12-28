@@ -9,15 +9,18 @@ import numpy as np
 
 from temsim.fem.profiles import default_fem_profile, load_profile
 from temsim.fem.projector import trial_trace
+from temsim.fem.tem_angular import BRANCH, object_vectors
 from temsim.fem.tem_camera import load_camera
 
 
 def _branch(meta):
     """Identify either generation of prior measurements and reject mixed branch flags."""
     name = meta["projection"]["calibration"].get("branch")
-    value = {None: 0, "normal-b-projection-v1": 1, "normal-b-projection-v2": 2}.get(name)
+    value = {None: 0, "normal-b-projection-v1": 1, "normal-b-projection-v2": 2,
+             "normal-b-projection-v3": 3}.get(name)
     if (value is None or meta["baseline"] != (value == 0)
-            or (meta.get("previous", False) and value != 1)):
+            or (meta.get("previous", False) and value != 1)
+            or (meta.get("equivalent", False) and value != 2)):
         raise ValueError("Unexpected projector branch")
     return value
 
@@ -37,14 +40,19 @@ def _pixel_metrics(frame, meta):
         data.update(centre_2x2_hits=core, centre_2x2_fraction=core/total,
                     outside_1nm_hits=halo, outside_1nm_fraction=halo/total,
                     max_tangential_nm=max(c["max_tangential_nm"] for c in channels))
+        if "angular_model" in channels[0]:
+            data["angular_check"] = {name: max(c[name] for c in channels) for name in (
+                "gradient_rms_nm", "gradient_max_nm", "held_rms_nm", "held_max_nm",
+                "max_ring_phase_mismatch_rad")}
     return data
 
 
 def _energy_error(meta, radial):
-    """Interpolate a literal 30 mrad axial pencil on each energy-resolved pupil."""
+    """Evaluate the +x reference and, for a multipole, a full independent ring."""
     from scipy.interpolate import CubicSpline
     cal = meta["projection"]["calibration"]
     imaging = meta["mode"] == "imaging"
+    angular = imaging and cal.get("branch") == BRANCH
     u = np.sin(.03)
     series = []
     for i, channel in enumerate(meta["transfer"]["channels"]):
@@ -56,11 +64,25 @@ def _energy_error(meta, radial):
         hit = CubicSpline(angle, xy)(u)*np.exp(-1j*cal["rotation_rad"])
         error = (hit*1.e6/cal["a"] if imaging else
                  (hit*np.sign(cal["b_mm"])-u*cal["target"])*1000.)
-        series.append(dict(energy_eV=channel["energy_eV"], current_fraction=channel["fraction"],
-                           radial=float(error.real), tangential=float(error.imag), magnitude=float(abs(error))))
-    return dict(physical_angle_mrad=30., metric="object_nm" if imaging else "detector_um",
-                samples=series, current_weighted_rms=float(np.sqrt(sum(
-                    row["current_fraction"]*row["magnitude"]**2 for row in series))))
+        row = dict(energy_eV=channel["energy_eV"], current_fraction=channel["fraction"],
+                   radial=float(error.real), tangential=float(error.imag), magnitude=float(abs(error)))
+        if angular:
+            index, = np.flatnonzero(radial[key+"held_u_rad"] == u)
+            phi = radial[key+"held_phi_rad"]
+            hits = object_vectors(radial[key+"held_xy_mm"][index], phi, cal)
+            row.update(azimuth_count=len(phi), azimuth_rms=float(np.sqrt(np.mean(abs(hits)**2))),
+                       azimuth_max=float(abs(hits).max()))
+        series.append(row)
+
+    def rms(name):
+        return float(np.sqrt(sum(row["current_fraction"]*row[name]**2 for row in series)))
+
+    result = dict(physical_angle_mrad=30., metric="object_nm" if imaging else "detector_um",
+                  samples=series, current_weighted_rms=rms("magnitude"))
+    if angular:
+        result.update(current_azimuth_weighted_rms=rms("azimuth_rms"),
+                      azimuth_max=max(row["azimuth_max"] for row in series))
+    return result
 
 
 def _summary(frame, meta):
@@ -111,14 +133,19 @@ def compare(profile, illumination, before, after):
             branch = _branch(meta)
             if original is None:
                 original = branch
-                if original == 1:
-                    report["schema"] = "temsim-normal-b-camera-comparison-v2"
+                if original in (1, 2):
+                    report["schema"] = f"temsim-normal-b-camera-comparison-v{original+1}"
                     report["scope"] += (" The central four pixels span 0.56 nm per side at 100,000x."
                                         " Pixels outside 1 nm are classified by their centres."
                                         " The 30 mrad pencil uses the nominal rotation and scale at fixed"
                                         " currents. Its RMS covers three energy nodes at one angle.")
-            if (original not in (0, 1) or branch != original + int(label == "after")
-                    or (branch > 0 and len(cal["intermediate_planes"]["images"]) != planes)):
+                    if original == 2:
+                        report["scope"] += (" The multipole imaging check additionally covers a full"
+                                            " ring at 30 mrad for each energy. The angular check gives"
+                                            " the worst gradient errors across the energy groups.")
+            expected_planes = 5 if branch == 3 and mode == "diffraction" else planes
+            if (original not in (0, 1, 2) or branch != original + int(label == "after")
+                    or (branch > 0 and len(cal["intermediate_planes"]["images"]) != expected_planes)):
                 raise ValueError("Require successive projector calibrations and matched image counts")
             fields = {k: meta[k] for k in ("source_density", "specimen", "seed", "exposure_ms",
                                             "exit_wave_sha256", "current_pa", "underfocus_nm")}
@@ -139,7 +166,7 @@ def compare(profile, illumination, before, after):
             if label == "after" and meta["objective_um"] != pair["before"]["objective_um"]:
                 raise ValueError("Unmatched objective apertures")
             pair[label] = _summary(frame, meta)
-            if original == 1:
+            if original in (1, 2):
                 pair[label].update(_pixel_metrics(frame, meta))
                 with np.load(root/mode/"transfer.npz", allow_pickle=False) as radial:
                     pair[label]["energy_error"] = _energy_error(meta, radial)

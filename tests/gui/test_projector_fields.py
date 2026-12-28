@@ -141,6 +141,63 @@ class ProjectorFieldDialogTests(unittest.TestCase):
         self.bar.mode.setCurrentIndex(3)
         self.assertFalse(self.bar.fields.isEnabled())
 
+    def test_image_hexapoles_follow_mode_and_installed_lens_geometry(self):
+        import hashlib
+        import json
+        from tempfile import TemporaryDirectory
+
+        from temsim.fem.image_column import ROUND, CENTRES, sections
+        from temsim.paths import project_root
+        from tools.nanoprobe_total_field.whole_ray_diagram import capture_corrector
+        self.data["geometry"].update(sample_z_mm=1600., detector_z_mm=3500., planes_mm=CENTRES.copy())
+        drives = {k: (-1.)**i for i, k in enumerate(CENTRES)}
+        path = project_root()/"configs/physics/image_hex.json"
+        stage = dict(z_mm=CENTRES.copy(), currents_a=drives, rotation_rad=dict(HP1=0., HP2=.1),
+                     hex_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                     round_sha256=hashlib.sha256(json.dumps(sections(), sort_keys=True).encode()).hexdigest())
+        cal = self.data["calibration"]
+        cal.update(branch="normal-b-projection-v3", mode="imaging", target=100000., image_corrector=stage)
+        self.data["field"].update(image_insert=stage, round_transfer_A={k: drives[k] for k in ROUND},
+                                  post_objective=dict(z_mm=[1600., 1601., 1602.], before_t=[-2., -1., 0.],
+                                                      after_t=[-2., -1.2, 0.]))
+        self.bar.mode.setCurrentIndex(self.bar.mode.findText("Imaging · camera"))
+        self.finish()
+        self.assertIn("Image hexapoles on", self.bar.info.text())
+        self.assertIn("TL21", self.bar.info.toolTip())
+        self.bar.fields.click()
+        view = self.bar._field_dialog
+        view.objective.click()
+        self.assertIn("HP2", view.detail.text())
+        view.insert.click()
+        self.assertFalse(view.objective.isChecked())
+        overview, transfer, hexapole = view.canvas.figure.axes
+        self.assertIn("HP1", hexapole.get_title())
+        self.assertEqual(len(hexapole.patches), 19)
+        self.assertLess(hexapole.get_xlim()[0], -28.)
+        self.assertGreater(hexapole.get_ylim()[1], 28.)
+        self.assertIn("TL11", transfer.get_title())
+        np.testing.assert_allclose(overview.get_xticks(), list(CENTRES.values()))
+        with TemporaryDirectory() as folder:
+            output = Path(folder)/"corrector.png"
+            capture_corrector(self.app, self.data, output)
+            self.assertEqual(output.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+        stage["hex_sha256"] = "changed"
+        view._draw()
+        self.assertIn("Recalibrate", view.detail.text())
+        self.assertFalse(view.canvas.figure.axes)
+        cal["mode"] = "diffraction"
+        with self.assertRaisesRegex(ValueError, "Hexapole"):
+            post_field_caption(self.data)
+        drives.update(HP1=0., HP2=0.)
+        self.assertIn("Image hexapoles off", post_field_caption(self.data))
+        cal["cs_corrector"] = dict(z_mm=1615.)
+        with self.assertRaisesRegex(ValueError, "identity"):
+            post_field_caption(self.data)
+        del cal["cs_corrector"]
+        self.data["geometry"]["planes_mm"]["TL12"] += .2
+        with self.assertRaisesRegex(ValueError, "position"):
+            post_field_caption(self.data)
+
     def test_incomplete_or_stale_profiles_do_not_remove_ray_overlay(self):
         self.data.pop("lens_profiles")
         self.data.pop("turned")

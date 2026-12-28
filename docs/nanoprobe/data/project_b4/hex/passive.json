@@ -1,0 +1,121 @@
+{
+  "scope": "3D Q1 sensitivity at fixed HP excitations. Both hexapole meridians aligned to allow a common sector. Axial symmetry about the individual midplanes is released. Passive TL and OL bodies are represented by cell-centre material selection, including stepped sloping faces. Identical meshes with and without round iron. No transport windows. Integrated normal coefficient estimated over +/-30 mm from the 2.5 mm vacuum cylinder. Numerical estimates for this sensitivity case only. The commissioned optical solve uses isolated hexapoles.",
+  "rows": [
+    {
+      "mesh_scale": 0.65,
+      "padding_mm": 1600.0,
+      "mesh_r_theta_z": [
+        48,
+        9,
+        301
+      ],
+      "specimen_z_mm": 1599.1999974999999,
+      "pair": {
+        "HP1": {
+          "sample_sector_peak_T_per_A": {
+            "1.0": 3.1356879079288113e-17,
+            "2.5": 2.268678409091459e-16
+          },
+          "central_integral_T_mm_A": 0.0681492515136603,
+          "half_difference_fraction": -3.3596188515818745e-08,
+          "relative_residual": 1.854241135171813e-14,
+          "unknowns": 110032
+        },
+        "HP2": {
+          "sample_sector_peak_T_per_A": {
+            "1.0": 4.174385645599644e-18,
+            "2.5": 3.020308926810724e-17
+          },
+          "central_integral_T_mm_A": 0.06814925377352088,
+          "half_difference_fraction": 1.8261352717015515e-11,
+          "relative_residual": 1.9791157558405002e-14,
+          "unknowns": 110032
+        }
+      },
+      "pair_TL_OL": {
+        "HP1": {
+          "sample_sector_peak_T_per_A": {
+            "1.0": 6.496331087406923e-22,
+            "2.5": 5.953974872481345e-21
+          },
+          "central_integral_T_mm_A": 0.06814929977700679,
+          "half_difference_fraction": -7.323978029668235e-07,
+          "relative_residual": 1.9544351869633825e-14,
+          "unknowns": 110032
+        },
+        "HP2": {
+          "sample_sector_peak_T_per_A": {
+            "1.0": 8.141528980627339e-23,
+            "2.5": 7.46180388071836e-22
+          },
+          "central_integral_T_mm_A": 0.06814935027655569,
+          "half_difference_fraction": 1.5690297064504106e-13,
+          "relative_residual": 2.1799428163331604e-14,
+          "unknowns": 110032
+        }
+      },
+      "integral_change_fraction": {
+        "HP1": 7.082006832082044e-07,
+        "HP2": 1.4160541674801408e-06
+      }
+    },
+    {
+      "mesh_scale": 1.0,
+      "padding_mm": 2400.0,
+      "mesh_r_theta_z": [
+        59,
+        10,
+        410
+      ],
+      "specimen_z_mm": 1599.1999974999999,
+      "pair": {
+        "HP1": {
+          "sample_sector_peak_T_per_A": {
+            "1.0": 3.622107736332898e-17,
+            "2.5": 2.371219264527222e-16
+          },
+          "central_integral_T_mm_A": 0.0682977464296674,
+          "half_difference_fraction": -2.2021283236593918e-08,
+          "relative_residual": 3.2120947024401436e-14,
+          "unknowns": 209304
+        },
+        "HP2": {
+          "sample_sector_peak_T_per_A": {
+            "1.0": 4.907044429146222e-18,
+            "2.5": 3.212515852734268e-17
+          },
+          "central_integral_T_mm_A": 0.06829774791803359,
+          "half_difference_fraction": 9.63176647583751e-12,
+          "relative_residual": 3.0672300384301604e-14,
+          "unknowns": 209304
+        }
+      },
+      "pair_TL_OL": {
+        "HP1": {
+          "sample_sector_peak_T_per_A": {
+            "1.0": 1.7951982352589726e-21,
+            "2.5": 1.436388579226841e-20
+          },
+          "central_integral_T_mm_A": 0.06829779518795034,
+          "half_difference_fraction": -7.264397409805626e-07,
+          "relative_residual": 3.229904473401135e-14,
+          "unknowns": 209304
+        },
+        "HP2": {
+          "sample_sector_peak_T_per_A": {
+            "1.0": 2.2777609434359325e-22,
+            "2.5": 1.822500524262163e-21
+          },
+          "central_integral_T_mm_A": 0.0682978454090982,
+          "half_difference_fraction": 8.605312658701374e-14,
+          "relative_residual": 3.073475280882837e-14,
+          "unknowns": 209304
+        }
+      },
+      "integral_change_fraction": {
+        "HP1": 7.139076394491184e-07,
+        "HP2": 1.4274418642656883e-06
+      }
+    }
+  ]
+}

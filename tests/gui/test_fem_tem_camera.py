@@ -237,8 +237,18 @@ class TEMCameraDialogTests(unittest.TestCase):
             geometry=dict(sample_z_mm=1., detector_z_mm=3.),
             calibration=dict(mode="diffraction", branch="normal-b-projection-v2"))
         ui._show(target, "Calculated")
+        self.assertIsNone(ui.output)
+        self.assertIn("earlier calibration", ui.status.text())
+        from temsim.fem.image_column import ROUND, CENTRES
+        p = meta["projection"]
+        drives = dict.fromkeys(ROUND, 1.)
+        stage = dict(z_mm=CENTRES, currents_a=dict(drives, HP1=0., HP2=0.))
+        p["geometry"].update(detector_z_mm=3500., planes_mm=CENTRES)
+        p["calibration"].update(branch="normal-b-projection-v3", image_corrector=stage)
+        p["field"].update(round_transfer_A=drives, image_insert=stage)
+        ui._show(target, "Calculated")
         self.assertEqual(ui.output, target)
-        self.assertIn("Cs corrector off", ui.status.text())
+        self.assertIn("Image hexapoles off", ui.status.text())
         plan["foil_diameter_um"] = 75.
         path.write_text(json.dumps(report), encoding="utf-8")
         with patch.object(ui.process, "start") as worker:

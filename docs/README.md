@@ -14,7 +14,9 @@ The [Hard-Edge window survey](nanoprobe/data/window_survey.json) compares the th
 
 ## Nanoprobe Normal
 
-The [current post-objective study](nanoprobe/project_b3.md) compares the original four-image relay, an isolated round-field trim and an equivalent multipole map. It includes independent integration, mesh and energy tests, full GUI trajectories and new Si [110] camera counts.
+The [Normal B image corrector](nanoprobe/project_b4.md) includes two finite hexapoles, five round lenses, the 3D FEM field and leakage checks, three full GUI ray diagrams and integer Si camera exposures.
+
+The [earlier post-objective study](nanoprobe/project_b3.md) compares the original four-image relay, an isolated round-field trim and an equivalent multipole map. It includes independent integration, mesh and energy tests, full GUI trajectories and new Si [110] camera counts.
 
 The [prior Normal B projection study](nanoprobe/project_b2.md) uses the unchanged incident beam for four intermediate images, 100,000× camera imaging, diffraction at 50 mm, paired Si [110] exposures and three full GUI views.
 

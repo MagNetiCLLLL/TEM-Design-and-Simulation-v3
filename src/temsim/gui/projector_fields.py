@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtWidgets import (
     QCheckBox, QDialog, QDialogButtonBox, QHBoxLayout, QHeaderView, QLabel, QTableWidget,
     QTableWidgetItem, QVBoxLayout,
@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 from temsim.fem.projector_options import check_projector_model
 
 LENSES = ("DL", "IL", "P1", "P2")
+IMAGE_STAGES = ("TL11", "TL12", "HP1", "TL21", "TL22", "HP2", "ADL")
 HEADERS = ("Lens", "Drive\nA", "Peak Bz\nT", "FWHM\nmm", "Gap\nmm", "Upper bore\nradius (mm)",
            "Lower bore\nradius (mm)", "Coil length\nmm", "Turns")
 
@@ -21,7 +22,11 @@ def post_field_caption(data):
     """Check the projection record before showing its post-field or correction state."""
     cal = data.get("calibration", {})
     field = data.get("field", {})
-    if cal.get("branch") != "normal-b-projection-v2":
+    physical = cal.get("branch") == "normal-b-projection-v3"
+    if (physical != ("image_corrector" in cal) or physical != ("image_insert" in field)
+            or (physical and "cs_corrector" in cal)):
+        raise ValueError("Inconsistent image corrector identity")
+    if not physical and cal.get("branch") != "normal-b-projection-v2":
         if "post_objective" in field or "cs_corrector" in cal:
             raise ValueError("Missing post-field calibration identity")
         return ""
@@ -38,6 +43,21 @@ def post_field_caption(data):
             or "peak_axis_trim_T" in profile and not math.isclose(
                 np.max(np.abs(new-old)), profile["peak_axis_trim_T"], abs_tol=1.e-10)):
         raise ValueError("Stale OL excitation or trim amplitude")
+    if physical:
+        correction = cal["image_corrector"]
+        centres, drives = correction["z_mm"], correction["currents_a"]
+        installed = field["image_insert"]
+        positions = [z[-1], *[centres[k] for k in IMAGE_STAGES], geometry["detector_z_mm"]]
+        if (not all(math.isfinite(v) for v in positions) or min(np.diff(positions)) <= 0.
+                or correction != installed
+                or any(centres[k] != geometry["planes_mm"][k] or not math.isfinite(drives[k])
+                       for k in IMAGE_STAGES)
+                or any(drives[k] != field["round_transfer_A"][k] for k in IMAGE_STAGES if not k.startswith("HP"))):
+            raise ValueError("Inconsistent image corrector position or current")
+        active = [bool(drives[k]) for k in ("HP1", "HP2")]
+        if active != [cal["mode"] == "imaging"]*2:
+            raise ValueError("Hexapole excitation differs from the projection mode")
+        return "Shaped OL post-field · " + ("Image hexapoles on" if active[0] else "Image hexapoles off")
     corrector = cal.get("cs_corrector")
     if cal["mode"] == "imaging":
         if not corrector or not z[-1] < corrector["z_mm"] < geometry["detector_z_mm"]:
@@ -99,6 +119,7 @@ class ProjectorFieldsDialog(QDialog):
         self.profiles = data["lens_profiles"]
         self.post = data["field"].get("post_objective")
         self.correction = data["calibration"].get("cs_corrector")
+        self.image_corrector = data["calibration"].get("image_corrector")
         self.setWindowTitle("Installed projector fields · Hard-Edge Lens FEM")
         self.resize(1050, 659)
         layout = QVBoxLayout(self)
@@ -117,6 +138,10 @@ class ProjectorFieldsDialog(QDialog):
         self.objective.setToolTip("Compare shaped and unmodified objective fields downstream of the specimen.")
         self.objective.setVisible(self.post is not None)
         tools.addWidget(self.objective)
+        self.insert = QCheckBox("Image corrector")
+        self.insert.setVisible(self.image_corrector is not None)
+        self.insert.setToolTip("Inspect transfer lenses, magnetic returns, windings and hexapole clocking.")
+        tools.addWidget(self.insert)
         self.normalize = QCheckBox("Normalize each peak for display")
         self.normalize.setToolTip("Divide by the magnitude of each lens peak. Currents and FWHM stay fixed.")
         self.full = QCheckBox("Full pole and coil section")
@@ -163,9 +188,16 @@ class ProjectorFieldsDialog(QDialog):
         layout.addLayout(footer)
         self.table.selectRow(0)
         self.table.currentCellChanged.connect(self._draw)
-        self.objective.toggled.connect(self._draw)
+        self.objective.toggled.connect(lambda checked: self._change_view(checked, self.insert))
+        self.insert.toggled.connect(lambda checked: self._change_view(checked, self.objective))
         self.normalize.toggled.connect(self._draw)
         self.full.toggled.connect(self._draw)
+        self._draw()
+
+    def _change_view(self, checked, other):
+        if checked:
+            with QSignalBlocker(other):
+                other.setChecked(False)
         self._draw()
 
     def _draw(self):
@@ -178,10 +210,20 @@ class ProjectorFieldsDialog(QDialog):
         colors = (("#71bcff", "#ffaa61", "#64d7b0", "#e0adff") if dark else
                   ("#1666a0", "#b14c00", "#007566", "#7746a7"))
         fig.set_facecolor(bg.name())
-        field, pole = fig.subplots(1, 2)
         post = self.post is not None and self.objective.isChecked()
+        insert = self.image_corrector is not None and self.insert.isChecked()
         for control in (self.table, self.hint, self.full, self.normalize):
-            control.setVisible(not post)
+            control.setVisible(not post and not insert)
+        if insert:
+            from temsim.gui.image_corrector_view import draw_insert
+            try:
+                self.detail.setText(draw_insert(fig, self.image_corrector, ink, colors))
+            except (OSError, KeyError, TypeError, ValueError):
+                fig.clear()
+                self.detail.setText("The image corrector geometry differs from the recorded projection. Recalibrate.")
+            self.canvas.draw_idle()
+            return
+        field, pole = fig.subplots(1, 2)
         for axis in (field, pole):
             axis.set_facecolor(bg.name())
             axis.spines[["top", "right"]].set_visible(False)
@@ -257,6 +299,9 @@ class ProjectorFieldsDialog(QDialog):
         model = ("Equivalent Cs transfer model at "
                  f"{self.correction['z_mm']:,.3f} mm from tip, separate from the field plot."
                  if self.correction else "The imaging Cs corrector is off.")
+        if self.image_corrector:
+            current = self.image_corrector["currents_a"]
+            model = f"Separate image hexapoles   ·   HP1 {current['HP1']:+.6g} A   ·   HP2 {current['HP2']:+.6g} A"
         self.detail.setText(
             f"Post-field shape model   ·   Specimen {z[0]:,.3f} mm from tip   ·   Bz at specimen {new[0]:+.6g} T"
             f"   ·   Largest change {change[peak]:+.5g} mT at +{s[peak]:.3f} mm\n"

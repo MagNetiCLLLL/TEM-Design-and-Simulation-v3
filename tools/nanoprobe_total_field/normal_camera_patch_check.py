@@ -66,10 +66,11 @@ def main():
     trial, rays = trial_trace(args.illumination, profile)
     _, meta = load_camera(args.imaging, profile, repeat_draw=True)
     if (meta["source_sha256"] != trial["landings_sha256"] or meta["mode"] != "imaging"
-            or meta["projection"]["calibration"].get("branch") != "normal-b-projection-v2"):
+            or meta["projection"]["calibration"].get("branch") not in ("normal-b-projection-v2",
+                                                                        "normal-b-projection-v3")):
         raise ValueError("Supply the matching corrected Normal B imaging run")
     with np.load(args.imaging/"transfer.npz", allow_pickle=False) as file:
-        radial = {k: file[k] for k in ("u_rad", "x_mm", "y_mm", "first_stop", "edge_field_error_mm")}
+        radial = {k: file[k] for k in file if not k.startswith("group_")}
     size = meta["specimen"]["pixels"]
     small, nominal = state(rays, meta, radial, size)
     reference = meta["transfer"]["sampling_check"]["nominal"]

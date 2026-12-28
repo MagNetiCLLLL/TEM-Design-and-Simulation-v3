@@ -109,6 +109,17 @@ def _panel(ax, frame, meta, half, *, scale=True, labels=False, linear_range=None
     return pixels
 
 
+def _optics_label(meta):
+    """Keep the distributed module distinct from the equivalent reference."""
+    branch = meta["projection"]["calibration"].get("branch")
+    if branch == "normal-b-projection-v3":
+        label = "Distributed hexapoles" if meta["mode"] == "imaging" else "Hexapoles off"
+        return "   ·   "+label
+    if branch == "normal-b-projection-v2":
+        return "   ·   Equivalent model" if meta["mode"] == "imaging" else "   ·   Reference relay"
+    return plot_suffix(meta["projection"])
+
+
 def _heading(fig,meta):
     imaging = meta["mode"]=="imaging"
     name = "TEM image" if imaging else "Electron diffraction"
@@ -119,7 +130,7 @@ def _heading(fig,meta):
     fig.text(.96,.922,f"{meta['counts']['detected']:,} camera hits",ha="right",
              size=15,color=ACCENT,weight="bold")
     voltage = meta["specimen"]["energy_eV"]/1000
-    model = plot_suffix(meta["projection"])
+    model = _optics_label(meta)
     if meta.get("convergent"):
         model += f"   ·   OL aperture Ø {meta['objective_um']:g} µm"
     elif not model:
@@ -206,7 +217,11 @@ def plot_pair(path, frames):
             display = "Linear counts" if imaging and not meta.get("convergent") else "Log counts"
         fig.text(left,.066,f"{meta['counts']['detected']:,} hits   ·   "+display,fontsize=11,color=NOTE)
     title = "Si [110]   ·   Normal B convergent probe" if frames[0][1].get("convergent") else "Si [110]"
-    fig.suptitle(title + plot_suffix(frames[0][1]["projection"]),y=.995,fontsize=12,color=ACCENT)
+    if frames[0][1]["projection"]["calibration"].get("branch") == "normal-b-projection-v3":
+        title += "   ·   Distributed hexapoles in imaging only"
+    else:
+        title += _optics_label(frames[0][1])
+    fig.suptitle(title,y=.995,fontsize=12,color=ACCENT)
     fig.savefig(path,dpi=180)
 
 
@@ -237,6 +252,7 @@ def main(argv=None):
     branch = parser.add_mutually_exclusive_group()
     branch.add_argument("--baseline",action="store_true",help="Use the original paraxial branch search")
     branch.add_argument("--previous",action="store_true",help="Use the four-image uncorrected Normal B projector")
+    branch.add_argument("--equivalent",action="store_true",help="Replay the earlier equivalent multipole model")
     parser.add_argument("--target",type=float,help="Imaging magnification or camera length in mm")
     add_projector_options(parser)
     parser.add_argument("--underfocus-nm",type=float,help="Image underfocus, positive toward Scherzer focus")
@@ -258,7 +274,7 @@ def main(argv=None):
         save_camera(directory,*exposure(profile,mode,target=args.target,illumination=args.illumination,
                     cells=args.cells,seed=args.seed,exposure_ms=args.exposure_ms,
                     objective_um=args.objective_um,underfocus_nm=args.underfocus_nm,
-                    baseline=args.baseline,previous=args.previous,**optics))
+                    baseline=args.baseline,previous=args.previous,equivalent=args.equivalent,**optics))
         frame,meta = load_camera(directory,profile,repeat_draw=True)
         print(mode,meta["audit"],flush=True)
         frames.append((frame,meta))

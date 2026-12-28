@@ -1,0 +1,284 @@
+{
+  "schema": "temsim-normal-b-camera-comparison-v3",
+  "emitted": 100000,
+  "specimen_rays": 76584,
+  "current_pA": 770.2469719046791,
+  "source_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+  "scope": "Simulated counts for one convergent probe position. Radii enclose recorded pixel centres about the camera axis. Pixel sampling bounds real-space resolution. Overlapping diffraction disks preclude isolated reflection integration. The central four pixels span 0.56 nm per side at 100,000x. Pixels outside 1 nm are classified by their centres. The 30 mrad pencil uses the nominal rotation and scale at fixed currents. Its RMS covers three energy nodes at one angle. The multipole imaging check additionally covers a full ring at 30 mrad for each energy. The angular check gives the worst gradient errors across the energy groups.",
+  "imaging": {
+    "before": {
+      "branch": "normal-b-projection-v2",
+      "counts": {
+        "incident": 4807221,
+        "unresolved": 217,
+        "blocked": 8556,
+        "missed": 0,
+        "detected": 4798448
+      },
+      "projected_images_mm": [
+        1711.986317780501,
+        2098.9316993158745,
+        2200.5503130123952,
+        2368.9219700760127
+      ],
+      "objective_um": 100.0,
+      "pupil_mrad": [
+        36.34806501435805,
+        36.3480606486406,
+        36.348049601132935
+      ],
+      "r50_mm": 0.01979898987322333,
+      "r95_mm": 0.04427188724235732,
+      "peak_pixel_hits": 1155624,
+      "occupied_pixels": 230,
+      "expected_hits": 4798848.909816468,
+      "recorded_tiff_sha256": "d4bfceff2790c94778bffafc66acc150d3fd03259e91effa85fb6c32ad16b7dd",
+      "magnification": 99999.99999995665,
+      "object_pixel_nm": 0.28000000000012143,
+      "nyquist_period_nm": 0.5600000000002429,
+      "max_field_error_pixels": 0.08271776952504514,
+      "centre_2x2_hits": 4026718,
+      "centre_2x2_fraction": 0.8391709152626016,
+      "outside_1nm_hits": 24271,
+      "outside_1nm_fraction": 0.0050580937836567155,
+      "max_tangential_nm": 0.00019257138097511143,
+      "energy_error": {
+        "physical_angle_mrad": 30.0,
+        "metric": "object_nm",
+        "samples": [
+          {
+            "energy_eV": 300000.2690814132,
+            "current_fraction": 0.3334691961600272,
+            "radial": -0.05097119122218091,
+            "tangential": 3.10466991765517e-05,
+            "magnitude": 0.05097120067749692
+          },
+          {
+            "energy_eV": 300000.45609540766,
+            "current_fraction": 0.33309017748959024,
+            "radial": -0.08639448545967805,
+            "tangential": 5.277997481995479e-05,
+            "magnitude": 0.0863945015818036
+          },
+          {
+            "energy_eV": 300000.9279885348,
+            "current_fraction": 0.33344062635038263,
+            "radial": -0.17577656655258017,
+            "tangential": 0.00010816798335614004,
+            "magnitude": 0.175776599834353
+          }
+        ],
+        "current_weighted_rms": 0.11685467565768604
+      }
+    },
+    "after": {
+      "branch": "normal-b-projection-v3",
+      "counts": {
+        "incident": 4807221,
+        "unresolved": 217,
+        "blocked": 8556,
+        "missed": 0,
+        "detected": 4798448
+      },
+      "projected_images_mm": [
+        1711.9863177400755,
+        2152.6847877013092,
+        2690.3419099478756,
+        2960.827166964447
+      ],
+      "objective_um": 100.0,
+      "pupil_mrad": [
+        36.34806501435805,
+        36.3480606486406,
+        36.348049601132935
+      ],
+      "r50_mm": 0.01979898987322333,
+      "r95_mm": 0.04427188724235732,
+      "peak_pixel_hits": 1164747,
+      "occupied_pixels": 230,
+      "expected_hits": 4798848.903986256,
+      "recorded_tiff_sha256": "ee7bad41e91de94a3935db5f5e49f01451fbc84aaea16666db46e0448c049b7f",
+      "magnification": 99999.99999995352,
+      "object_pixel_nm": 0.28000000000013014,
+      "nyquist_period_nm": 0.5600000000002603,
+      "max_field_error_pixels": 0.156811029720395,
+      "centre_2x2_hits": 4040875,
+      "centre_2x2_fraction": 0.8421212442022921,
+      "outside_1nm_hits": 24083,
+      "outside_1nm_fraction": 0.005018914449005179,
+      "max_tangential_nm": 0.11114442863569654,
+      "angular_check": {
+        "gradient_rms_nm": 0.0005076832474772788,
+        "gradient_max_nm": 0.002846120202014962,
+        "held_rms_nm": 0.0005227584653145435,
+        "held_max_nm": 0.0021992617310946454,
+        "max_ring_phase_mismatch_rad": 0.9536544260828362
+      },
+      "energy_error": {
+        "physical_angle_mrad": 30.0,
+        "metric": "object_nm",
+        "samples": [
+          {
+            "energy_eV": 300000.2690814132,
+            "current_fraction": 0.3334691961600272,
+            "radial": -0.09688284034362586,
+            "tangential": -0.008235848916023886,
+            "magnitude": 0.09723226810280663,
+            "azimuth_count": 36,
+            "azimuth_rms": 0.0722072148108451,
+            "azimuth_max": 0.10358133618761542
+          },
+          {
+            "energy_eV": 300000.45609540766,
+            "current_fraction": 0.33309017748959024,
+            "radial": -0.13459891121514367,
+            "tangential": -0.008346110550583402,
+            "magnitude": 0.13485742271608442,
+            "azimuth_count": 36,
+            "azimuth_rms": 0.10485361221407379,
+            "azimuth_max": 0.14015795869220393
+          },
+          {
+            "energy_eV": 300000.9279885348,
+            "current_fraction": 0.33344062635038263,
+            "radial": -0.22976650291255807,
+            "tangential": -0.008624230032727697,
+            "magnitude": 0.2299283001379429,
+            "azimuth_count": 36,
+            "azimuth_rms": 0.19645821951831408,
+            "azimuth_max": 0.23424287787987758
+          }
+        ],
+        "current_weighted_rms": 0.16382436257820926,
+        "current_azimuth_weighted_rms": 0.1351672078317254,
+        "azimuth_max": 0.23424287787987758
+      }
+    }
+  },
+  "exit_wave_sha256": "c233b4f7a05b6106e64fd0cf1e54eb42717569392cd88a37d1f797af385a175f",
+  "seed": 4721,
+  "exposure_ms": 1.0,
+  "incident": 4807221,
+  "thickness_nm": 0.769855772117656,
+  "column_separation_nm": 0.13609255925,
+  "diffraction": {
+    "before": {
+      "branch": "normal-b-projection-v2",
+      "counts": {
+        "incident": 4807221,
+        "unresolved": 217,
+        "blocked": 547,
+        "missed": 0,
+        "detected": 4806457
+      },
+      "projected_images_mm": [
+        1711.986317780501,
+        2125.3365175647027,
+        2339.866638503527
+      ],
+      "objective_um": 280.0,
+      "pupil_mrad": [
+        101.47122722462841,
+        101.4712151166289,
+        101.47118432378092
+      ],
+      "r50_mm": 1.0634472248306448,
+      "r95_mm": 1.4891420348643714,
+      "peak_pixel_hits": 695,
+      "occupied_pixels": 18967,
+      "expected_hits": 4806757.48466592,
+      "recorded_tiff_sha256": "6f1ece5f4823205d9b62b89ca44820df87e00880e0add5e8278e723592942c10",
+      "camera_length_mm": 49.99999999999417,
+      "axial_reciprocal_pixel_nm_inv": 0.28444324928718473,
+      "max_field_error_pixels": 0.00033727545401814534,
+      "energy_error": {
+        "physical_angle_mrad": 30.0,
+        "metric": "detector_um",
+        "samples": [
+          {
+            "energy_eV": 300000.2690814132,
+            "current_fraction": 0.3334691961600272,
+            "radial": 0.00516224189861525,
+            "tangential": 0.0007495436894813908,
+            "magnitude": 0.0052163739477016175
+          },
+          {
+            "energy_eV": 300000.45609540766,
+            "current_fraction": 0.33309017748959024,
+            "radial": 0.008794661372490964,
+            "tangential": 0.001254491874296324,
+            "magnitude": 0.008883682711548187
+          },
+          {
+            "energy_eV": 300000.9279885348,
+            "current_fraction": 0.33344062635038263,
+            "radial": 0.017958731315381726,
+            "tangential": 0.0025286362490004495,
+            "magnitude": 0.018135876922217777
+          }
+        ],
+        "current_weighted_rms": 0.01204297579411523
+      }
+    },
+    "after": {
+      "branch": "normal-b-projection-v3",
+      "counts": {
+        "incident": 4807221,
+        "unresolved": 217,
+        "blocked": 543,
+        "missed": 0,
+        "detected": 4806461
+      },
+      "projected_images_mm": [
+        1711.9863177400755,
+        2170.0612522946153,
+        2322.4793555660794,
+        2874.8753589948965,
+        3108.1681880210162
+      ],
+      "objective_um": 280.0,
+      "pupil_mrad": [
+        101.4712197876769,
+        101.47120767968023,
+        101.47117688683946
+      ],
+      "r50_mm": 1.0612332448618447,
+      "r95_mm": 1.4891420348643714,
+      "peak_pixel_hits": 706,
+      "occupied_pixels": 18952,
+      "expected_hits": 4806761.364286274,
+      "recorded_tiff_sha256": "dafb492dc3e946887b7622652ce6c0c41be48db2e639996620a9b5ed7b0b4905",
+      "camera_length_mm": 49.999999999976474,
+      "axial_reciprocal_pixel_nm_inv": 0.2844478563924386,
+      "max_field_error_pixels": 0.004351906516015008,
+      "energy_error": {
+        "physical_angle_mrad": 30.0,
+        "metric": "detector_um",
+        "samples": [
+          {
+            "energy_eV": 300000.2690814132,
+            "current_fraction": 0.3334691961600272,
+            "radial": 0.09475993911545189,
+            "tangential": -0.008422580902689148,
+            "magnitude": 0.0951335163348149
+          },
+          {
+            "energy_eV": 300000.45609540766,
+            "current_fraction": 0.33309017748959024,
+            "radial": 0.08860471634197786,
+            "tangential": -0.007731986224662158,
+            "magnitude": 0.08894143786234134
+          },
+          {
+            "energy_eV": 300000.9279885348,
+            "current_fraction": 0.33344062635038263,
+            "radial": 0.07307146593982239,
+            "tangential": -0.005989436469507043,
+            "magnitude": 0.07331652258404571
+          }
+        ],
+        "current_weighted_rms": 0.08628620265486357
+      }
+    }
+  }
+}

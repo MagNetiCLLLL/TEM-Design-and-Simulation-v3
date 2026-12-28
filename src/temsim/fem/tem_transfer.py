@@ -10,6 +10,8 @@ from numba import njit
 from scipy import fft
 from scipy.interpolate import CubicSpline
 
+from temsim.fem.tem_angular import BRANCH as ANGULAR_BRANCH, pupil_kernel, wave_surface
+
 
 def sample_projector(tracer, projection, specimen, *, spacing_mrad=.04, channel_energy_ev=None):
     """Measure the on-axis pupil and the aberration of the calibrated FEM column."""
@@ -205,7 +207,13 @@ def wide_image_map(radial, calibration, specimen, underfocus_nm, *, window_facto
     u = radial["u_rad"]
     pitch = specimen["pitch_nm"]
     wavelength = specimen["wavelength_nm"]
-    phase, details = image_pupil(radial, calibration, wavelength, underfocus_nm)
+    distributed = calibration.get("branch") == ANGULAR_BRANCH
+    if distributed:
+        if "polar_xy_mm" not in radial:
+            raise ValueError("A distributed image corrector requires angular pupil samples")
+        coeff, details = wave_surface(radial, calibration, wavelength, underfocus_nm)
+    else:
+        phase, details = image_pupil(radial, calibration, wavelength, underfocus_nm)
     radius = specimen["illumination_radius_nm"]+details["max_shift_nm"]
     half_width = max(radius*1.12, radius+5., 12.)
     if window_factor not in (1, 2):
@@ -217,11 +225,16 @@ def wide_image_map(radial, calibration, specimen, underfocus_nm, *, window_facto
     if n > 12288:
         raise ValueError("Convergent image exceeds the wave grid. Reduce the objective opening.")
     index = np.arange(-m, m+1)*du
-    kernel = np.zeros((2*m+1, 2*m+1), np.complex64)
-    for j in range(0, len(index), 128):
-        q = np.hypot(index[None, :], index[j:j+128, None])
-        inside = q <= u[-1]
-        kernel[j:j+128][inside] = np.exp(-1j*phase(q[inside]))
+    if distributed:
+        if radial["tested_edge_margin_rad"] >= du:
+            raise ValueError("The field-dependent pupil edge needs a finer ray check")
+        kernel = pupil_kernel(index/u[-1], coeff)
+    else:
+        kernel = np.zeros((2*m+1, 2*m+1), np.complex64)
+        for j in range(0, len(index), 128):
+            q = np.hypot(index[None, :], index[j:j+128, None])
+            inside = q <= u[-1]
+            kernel[j:j+128][inside] = np.exp(-1j*phase(q[inside]))
     details.update(image_pixels=n, image_width_nm=width*pitch,
                    image_pitch_nm=width*pitch/n, u_step_mrad=du*1000.,
                    pupil_samples=2*m+1, padding=width/specimen["pixels"])
@@ -281,6 +294,12 @@ def transfer_wave(wave, specimen, projection, radial, *, underfocus_nm=0., paddi
     if imaging:
         if detail["first_stop"] != "objective_aperture":
             raise ValueError("The coherent TEM image requires a resolved objective pupil")
+        if cal.get("branch") == ANGULAR_BRANCH:
+            if image_map is None or "angular_model" not in image_map[2]:
+                raise ValueError("A distributed corrector cannot use a radial imaging transfer")
+            diagnostic = image_map[2]
+            if max(diagnostic["gradient_max_nm"], diagnostic["held_max_nm"]) > .5e6*sensor_pitch/abs(cal["a"]):
+                raise ValueError("The scalar wave gradient misses a multipole ray by over half a pixel")
         if image_map is not None:
             power = _wide_image(wave, image_map)
             aberration = image_map[2]

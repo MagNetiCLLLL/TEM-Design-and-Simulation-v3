@@ -101,8 +101,13 @@ class FullDiagramTests(unittest.TestCase):
         correction = [item for item in page.plot.getPlotItem().items if "Equivalent projection" in item.toolTip()]
         self.assertEqual([line.value() for line in correction], [1625.])
         del report["calibration"]["cs_corrector"]
+        from temsim.fem.image_column import CENTRES
+        report["calibration"]["image_corrector"] = dict(z_mm=CENTRES, currents_a=dict.fromkeys(CENTRES, 1.))
         page._overlay((report, rays))
         self.assertFalse(any("Equivalent projection" in item.toolTip() for item in page.plot.getPlotItem().items))
+        stages = [item for item in page.plot.getPlotItem().items if "Image corrector" in item.toolTip()]
+        self.assertEqual([line.value() for line in stages], list(CENTRES.values()))
+        self.assertEqual(sum("hexapole" in line.toolTip() for line in stages), 2)
         page.arrivals.setChecked(False)
         self.assertTrue(page._detail[0].isVisible())
         page._overlay(None)
@@ -127,6 +132,27 @@ class FullDiagramTests(unittest.TestCase):
         save_projection(folder, data, arrays)
         with self.assertRaisesRegex(ValueError, "omit the projection Cs corrector"):
             load_projection(folder, self.profile, self.result, self.read(), "imaging", "camera", 100000.)
+
+        from temsim.fem import image_column
+        camera = image_column.geometry(self.profile, "camera")
+        stage = dict(z_mm=image_column.CENTRES, currents_a=dict.fromkeys(image_column.CENTRES, 1.))
+        data["geometry"] = camera.summary()
+        del data["calibration"]["cs_corrector"]
+        data["calibration"].update(branch="normal-b-projection-v3", image_corrector=stage)
+        data["field"].update(image_insert=stage, round_transfer_A=dict.fromkeys(image_column.ROUND, 1.))
+        for omit in ("TL12", "HP2", None):
+            folder = self.folder / str(omit)
+            points = [v for k, v in image_column.CENTRES.items() if k != omit]
+            arrays.update(z_mm=[z, *points, camera.detector_z_mm],
+                          xy_mm=[[[0., 0.]]*(len(points)+1)+[[.1, 0.]]])
+            save_projection(folder, data, arrays)
+            args = (folder, self.profile, self.result, self.read(), "imaging", "camera", 100000.)
+            if omit:
+                with self.assertRaisesRegex(ValueError, "omit a physical image corrector plane"):
+                    load_projection(*args)
+            else:
+                _, rays = load_projection(*args)
+                np.testing.assert_array_equal(rays.z_mm[1:-1], list(image_column.CENTRES.values()))
 
     def test_full_diagram_uses_the_selected_receiver_and_default_scale(self):
         page = JointFEMPage()

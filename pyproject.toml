@@ -75,6 +75,14 @@ bdist_wheel = "temsim._build.FreshWheel"
 "share/tem-design-simulation-v3/docs/mechanical/qualification" = ["docs/mechanical/qualification/*.csv", "docs/mechanical/qualification/*.gz", "docs/mechanical/qualification/README.md"]
 "share/tem-design-simulation-v3/docs/nanoprobe" = ["docs/nanoprobe/*.md", "docs/nanoprobe/*.png"]
 "share/tem-design-simulation-v3/docs/nanoprobe/data" = ["docs/nanoprobe/data/*.json", "docs/nanoprobe/data/si110_*.npz"]
+# Ship the Normal working point and its GUI preview without the validation runs.
+"share/tem-design-simulation-v3/docs/nanoprobe/data/normal_sixfold" = ["docs/nanoprobe/data/normal_sixfold/relay.json"]
+"share/tem-design-simulation-v3/docs/nanoprobe/data/normal_sixfold/preview" = [
+    "docs/nanoprobe/data/normal_sixfold/preview/result.json",
+    "docs/nanoprobe/data/normal_sixfold/preview/paths.npz",
+    "docs/nanoprobe/data/normal_sixfold/preview/landings.npz",
+    "docs/nanoprobe/data/normal_sixfold/preview/proposal.json",
+]
 "share/tem-design-simulation-v3/docs/nanoprobe/data/tem_illumination" = ["docs/nanoprobe/data/tem_illumination/*.*"]
 "share/tem-design-simulation-v3/docs/nanoprobe/data/tem_imaging" = ["docs/nanoprobe/data/tem_imaging/*.*"]
 "share/tem-design-simulation-v3/docs/nanoprobe/data/tem_diffraction" = ["docs/nanoprobe/data/tem_diffraction/*.*"]

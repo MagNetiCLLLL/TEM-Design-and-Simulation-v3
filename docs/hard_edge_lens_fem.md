@@ -8,6 +8,38 @@ The column-side integration lives in `src/temsim/physics/joint_fem_column.py`.
 This document explains the physical model, the simplifications and where each setting lives.
 The decisions behind the model were made on 2026-12-05 and 2026-12-06.
 
+## Reproduce the default Normal beam
+
+Open **Ray Diagram → Column Rays → Hard-Edge Lens FEM**. The initial **Nanoprobe Normal · Sixfold and halo** view loads a [verified geometric trace](nanoprobe/data/normal_sixfold/preview/result.json). **Retrace 4,096 particles** starts a new tip emission. **Restore default** reloads the saved view. The GUI and command line both apply the [final Normal currents](nanoprobe/data/normal_sixfold/relay.json) to the original linear magnetic responses. The installed profile retains the reference field, electrodes and source used to validate that calculation. The C2 opening is 100 µm. The simulation includes the full energy spread without a phase plate or energy filter.
+
+After pulling the same commit on Windows, run `python setup.py` if the environment needs setup. To check a fresh trace in PowerShell, start in the checkout with the packaged instrument and choose a new output directory. No previous cache, optional CAD runtime or field rebuild is needed.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path src).Path
+$env:TEMSIM_V3_ROOT = (Get-Location).Path
+$py = ".\.venv\Scripts\python.exe"
+$out = "tmp/normal-" + [guid]::NewGuid().ToString("N")
+& $py tools/nanoprobe_total_field/replay.py $out
+Get-Content "$out/result.json" -Raw | ConvertFrom-Json |
+    Select-Object emitted,gun_exit,C2_transmitted,sample,sample_nA,source_sampling
+```
+
+The default run prints **Normal replay PASS** after comparing the excitation, launch settings, source and parent identifiers, absolute per-ray currents, energies, landing coordinates, slopes and crossover checks. Floating-point comparisons allow small platform differences. The tested Windows environment used Python 3.12.10, NumPy 2.5.5, SciPy 1.18.1 and Numba 0.68.1.
+
+| Stage | Weighted trajectories | Current |
+| --- | ---: | ---: |
+| Tip, angular quadrature, seed 1249 | 4,096 | 15 µA |
+| Gun exit | 3,596 | 353.384509 nA |
+| Through C2 | 1,422 | 143.634867 pA |
+| Specimen | 1,422 | 143.634867 pA |
+
+The trajectory counts describe angular samples of the original tip. Each sample carries an absolute current. Sum `landings.npz` → `current_uA` and multiply by 1,000,000 for pA at the specimen. The emitter weights are unequal and remain unchanged through physical stops. The display subset in `paths.npz` has no role in this sum. The Normal column has four crossovers and α95 of 29.6653 mrad. Its 0.498724 nm geometric D95 and the launch count fail the independent 100,000-launch Si [110] geometric screen. Reproducing the trace alone cannot establish imaging resolution. See the [separate three-seed, 128-energy-group wave study](nanoprobe/normal_sixfold.md) for wave diameters and the higher-statistics current estimate.
+
+- `python -m temsim.joint_fem <output>` and `replay.py <output>` write `proposal.json`, `result.json`, `landings.npz` and `paths.npz` directly under the output directory. The GUI worker `illumination.py <output>` places the same files in `nano_probe/`. Independent runs take a new output path.
+- To compare another sample, choose the same count and seed in **Apply mode…** and pass `--count` and `--seed` to replay. Changing either changes the quadrature. The packaged comparison applies only to the fixed default. `population_trace.py <output.json>` exports statistics and the independent geometric screens.
+- `projector_trace.py`, `plot_projector.py` and `si110_image.py` default to the packaged Normal arrivals. To use a fresh replay directory, pass `--incident` to the projector or `--illumination` to the plot and HAADF tools. A new HAADF source count or seed triggers a new Normal trace. TEM imaging and diffraction retain their dedicated Microprobe illumination.
+- **Legacy reference** and `replay.py <output> --legacy-reference` reproduce the original 100,000 paired rays and historical file format. For the uncorrected excitation with angular sampling use `illumination.py <output> --reference`. The projector and plot tools accept `--reference` for the archived beam. Custom rebuilds and C1 aperture control keep their own references.
+
 ## 1. Purpose and name
 
 The method answers this question: which beam does the designed column deliver when each lens is a real magnetic circuit, but each lens acts only near its own working gap?

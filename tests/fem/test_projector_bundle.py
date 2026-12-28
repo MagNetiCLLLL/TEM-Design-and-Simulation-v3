@@ -11,9 +11,10 @@ from unittest.mock import patch
 
 import numpy as np
 
-from temsim.fem.profiles import default_fem_profile, input_file, load_profile
+from temsim.fem import normal_default
+from temsim.fem.profiles import default_c1_fem_profile, default_fem_profile, input_file, load_profile
 from temsim.fem.relay import reference
-from tools.nanoprobe_total_field import projector_trace
+from tools.nanoprobe_total_field import plot_projector, projector_trace
 
 
 class ProjectorBundleTests(unittest.TestCase):
@@ -41,8 +42,45 @@ class ProjectorBundleTests(unittest.TestCase):
         np.testing.assert_allclose(arrays["xy_mm"][:, -1], arrays["final_mm"][:n], equal_nan=True)
         return report, arrays
 
-    def test_default_camera_continues_reference_arrivals_by_id(self):
+    def test_default_camera_continues_weighted_normal_beam(self):
         report, paths = self.project()
+        directory = normal_default.preview_dir()
+        source = load_profile(directory / "result.json")
+        self.assertEqual(report["incident_sha256"], source["field_sha256"])
+        self.assertEqual(report["specimen_rays"], source["sample"])
+        self.assertEqual(report["energy_source"], "Individual specimen arrival energies")
+        with np.load(directory / "landings.npz", allow_pickle=False) as data:
+            ids = data["ray_ids"]
+            weights = data["current_uA"]
+            xy_mm = data["end"][:, :2] * 1000
+        order = np.argsort(paths["all_ids"])
+        np.testing.assert_array_equal(paths["all_ids"][order], np.sort(ids))
+        np.testing.assert_array_equal(paths["current_uA"][order], weights[np.argsort(ids)])
+        by_id = dict(zip(ids, xy_mm))
+        np.testing.assert_allclose(paths["xy_mm"][:, 0], [by_id[k] for k in paths["source_ids"]])
+        self.assertAlmostEqual(report["sample_pA"], weights.sum() * 1.e6)
+        self.assertAlmostEqual(report["detector_pA"], paths["current_uA"][paths["all_hit"]].sum() * 1.e6)
+        self.assertAlmostEqual(sum(report[k+"_pA"] for k in ("detector", "blocked", "missed", "turned")),
+                               report["sample_pA"])
+
+    def test_plot_uses_the_same_default_and_respects_custom_profiles(self):
+        for options, expected in (([], normal_default.preview_dir()), (["--reference"], None),
+                                  (["--profile", str(default_c1_fem_profile())], None),
+                                  (["--illumination", str(self.root)], self.root)):
+            with self.subTest(options=options), patch.object(plot_projector, "_incident",
+                                                            side_effect=RuntimeError("stop before plot")) as read:
+                with self.assertRaisesRegex(RuntimeError, "stop before plot"):
+                    plot_projector.main([str(self.root), str(self.output), *options])
+                self.assertEqual(read.call_args.args[1], expected)
+
+    def test_reference_and_explicit_arrivals_are_mutually_exclusive(self):
+        for worker, args in ((projector_trace, ["--incident"]), (plot_projector, ["plot.png", "--illumination"])):
+            with self.subTest(worker=worker.__name__), self.assertRaises(SystemExit), redirect_stderr(StringIO()):
+                worker.main([str(self.output), *args, str(self.root), "--reference"])
+        self.limit.assert_not_called()
+
+    def test_reference_camera_continues_archived_arrivals_by_id(self):
+        report, paths = self.project("--reference")
         self.assertEqual(report["turned"], 0)
         self.assertEqual(report["turn_checks"], [])
         self.assertEqual(set(report["lens_profiles"]), {"DL", "IL", "P1", "P2"})

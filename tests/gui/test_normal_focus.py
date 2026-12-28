@@ -46,7 +46,7 @@ class NormalFocusTests(unittest.TestCase):
     def test_fixed_specimen_relay_preserves_the_matched_launch_set(self):
         before = copy.deepcopy(self.profile)
         ui = self.dialog()
-        self.assertEqual(ui.design.currentData(), "installed")
+        ui.design.setCurrentIndex(ui.design.findData("installed"))
         ui.override.setChecked(True)
         ui.c2_override.setChecked(True)
         ui.aperture.setValue(10.)

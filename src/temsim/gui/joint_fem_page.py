@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 from threading import Event
 from uuid import uuid4
+from zipfile import BadZipFile
 
 import numpy as np
 import pyqtgraph as pg
@@ -21,6 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from temsim.branding import application_cache_root
+from temsim.fem import normal_default
 from temsim.gui.projection_angle_controls import ProjectionAngleControls
 from temsim.gui.projector_controls import ProjectorBar
 from temsim.gui.transverse_projection import project_transverse_values, projection_axis_name
@@ -115,9 +117,10 @@ class _LoadSignals(QObject):
 class _TraceLoad(QRunnable):
     """Read the selected working point and its numerical particle tracks off-thread."""
 
-    def __init__(self, manifest, output=None):
+    def __init__(self, manifest, output=None, *, normal_preview=False):
         super().__init__()
         self.manifest, self.output = manifest, output
+        self.normal_preview = normal_preview
         self.cancelled = Event()
         self.signals = _LoadSignals()
 
@@ -134,6 +137,12 @@ class _TraceLoad(QRunnable):
                 return
             self.signals.profile_ready.emit(self.cancelled, profile)
             receipt = validate_active_fem_profile(profile)
+            if self.normal_preview:
+                directory = normal_default.preview_dir()
+                report = normal_default.verify(directory, profile)
+                if not self.cancelled.is_set():
+                    self.signals.finished.emit(self.cancelled, (directory, report), "")
+                return
             shared_gap = any(w["source"].split("/")[0] in ("condenser_lens_1", "condenser_lens_2")
                              and w["basis"] == "shared cartridge separator"
                              for w in receipt["hard_edge_lens"]["windows"])
@@ -206,7 +215,12 @@ class JointFEMPage(QWidget):
         self.working_point.setAccessibleName("Joint FEM working point")
         self.working_point.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.working_point.setMinimumContentsLength(12)
-        self.working_point.addItem("Nanoprobe Normal", None)
+        reference = default_fem_profile()
+        if normal_default.is_reference_profile(reference):
+            self.working_point.addItem("Default  |  Nanoprobe Normal · Sixfold and halo", None)
+            self.working_point.addItem("Legacy reference  |  Original currents · 100,000 rays", str(reference))
+        else:
+            self.working_point.addItem("Nanoprobe Normal", str(reference))
         c1_control = default_c1_fem_profile()
         if c1_control.is_file():
             self.working_point.addItem("Nanoprobe Normal  |  C1 aperture control", str(c1_control))
@@ -217,7 +231,7 @@ class JointFEMPage(QWidget):
         self.retrace.clicked.connect(self._replay)
         controls.addWidget(self.retrace)
         self.restore = QPushButton("Restore reference")
-        self.restore.clicked.connect(self.start)
+        self.restore.clicked.connect(self._restore)
         controls.addWidget(self.restore)
         tools_row = QHBoxLayout()
         layout.addLayout(tools_row)
@@ -292,6 +306,9 @@ class JointFEMPage(QWidget):
         self._close_probe()
         self.projector.reset()
         self.projection = None
+        self._trial_options = self.output = None
+        self.open_folder.setEnabled(False)
+        self.status.setToolTip("")
         self.result = self.ray_paths = None
         self.probe_details.clear()
         self.plot.clear()
@@ -431,7 +448,14 @@ class JointFEMPage(QWidget):
         if self.profile is None or self.process.state() != QProcess.NotRunning:
             return
         try:
-            dialog = FEMExcitationDialog(self.profile, self, profile_path=self.total_field_manifest)
+            settings = {}
+            if (self._trial_options == (normal_default.MODE, normal_default.options())
+                    and normal_default.is_reference_profile(self.total_field_manifest)):
+                report = normal_default.verify(self.output, self.profile)
+                if report["illumination"] != self.result["illumination"]:
+                    raise ValueError("The saved Normal excitation differs from the displayed trace.")
+                settings["normal_currents"] = report["illumination"]["current_A"]
+            dialog = FEMExcitationDialog(self.profile, self, profile_path=self.total_field_manifest, **settings)
             if not dialog.exec():
                 return
             root = application_cache_root("fem_rebuilds")
@@ -440,7 +464,7 @@ class JointFEMPage(QWidget):
             destination = root / key
             settings_file = root / (key + "-settings.json")
             settings_file.write_text(json.dumps(dialog.settings, indent=2, allow_nan=False), encoding="utf-8")
-        except (OSError, KeyError, TypeError, ValueError) as exc:
+        except (OSError, KeyError, TypeError, ValueError, BadZipFile) as exc:
             self._set_status(f"Unable to prepare field inputs: {exc}")
             return
         self._rebuild_destination = destination
@@ -462,7 +486,10 @@ class JointFEMPage(QWidget):
     def _set_job_controls(self, enabled):
         ready = enabled and self.profile is not None
         self.projector.setEnabled(ready and self.projector.inputs is not None)
-        self.restore.setVisible(self._trial_options is not None)
+        canonical = self.profile is not None and normal_default.is_reference_profile(self.total_field_manifest)
+        self.restore.setText("Restore default" if canonical else "Restore reference")
+        self.restore.setVisible(self._trial_options is not None or
+                                (canonical and self.working_point.currentData() is not None))
         self.restore.setEnabled(enabled)
         self.retrace.setEnabled(ready and self.result is not None
                                 and self.total_field_manifest not in self._outdated_profiles)
@@ -474,36 +501,41 @@ class JointFEMPage(QWidget):
         self.edit_geometry.setEnabled(ready)
         self.working_point.setEnabled(enabled)
 
+    def _restore(self):
+        if normal_default.is_reference_profile(self.total_field_manifest) and self.working_point.currentIndex():
+            self.working_point.setCurrentIndex(0)
+        else:
+            self.start()
+
     def start(self):
         if self.process.state() != QProcess.NotRunning:
             return
         self._active = True
-        self._trial_options = None
         self._cancel_load()
         self._clear_rays()
         self.illumination_changed.emit()
-        self.open_folder.setEnabled(False)
-        self.output = None
         selected = self.working_point.currentData()
         self.total_field_manifest = default_fem_profile() if selected is None else Path(selected)
         self.profile_changed.emit(self.total_field_manifest)
         self.profile = None
-        self.status.setToolTip("")
         self.retrace.setText("Retrace particles")
         self._set_job_controls(True)
         if not self.total_field_manifest.is_file():
             self._set_status(CURRENT_FIELD_STATUS if selected is None else "Saved FEM working point unavailable.")
             return
-        self._load_trace(self._replays.get(self.total_field_manifest))
+        if selected is None:
+            self._load_trace(normal_preview=True)
+        else:
+            self._load_trace(self._replays.get(self.total_field_manifest))
 
     def _cancel_load(self):
         if self._load_token is not None:
             self._load_token.set()
             self._load_token = None
 
-    def _load_trace(self, output=None):
+    def _load_trace(self, output=None, *, normal_preview=False):
         self._cancel_load()
-        job = _TraceLoad(self.total_field_manifest, output)
+        job = _TraceLoad(self.total_field_manifest, output, normal_preview=normal_preview)
         self._load_token = job.cancelled
         job.signals.profile_ready.connect(self._profile_ready, Qt.QueuedConnection)
         job.signals.finished.connect(self._trace_loaded, Qt.QueuedConnection)
@@ -528,12 +560,18 @@ class JointFEMPage(QWidget):
         self._load_token = None
         self._set_job_controls(True)
         if payload is None:
-            message = f"Unable to display FEM trajectories: {error}"
+            source = "default Normal preview" if self.working_point.currentData() is None else "FEM trajectories"
+            message = f"Unable to display {source}: {error}"
             if self.ray_paths is not None:
                 message += " (Showing the previous completed trace.)"
             self._set_status(message)
             return
         try:
+            if self.working_point.currentData() is None:
+                directory, report = payload
+                self._show_illumination(directory, normal_default.MODE, normal_default.options(), preview=report)
+                self._set_job_controls(True)
+                return
             output, result, tracks, is_replay, probe_details = payload
             self._clear_rays()
             self.result, self.ray_paths = result, tracks
@@ -557,8 +595,10 @@ class JointFEMPage(QWidget):
             else:
                 self.projector.bind(self.total_field_manifest, self.profile, result, tracks,
                                     output if is_replay else None)
-        except (KeyError, IndexError, TypeError, ValueError) as exc:
+        except (KeyError, IndexError, OSError, TypeError, ValueError, BadZipFile) as exc:
             self._clear_rays()
+            self._set_job_controls(True)
+            self.illumination_changed.emit()
             self._set_status(f"Unable to display FEM trajectories: {exc}")
 
     @property
@@ -581,6 +621,9 @@ class JointFEMPage(QWidget):
 
     def _si110(self):
         from temsim.gui.fem_si110 import Si110Dialog
+        if self.trial_directory and not (self.trial_directory / "landings.npz").is_file():
+            self._set_status("The selected illumination has no landing file. Retrace before starting a scan.")
+            return
         length = self.projector.targets[("diffraction", "haadf")]
         dialog = Si110Dialog(self.total_field_manifest, self.profile, self.trial_directory, self,
                              camera_length=length, projector_model=self.projector.material.currentData())
@@ -606,12 +649,19 @@ class JointFEMPage(QWidget):
         self.process.start(sys.executable, ["-u", str(script), str(root), "--profile",
                                             str(self.total_field_manifest), *options])
 
-    def _show_illumination(self, directory, mode, options):
+    def _show_illumination(self, directory, mode, options, *, preview=None):
         from temsim.fem.illumination import MODE_REPORT
         from temsim.fem.ray_paths import FEMRayPaths
         from temsim.fem.relay import reference
         from temsim.gui.illumination_controls import MODES, objective_design, relay_label
-        report = load_profile(directory / "result.json")
+        default = (normal_default.is_reference_profile(self.total_field_manifest)
+                   and mode == normal_default.MODE and options == normal_default.options())
+        if preview is not None:
+            report = preview  # Already verified by the background loader.
+        elif default:
+            report = normal_default.verify(directory, self.profile)
+        else:
+            report = load_profile(directory / "result.json")
         plan = report["illumination"]
         if (plan["mode"] != mode or plan["reference"] != reference(self.profile)
                 or plan["field_sha256"] != report["field_sha256"]
@@ -624,26 +674,38 @@ class JointFEMPage(QWidget):
                     or not np.allclose(paths.z_mm[[0,-1]], [report["gun_exit_z_mm"], report["sample_z_mm"]])):
                 raise ValueError("Trajectory and measurement identities differ")
         details = _probe_summary(report, shared_gap=plan["geometry"] == "installed")
-        self._clear_rays()
-        self._trial_options = mode, options
-        self.output, self.result, self.ray_paths = directory, report, paths
-        self._draw_rays()
-        self.probe_details.setText(details)
-        self.open_folder.setEnabled(True)
-        self.retrace.setText("Retrace trial")
+        excitation = _trial_excitation(plan)
         column = report[MODE_REPORT[mode]]
         objective = objective_design(plan)
         design = f"experimental {objective}" if objective else f"{plan['geometry']} geometry"
         if "--relay" in options:
             design += " + " + relay_label(mode, options)
-        self._set_status(
-            f"{MODES[mode]} · {design} · "
+        source = "Default preview" if preview is not None else "Retraced"
+        sampling = report.get("source_sampling", {})
+        method = sampling.get("method") if isinstance(sampling, dict) else sampling
+        population = f"{method} · seed {plan['seed']} · " if method and "seed" in plan else ""
+        waists = sum(len(row["waist_z_mm"]) for row in column["intervals"].values())
+        status = (
+            f"{source} · {MODES[mode]} · {design} · "
             f"{plan['foil_diameter_um']:g} µm C2 · "
-            f"{report['emitted']:,} emitted · {report['C2_transmitted']:,} through C2 · "
-            f"{report['sample']:,} at specimen ({report['sample_nA']*1000:.4g} pA) · "
-            f"Gun {report['gun_crossovers']['status']} · Column {column['status']} · "
+            f"{population}{report['emitted']:,} emitted · {report['gun_exit']:,} at gun exit · "
+            f"{report['C2_transmitted']:,} through C2 · "
+            f"{report['sample']:,} at specimen ({report['sample_nA']*1000:.6g} pA weighted) · "
+            f"Gun {report['gun_crossovers']['status']} · Column {column['status']} ({waists} crossovers) · "
             "Column view from gun exit. Green lines mark measured waists.")
-        self.status.setToolTip(_trial_excitation(plan))
+        self._clear_rays()
+        self.result, self.ray_paths = report, paths
+        self._draw_rays()
+        self._trial_options = mode, options
+        self.output = directory
+        self.probe_details.setText(details)
+        self.open_folder.setEnabled(True)
+        self.retrace.setText(f"Retrace {report['emitted']:,} particles" if default else "Retrace trial")
+        self._set_status(status)
+        self.status.setToolTip(excitation)
+        if self.total_field_manifest in self._outdated_profiles:
+            self._geometry_saved()
+            return
         self.projector.bind(self.total_field_manifest, self.profile, report, paths, directory)
         self.illumination_changed.emit()
 
@@ -657,7 +719,10 @@ class JointFEMPage(QWidget):
         self._set_job_controls(False)
         self._set_status(f"Retracing {self.profile['source_count']:,} particles in the selected FEM fields…")
         script = bundled_root() / "tools/nanoprobe_total_field/replay.py"
-        self.process.start(sys.executable, [str(script), str(self._run_destination), "--profile", str(self.total_field_manifest)])
+        args = [str(script), str(self._run_destination), "--profile", str(self.total_field_manifest)]
+        if normal_default.is_reference_profile(self.total_field_manifest):
+            args.append("--legacy-reference")
+        self.process.start(sys.executable, args)
 
     def _finished(self, code, exit_status):
         if not self._active:
@@ -669,8 +734,13 @@ class JointFEMPage(QWidget):
                 if code or exit_status != QProcess.NormalExit:
                     raise ValueError(self._rebuild_log[-850:] or "Worker exited unexpectedly")
                 self._show_illumination(*trial)
-            except (KeyError, IndexError, OSError, TypeError, ValueError) as exc:
-                self._set_status(f"Illumination trial failed. {exc}")
+            except (KeyError, IndexError, OSError, TypeError, ValueError, BadZipFile) as exc:
+                if self.output is None or self.output == trial[0]:
+                    self._clear_rays()
+                    self.illumination_changed.emit()
+                    self._set_status(f"Illumination trial failed. {exc}")
+                else:
+                    self._set_status(f"Illumination trial failed. {exc} (Showing the previous completed trace.)")
             self._set_job_controls(True)
             return
         self._set_job_controls(True)

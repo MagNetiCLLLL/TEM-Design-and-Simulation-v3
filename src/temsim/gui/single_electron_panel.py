@@ -165,6 +165,9 @@ class SingleElectronPanel(QWidget):
                 self.cancel()
             self._proposal = proposal
             self.emit_button.setText("Emit in reference" if proposal else "Emit one electron")
+            self.emit_button.setToolTip("Manual emission uses the original reference currents. "
+                                        "Use Check trial pairs to test the displayed illumination."
+                                        if proposal else "")
             self.symmetry_button.setText("Check trial pairs" if proposal else "Check symmetric pairs")
             self.symmetry_button.setToolTip("Trace eight opposite launch pairs in the last illumination trial."
                                             if proposal else "Trace eight opposite launch pairs in the FEM reference.")

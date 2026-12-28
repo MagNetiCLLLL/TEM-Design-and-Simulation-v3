@@ -8,9 +8,11 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 
+from temsim.fem import normal_default
 from temsim.fem.profiles import default_fem_profile, input_file, load_profile
 from temsim.fem.resources import limit_worker
 from temsim.optics.relative_crossovers import fem_relative_crossover_report, gun_crossover_report
@@ -215,35 +217,52 @@ def apply_column_trial(profile, table, trial):
                          smoothing_mm=trial["smoothing_mm"])
 
 
-def main():
+def main(argv=None):
     from temsim.fem.probe_screen import screen
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--profile", type=Path, default=default_fem_profile())
     variants = parser.add_mutually_exclusive_group()
+    variants.add_argument("--legacy-reference", action="store_true",
+                          help="Use the original excitation and paired archive unless --angular is given")
     variants.add_argument("--relay", type=Path)
     variants.add_argument("--column-trial", type=Path, help="Separate indexed Hard-Edge window and current study")
     parser.add_argument("--angular", action="store_true", help="Use independently scrambled weighted angular nets")
-    parser.add_argument("--count", default=100000, type=int)
-    parser.add_argument("--seed", default=17, type=int)
+    parser.add_argument("--count", type=int)
+    parser.add_argument("--seed", type=int)
     parser.add_argument("--gun-cache", type=Path, help="Create or verify a gun exit .npz for this launch")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.output.exists():
         raise FileExistsError(args.output)
     limit_worker()
     profile = load_profile(args.profile)
-    mesh, table, *rays = prepare_population(profile, angular=args.angular, count=args.count, seed=args.seed,
-                                           gun_cache=args.gun_cache)
-    trial = None
-    if args.relay:
-        from temsim.fem.relay import trial_table
-        trial = load_profile(args.relay)
-        table = trial_table(profile, table, trial)
+    trial = load_profile(args.relay) if args.relay else None
     column = load_profile(args.column_trial) if args.column_trial else None
-    if column is not None:
-        table = apply_column_trial(profile, table, column)
-    data = evaluate_population(profile, mesh, table, *rays)
+    if (not args.legacy_reference and not args.column_trial and normal_default.is_reference_profile(args.profile)
+            and (args.relay is None or args.relay.resolve() == normal_default.relay_path().resolve())):
+        if __package__:
+            from .illumination import run_normal
+        else:
+            from illumination import run_normal
+        trial = load_profile(normal_default.relay_path())
+        with TemporaryDirectory(prefix="temsim-normal-") as folder:
+            data = run_normal(Path(folder), args.profile,
+                              count=normal_default.COUNT if args.count is None else args.count,
+                              seed=normal_default.SEED if args.seed is None else args.seed,
+                              gun_cache=args.gun_cache)
+            # This entry point exports a single statistics file, without the landing archive.
+            data.pop("landings_sha256", None)
+    else:
+        mesh, table, *rays = prepare_population(
+            profile, angular=args.angular, count=100000 if args.count is None else args.count,
+            seed=17 if args.seed is None else args.seed, gun_cache=args.gun_cache)
+        if trial is not None:
+            from temsim.fem.relay import trial_table
+            table = trial_table(profile, table, trial)
+        if column is not None:
+            table = apply_column_trial(profile, table, column)
+        data = evaluate_population(profile, mesh, table, *rays)
     screens = {mode: screen(data, mode) for mode in ("nano_probe", "nano_probe_large_angle", "micro_probe")}
     payload = json.dumps(dict(data, relay_trial=trial, column_trial=column, screens=screens), allow_nan=False, indent=2)
     args.output.parent.mkdir(parents=True, exist_ok=True)

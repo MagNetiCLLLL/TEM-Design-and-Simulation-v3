@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
+from temsim.fem import normal_default
 from temsim.fem.coupled_condenser import coupled_defaults, coordinated_currents
 from temsim.fem.illumination import (
     Condenser, LENSES, MODE_REPORT, compose_field, effective_source_mm, read_lenses,
@@ -88,10 +89,10 @@ def _fixed_plan(args):
         return "large_angle_higher_order", 65536, 19271
     if args.fixed_large_angle:
         return "large_angle_corrected/nano_probe_large_angle", 4096, 1249
-    return None, 4096, 1249
+    return None, normal_default.COUNT, normal_default.SEED
 
 
-def run(args):
+def run(args, *, flat_output=False):
     profile = load_profile(args.profile)
     folder, _, _ = _fixed_plan(args)
     if folder:
@@ -106,7 +107,11 @@ def run(args):
         return
     request = load_profile(input_file(profile, "electrodes"))["request"]
     foil, = (r for r in request["rings"] if r["key"] == "condenser_aperture_2")
-    args.output.mkdir(parents=True, exist_ok=False)
+    if flat_output and len(args.mode) != 1:
+        raise ValueError("A flat replay directory requires one illumination mode")
+    args.output.mkdir(parents=True, exist_ok=flat_output)
+    if flat_output and any(args.output.iterdir()):
+        raise ValueError("A fresh destination is required for a full tip replay")
     mesh, table, *rays = prepare_population(
         profile, angular=True, count=args.count, seed=args.seed, gun_cache=args.gun_cache, record_gun=True)
     source = effective_source_mm(rays[0])
@@ -118,8 +123,9 @@ def run(args):
         from temsim.fem.split_condenser import SplitCondenser
         split = SplitCondenser(profile, table, pitch_mm=args.pitch_mm, return_plate=True)
     for mode in args.mode:
-        dest = args.output / mode
-        dest.mkdir()
+        dest = args.output if flat_output else args.output / mode
+        if not flat_output:
+            dest.mkdir()
         settings = nominal.copy()
         spot, aperture, angle = split_defaults(mode) if split and not args.manual else (590., None, None)
         if args.coupled:
@@ -202,6 +208,17 @@ def run(args):
         print(mode, selected["status"], report["geometric_probe"], flush=True)
         print({k: v["waist_z_mm"] for k, v in selected["intervals"].items()}, flush=True)
         (dest / "result.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
+        if (mode == normal_default.MODE and normal_default.is_reference_profile(args.profile)
+                and relay and relay.resolve() == normal_default.relay_path().resolve()
+                and not (args.current or args.split or args.coupled or focus_lens)
+                and (args.count, args.seed, diameter) ==
+                (normal_default.COUNT, normal_default.SEED, normal_default.APERTURE_UM)):
+            normal_default.verify(dest, profile)
+            print("Normal replay PASS: source IDs, weights, specimen coordinates and four crossovers", flush=True)
+        print(f"Tip {report['emitted']} -> gun {report['gun_exit']} -> C2 {report['C2_transmitted']} "
+              f"-> specimen {report['sample']}, {report['sample_nA']*1000:.9f} pA", flush=True)
+        if flat_output:
+            return report
 
 
 def excitation(value):
@@ -211,11 +228,13 @@ def excitation(value):
     return lens, float(ampere)
 
 
-def main():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--profile", type=Path, default=default_fem_profile())
-    parser.add_argument("--mode", nargs="+", choices=MODE_REPORT, default=["nano_probe"])
+    parser.add_argument("--mode", nargs="+", choices=MODE_REPORT, default=[normal_default.MODE])
+    parser.add_argument("--reference", action="store_true",
+                        help="Start from the uncorrected installed excitation instead of the default Normal relay")
     parser.add_argument("--count", type=int)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--gun-cache", type=Path)
@@ -258,12 +277,22 @@ def main():
     parser.add_argument("--current", type=excitation, action="append", default=[], metavar="LENS=A")
     parser.add_argument("--relay", type=Path, help="Validated downstream trial for installed geometry")
     parser.add_argument("--propose-only", action="store_true")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     folder, count, seed = _fixed_plan(args)
     if args.count is None:
         args.count = count
     if args.seed is None:
         args.seed = seed
+    if args.count < 16 or args.count % 16 or args.seed < 0:
+        parser.error("Use a positive multiple of 16 launches and a non-negative seed")
+    if args.reference and (args.relay or args.split or args.coupled or folder):
+        parser.error("--reference is for installed excitation without a relay or automatic design")
+    if (args.mode == [normal_default.MODE] and normal_default.is_reference_profile(args.profile)
+            and not (args.reference or args.relay or args.split or args.coupled or args.manual
+                     or args.current or args.focus_lens or folder)):
+        args.relay = normal_default.relay_path()
+        if args.aperture_um is None:
+            args.aperture_um = normal_default.APERTURE_UM
     if folder and (
             args.mode != ["nano_probe_large_angle"] or args.split or args.manual
             or args.coupled or args.current or args.relay or args.propose_only or args.focus_lens
@@ -283,6 +312,20 @@ def main():
         parser.error("Second conjugate and foil gain require --coupled")
     if not args.split and not args.coupled and (args.angle_mrad is not None or args.spot_mm is not None):
         parser.error("Choose --coupled or --split for source-image controls")
+    return args
+
+
+def run_normal(output, profile, *, count=normal_default.COUNT, seed=normal_default.SEED, gun_cache=None):
+    """Run exactly the GUI launch, with its four files directly under output."""
+    argv = [str(output), "--profile", str(profile), *normal_default.options(count, seed)]
+    if gun_cache is not None:
+        argv += ["--gun-cache", str(gun_cache)]
+    args = parse_args(argv)
+    return run(args, flat_output=True)
+
+
+def main(argv=None):
+    args = parse_args(argv)
     limit_worker()
     run(args)
 

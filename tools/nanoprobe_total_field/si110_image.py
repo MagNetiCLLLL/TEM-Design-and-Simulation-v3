@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from temsim.fem import normal_default
 from temsim.fem.profiles import default_fem_profile, load_profile, validate_active_fem_profile
 from temsim.fem.relay import reference, trial_table
 from temsim.fem.resources import limit_worker
@@ -103,8 +104,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--profile", type=Path, default=default_fem_profile())
-    parser.add_argument("--seed", type=int, default=1249)
-    parser.add_argument("--count", type=int, default=4096)
+    parser.add_argument("--seed", type=int)
+    parser.add_argument("--count", type=int)
     parser.add_argument("--samples", type=int, default=17)
     parser.add_argument("--pixels", type=int, default=512)
     parser.add_argument("--bins", type=int, default=3)
@@ -126,6 +127,15 @@ def main(argv=None):
         parser.error("The archived population belongs to the augmented design")
     if args.illumination and (args.trace or args.variant or args.aperture_um is not None):
         parser.error("An illumination trial already specifies the fields and aperture")
+    sampling = args.count is not None or args.seed is not None or args.gun_cache is not None
+    if sampling and (args.illumination or args.trace or args.archived):
+        parser.error("Saved arrivals already specify their source sampling")
+    normal = (not (args.illumination or args.variant or args.trace or args.archived)
+              and normal_default.is_reference_profile(args.profile))
+    if normal:
+        args.illumination = args.output / "illumination" if sampling else normal_default.preview_dir()
+    args.count = normal_default.COUNT if args.count is None else args.count
+    args.seed = normal_default.SEED if args.seed is None else args.seed
     args.variant = "illumination" if args.illumination else (args.variant or "both")
     if args.aperture_um is not None and (args.variant != "neither" or args.trace):
         parser.error("A C2 insert requires a fresh --variant neither trace")
@@ -135,6 +145,14 @@ def main(argv=None):
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
     if args.illumination:
+        if normal and sampling:
+            if __package__:
+                from .illumination import run_normal
+            else:
+                from illumination import run_normal
+            run_normal(args.illumination, args.profile, count=args.count, seed=args.seed, gun_cache=args.gun_cache)
+        elif args.illumination.resolve() == normal_default.preview_dir().resolve():
+            normal_default.verify(args.illumination, profile)
         report, rays = trial_trace(args.illumination, profile)
     elif args.trace or args.archived:
         if args.archived:

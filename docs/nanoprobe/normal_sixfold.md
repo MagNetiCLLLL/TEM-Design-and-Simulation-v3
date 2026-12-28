@@ -2,7 +2,7 @@
 
 The selected excitation gives **D50 113.01 pm, D95 553.85 pm and α95 29.626 mrad** at the original specimen plane. The full 100 µm C2 opening delivers 136.769971 pA, the same current as the [previous C50 and focus setting](normal_focus.md). Both settings use the installed C1, C2 and objective geometry.
 
-In **Hard-Edge Lens FEM → Nanoprobe Normal → Apply mode…**, choose **Experimental · Sixfold and halo · 100 µm C2**. This optional [relay setting](data/normal_sixfold/relay.json) leaves the default and the other modes available. The [GUI preview](data/normal_sixfold/preview/result.json) is a 4,096-launch geometric trace. The tables below use the separate wave calculations.
+**Hard-Edge Lens FEM** opens with this [relay setting](data/normal_sixfold/relay.json). In **Nanoprobe Normal → Apply mode…**, it is **Default · Sixfold and halo · 100 µm C2**. The [GUI preview](data/normal_sixfold/preview/result.json) and [backend replay](../hard_edge_lens_fem.md#reproduce-the-default-normal-beam) use 4,096 weighted geometric launches. The tables below use the separate wave calculations.
 
 The peak beyond 1 nm falls by **13.25%**. The integral beyond that radius falls by just **0.085%**. The changes have the same sign in all three source scrambles. There are two important tradeoffs. Threefold modulation increases, and slightly more current lies beyond 1.25, 1.5 and 2 nm. The sixth harmonic is sensitive to pixel sampling. Direct polar integration gives a **5.54% reduction** on the primary grid and **5.04%** on the alternate grid.
 

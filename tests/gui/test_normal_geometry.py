@@ -43,7 +43,7 @@ class NormalGeometryTests(unittest.TestCase):
     def test_fixed_normal_preset_restores_an_independent_reference_trial(self):
         before = copy.deepcopy(self.profile)
         ui = self.dialog()
-        self.assertEqual(ui.design.currentData(), "installed")
+        ui.design.setCurrentIndex(ui.design.findData("installed"))
         self.assertNotIn("--relay", ui.arguments())
         ui.override.setChecked(True)
         ui.c2_override.setChecked(True)

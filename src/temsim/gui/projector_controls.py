@@ -258,10 +258,9 @@ class ProjectorBar(QWidget):
         out = application_cache_root("fem_projector") / uuid4().hex
         script = bundled_root() / "tools/nanoprobe_total_field/projector_trace.py"
         target = self.scale.value()
-        args = ["-u", str(script), str(out), "--profile", str(manifest),
-                "--mode", mode, "--detector", detector, "--target", str(target), *self.material.arguments()]
-        if incident:
-            args += ["--incident", str(incident)]
+        beam = ["--incident", str(incident)] if incident else ["--reference"]
+        args = ["-u", str(script), str(out), "--profile", str(manifest), "--mode", mode,
+                "--detector", detector, "--target", str(target), *beam, *self.material.arguments()]
         self.worker = worker = QProcess(self)
         worker.setProcessChannelMode(QProcess.MergedChannels)
 

@@ -76,7 +76,7 @@ $env:TEMSIM_CPU_THREADS = '4'
 $python = '.\.venv\Scripts\python.exe'
 $run = New-Item -ItemType Directory -Path ('tmp/review-' + [guid]::NewGuid())
 & $python tools/nanoprobe_total_field/conjugacy.py "$run/relay.json"
-& $python tools/nanoprobe_total_field/replay.py "$run/normal"
+& $python tools/nanoprobe_total_field/replay.py "$run/normal" --legacy-reference
 & $python tools/nanoprobe_total_field/replay.py "$run/control" --profile configs/operating_modes/hard_edge_fem/c1-aperture-control/working-point.json
 & $python tools/nanoprobe_total_field/sampling_study.py "$run/angles.json" --budgets 1024 4096 8192 --repeats 2 --seed 17
 & $python -m unittest discover -s tests

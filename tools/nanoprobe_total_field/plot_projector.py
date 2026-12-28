@@ -15,6 +15,11 @@ from temsim.fem.ray_paths import FEMRayPaths, load_fem_ray_paths
 from temsim.fem.relay import reference
 from temsim.module_manifest import read_document
 
+if __package__:
+    from .projector_trace import incident_directory
+else:
+    from projector_trace import incident_directory
+
 
 def _incident(profile, directory):
     if directory is None:
@@ -78,9 +83,11 @@ def _rays(ax, z, x, labels, limit, colour, units):
     ax.plot(z, x.T, color=colour, alpha=.36, lw=.60, zorder=2)
 
 
-def draw(folder, output, *, illumination=None, manifest=None):
-    profile = load_profile(manifest or default_fem_profile())
-    rays, report = _incident(profile, illumination)
+def draw(folder, output, *, illumination=None, manifest=None, use_reference=False):
+    manifest = manifest or default_fem_profile()
+    profile = load_profile(manifest)
+    directory = incident_directory(manifest, profile, illumination, use_reference=use_reference)
+    rays, report = _incident(profile, directory)
     use = rays.groups == 3
     ids, upstream = rays.source_ids[use], rays.xy_mm[use]
     tip_xy = dict(zip(ids, upstream[:, -1], strict=True))
@@ -153,11 +160,18 @@ def plt_line(x0, x1, y):
     return Line2D([x0,x1], [y,y], lw=1, color=GRID)
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, help="Contains diffraction-camera and imaging-camera")
     parser.add_argument("output", type=Path)
-    parser.add_argument("--illumination", type=Path, help="Use this incident trial instead of the reference")
+    beam = parser.add_mutually_exclusive_group()
+    beam.add_argument("--illumination", type=Path, help="Use this incident illumination directory")
+    beam.add_argument("--reference", action="store_true",
+                      help="Use the profile's archived arrivals instead of optimized Normal illumination")
     parser.add_argument("--profile", type=Path, default=default_fem_profile())
-    args = parser.parse_args()
-    draw(args.folder, args.output, illumination=args.illumination, manifest=args.profile)
+    args = parser.parse_args(argv)
+    draw(args.folder, args.output, illumination=args.illumination, manifest=args.profile, use_reference=args.reference)
+
+
+if __name__ == "__main__":
+    main()

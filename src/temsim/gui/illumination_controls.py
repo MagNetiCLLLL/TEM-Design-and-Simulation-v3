@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QHeaderView, QLabel, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
+from temsim.fem import normal_default
 from temsim.gui.input_policy import (
     WheelSafeComboBox as QComboBox, WheelSafeDoubleSpinBox as QDoubleSpinBox, WheelSafeSpinBox,
 )
@@ -19,14 +20,10 @@ from temsim.operating_modes import condenser_mode_key
 MODES = {"nano_probe": "Nanoprobe Normal", "nano_probe_large_angle": "Nanoprobe Large",
          "micro_probe": "Microprobe"}
 
-NORMAL_RELAY = "docs/nanoprobe/data/normal_geometry/relay.json"
-NORMAL_FOCUS_RELAY = "docs/nanoprobe/data/normal_focus/relay.json"
-NORMAL_SIXFOLD_RELAY = "docs/nanoprobe/data/normal_sixfold/relay.json"
-_NORMAL_SEED = 1249  # Default for the installed FEM illumination worker.
 _FIXED_NORMAL = {
-    "normal_geometry": (NORMAL_RELAY, "Higher-order geometry", "higher-order Normal relay"),
-    "normal_focus": (NORMAL_FOCUS_RELAY, "C50 and objective focus", "Normal C50 and objective focus"),
-    "normal_sixfold": (NORMAL_SIXFOLD_RELAY, "Sixfold and halo", "Normal sixfold and halo"),
+    "normal_geometry": ("Higher-order geometry", "higher-order Normal relay"),
+    "normal_focus": ("C50 and objective focus", "Normal C50 and objective focus"),
+    normal_default.DESIGN: ("Sixfold and halo", "Normal sixfold and halo"),
 }
 
 # CLI switch, default population, independent launch seed and label for each fixed replay.
@@ -92,13 +89,19 @@ def _value(value, unit):
     return f"{value:.5g} {unit}" if value is not None and math.isfinite(value) else "Unavailable"
 
 
+def _normal_relay(key):
+    from temsim.paths import bundled_root
+    if key == normal_default.DESIGN:
+        return normal_default.relay_path()
+    return bundled_root() / "docs/nanoprobe/data" / key / "relay.json"
+
+
 def relay_label(mode, options):
     """Describe a completed relay trace from its original worker arguments."""
-    from temsim.paths import bundled_root
     if mode == "nano_probe" and "--relay" in options:
         relay = options[options.index("--relay")+1]
-        for path, _, label in _FIXED_NORMAL.values():
-            if relay == str(bundled_root() / path):
+        for key, (_, label) in _FIXED_NORMAL.items():
+            if relay == str(_normal_relay(key)):
                 return label
     return "relay"
 
@@ -373,9 +376,10 @@ class FEMIlluminationDialog(QDialog):
             if self.relay:
                 self.design.addItem("Reference geometry with relay trial", "relay")
         self.normal_relays = {}
+        self.normal_default = mode == normal_default.MODE and normal_default.is_reference_profile(manifest)
         if mode == "nano_probe":
-            for key, (path, label, _) in _FIXED_NORMAL.items():
-                candidate = bundled_root() / path
+            for key, (label, _) in _FIXED_NORMAL.items():
+                candidate = _normal_relay(key)
                 try:
                     trial = load_profile(candidate)
                     trial_currents(profile, trial)
@@ -383,9 +387,16 @@ class FEMIlluminationDialog(QDialog):
                     continue
                 if trial.get("normal_geometry") == NORMAL_GEOMETRY:
                     self.normal_relays[key] = candidate
-                    self.design.addItem(f"Experimental · {label} · 100 µm C2", key)
+                    prefix = "Default" if self.normal_default and key == normal_default.DESIGN else "Experimental"
+                    self.design.addItem(f"{prefix} · {label} · 100 µm C2", key)
         self.design.addItem("Experimental split C1/C2 with return", "split")
-        if mode != "nano_probe":
+        if self.normal_default:
+            if normal_default.DESIGN in self.normal_relays:
+                self.design.setCurrentIndex(self.design.findData(normal_default.DESIGN))
+            else:
+                self.design.addItem("Default unavailable · Sixfold and halo", "unavailable")
+                self.design.setCurrentIndex(self.design.findData("unavailable"))
+        elif mode != "nano_probe":
             self.design.setCurrentIndex(self.design.findData("coupled"))
         layout.addRow("Optical design", self.design)
         self.count = QComboBox()
@@ -393,14 +404,14 @@ class FEMIlluminationDialog(QDialog):
         if mode == "nano_probe_large_angle":
             self.count.addItems(["32768", "65536"])
         self.count.addItem("100000")
-        self.count.setCurrentText("4096")
+        self.count.setCurrentText(str(normal_default.COUNT) if self.normal_default else "4096")
         self._fixed_counts = sorted({n for _, n, _, _ in _FIXED_LARGE.values() if self.count.findText(str(n)) < 0})
         self._count_before_fixed = None
         layout.addRow("Emitted rays", self.count)
         self.seed = WheelSafeSpinBox()
         self.seed.setRange(0, 2**31-1)
         if mode == "nano_probe":
-            self.seed.setValue(_NORMAL_SEED)
+            self.seed.setValue(normal_default.SEED)
         self.seed.setToolTip("Use the same ray count and seed to compare fixed-current fits on the same launches.")
         layout.addRow("Launch seed", self.seed)
 
@@ -469,7 +480,8 @@ class FEMIlluminationDialog(QDialog):
         self.note.setWordWrap(True)
         layout.addRow(self.note)
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        buttons.button(QDialogButtonBox.Ok).setText("Trace")
+        self.trace = buttons.button(QDialogButtonBox.Ok)
+        self.trace.setText("Trace")
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout.addRow(buttons)
@@ -519,6 +531,7 @@ class FEMIlluminationDialog(QDialog):
 
     def _update(self):
         choice = self.design.currentData()
+        self.trace.setEnabled(choice != "unavailable")
         coupled, split = choice == "coupled", choice == "split"
         fixed = choice in _FIXED_LARGE or choice in self.normal_relays
         probe = self.mode != "micro_probe" and not fixed
@@ -538,14 +551,17 @@ class FEMIlluminationDialog(QDialog):
         self.offset.setEnabled(bool(self.focus.currentData()))
         self.zoom.setEnabled(split and probe)
         self.angle.setEnabled(self.zoom.isEnabled() and self.zoom.isChecked())
-        if choice in self.normal_relays:
+        if choice == "unavailable":
+            note = ("The default Normal relay is missing or incompatible with this FEM reference. "
+                    "Restore the matching relay file or explicitly choose another design.")
+        elif choice in self.normal_relays:
             note = ("Original C1, C2 and objective geometry. Fixed currents, 100 µm C2, full energy spread, "
                     "no phase plate. Check α95 near 30 mrad and 4 column crossovers. "
                     "This trace reports geometric diameters. The 128-channel wave calculation is separate.")
             if choice == "normal_focus":
                 note += (" The saved objective current sets the focus. The trace ends at the fixed specimen plane. "
                          "The separate focus analysis covers ±100 nm around the new focus.")
-            elif choice == "normal_sixfold":
+            elif choice == normal_default.DESIGN:
                 note += (" The saved currents include objective refocusing. The fit targets C50, sixfold geometric "
                          "error, the sixth intensity harmonic and both peak density and current beyond 1 nm radius.")
         elif fixed:
@@ -595,10 +611,14 @@ class FEMIlluminationDialog(QDialog):
 
     def arguments(self):
         choice = self.design.currentData()
+        if choice == "unavailable":
+            raise ValueError("Default Normal relay unavailable")
+        if choice == normal_default.DESIGN:
+            return normal_default.options(count=int(self.count.currentText()), seed=self.seed.value())
         if choice in self.normal_relays:
             args = ["--mode", self.mode, "--count", self.count.currentText(),
                     "--aperture-um", str(self.installed_diameter), "--relay", str(self.normal_relays[choice])]
-            if self.seed.value() != _NORMAL_SEED:
+            if self.seed.value() != normal_default.SEED:
                 args.extend(["--seed", str(self.seed.value())])
             return args
         if self.design.currentData() in _FIXED_LARGE:
@@ -606,6 +626,8 @@ class FEMIlluminationDialog(QDialog):
             return ["--mode", self.mode, flag, "--count", self.count.currentText(), "--seed", str(self.seed.value())]
         args = ["--mode", self.mode, "--count", self.count.currentText(),
                 "--aperture-um", str(self.aperture.value())]
+        if self.normal_default and choice == "installed":
+            args.append("--reference")
         if self.design.currentData() == "split":
             args.extend(["--split", "--manual", "--spot-mm", str(self.spot.value())])
             if self.angle.isEnabled():

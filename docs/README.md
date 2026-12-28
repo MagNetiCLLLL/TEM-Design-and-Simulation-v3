@@ -18,7 +18,7 @@ The [full-bandwidth Normal correction](nanoprobe/normal_geometry.md) uses the in
 
 The [Normal C50 and focus study](nanoprobe/normal_focus.md) constrains the individual sixth, seventh and eighth geometric degrees and measures the effect of an isolated series objective current adjustment through focus.
 
-The [Normal sixfold and sidelobe study](nanoprobe/normal_sixfold.md) measures the sixth angular harmonic, the strongest sidelobe beyond 1 nm and the current outside seven radii. It includes matched 128-group results before and after the objective trim.
+The [Normal sixfold and sidelobe study](nanoprobe/normal_sixfold.md) supplies the default Hard-Edge FEM currents. [Reproduce the GUI and backend beam](hard_edge_lens_fem.md#reproduce-the-default-normal-beam) or inspect the separate 128-group wave comparison before and after the objective trim.
 
 The [installed C1/C2 study](nanoprobe/installed_c12.md) covers shared-gap field responses, independent adjustments, measured crossovers and Microprobe camera frames.
 

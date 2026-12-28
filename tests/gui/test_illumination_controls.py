@@ -89,7 +89,7 @@ class IlluminationControlsTests(unittest.TestCase):
             with self.subTest(mode=mode):
                 ui = FEMIlluminationDialog(mode, self.profile, self.path)
                 self.addCleanup(ui.close)
-                self.assertEqual(ui.design.currentData(), "installed" if mode == "nano_probe" else "coupled")
+                self.assertEqual(ui.design.currentData(), "normal_sixfold" if mode == "nano_probe" else "coupled")
                 ui.design.setCurrentIndex(ui.design.findData("coupled"))
                 spot, second, gain, aperture = coupled_defaults(mode)
                 args = ui.arguments()
@@ -188,6 +188,7 @@ class IlluminationControlsTests(unittest.TestCase):
     def test_signed_c1_c2_drives_are_individually_optional(self):
         ui = FEMIlluminationDialog("nano_probe", self.profile, self.path)
         self.addCleanup(ui.close)
+        ui.design.setCurrentIndex(ui.design.findData("installed"))
         self.assertNotIn("--current", ui.arguments())
         ui.c2_override.setChecked(True)
         ui.c2.setValue(1234.5678901)
@@ -221,6 +222,8 @@ class IlluminationControlsTests(unittest.TestCase):
             other = FEMIlluminationDialog(mode, self.profile, self.path)
             self.addCleanup(other.close)
             self.assertEqual(other.design.findData("high_order_large"), -1)
+            if mode == "nano_probe":
+                other.design.setCurrentIndex(other.design.findData("installed"))
             self.assertFalse(other.seed.isEnabled())
             self.assertNotIn("--seed", other.arguments())
         ui = FEMIlluminationDialog("nano_probe_large_angle", self.profile, self.path)
@@ -512,6 +515,7 @@ class IlluminationControlsTests(unittest.TestCase):
         bar.changed.connect(events.append)
         with patch("temsim.gui.projector_controls.QProcess.start") as start:
             bar.bind(self.path, self.profile, {"sample": 1}, None)
+            self.assertIn("--reference", start.call_args.args[1])
             self.assertNotIn("--nonlinear-projector", start.call_args.args[1])
             bar.material.setCurrentIndex(bar.material.findData("nonlinear"))
             self.assertIsNone(bar.worker)

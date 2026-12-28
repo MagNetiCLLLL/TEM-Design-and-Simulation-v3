@@ -15,7 +15,7 @@ from temsim.fem.profiles import (default_fem_profile, fem_aperture_openings, fem
 
 
 class FEMExcitationDialog(QDialog):
-    def __init__(self, profile, parent=None, *, profile_path=None):
+    def __init__(self, profile, parent=None, *, profile_path=None, normal_currents=None):
         super().__init__(parent)
         self.setWindowTitle("FEM excitation and apertures")
         self.resize(680, 620)
@@ -36,15 +36,24 @@ class FEMExcitationDialog(QDialog):
                                  "settings are independent of this FEM working point.")
         form.addRow("Gun lens voltage (kV, from tip)", self.gun_lens)
         layout.addLayout(form)
-        scope = QLabel("Particle tracking stops at the specimen. Currents in downstream lenses enter the "
-                       "field solve, but fields confined beyond the specimen cannot affect the displayed probe.")
+        currents = profile["current_A"]
+        if normal_currents is not None:
+            if not normal_currents.keys() <= currents.keys():
+                raise ValueError("Unknown winding in the Normal excitation")
+            currents = currents | normal_currents
+            scope = QLabel("Starting from the verified Normal sixfold currents. Rebuilding creates a separate "
+                           "instrument and traces its paired source. To repeat the default sampling and "
+                           "current measurement, cancel and use Retrace.")
+        else:
+            scope = QLabel("Particle tracking stops at the specimen. Currents in downstream lenses enter the "
+                           "field solve, but fields confined beyond the specimen cannot affect the displayed probe.")
         scope.setWordWrap(True)
         layout.addWidget(scope)
-        self.currents = QTableWidget(len(profile["current_A"]), 2)
+        self.currents = QTableWidget(len(currents), 2)
         self.currents.setHorizontalHeaderLabels(["Winding", "Signed current (A)"])
         self.currents.verticalHeader().hide()
         self.currents.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
-        for i, (key, value) in enumerate(profile["current_A"].items()):
+        for i, (key, value) in enumerate(currents.items()):
             title = QTableWidgetItem(key)
             title.setFlags(title.flags() & ~Qt.ItemIsEditable)
             item = QTableWidgetItem(repr(value))
@@ -67,7 +76,9 @@ class FEMExcitationDialog(QDialog):
         self.trial_button.setToolTip("No relay-trial.json was found beside this working point.")
         self.trial_button.setAutoDefault(False)
         self.trial_button.setEnabled(False)
-        if trial_path.is_file():
+        if normal_currents is not None:
+            self.trial_button.setToolTip("Select the legacy reference before loading a different relay trial.")
+        elif trial_path.is_file():
             try:
                 updates = trial_currents(profile, load_profile(trial_path))
                 validate_active_fem_profile(profile)

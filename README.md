@@ -2,6 +2,8 @@
 
 A PySide6 workbench for TEM and STEM instrument design, electron optics and specimen simulations. Start with [the documentation index](docs/README.md) for the FEM model and Nanoprobe studies.
 
+**Hard-Edge Lens FEM opens in Nanoprobe Normal · Sixfold and halo.** The GUI preview and backend use the same 100 µm C2 aperture, angular sampling and absolute tip currents. Select **Retrace 4,096 particles** to recalculate from the emitter. See [how to reproduce and check the default](docs/hard_edge_lens_fem.md#reproduce-the-default-normal-beam).
+
 Use [coordinated C1/C2 control](docs/nanoprobe/installed_c12.md) to adjust the original shared-gap assembly. In **Hard-Edge Lens FEM → Apply mode…**, choose **Installed · coordinated C1/C2**. The beam report shows the fitted currents and weighted waist positions.
 
 [Large Angle aberration correction](docs/nanoprobe/large_angle_correction.md) is enabled in the coordinated Large Angle mode. Select **Installed · fixed currents · 200 µm C1** to repeat the independent five-waist check at the calibrated excitation.
@@ -34,9 +36,9 @@ For [full-bandwidth Nanoprobe Normal](docs/nanoprobe/normal_geometry.md), choose
 
 The follow-up [Normal objective focus study](docs/nanoprobe/normal_focus.md) adds **Experimental · C50 and objective focus · 100 µm C2** in the same menu. It compares the new setting with the prior correction and checks which aberrations change when the objective moves the focus 40 nm. The report includes both ±100 nm scans.
 
-Choose **Experimental · Sixfold and halo · 100 µm C2** to load the [Normal sixfold correction](docs/nanoprobe/normal_sixfold.md). The paired wave study measures C50, sixfold displacement and intensity, and the peak and integrated current beyond 1 nm. A separate comparison isolates the last 1.35 µA adjustment of the objective.
+The [Normal sixfold correction](docs/nanoprobe/normal_sixfold.md) is the default. The paired wave study measures C50, sixfold displacement and intensity, and the peak and integrated current beyond 1 nm. A separate comparison isolates the last 1.35 µA adjustment of the objective.
 
-For the **300 kV Si [110] design**, see the [optical plan, controls and reproduction commands](docs/nanoprobe/hybrid_probe.md). Choose Hard-Edge Lens FEM, select Nanoprobe Normal and open **Diffraction probe…** in the ray diagram to inspect the separate energy-filtered C2 phase-plate trial. The installed ray trace retains its original excitation.
+For the **300 kV Si [110] design**, see the [optical plan, controls and reproduction commands](docs/nanoprobe/hybrid_probe.md). Choose the **Legacy reference** in Hard-Edge Lens FEM and open **Diffraction probe…** in the ray diagram to inspect the separate energy-filtered C2 phase-plate trial.
 
 Open **Help → Instrument mechanics** for the [full mechanical register](docs/mechanical/instrument/README.md), covering variants, shared components, dimensions, assigned materials, assembly checks and two fit studies. Open **Help → C1/C2 mechanical study** for the separate [condenser comparison](docs/references/cad-round-lenses.md).
 

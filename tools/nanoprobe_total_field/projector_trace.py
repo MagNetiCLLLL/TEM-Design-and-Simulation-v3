@@ -2,10 +2,26 @@
 import argparse
 from pathlib import Path
 
+from temsim.fem import normal_default
 from temsim.fem.profiles import default_fem_profile, load_profile, validate_active_fem_profile
 from temsim.fem.projector import project_bundle, save_projection
 from temsim.fem.projector_options import add_projector_options, projector_options
 from temsim.fem.resources import limit_worker
+
+
+def incident_directory(manifest, profile, directory, *, use_reference=False):
+    """Choose the same incident beam for projection and the combined ray diagram."""
+    if use_reference:
+        if directory is not None:
+            raise ValueError("Select a reference beam or an illumination directory")
+        return None
+    if directory is None:
+        if not normal_default.is_reference_profile(manifest):
+            return None
+        directory = normal_default.preview_dir()
+    if directory.resolve() == normal_default.preview_dir().resolve():
+        normal_default.verify(directory, profile)
+    return directory
 
 
 def main(argv=None):
@@ -16,7 +32,10 @@ def main(argv=None):
     parser.add_argument("--detector", choices=("camera", "haadf"), default="camera")
     parser.add_argument("--target", type=float, help="Camera length in mm or imaging magnification")
     add_projector_options(parser)
-    parser.add_argument("--incident", type=Path, help="Illumination trial or replay directory with specimen arrivals")
+    beam = parser.add_mutually_exclusive_group()
+    beam.add_argument("--incident", type=Path, help="Illumination or replay directory with specimen arrivals")
+    beam.add_argument("--reference", action="store_true",
+                      help="Use the profile's archived arrivals instead of optimized Normal illumination")
     parser.add_argument("--objective-um", type=float, help="Optional objective aperture diameter in micrometres")
     parser.add_argument("--selected-area-um", type=float, help="Optional selected-area aperture diameter in micrometres")
     args = parser.parse_args(argv)
@@ -26,9 +45,10 @@ def main(argv=None):
     limit_worker()
     profile = load_profile(args.profile)
     validate_active_fem_profile(profile)
+    incident = incident_directory(args.profile, profile, args.incident, use_reference=args.reference)
     print(f"Calibrating {args.mode} for {args.detector} and tracing specimen arrivals...", flush=True)
     receipt, arrays = project_bundle(
-        profile, args.incident, args.mode, args.detector, target=args.target,
+        profile, incident, args.mode, args.detector, target=args.target,
         objective_um=args.objective_um, selected_area_um=args.selected_area_um,
         **optics)
     save_projection(args.output, receipt, arrays)

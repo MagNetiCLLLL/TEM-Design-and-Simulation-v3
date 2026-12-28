@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import tomllib
 import unittest
 from unittest.mock import patch
 
@@ -12,6 +13,23 @@ from temsim.paths import PACKAGE_ROOT
 
 
 class PackageLayoutTests(unittest.TestCase):
+    def test_wheel_ships_only_the_normal_working_point_and_preview(self):
+        root = Path(__file__).resolve().parents[1]
+        with (root / "pyproject.toml").open("rb") as stream:
+            data_files = tomllib.load(stream)["tool"]["setuptools"]["data-files"]
+        normal = Path("docs/nanoprobe/data/normal_sixfold")
+        target = Path("share/tem-design-simulation-v3") / normal
+        shipped = {
+            (src.relative_to(root), Path(dest) / src.name)
+            for dest, patterns in data_files.items()
+            for pattern in patterns
+            for src in root.glob(pattern)
+            if src.is_relative_to(root / normal) or Path(dest).is_relative_to(target)
+        }
+        runtime = ("relay.json", "preview/proposal.json", "preview/result.json",
+                   "preview/paths.npz", "preview/landings.npz")
+        self.assertEqual(shipped, {(normal / name, target / name) for name in runtime})
+
     def test_fem_imports_share_the_same_implementations(self):
         from temsim import fem_lens_scan, fem_relay, joint_fem, single_electron
         from temsim.fem import lens_scan, profiles, relay, single_electron as electron

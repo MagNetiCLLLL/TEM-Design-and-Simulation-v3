@@ -69,7 +69,7 @@ def measure(tr,cal,energy=None):
 def audit(profile,report,energy):
     out = {}
     for k in ("original","joint"):
-        tr, record = pj.solve_projector(profile,report,"imaging","camera",original_insert=k=="original")
+        tr, record = pj.solve_projector(profile,report,"imaging","camera",original_insert=k=="original",prior_joint=k=="joint")
         cal = record["calibration"]
         if (tr.cs_index != -1 or len(cal["intermediate_planes"]["images"])!=4
                 or (k=="joint") != bool(cal["image_corrector"].get("joint_sha256"))):
@@ -80,10 +80,10 @@ def audit(profile,report,energy):
     tr.hexes[:,3:] = 0.
     out["all_multipoles_off"] = measure(tr,cal)
     del tr
-    tr, record = pj.solve_projector(profile,report,"imaging","camera",step_mm=.025)
+    tr, record = pj.solve_projector(profile,report,"imaging","camera",step_mm=.025,prior_joint=True)
     out["half_step"] = measure(tr,record["calibration"])
     for detector in ("camera","flu_screen"):
-        tr, record = pj.solve_projector(profile,report,"diffraction",detector)
+        tr, record = pj.solve_projector(profile,report,"diffraction",detector,prior_joint=True)
         cal = record["calibration"]
         al = np.arange(1.,101.)
         e,_ = rays(tr,cal,np.sin(.001*al),0.,cal["energy_ev"])

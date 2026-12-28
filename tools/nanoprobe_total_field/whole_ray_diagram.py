@@ -31,13 +31,15 @@ def capture_corrector(app, data, output):
         view.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
         if not view.image_corrector:
             raise ValueError("The projection has no physical image corrector")
-        view.resize(1210, 770)
+        auxiliary = "auxiliary_hexapoles" in view.image_corrector
+        view.resize(1510 if auxiliary else 1210, 770)
         view.show()
         view.insert.click()
         for _ in range(3):
             app.processEvents()
             view.canvas.draw()
-        if len(view.canvas.figure.axes) != (4 if "DP" in view.image_corrector["z_mm"] else 3):
+        expected = 6 if auxiliary else 4 if "DP" in view.image_corrector["z_mm"] else 3
+        if len(view.canvas.figure.axes) != expected:
             raise ValueError("The installed geometry does not match this projection")
         if not view.grab().save(str(output), "PNG"):
             raise OSError(f"Cannot write {output}")

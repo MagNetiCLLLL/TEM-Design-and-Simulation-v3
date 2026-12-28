@@ -89,6 +89,7 @@ def inspect(folder, case):
     by_region = {name: {kind: [z for z in values if region(z) == name] for kind, values in positions.items()}
                  for name in REGIONS}
     summary = dict(mode=case[0], receiver=case[1], target=cal["target"],
+                   band_optimized=cal.get("band_optimized", False),
                    a_norm=projection["validation"]["a_norm"], b_norm_mm=projection["validation"]["b_norm_mm"],
                    joint_sha256=stage["joint_sha256"], projection_sha256=sha256(raw).hexdigest(),
                    incident_landings_sha256=projection["incident_landings_sha256"],
@@ -99,6 +100,15 @@ def inspect(folder, case):
                        ("rays", "current_pA", "max_step_mm", "min_shoulder_ratio", "min_half_span_mm",
                         "waists", "other_minima")})
     return summary, survey
+
+
+def check_comparison(records):
+    """Historical and current configurations can share identical specimen states."""
+    if len({row["incident_landings_sha256"] for row, _ in records}) != 1:
+        raise ValueError("Use three projections from the same measured incident ray set")
+    choices = [row["band_optimized"] for row, _ in records]
+    if any(type(value) is not bool for value in choices) or len(set(choices)) != 1:
+        raise ValueError("Use one Normal B projector calibration for all three receivers")
 
 
 def plot(records, output):
@@ -154,8 +164,7 @@ def main():
     args = parser.parse_args()
     inputs = (args.imaging, args.diffraction, args.screen)
     records = [inspect(folder, case) for folder, case in zip(inputs, CASES, strict=True)]
-    if len({row["incident_landings_sha256"] for row, _ in records}) != 1:
-        raise ValueError("Use three projections from the same measured incident ray set")
+    check_comparison(records)
     report = dict(schema="normal-b-post-crossovers-v1", method=records[0][1]["scope"],
                   regions=list(REGIONS), scope="z in mm from the emitting tip. Region boundaries are the specimen, "
                   "TL11 shield entrance, DL field entrance and selected receiver. Direction inversions use "

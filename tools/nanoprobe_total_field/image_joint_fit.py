@@ -30,17 +30,19 @@ else:
 ENERGY = 300000.
 
 
-def load_basis(path,phase):
+def load_basis(path,phase,*,auxiliary=False):
     with np.load(path,allow_pickle=False) as source:
         fields = dict(source)
     info = json.loads(str(fields.pop("info")))
+    names = ib.NAMES+ib.TRIMS if auxiliary else ib.NAMES
     if (not info["shield"] or not info["dense_fringe"] or info["hp2_rad"] != phase
-            or tuple(fields["names"]) != ib.NAMES or info["bore_sha256"] != ib.field_digest(fields)):
+            or bool(info.get("auxiliary")) != auxiliary
+            or tuple(fields["names"]) != names or info["bore_sha256"] != ib.field_digest(fields)):
         raise ValueError("Joint field identity, geometry or phase mismatch")
     return fields,info
 
 
-def transfer_segments(base,geometry,fields):
+def transfer_segments(base,geometry,fields,energy=ENERGY):
     """One linear transfer per non-overlapping window, including the drifts."""
     z = base.z_mm
     amplitudes = np.zeros((len(z),10))
@@ -52,7 +54,7 @@ def transfer_segments(base,geometry,fields):
     grid = np.unique(np.r_[z,cuts,geometry.boundaries_mm])
     h = np.diff(grid)
     mid = (grid[1:]+grid[:-1])/2
-    curve = CubicSpline(z,amplitudes*(c*.001/2/np.sqrt(ENERGY*(ENERGY+2*REST_EV))))
+    curve = CubicSpline(z,amplitudes*(c*.001/2/np.sqrt(energy*(energy+2*REST_EV))))
     u,v = curve(mid-h*np.sqrt(3)/6),curve(mid+h*np.sqrt(3)/6)
     segments = []
     angles = []
@@ -82,7 +84,8 @@ def normalize(z,old,new,x,y):
 
     def integrated(b):
         return np.r_[abs(trapezoid(b["g3_T_mm2_A"][:,5:7],b["z_mm"],axis=0)),
-                     abs(trapezoid(b["g6_T_mm5_A"][:,7:9],b["z_mm"],axis=0))]
+                     abs(trapezoid(b["g6_T_mm5_A"][:,7:9],b["z_mm"],axis=0)),
+                     abs(trapezoid(b["g3_T_mm2_A"][:,9:],b["z_mm"],axis=0))]
     gains = strengths(old)/strengths(new)
     x,y = x.copy(),y.copy()
     x[:4] *= gains[:4]
@@ -94,9 +97,10 @@ def normalize(z,old,new,x,y):
 class ImagingFit:
     """Use fast basis rescaling during fitting and a fresh full-column test afterwards."""
 
-    def __init__(self,base,geometry,ol,phase,joint,x,y):
+    def __init__(self,base,geometry,ol,phase,joint,x,y,*,energy=ENERGY):
         self.base,self.geometry,self.ol,self.phase,self.joint = base,geometry,ol,phase,joint
-        self.segments,self.angles = transfer_segments(base,geometry,joint[0])
+        self.energy = energy
+        self.segments,self.angles = transfer_segments(base,geometry,joint[0],energy)
         self.tr = self.build(x,y)
         z = self.tr.z
         nodes = np.sort(np.r_[z,(z[:-1]+z[1:])/2])
@@ -115,11 +119,18 @@ class ImagingFit:
         field = ic.with_transfer(self.base,self.ol,drives,joint=self.joint)
         field.meta["image_insert"] = dict(z_mm=ic.JOINT_CENTRES,joint_scale=self.joint[1]["scale"],
             joint_sha256=self.joint[1]["bore_sha256"],
-            rotation_rad=dict(HP1=0.,HP2=self.phase,DP=float(np.angle(complex(*x[6:]))/6)),
-            currents_a=drives|dict(HP1=x[4],HP2=x[5],DP=float(np.linalg.norm(x[6:]))))
+            rotation_rad=dict(HP1=0.,HP2=self.phase,DP=float(np.angle(complex(*x[6:8]))/6)),
+            currents_a=drives|dict(HP1=x[4],HP2=x[5],DP=float(np.linalg.norm(x[6:8]))))
+        if self.joint[1].get("auxiliary"):
+            insert = field.meta["image_insert"]
+            insert.update(z_mm=ic.BAND_CENTRES, auxiliary_hexapoles=ic.DODECA)
+            for i,key in enumerate(ic.AUX):
+                drive = complex(*x[8+2*i:10+2*i])
+                insert["rotation_rad"][key] = float(np.angle(drive)/3)
+                insert["currents_a"][key] = abs(drive)
         currents = dict(zip(field.names,np.r_[self.ol,y[1:]],strict=True))
         if check:
-            solution = ca.calibrate(field,self.geometry,"imaging",objective_a=self.ol,
+            solution = ca.calibrate(field,self.geometry,"imaging",objective_a=self.ol,energy_ev=self.energy,
                                     drives={k:v for k,v in currents.items() if k!="OL"})
             if len(solution.intermediate_planes()["images"])!=4:
                 raise ValueError("Image count changed")
@@ -147,18 +158,19 @@ class ImagingFit:
         y[[0,2]]=result.x
         return y
 
-    def trial(self,x,y,u,theta):
+    def trial(self,x,y,u,theta,energy=None,origin=0j):
         for (sl,data),v in zip(self.parts,np.r_[x[:4],y[0],y[2]],strict=True):
             self.tr.coeff[sl]=data*v
-        for j,(ix,b) in enumerate(self.units[:3]):
+        for j in (0,1,*range(2,len(self.units),2)):
+            ix,b = self.units[j]
             field = x[4+j]*b
-            if j==2:
-                field += x[7]*self.units[3][1]
+            if j>=2:
+                field += x[5+j]*self.units[j+1][1]
             self.tr.hexes[ix,3:7]=field.real
             self.tr.hexes[ix,7:]=field.imag
         rotation = np.r_[self.ol,x[:4],y] @ self.angles
         cal = dict(a=-1.e5,rotation_rad=rotation,mode="imaging")
-        return rays(self.tr,cal,u,theta,ENERGY)[0]
+        return rays(self.tr,cal,u,theta,self.energy if energy is None else energy,origin)[0]
 
     def fit(self,x,y,scale,penalty,steps):
         angle = np.arange(7)*2*np.pi/21
@@ -185,12 +197,15 @@ class ImagingFit:
         tr,sol=self.build(x,y,check=True)
         rec=sol.report()
         u=np.linspace(.001,.030,30)
-        polar=rays(tr,rec,u[:,None],np.arange(24)*np.pi/12,ENERGY)[0]
-        ring=rays(tr,rec,np.sin(.03),np.arange(144)*np.pi/72,ENERGY)[0]
+        polar=rays(tr,rec,u[:,None],np.arange(24)*np.pi/12,self.energy)[0]
+        ring=rays(tr,rec,np.sin(.03),np.arange(144)*np.pi/72,self.energy)[0]
+        trims = {}
+        if self.joint[1].get("auxiliary"):
+            trims = {key:float(np.linalg.norm(x[8+2*i:10+2*i])) for i,key in enumerate(ic.AUX)}
         return dict(ring=statistics(ring),fits=coefficients(u,polar),
                     currents_A=dict(zip(ic.ROUND,np.r_[x[:4],y[0]],strict=True))|
-                        dict(HP1=x[4],HP2=x[5],DP=float(np.linalg.norm(x[6:]))),
-                    hp2_rad=self.phase,dp_rad=float(np.angle(complex(*x[6:]))/6),
+                        dict(HP1=x[4],HP2=x[5],DP=float(np.linalg.norm(x[6:8])))|trims,
+                    hp2_rad=self.phase,dp_rad=float(np.angle(complex(*x[6:8]))/6),
                     projector=sol.currents_a,images=sol.intermediate_planes()["images"],
                     lab=pj.verify_projector(tr,sol))
 
@@ -204,7 +219,7 @@ def main():
     profile = load_profile(default_fem_profile())
     report,_ = pj.trial_trace(args.illumination,profile)
     ol = pj.objective_current(profile,report)
-    _,entry = pj._normal_settings(profile,report,"imaging","camera",1.e5,ol,ENERGY)
+    _,entry = pj._normal_settings(profile,report,"imaging","camera",1.e5,ol,ENERGY,prior_joint=True)
     phase = entry["hp2_rad"]
     geometry = ic.geometry(profile,"camera",shield=True)
     base = ic.blank(profile,geometry,ol)

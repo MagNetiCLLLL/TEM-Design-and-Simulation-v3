@@ -198,7 +198,7 @@ class AngularTransferTests(unittest.TestCase):
                 insert = dict(revision=INSERT_REVISION, currents_a=currents,
                               rotation_rad=dict(DP=.1), dodecapole=dict(inner=4., outer=7.))
                 projection = dict(calibration=dict(branch=BRANCH, image_corrector=insert),
-                                  field=dict(image_insert=insert), geometry={})
+                                  field=dict(image_insert=insert), geometry=dict(pitch_um=28.))
                 meta = dict(mode="diffraction", projection=projection, convergent=True, original_insert=False)
                 (Path(root)/"camera.json").write_text(json.dumps(meta), encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, "distributed corrector"):

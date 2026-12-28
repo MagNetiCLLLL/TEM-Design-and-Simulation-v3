@@ -180,6 +180,8 @@ class TEMCameraDialogTests(unittest.TestCase):
         self.assertEqual(ui.output.name, "tem_imaging")
 
     def test_normal_b_uses_current_landings_and_distinct_camera_controls(self):
+        from temsim.fem.tem_field_camera import FINE_UM, STANDARD_UM
+        self.assertEqual(camera.CHIP_PITCHES_UM, (FINE_UM, STANDARD_UM))
         self.add_installed_example()
         trial = self.root / "normal"
         digest = self.write_trial(trial, "normal")
@@ -199,8 +201,26 @@ class TEMCameraDialogTests(unittest.TestCase):
         self.assertEqual(ui.arguments(), [
             "--profile", str(self.manifest), "--mode", "imaging", "--target", "100000",
             "--cells", "2", "--exposure-ms", "1.0", "--seed", "4721",
-            "--underfocus-nm", "0.0", "--objective-um", "100.0", "--illumination", str(trial)])
+            "--underfocus-nm", "0.0", "--pitch-um", "2.5", "--objective-um", "100.0",
+            "--illumination", str(trial)])
+        self.assertFalse(ui.chip.isHidden())
+        self.assertIn("25 pm/pixel", ui.note.text())
+        self.assertIn("51.2 nm field", ui.note.text())
+        ui.chip.setCurrentIndex(ui.chip.findData(28.))
+        self.assertIn("280 pm/pixel", ui.note.text())
+        self.assertEqual(ui.arguments()[ui.arguments().index("--pitch-um")+1], "28.0")
+        ui.magnification.setValue(200000)
+        self.assertTrue(ui.chip.isHidden())
+        self.assertNotIn("--pitch-um", ui.arguments())
+        ui.magnification.setValue(100000)
+        ui.material.setCurrentIndex(ui.material.findData("nonlinear"))
+        self.assertTrue(ui.chip.isHidden())
+        self.assertNotIn("--pitch-um", ui.arguments())
+        ui.material.setCurrentIndex(ui.material.findData("linear"))
+        self.assertEqual(ui.chip.currentData(), 28.)
         ui.mode.setCurrentIndex(ui.mode.findData("diffraction"))
+        self.assertTrue(ui.chip.isHidden())
+        self.assertIn("overlapping diffraction disks", ui.note.text())
         self.assertEqual(ui.arguments(), [
             "--profile", str(self.manifest), "--mode", "diffraction", "--target", "50.0",
             "--cells", "2", "--exposure-ms", "1.0", "--seed", "4721",
@@ -219,6 +239,7 @@ class TEMCameraDialogTests(unittest.TestCase):
         self.assertIsNone(ui.output)
         ui.defaults.click()
         self.assertEqual(ui.length.value(), 50.)
+        self.assertEqual(ui.chip.currentData(), 2.5)
         self.assertEqual(ui._settings(), ui._settings(defaults=True))
         self.assertEqual(ui.source.currentData(), "current")
         self.assertEqual(ui.sources["current"].digest, digest)
@@ -255,9 +276,41 @@ class TEMCameraDialogTests(unittest.TestCase):
         p["field"]["transfer_fem"] = dict(shield=True, bore_sha256="joint", scale=.65, hp2_rad=.1)
         stage["currents_a"]["DP"] = 0.
         p["geometry"]["planes_mm"] = JOINT_CENTRES
+        p["geometry"].update(pitch_um=28., pixels=2048)
+        ui._show(target, "Calculated")
+        self.assertIsNone(ui.output)
+        self.assertIn("earlier calibration", ui.status.text())
+        p["calibration"]["band_optimized"] = True
+        meta["prior_joint"] = True
+        ui._show(target, "Calculated")
+        self.assertIsNone(ui.output)
+        self.assertIn("earlier calibration", ui.status.text())
+        meta["prior_joint"] = False
         ui._show(target, "Calculated")
         self.assertEqual(ui.output, target)
         self.assertIn("HP + DP off", ui.status.text())
+        ui.mode.setCurrentIndex(ui.mode.findData("imaging"))
+        meta.update(ui._settings())
+        p["calibration"]["mode"] = "imaging"
+        from temsim.fem.image_column import BAND_CENTRES, DODECA
+        p["geometry"]["planes_mm"] = BAND_CENTRES
+        p["field"]["transfer_fem"]["auxiliary"] = True
+        stage.update(z_mm=BAND_CENTRES, auxiliary_hexapoles=DODECA)
+        stage["rotation_rad"].update(HX1=.1, HX2=-.1)
+        stage["currents_a"].update(HP1=1., HP2=-1., DP=1., HX1=.2, HX2=-.2)
+        ui._show(target, "Calculated")
+        self.assertIsNone(ui.output)
+        self.assertIn("pitch differ", ui.status.text())
+        p["geometry"]["pitch_um"] = 2.5
+        ui._show(target, "Calculated")
+        self.assertEqual(ui.output, target)
+        self.assertIn("HX1 + HX2 installed", ui.status.text())
+        ui.chip.setCurrentIndex(ui.chip.findData(28.))
+        self.assertIsNone(ui.output)
+        self.assertFalse(ui.folder.isEnabled())
+        p["geometry"]["pitch_um"] = 28.
+        ui._show(target, "Calculated")
+        self.assertEqual(ui.output, target)
         plan["foil_diameter_um"] = 75.
         path.write_text(json.dumps(report), encoding="utf-8")
         with patch.object(ui.process, "start") as worker:

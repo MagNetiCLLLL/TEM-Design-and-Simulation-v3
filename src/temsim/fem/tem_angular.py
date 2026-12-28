@@ -62,18 +62,24 @@ def angular_table(tracer, projection, specimen, radial):
     _, outer = trace([edge-margin, edge+margin], phi, sites[1:])
     if np.any(outer[0] != -1) or np.any(outer[1] != owner):
         raise ValueError("The objective pupil changes across the illuminated patch")
-    field, stop = trace(np.array([.25, .5, .8, .95])*edge, phi[::3], sites)
+    fine = projection.get("fine_sensor", False)
+    directions = offsets[::3] if fine else phi[::3]
+    field, stop = trace(np.array([.25, .5, .8, .95])*edge, directions, sites)
     if np.any(stop != -1) or not np.all(np.isfinite(field)):
         raise ValueError("Field points are vignetted inside the corrected pupil")
+    extra = {}
+    if fine:
+        from temsim.fem.tem_field_camera import field_table
+        extra = field_table(trace, cal, edge, sites, field, directions)
     field = (field[..., 0]+1j*field[..., 1])*np.exp(-1j*cal["rotation_rad"])
     departure = np.abs(field-field[..., :1]-cal["a"]*sites)
     bound = max(radial["edge_field_error_mm"], float(departure.max()))
-    if bound > projection["geometry"]["pitch_um"]*.0005:
+    if not fine and bound > projection["geometry"]["pitch_um"]*.0005:
         raise ValueError("Image field dependence exceeds half a camera pixel")
     return dict(polar_u_rad=angles, polar_phi_rad=phi, polar_xy_mm=xy[..., 0, :],
                 held_u_rad=held, held_phi_rad=offsets, held_xy_mm=check[..., 0, :],
                 edge_field_error_mm=bound, field_error_mm=departure,
-                tested_edge_margin_rad=margin, field_edge_stop_index=outer)
+                tested_edge_margin_rad=margin, field_edge_stop_index=outer, **extra)
 
 
 def gradient_fit(t, measured, *, harmonics=HARMONICS, degree=DEGREE):

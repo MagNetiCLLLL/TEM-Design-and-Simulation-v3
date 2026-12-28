@@ -32,6 +32,13 @@ docs/nanoprobe/data/project_b5/**/*.json -text
 docs/nanoprobe/data/project_b5/*.json -text
 docs/nanoprobe/data/project_b5/*.csv -text
 docs/nanoprobe/data/project_b5/**/*.tif binary
+# Preserve byte-exact Windows records and recognise CRLF during whitespace checks.
+src/temsim/gui/joint_fem_page.py whitespace=cr-at-eol
+configs/physics/normal_projector_band.json -text whitespace=cr-at-eol
+docs/nanoprobe/data/project_b6/**/*.json -text whitespace=cr-at-eol
+docs/nanoprobe/data/project_b6/*.json -text whitespace=cr-at-eol
+docs/nanoprobe/data/project_b6/*.csv -text whitespace=cr-at-eol
+docs/nanoprobe/data/project_b6/**/*.tif binary
 docs/nanoprobe/data/normal_gun/*.json -text
 # Preserve exact bytes for records referenced by SHA-256 in the simulation reports.
 docs/nanoprobe/data/**/proposal.json -text

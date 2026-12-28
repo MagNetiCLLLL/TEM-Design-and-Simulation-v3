@@ -77,7 +77,7 @@ class ImageTransferTests(TestCase):
         report = dict(illumination=dict(geometry="split_return"),field_sha256="synthetic-source")
         with (patch.object(pj,"objective_current", return_value=self.controls["objective_A"]),
               patch("temsim.fem.normal_default.matches_relay",return_value=True)):
-            tr, rec = pj.solve_projector(profile,report,"imaging","camera")
+            tr, rec = pj.solve_projector(profile,report,"imaging","camera",prior_joint=True)
         cal = rec["calibration"]
         self.assertEqual(tr.cs_index,-1)
         self.assertEqual(len(cal["intermediate_planes"]["images"]),4)
@@ -93,10 +93,49 @@ class ImageTransferTests(TestCase):
         off, _ = rays(tr,cal,np.sin(.03),phi,300000.)
         self.assertLess(abs(np.fft.fft(on)[-6]),.02*abs(np.fft.fft(off)[-6]))
 
+    def test_band_trim_roundtrip_and_invalid_channels(self):
+        from tools.nanoprobe_total_field.image_band_fit import initial, setting
+        cfg = json.loads((project_root()/"configs/physics/normal_projector_band.json").read_bytes())
+        entry = next(item for item in cfg["branches"] if item["mode"]=="imaging")
+        x,y = initial(entry)
+        self.assertEqual(x.shape,(12,))
+        replay = setting(x,y,entry["hp2_rad"],entry["reference_energy_eV"])
+        for key in ("insert_A","trim_rad","drives_A"):
+            self.assertEqual(entry[key].keys(),replay[key].keys())
+            for name,value in entry[key].items():
+                self.assertAlmostEqual(replay[key][name],value)
+        with self.assertRaisesRegex(ValueError,"winding"):
+            col.assemble(None,None,None,dict(entry,trim_rad={"HX1":0.}))
+        with self.assertRaisesRegex(ValueError,"winding"):
+            col.assemble(None,None,None,dict(entry,mode="diffraction"))
+
+    def test_band_default_at_specimen_mean(self):
+        profile = load_profile(default_fem_profile())
+        report = dict(illumination=dict(geometry="split_return"),field_sha256="synthetic-source")
+        with (patch.object(pj,"objective_current", return_value=self.controls["objective_A"]),
+              patch("temsim.fem.normal_default.matches_relay",return_value=True)):
+            tr, rec = pj.solve_projector(profile,report,"imaging","camera")
+        cal = rec["calibration"]
+        self.assertTrue(cal["band_optimized"])
+        self.assertEqual(cal["high_tension_V"],300000.)
+        self.assertAlmostEqual(cal["energy_ev"],300000.55,delta=.005)
+        self.assertEqual(tr.cs_index,-1)
+        self.assertEqual(len(cal["intermediate_planes"]["images"]),4)
+        self.assertAlmostEqual(rec["validation"]["a_norm"],1.e5,delta=.01)
+        self.assertTrue(set(col.AUX.values()) <= set(tr.z[tr.obs]))
+        phi = np.pi*np.arange(24)/12
+        origin = np.array([0.,1.536,1.536j])[:,None]
+        on, _ = rays(tr,cal,np.sin(.03),phi,cal["energy_ev"],origin)
+        self.assertLess(abs(on[0]).max(),.003)
+        self.assertLess(np.sqrt(np.mean(abs(on[1:]-on[:1])**2)),.045)
+        # A common calibration for both tails. No per-energy refocusing.
+        side, _ = rays(tr,cal,np.sin(.03),phi,cal["energy_ev"]+np.array([-.34,.34])[:,None])
+        self.assertLess(np.sqrt(np.mean(abs(side)**2)),.080)
+
     def test_joint_skew_and_normal_gradient(self):
         x,y,u,v = .072,-.036,.014,-.012
         tx,ty = np.array([u,v])/np.sqrt(1.-u*u-v*v)
-        for slot, n in ((1,3),(3,6)):
+        for slot, n in ((1,3),(3,6),(4,3),(5,3)):
             def potential(x,y,z):
                 g = 3.+2.*z+.25*z**2-.2*z**3/6.
                 k = -.5+.12*z+.4*z**2+.1*z**3/6.

@@ -18,18 +18,20 @@ SHIFT = 600.
 CENTRES = dict(TL11=1830., TL12=2000., HP1=2090., TL21=2130., TL22=2210., HP2=2250., ADL=2290.)
 ROUND = ("TL11", "TL12", "TL21", "TL22", "ADL")
 JOINT_CENTRES = CENTRES | dict(DP=2332.)
+AUX = dict(HX1=1900., HX2=2045.)
+BAND_CENTRES = dict(sorted((JOINT_CENTRES | AUX).items(), key=lambda p: p[1]))
 DODECA = dict(inner=4., outer=7., half=9., end=12., turns=80)
 REVISION = "joint-2026"
 
 
-def geometry(profile, detector, objective_um=None, selected_area_um=None, *, shield=False):
+def geometry(profile, detector, objective_um=None, selected_area_um=None, *, shield=False, auxiliary=False):
     """Insert a liner of the same radius after the OL housing. Translate the recording train."""
     g = projector_geometry(profile, detector, objective_um=objective_um, selected_area_um=selected_area_um)
     def move(z):
         return z+SHIFT if z > 1810. else z
     return replace(g, detector_z_mm=move(g.detector_z_mm),
                    _planes=tuple((name, move(z)) for name,z in g._planes)
-                           + tuple((JOINT_CENTRES if shield else CENTRES).items()),
+                           + tuple((BAND_CENTRES if auxiliary else JOINT_CENTRES if shield else CENTRES).items()),
                    stops=tuple((move(a), move(b), r, name) for a,b,r,name in g.stops))
 
 
@@ -181,6 +183,12 @@ def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5):
     rotations = dict(HP1=0., HP2=phase)
     if shield:
         rotations["DP"] = entry["dp_rad"]
+    auxiliary = "trim_rad" in entry
+    if auxiliary:
+        if not shield or set(entry["trim_rad"]) != set(AUX) or entry["mode"] != "imaging":
+            raise ValueError("Unexpected imaging trim winding")
+        centres = BAND_CENTRES
+        rotations.update(entry["trim_rad"])
     if (set(currents) != set(centres) or not np.isfinite([*rotations.values(), *currents.values()]).all()
             or any((currents[k] == 0.) != (entry["mode"] == "diffraction") for k in rotations)):
         raise ValueError("Invalid image corrector winding configuration")
@@ -193,11 +201,14 @@ def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5):
     joint = None
     if shield:
         from .image_bore import basis, SCALE
-        joint = basis(phase,entry.get("joint_scale", SCALE))
+        joint = basis(phase,entry.get("joint_scale", SCALE),auxiliary)
         spec.update(revision=REVISION, dodecapole=DODECA.copy(), joint_sha256=joint[1]["bore_sha256"],
                     joint_scale=joint[1]["scale"],
                     scope="Joint 3D FEM of shielded TL11, two clocked hexapoles, air-core dodecapole, "
                           "other transfer stages and passive OL iron. Local m=0,3,6 hard-edge transport.")
+        if auxiliary:
+            spec.update(auxiliary_hexapoles=DODECA.copy())
+            spec["scope"] += " Two air-core order-three trims with normal and skew windings."
     fixed = blank(profile, g, ol, step_mm, pitch_mm)
     field = with_transfer(fixed, ol, {k: currents[k] for k in ROUND}, pitch_mm, shield, joint=joint)
     field.meta["image_insert"] = spec

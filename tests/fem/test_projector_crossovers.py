@@ -6,7 +6,7 @@ import numpy as np
 
 from temsim.fem.projector_crossovers import _accumulate, _survey, _waists, trace_with_crossovers, validate_survey
 from temsim.fem.projector_transport import ProjectionPaths
-from tools.nanoprobe_total_field.projector_crossovers import sampling_check
+from tools.nanoprobe_total_field.projector_crossovers import check_comparison, sampling_check
 
 
 class ProjectionCrossovers(unittest.TestCase):
@@ -93,3 +93,11 @@ class ProjectionCrossovers(unittest.TestCase):
         hit = np.array([True, False, False, False])
         report = _survey(self.z, sums, self.p, self.w, hit, np.zeros_like(self.z))
         self.assertEqual(report["status"], "UNRESOLVED")
+
+    def test_comparison_rejects_mixed_projection_versions_even_for_identical_landings(self):
+        for current in (False, True):
+            records = [(dict(incident_landings_sha256="same", band_optimized=current), {}) for _ in range(3)]
+            check_comparison(records)
+            records[-1][0]["band_optimized"] = not current
+            with self.assertRaisesRegex(ValueError, "calibration"):
+                check_comparison(records)

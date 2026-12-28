@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from temsim.fem.projector_options import check_projector_model
-from temsim.fem.image_column import CENTRES, JOINT_CENTRES, REVISION, ROUND
+from temsim.fem.image_column import BAND_CENTRES, CENTRES, DODECA, JOINT_CENTRES, REVISION, ROUND
 
 LENSES = ("DL", "IL", "P1", "P2")
 HEADERS = ("Lens", "Drive\nA", "Peak Bz\nT", "FWHM\nmm", "Gap\nmm", "Upper bore\nradius (mm)",
@@ -21,6 +21,8 @@ HEADERS = ("Lens", "Drive\nA", "Peak Bz\nT", "FWHM\nmm", "Gap\nmm", "Upper bore\
 def image_stages(stage):
     """Keep original and shielded insert receipts distinct."""
     if stage.get("revision") == REVISION:
+        if "auxiliary_hexapoles" in stage:
+            return tuple(BAND_CENTRES)
         return tuple(JOINT_CENTRES)
     if stage.get("revision") is None:
         return tuple(CENTRES)
@@ -57,9 +59,11 @@ def post_field_caption(data):
         centres, drives = correction["z_mm"], correction["currents_a"]
         installed = field["image_insert"]
         keys = image_stages(correction)
+        if set(keys) != centres.keys() or drives.keys() != centres.keys():
+            raise ValueError("Inconsistent image corrector position or current")
         positions = [z[-1], *[centres[k] for k in keys], geometry["detector_z_mm"]]
         if (not all(math.isfinite(v) for v in positions) or min(np.diff(positions)) <= 0.
-                or correction != installed or set(keys) != centres.keys() or drives.keys() != centres.keys()
+                or correction != installed
                 or any(centres[k] != geometry["planes_mm"][k] or not math.isfinite(drives[k])
                        for k in keys)
                 or any(drives[k] != field["round_transfer_A"][k] for k in ROUND)):
@@ -75,6 +79,16 @@ def post_field_caption(data):
                 raise ValueError("Inconsistent joint magnetic solve")
             if bool(drives["DP"]) != active[0]:
                 raise ValueError("Dodecapole excitation differs from the projection mode")
+            auxiliary = "HX1" in keys
+            if (auxiliary != bool(joint.get("auxiliary"))
+                    or auxiliary and (not cal.get("band_optimized") or not active[0])):
+                raise ValueError("Auxiliary hexapoles disagree with the magnetic solve or imaging mode")
+            if auxiliary:
+                if (centres != BAND_CENTRES or correction["auxiliary_hexapoles"] != DODECA
+                        or any(not drives[k] or not math.isfinite(correction["rotation_rad"].get(k, np.nan))
+                               for k in ("HX1", "HX2"))):
+                    raise ValueError("Invalid auxiliary hexapole geometry, current or clocking")
+                return "Shaped OL post-field · TL11 shield · HP + DP on · HX1 + HX2 installed"
             return "Shaped OL post-field · TL11 shield · " + ("HP + DP on" if active[0] else "HP + DP off")
         return "Shaped OL post-field · " + ("Image hexapoles on" if active[0] else "Image hexapoles off")
     corrector = cal.get("cs_corrector")
@@ -320,7 +334,8 @@ class ProjectorFieldsDialog(QDialog):
                  if self.correction else "The imaging Cs corrector is off.")
         if self.image_corrector:
             current = self.image_corrector["currents_a"]
-            model = f"Separate image hexapoles   ·   HP1 {current['HP1']:+.6g} A   ·   HP2 {current['HP2']:+.6g} A"
+            multipoles = [k for k in image_stages(self.image_corrector) if k not in ROUND]
+            model = "Image multipoles   ·   " + "   ·   ".join(f"{k} {current[k]:+.6g} A" for k in multipoles)
         self.detail.setText(
             f"Post-field shape model   ·   Specimen {z[0]:,.3f} mm from tip   ·   Bz at specimen {new[0]:+.6g} T"
             f"   ·   Largest change {change[peak]:+.5g} mT at +{s[peak]:.3f} mm\n"

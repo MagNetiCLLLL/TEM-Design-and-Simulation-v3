@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import time
 
 import numpy as np
 
@@ -18,6 +19,7 @@ from temsim.fem.profiles import load_profile, default_fem_profile
 from temsim.fem.projector import solve_projector, trial_trace
 from temsim.fem.resources import limit_worker
 from temsim.fem.tem_camera import digest, load_camera
+from temsim.fem.tem_field_camera import sensor
 
 
 def regions(frame, mode, projection):
@@ -29,31 +31,46 @@ def regions(frame, mode, projection):
     return dict(beyond_35_mrad=int(frame[y, x][radius_mm > 50.*np.sin(.035)].sum()))
 
 
-def reference(illumination, camera, output):
+def reference(illumination, camera, output, *, paired_transfer=False, wait_seconds=0.):
     profile = load_profile(default_fem_profile())
     report, rays = trial_trace(illumination, profile)
     data = dict(schema="normal-b-vacuum-check-v1", landings_sha256=report["landings_sha256"],
                 scope="Independent Poisson exposures with the same mean dose. Imaging counts use "
                 "the four central pixels. Diffraction counts use centres outside the nominal "
                 "35 mrad radius of a 50 mm camera. This is a scattering control only.")
+    data["paired_transfer"] = paired_transfer
     for mode in ("imaging", "diffraction"):
+        deadline = time.monotonic()+wait_seconds
+        while not (camera/mode/"camera.json").exists() and time.monotonic() < deadline:
+            time.sleep(1.)
         image, meta = load_camera(camera/mode, profile, repeat_draw=True)
         calibration = meta["projection"]["calibration"]
         branch = calibration.get("branch")
         if (meta["source_sha256"] != report["landings_sha256"] or meta["mode"] != mode
+                or meta["projection"]["incident_sha256"] != report["field_sha256"]
                 or branch not in ("normal-b-projection-v2", "normal-b-projection-v3")):
             raise ValueError("Choose the matched corrected Si camera trial")
         original = branch == "normal-b-projection-v3" and calibration["image_corrector"].get("revision") is None
-        tr, projection = solve_projector(profile, report, mode, "camera", target=meta["target"],
-                                         objective_um=meta["objective_um"],
-                                         equivalent=branch == "normal-b-projection-v2",
-                                         original_insert=original)
-        if (projection["calibration"] != meta["projection"]["calibration"]
-                or projection["field"]["radial_basis_sha256"] != meta["projection"]["field"]["radial_basis_sha256"]):
-            raise ValueError("Projection calibration changed")
+        prior = branch == "normal-b-projection-v3" and not original and not calibration.get("band_optimized")
+        tables = None
+        if paired_transfer:
+            # Use only the rays of this verified exposure, never the Si
+            # intensity, wave or detections for the vacuum calculation.
+            tr, projection = None, meta["projection"]
+            with np.load(camera/mode/"transfer.npz", allow_pickle=False) as saved:
+                tables = dict(saved)
+        else:
+            tr, projection = solve_projector(profile, report, mode, "camera", target=meta["target"],
+                                             objective_um=meta["objective_um"],
+                                             equivalent=branch == "normal-b-projection-v2",
+                                             original_insert=original, prior_joint=prior)
+            sensor(tr, projection, meta["projection"]["geometry"]["pitch_um"])
+            if (projection["calibration"] != meta["projection"]["calibration"]
+                    or projection["field"]["radial_basis_sha256"] != meta["projection"]["field"]["radial_basis_sha256"]):
+                raise ValueError("Projection calibration changed")
         prob, loss, transfer, _, source, blank, wave_hash = project_normal(
             tr, projection, rays, meta["cells"], meta["underfocus_nm"], meta["specimen"]["cif_sha256"],
-            vacuum=True)
+            vacuum=True, paired_tables=tables)
         if (not blank["vacuum"] or wave_hash == meta["exit_wave_sha256"] or source != meta["source_density"]
                 or blank["thickness_nm"] != meta["thickness_nm"]
                 or transfer["pupil_mrad"] != meta["transfer"]["pupil_mrad"]):
@@ -66,7 +83,8 @@ def reference(illumination, camera, output):
         np.savez_compressed(path, detected=frame, probability=prob, **events)
         data[mode] = dict(seed=seed, shot_ms=meta["exposure_ms"], current_pa=meta["current_pa"],
                           vacuum_wave_sha256=wave_hash, si_wave_sha256=meta["exit_wave_sha256"],
-                          blank_file_sha256=digest(path), audit=audit, dose=stats,
+                          blank_file_sha256=digest(path), transfer_sha256=meta["files"]["transfer.npz"],
+                          audit=audit, dose=stats,
                           blank_counts=regions(frame, mode, projection), si_counts=regions(image, mode, projection),
                           si_dose=meta["counts"])
         print(mode, data[mode]["blank_counts"], data[mode]["si_counts"], flush=True)
@@ -86,6 +104,7 @@ def verify_reference(camera, output):
         stats = row["dose"]
         path = output/(mode+".npz")
         if (report["landings_sha256"] != meta["source_sha256"]
+                or (report.get("paired_transfer") and row["transfer_sha256"] != meta["files"]["transfer.npz"])
                 or digest(path) != row["blank_file_sha256"] or meta["mode"] != mode
                 or row["si_wave_sha256"] != meta["exit_wave_sha256"]
                 or row["vacuum_wave_sha256"] == row["si_wave_sha256"]
@@ -109,10 +128,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("illumination", "camera", "output"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--paired-transfer", action="store_true",
+                        help="Use the verified Si exposure's FEM transfer for the matched vacuum waves")
+    parser.add_argument("--wait-seconds", type=float, default=0.,
+                        help="Wait for each Si camera record when collecting paired frames concurrently")
     args = parser.parse_args()
     limit_worker()
     args.output.mkdir(parents=True, exist_ok=False)
-    result = reference(args.illumination, args.camera, args.output)
+    result = reference(args.illumination, args.camera, args.output, paired_transfer=args.paired_transfer,
+                       wait_seconds=args.wait_seconds)
     (args.output/"comparison.json").write_text(json.dumps(result, indent=2, allow_nan=False)+"\n", encoding="utf8")
     verify_reference(args.camera, args.output)
 

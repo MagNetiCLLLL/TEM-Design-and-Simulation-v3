@@ -83,18 +83,24 @@ def _sampling_check(wave, channel, projection, radial, underfocus_nm, image_map,
     finer = integrate(image_map)
     doubled = wide_image_map(radial, projection["calibration"], channel, underfocus_nm, window_factor=2)
     wider = integrate(doubled)
+    if projection.get("fine_sensor"):
+        subdivisions = image_map[1]["factor"]
+    refined = subdivisions+1 if projection.get("fine_sensor") else 8
     return dict(scope="Middle energy, first source translation. Absolute pixel probabilities "
                       "per incident electron before the dose draw. L1 is summed over the full camera.",
                 energy_eV=channel["energy_eV"], window_nm=image_map[2]["image_width_nm"],
                 doubled_window_nm=doubled[2]["image_width_nm"], doubled_pixels=doubled[2]["image_pixels"],
-                nominal_subdivisions=subdivisions, refined_subdivisions=8,
+                nominal_subdivisions=subdivisions, refined_subdivisions=refined,
                 nominal=summary(frame), finer_detector=summary(finer), wider_with_finer_detector=summary(wider),
                 l1_wider_vs_finer=float(np.abs(wider-finer).sum()))
 
 
-def project_normal(tracer, projection, rays, cells, underfocus_nm, cif_hash, *, nodes=8, vacuum=False):
+def project_normal(tracer, projection, rays, cells, underfocus_nm, cif_hash, *, nodes=8, vacuum=False,
+                   paired_tables=None):
     """Incoherent sum of absolute per-incident pixel masses and loss channels."""
     import abtem
+    if paired_tables is not None and (not vacuum or tracer is not None):
+        raise ValueError("Only a paired vacuum control may reuse the measured angular tables")
     pixels, pitch_nm = 768, .004
     modes, atoms, thickness, axis, _, total, metrics = _scan_source(
         rays, silicon_110_unit, 17, 3, pixels, pitch_nm, register_peak=True)
@@ -148,9 +154,18 @@ def project_normal(tracer, projection, rays, cells, underfocus_nm, cif_hash, *, 
                     raise ValueError("Invalid convergent Si exit flux")
                 channel.update(transmitted_fraction=transmitted, cutoff_mrad=cutoff)
                 if j == 0:
-                    radial = sample_projector(tracer, projection, channel, spacing_mrad=.05, channel_energy_ev=energy)
-                    if imaging and generation == BRANCH:
-                        radial.update(angular_table(tracer, projection, channel, radial))
+                    if paired_tables is None:
+                        radial = sample_projector(tracer, projection, channel, spacing_mrad=.05, channel_energy_ev=energy)
+                        if imaging and generation == BRANCH:
+                            radial.update(angular_table(tracer, projection, channel, radial))
+                    else:
+                        prefix = f"group_{k}_"
+                        radial = {key[len(prefix):]: value for key, value in paired_tables.items()
+                                  if key.startswith(prefix)}
+                        if (float(radial["energy_eV"]) != energy
+                                or abs(radial["tested_u_rad"][-1]*1000.-cutoff) > 1.e-9
+                                or ("field_jacobian" in radial) != bool(projection.get("fine_sensor"))):
+                            raise ValueError("The paired aperture or transmitted energy has changed")
                     radial_records.update({f"group_{k}_{key}": value for key, value in radial.items()})
                     image_map = (wide_image_map(radial, projection["calibration"], channel, underfocus_nm)
                                  if imaging else None)
@@ -170,6 +185,8 @@ def project_normal(tracer, projection, rays, cells, underfocus_nm, cif_hash, *, 
                     losses[key] += mass*frac*loss[key]
                 contributions.append(dict(shift_nm=shifts[j].tolist(), fraction=float(frac),
                                           transmitted_fraction=transmitted, detected=float(prob.sum()), **loss))
+                if "angular_mass_error" in details:
+                    contributions[-1]["angular_mass_error"] = details.pop("angular_mass_error")
                 print(f"  source {j+1}/{len(shifts)} on camera {prob.sum():.8f}", flush=True)
             for key in ("balance", "objective_pupil_loss", "final_or_angular_clip"):
                 details.pop(key)
@@ -224,6 +241,13 @@ def audit_normal(meta, radial, probability):
             if cal.get("branch") == BRANCH:
                 table = {k[len(prefix):]: radial[k] for k in radial if k.startswith(prefix)}
                 _, check = wave_surface(table, cal, channel["wavelength_nm"], meta["underfocus_nm"])
+                if meta["projection"].get("fine_sensor"):
+                    from temsim.fem.tem_field_camera import fit_field
+                    _, _, extra = fit_field(table, cal, channel["wavelength_nm"], meta["underfocus_nm"])
+                    check.update(extra)
+                    if (not data["fine_sensor"] or data["edge_error_pixels"] >= .5
+                            or any(abs(row["angular_mass_error"]) > 3.e-4 for row in channel["nodes"])):
+                        raise ValueError("The fine image failed field or angular flux verification")
                 for name, value in check.items():
                     if (name not in data or (data[name] != value if isinstance(value, str)
                                              else not np.isclose(data[name], value, rtol=1.e-7, atol=1.e-9))):

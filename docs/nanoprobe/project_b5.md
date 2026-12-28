@@ -1,8 +1,8 @@
 # Normal B · joint image correction and projector crossovers
 
-[Current settings](../../configs/physics/normal_projector_joint.json) · [Magnetic model](data/project_b5/joint/README.md) · [Positions from tip and specimen](data/project_b5/crossovers.csv) · [Camera comparison](data/project_b5/tem/comparison.json) · [Reproduction](#reproduction)
+[Current field and energy study](project_b6.md) · [Historical settings](../../configs/physics/normal_projector_joint.json) · [Magnetic model](data/project_b5/joint/README.md) · [Positions from tip and specimen](data/project_b5/crossovers.csv) · [Camera comparison](data/project_b5/tem/comparison.json) · [Reproduction](#reproduction)
 
-The joint insert is active for the Normal B linear FEM column at 100,000× on the camera and 50 mm on the camera or fluorescent screen. At 30 mrad, the on-axis object error falls from **45.105 to 0.581 pm RMS at 300 keV**, or **140.54 to 133.33 pm with 64 energy groups**. The same setting increases sensitivity to field position. The finite-bandwidth camera test does not show improved concentration in the four central pixels. These tests measure different properties.
+This page records the joint insert at commit `c16f512`. Use that revision for the reproduction commands below. Its joint insert was active for the Normal B linear FEM column at 100,000× on the camera and 50 mm on the camera or fluorescent screen. At 30 mrad, the on-axis object error falls from **45.105 to 0.581 pm RMS at 300 keV**, or **140.54 to 133.33 pm with 64 energy groups**. The same setting increases sensitivity to field position. The finite-bandwidth camera test does not show improved concentration in the four central pixels. These tests measure different properties.
 
 ## Image-side design
 

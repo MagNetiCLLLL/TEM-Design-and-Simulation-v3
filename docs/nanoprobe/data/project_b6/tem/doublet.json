@@ -1,0 +1,1584 @@
+{
+  "schema": "normal-b-tem-doublet-v1",
+  "recount": "PASS",
+  "method": "Disjoint 50 pm squares at five fixed sites along [001]. Compare both columns to the midpoint and their respective outer flanks. Require four same-polarity extrema comparisons in Si and in Si/vacuum, each at two-sided five-sigma equivalent significance. Exact binomial and Fisher tests on independent Poisson shots, with no position fitting. Signed z scores use large-count variance estimates only. Zero p values indicate numerical underflow.",
+  "two_sided_p_limit": 5.733031437583866e-07,
+  "scope": "A single registered, stationary-probe exposure. This diagnostic tests the specified Si pair, not a universal resolution limit. Counting errors exclude systematic transfer, illumination and specimen uncertainty. Diffraction coordinates use the middle energy. Reciprocal-lattice markers predict disk centres only.",
+  "vacuum_sha256": "d0d54b9620982c6c47286bcedce9eb2f1d0c312451a77e5323c5050be0788ee1",
+  "source_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+  "registration": {
+    "method": "vacuum-peak-v1",
+    "pitch_nm": 0.004,
+    "sampled_peak_before_xy_nm": [
+      -0.024,
+      -0.012
+    ],
+    "peak_before_xy_nm": [
+      -0.02427551315343976,
+      -0.011304681224582737
+    ],
+    "applied_shift_xy_nm": [
+      0.02427551315343976,
+      0.011304681224582737
+    ],
+    "peak_after_xy_nm": [
+      2.1613595890812576e-10,
+      1.2931727042087004e-08
+    ]
+  },
+  "current_pa": 770.2469719046791,
+  "exposure_ms": 1.0,
+  "incident_boxes": {
+    "scope": "Fraction of incident current in 50 pm squares before Si or projector transfer. Three reconstructed pupils with subpixel residual translation. These are model integrals used to diagnose illumination, separate from the counted measurements.",
+    "camera_nodes_per_group": [
+      8,
+      8,
+      8
+    ],
+    "all_offsets": {
+      "left": 0.02699376596332594,
+      "middle": 0.1470635324349407,
+      "right": 0.03474975704705034
+    },
+    "camera_nodes": {
+      "left": 0.031706418608083896,
+      "middle": 0.13294501471377562,
+      "right": 0.04112850519145584
+    },
+    "nodes_32": {
+      "left": 0.02776472247636272,
+      "middle": 0.14574823495810296,
+      "right": 0.03530674132550053
+    }
+  },
+  "imaging": {
+    "separation_pm": 136.09255925,
+    "pitch_pm": 24.999999999996426,
+    "separation_pixels": 5.443702370000778,
+    "axis_rotation_rad": -1.5645041118174225,
+    "half_width_pm": 25.0,
+    "windows": {
+      "left_outer": {
+        "target_pm": -136.09255925,
+        "pixels": 4,
+        "si": 51754,
+        "vacuum": 46263,
+        "si_per_pixel": 12938.5,
+        "vacuum_per_pixel": 11565.75,
+        "ratio": 1.118690962540259,
+        "excess_z": 17.538834932560295
+      },
+      "left": {
+        "target_pm": -68.046279625,
+        "pixels": 4,
+        "si": 194229,
+        "vacuum": 179463,
+        "si_per_pixel": 48557.25,
+        "vacuum_per_pixel": 44865.75,
+        "ratio": 1.0822787984152722,
+        "excess_z": 24.15494004165431
+      },
+      "middle": {
+        "target_pm": 0.0,
+        "pixels": 4,
+        "si": 425768,
+        "vacuum": 430314,
+        "si_per_pixel": 106442.0,
+        "vacuum_per_pixel": 107578.5,
+        "ratio": 0.9894356214299326,
+        "excess_z": -4.9132826469366675
+      },
+      "right": {
+        "target_pm": 68.046279625,
+        "pixels": 4,
+        "si": 134403,
+        "vacuum": 124314,
+        "si_per_pixel": 33600.75,
+        "vacuum_per_pixel": 31078.5,
+        "ratio": 1.0811573917660118,
+        "excess_z": 19.835156832868552
+      },
+      "right_outer": {
+        "target_pm": 136.09255925,
+        "pixels": 4,
+        "si": 59767,
+        "vacuum": 53281,
+        "si_per_pixel": 14941.75,
+        "vacuum_per_pixel": 13320.25,
+        "ratio": 1.1217319494754228,
+        "excess_z": 19.29058964293738
+      }
+    },
+    "profile": [
+      {
+        "position": -187.49628826509544,
+        "pixels": 2,
+        "si": 8360,
+        "vacuum": 8026,
+        "si_per_pixel": 4180.0,
+        "vacuum_per_pixel": 4013.0,
+        "ratio": 1.0416147520558185,
+        "excess_z": 2.609215750968696
+      },
+      {
+        "position": -162.49678316308274,
+        "pixels": 2,
+        "si": 9655,
+        "vacuum": 9081,
+        "si_per_pixel": 4827.5,
+        "vacuum_per_pixel": 4540.5,
+        "ratio": 1.0632088976984913,
+        "excess_z": 4.193469160940316
+      },
+      {
+        "position": -137.49727806106998,
+        "pixels": 2,
+        "si": 15869,
+        "vacuum": 14563,
+        "si_per_pixel": 7934.5,
+        "vacuum_per_pixel": 7281.5,
+        "ratio": 1.0896793243150449,
+        "excess_z": 7.486484492241752
+      },
+      {
+        "position": -112.49777295905727,
+        "pixels": 2,
+        "si": 35885,
+        "vacuum": 31700,
+        "si_per_pixel": 17942.5,
+        "vacuum_per_pixel": 15850.0,
+        "ratio": 1.132018927444795,
+        "excess_z": 16.0979399592898
+      },
+      {
+        "position": -87.49826785704455,
+        "pixels": 2,
+        "si": 75904,
+        "vacuum": 66806,
+        "si_per_pixel": 37952.0,
+        "vacuum_per_pixel": 33403.0,
+        "ratio": 1.136185372571326,
+        "excess_z": 24.083451601052765
+      },
+      {
+        "position": -62.49876275503181,
+        "pixels": 2,
+        "si": 118325,
+        "vacuum": 112657,
+        "si_per_pixel": 59162.5,
+        "vacuum_per_pixel": 56328.5,
+        "ratio": 1.0503120090185252,
+        "excess_z": 11.793447358342075
+      },
+      {
+        "position": -37.49925765301909,
+        "pixels": 2,
+        "si": 147452,
+        "vacuum": 153032,
+        "si_per_pixel": 73726.0,
+        "vacuum_per_pixel": 76516.0,
+        "ratio": 0.9635370380051231,
+        "excess_z": -10.179431470808616
+      },
+      {
+        "position": -12.499752551006363,
+        "pixels": 2,
+        "si": 197724,
+        "vacuum": 201989,
+        "si_per_pixel": 98862.0,
+        "vacuum_per_pixel": 100994.5,
+        "ratio": 0.9788849887865181,
+        "excess_z": -6.745977664060789
+      },
+      {
+        "position": 12.499752551006363,
+        "pixels": 2,
+        "si": 228044,
+        "vacuum": 228325,
+        "si_per_pixel": 114022.0,
+        "vacuum_per_pixel": 114162.5,
+        "ratio": 0.9987692981495675,
+        "excess_z": -0.41595682233962156
+      },
+      {
+        "position": 37.49925765301909,
+        "pixels": 2,
+        "si": 131566,
+        "vacuum": 132966,
+        "si_per_pixel": 65783.0,
+        "vacuum_per_pixel": 66483.0,
+        "ratio": 0.9894709925845705,
+        "excess_z": -2.722005058567791
+      },
+      {
+        "position": 62.49876275503181,
+        "pixels": 2,
+        "si": 91471,
+        "vacuum": 88583,
+        "si_per_pixel": 45735.5,
+        "vacuum_per_pixel": 44291.5,
+        "ratio": 1.0326021922942326,
+        "excess_z": 6.806060447712038
+      },
+      {
+        "position": 87.49826785704455,
+        "pixels": 2,
+        "si": 42932,
+        "vacuum": 35731,
+        "si_per_pixel": 21466.0,
+        "vacuum_per_pixel": 17865.5,
+        "ratio": 1.2015336822367133,
+        "excess_z": 25.674828912442738
+      },
+      {
+        "position": 112.49777295905727,
+        "pixels": 2,
+        "si": 35589,
+        "vacuum": 30769,
+        "si_per_pixel": 17794.5,
+        "vacuum_per_pixel": 15384.5,
+        "ratio": 1.1566511748838115,
+        "excess_z": 18.711146287404453
+      },
+      {
+        "position": 137.49727806106998,
+        "pixels": 2,
+        "si": 24178,
+        "vacuum": 22512,
+        "si_per_pixel": 12089.0,
+        "vacuum_per_pixel": 11256.0,
+        "ratio": 1.074004975124378,
+        "excess_z": 7.710154133454091
+      },
+      {
+        "position": 162.49678316308274,
+        "pixels": 2,
+        "si": 18198,
+        "vacuum": 18408,
+        "si_per_pixel": 9099.0,
+        "vacuum_per_pixel": 9204.0,
+        "ratio": 0.9885919165580183,
+        "excess_z": -1.0975976209963212
+      },
+      {
+        "position": 187.49628826509544,
+        "pixels": 2,
+        "si": 14002,
+        "vacuum": 14765,
+        "si_per_pixel": 7001.0,
+        "vacuum_per_pixel": 7382.5,
+        "ratio": 0.9483237385709448,
+        "excess_z": -4.498598677922386
+      }
+    ],
+    "status": "NOT DEMONSTRATED",
+    "comparisons": [
+      {
+        "site": "left",
+        "compared_with": "middle",
+        "raw_z": -294.05553548051427,
+        "raw_sign": -1,
+        "raw_p": 0.0,
+        "log_ratio_z": 22.859930747377252,
+        "ratio_sign": 1,
+        "ratio_p": 1.032312468249281e-115
+      },
+      {
+        "site": "left",
+        "compared_with": "left_outer",
+        "raw_z": 287.2672511893752,
+        "raw_sign": 1,
+        "raw_p": 0.0,
+        "log_ratio_z": -4.60395732373985,
+        "ratio_sign": -1,
+        "ratio_p": 4.19784337250921e-06
+      },
+      {
+        "site": "right",
+        "compared_with": "middle",
+        "raw_z": -389.2934265215073,
+        "raw_sign": -1,
+        "raw_p": 0.0,
+        "log_ratio_z": 19.745977266413007,
+        "ratio_sign": 1,
+        "ratio_p": 8.162137369134255e-87
+      },
+      {
+        "site": "right",
+        "compared_with": "right_outer",
+        "raw_z": 169.378113206985,
+        "raw_sign": 1,
+        "raw_p": 0.0,
+        "log_ratio_z": -5.1596600085668385,
+        "ratio_sign": -1,
+        "ratio_p": 2.509787825261794e-07
+      }
+    ],
+    "raw_extrema": "none",
+    "ratio_extrema": "none",
+    "midpoint_dip_vs_weaker_site": -2.1678459558194385,
+    "camera_sha256": "d13194700cc29f93e09c2e04aa4ae71eb19f6848abe5bf21e030f7ab3c69739e",
+    "pitch_um": 2.5,
+    "detected_si": 4798448,
+    "detected_vacuum": 4807798,
+    "max_field_error_px": 0.0012089806575986046
+  },
+  "prior": {
+    "separation_pm": 136.09255925,
+    "pitch_pm": 24.99999999998281,
+    "separation_pixels": 5.443702370003743,
+    "axis_rotation_rad": -1.6803436869199977,
+    "half_width_pm": 25.0,
+    "windows": {
+      "left_outer": {
+        "target_pm": -136.09255925,
+        "pixels": 4,
+        "si": 13996,
+        "si_per_pixel": 3499.0
+      },
+      "left": {
+        "target_pm": -68.046279625,
+        "pixels": 4,
+        "si": 88242,
+        "si_per_pixel": 22060.5
+      },
+      "middle": {
+        "target_pm": 0.0,
+        "pixels": 4,
+        "si": 621844,
+        "si_per_pixel": 155461.0
+      },
+      "right": {
+        "target_pm": 68.046279625,
+        "pixels": 4,
+        "si": 123324,
+        "si_per_pixel": 30831.0
+      },
+      "right_outer": {
+        "target_pm": 136.09255925,
+        "pixels": 4,
+        "si": 44802,
+        "si_per_pixel": 11200.5
+      }
+    },
+    "profile": [
+      {
+        "position": -189.10927579264336,
+        "pixels": 2,
+        "si": 4319,
+        "si_per_pixel": 2159.5
+      },
+      {
+        "position": -164.25913363843352,
+        "pixels": 2,
+        "si": 4602,
+        "si_per_pixel": 2301.0
+      },
+      {
+        "position": -139.4089914842237,
+        "pixels": 2,
+        "si": 5435,
+        "si_per_pixel": 2717.5
+      },
+      {
+        "position": -113.19224451197907,
+        "pixels": 3,
+        "si": 12785,
+        "si_per_pixel": 4261.666666666667
+      },
+      {
+        "position": -86.97549753973445,
+        "pixels": 2,
+        "si": 20700,
+        "si_per_pixel": 10350.0
+      },
+      {
+        "position": -62.1253553855246,
+        "pixels": 2,
+        "si": 67542,
+        "si_per_pixel": 33771.0
+      },
+      {
+        "position": -37.27521323131476,
+        "pixels": 2,
+        "si": 188438,
+        "si_per_pixel": 94219.0
+      },
+      {
+        "position": -12.42507107710492,
+        "pixels": 2,
+        "si": 342158,
+        "si_per_pixel": 171079.0
+      },
+      {
+        "position": 12.42507107710492,
+        "pixels": 2,
+        "si": 279686,
+        "si_per_pixel": 139843.0
+      },
+      {
+        "position": 37.27521323131476,
+        "pixels": 2,
+        "si": 129452,
+        "si_per_pixel": 64726.0
+      },
+      {
+        "position": 62.1253553855246,
+        "pixels": 2,
+        "si": 74988,
+        "si_per_pixel": 37494.0
+      },
+      {
+        "position": 86.97549753973445,
+        "pixels": 2,
+        "si": 48336,
+        "si_per_pixel": 24168.0
+      },
+      {
+        "position": 113.19224451197907,
+        "pixels": 3,
+        "si": 40724,
+        "si_per_pixel": 13574.666666666666
+      },
+      {
+        "position": 139.4089914842237,
+        "pixels": 2,
+        "si": 20639,
+        "si_per_pixel": 10319.5
+      },
+      {
+        "position": 164.25913363843352,
+        "pixels": 2,
+        "si": 13385,
+        "si_per_pixel": 6692.5
+      },
+      {
+        "position": 189.10927579264336,
+        "pixels": 2,
+        "si": 9383,
+        "si_per_pixel": 4691.5
+      }
+    ],
+    "status": "CONTROL ONLY",
+    "comparisons": [
+      {
+        "site": "left",
+        "compared_with": "middle",
+        "raw_z": -633.2307169440907,
+        "raw_sign": -1,
+        "raw_p": 0.0
+      },
+      {
+        "site": "left",
+        "compared_with": "left_outer",
+        "raw_z": 232.20249850721925,
+        "raw_sign": 1,
+        "raw_p": 0.0
+      },
+      {
+        "site": "right",
+        "compared_with": "middle",
+        "raw_z": -577.5046534540892,
+        "raw_sign": -1,
+        "raw_p": 0.0
+      },
+      {
+        "site": "right",
+        "compared_with": "right_outer",
+        "raw_z": 191.50226393114355,
+        "raw_sign": 1,
+        "raw_p": 0.0
+      }
+    ],
+    "raw_extrema": "none",
+    "ratio_extrema": null,
+    "midpoint_dip_vs_weaker_site": -6.047029759071644,
+    "camera_sha256": "671884ef356660234de869ff2030a5e9f704d94e9af1fbd6807c4190487e6aac",
+    "detected_si": 4798448,
+    "scope": "Matched Si dose and seed. No blank for this control. No independence assumed between projector settings."
+  },
+  "diffraction": {
+    "sampled_edge_mrad": 30.639705257225593,
+    "wavelength_nm": 0.001968747063475075,
+    "ring_35_45_mrad": {
+      "pixels": 8372,
+      "si": 6153,
+      "vacuum": 256,
+      "si_per_pixel": 0.7349498327759197,
+      "vacuum_per_pixel": 0.030578117534639272,
+      "ratio": 24.03515625,
+      "excess_z": 73.66072549796299
+    },
+    "nominal_centres": [
+      {
+        "hkl": [
+          -1,
+          1,
+          -1
+        ],
+        "spacing_nm": 0.31429230287077037,
+        "predicted_mrad": [
+          -3.6165826215345227,
+          -5.114620192816963
+        ],
+        "overlaps_central_disk": true,
+        "pixels": 10,
+        "si": 4922,
+        "vacuum": 5282,
+        "si_per_pixel": 492.2,
+        "vacuum_per_pixel": 528.2,
+        "ratio": 0.9318439984854222,
+        "excess_z": -3.5638324325384407
+      },
+      {
+        "hkl": [
+          1,
+          -1,
+          1
+        ],
+        "spacing_nm": 0.31429230287077037,
+        "predicted_mrad": [
+          3.6165826215345227,
+          5.114620192816963
+        ],
+        "overlaps_central_disk": true,
+        "pixels": 10,
+        "si": 4996,
+        "vacuum": 5125,
+        "si_per_pixel": 499.6,
+        "vacuum_per_pixel": 512.5,
+        "ratio": 0.9748292682926829,
+        "excess_z": -1.2822656191567083
+      },
+      {
+        "hkl": [
+          -1,
+          1,
+          1
+        ],
+        "spacing_nm": 0.31429230287077037,
+        "predicted_mrad": [
+          3.6165826215345227,
+          -5.114620192816963
+        ],
+        "overlaps_central_disk": true,
+        "pixels": 10,
+        "si": 5100,
+        "vacuum": 5237,
+        "si_per_pixel": 510.0,
+        "vacuum_per_pixel": 523.7,
+        "ratio": 0.9738399847240786,
+        "excess_z": -1.3474830441676937
+      },
+      {
+        "hkl": [
+          1,
+          -1,
+          -1
+        ],
+        "spacing_nm": 0.31429230287077037,
+        "predicted_mrad": [
+          -3.6165826215345227,
+          5.114620192816963
+        ],
+        "overlaps_central_disk": true,
+        "pixels": 10,
+        "si": 5242,
+        "vacuum": 5287,
+        "si_per_pixel": 524.2,
+        "vacuum_per_pixel": 528.7,
+        "ratio": 0.991488556837526,
+        "excess_z": -0.4385498339767048
+      },
+      {
+        "hkl": [
+          -2,
+          2,
+          0
+        ],
+        "spacing_nm": 0.19246394302941403,
+        "predicted_mrad": [
+          0.0,
+          -10.229351886571397
+        ],
+        "overlaps_central_disk": true,
+        "pixels": 10,
+        "si": 5089,
+        "vacuum": 5383,
+        "si_per_pixel": 508.9,
+        "vacuum_per_pixel": 538.3,
+        "ratio": 0.9453836150845254,
+        "excess_z": -2.872979410853333
+      },
+      {
+        "hkl": [
+          2,
+          -2,
+          0
+        ],
+        "spacing_nm": 0.19246394302941403,
+        "predicted_mrad": [
+          0.0,
+          10.229351886571397
+        ],
+        "overlaps_central_disk": true,
+        "pixels": 10,
+        "si": 5068,
+        "vacuum": 5562,
+        "si_per_pixel": 506.8,
+        "vacuum_per_pixel": 556.2,
+        "ratio": 0.9111830276878821,
+        "excess_z": -4.791376700566931
+      },
+      {
+        "hkl": [
+          0,
+          0,
+          -4
+        ],
+        "spacing_nm": 0.13609255925,
+        "predicted_mrad": [
+          -14.466740489404252,
+          0.0
+        ],
+        "overlaps_central_disk": true,
+        "pixels": 10,
+        "si": 5091,
+        "vacuum": 5235,
+        "si_per_pixel": 509.1,
+        "vacuum_per_pixel": 523.5,
+        "ratio": 0.9724928366762178,
+        "excess_z": -1.4170867317654658
+      },
+      {
+        "hkl": [
+          0,
+          0,
+          4
+        ],
+        "spacing_nm": 0.13609255925,
+        "predicted_mrad": [
+          14.466740489404252,
+          0.0
+        ],
+        "overlaps_central_disk": true,
+        "pixels": 10,
+        "si": 5680,
+        "vacuum": 5161,
+        "si_per_pixel": 568.0,
+        "vacuum_per_pixel": 516.1,
+        "ratio": 1.1005619066072467,
+        "excess_z": 4.984627230261619
+      }
+    ],
+    "roi_radius_mrad": 1.0,
+    "strip_half_width_mrad": 1.0,
+    "profile": [
+      {
+        "position": -44.441941639927784,
+        "pixels": 6,
+        "si": 2,
+        "vacuum": 0,
+        "si_per_pixel": 0.3333333333333333,
+        "vacuum_per_pixel": 0.0,
+        "ratio": null,
+        "excess_z": 1.414213562373095
+      },
+      {
+        "position": -43.56718486441133,
+        "pixels": 6,
+        "si": 5,
+        "vacuum": 0,
+        "si_per_pixel": 0.8333333333333334,
+        "vacuum_per_pixel": 0.0,
+        "ratio": null,
+        "excess_z": 2.23606797749979
+      },
+      {
+        "position": -42.59433290654533,
+        "pixels": 8,
+        "si": 3,
+        "vacuum": 0,
+        "si_per_pixel": 0.375,
+        "vacuum_per_pixel": 0.0,
+        "ratio": null,
+        "excess_z": 1.7320508075688774
+      },
+      {
+        "position": -41.49183811594229,
+        "pixels": 7,
+        "si": 5,
+        "vacuum": 0,
+        "si_per_pixel": 0.7142857142857143,
+        "vacuum_per_pixel": 0.0,
+        "ratio": null,
+        "excess_z": 2.23606797749979
+      },
+      {
+        "position": -40.538001477352914,
+        "pixels": 7,
+        "si": 9,
+        "vacuum": 1,
+        "si_per_pixel": 1.2857142857142858,
+        "vacuum_per_pixel": 0.14285714285714285,
+        "ratio": 9.0,
+        "excess_z": 2.5298221281347035
+      },
+      {
+        "position": -39.472765950445755,
+        "pixels": 7,
+        "si": 11,
+        "vacuum": 1,
+        "si_per_pixel": 1.5714285714285714,
+        "vacuum_per_pixel": 0.14285714285714285,
+        "ratio": 11.0,
+        "excess_z": 2.886751345948129
+      },
+      {
+        "position": -38.448458839395066,
+        "pixels": 6,
+        "si": 7,
+        "vacuum": 0,
+        "si_per_pixel": 1.1666666666666667,
+        "vacuum_per_pixel": 0.0,
+        "ratio": null,
+        "excess_z": 2.6457513110645903
+      },
+      {
+        "position": -37.489617872676114,
+        "pixels": 7,
+        "si": 4,
+        "vacuum": 0,
+        "si_per_pixel": 0.5714285714285714,
+        "vacuum_per_pixel": 0.0,
+        "ratio": null,
+        "excess_z": 2.0
+      },
+      {
+        "position": -36.43642549793856,
+        "pixels": 6,
+        "si": 15,
+        "vacuum": 1,
+        "si_per_pixel": 2.5,
+        "vacuum_per_pixel": 0.16666666666666666,
+        "ratio": 15.0,
+        "excess_z": 3.5
+      },
+      {
+        "position": -35.552522907595346,
+        "pixels": 6,
+        "si": 10,
+        "vacuum": 0,
+        "si_per_pixel": 1.6666666666666667,
+        "vacuum_per_pixel": 0.0,
+        "ratio": null,
+        "excess_z": 3.162277660168379
+      },
+      {
+        "position": -34.568698508984326,
+        "pixels": 8,
+        "si": 12,
+        "vacuum": 1,
+        "si_per_pixel": 1.5,
+        "vacuum_per_pixel": 0.125,
+        "ratio": 12.0,
+        "excess_z": 3.05085107923876
+      },
+      {
+        "position": -33.455835550550304,
+        "pixels": 7,
+        "si": 12,
+        "vacuum": 3,
+        "si_per_pixel": 1.7142857142857142,
+        "vacuum_per_pixel": 0.42857142857142855,
+        "ratio": 4.0,
+        "excess_z": 2.32379000772445
+      },
+      {
+        "position": -32.456103929199365,
+        "pixels": 6,
+        "si": 11,
+        "vacuum": 6,
+        "si_per_pixel": 1.8333333333333333,
+        "vacuum_per_pixel": 1.0,
+        "ratio": 1.8333333333333333,
+        "excess_z": 1.212678125181665
+      },
+      {
+        "position": -31.505146733751527,
+        "pixels": 6,
+        "si": 28,
+        "vacuum": 16,
+        "si_per_pixel": 4.666666666666667,
+        "vacuum_per_pixel": 2.6666666666666665,
+        "ratio": 1.75,
+        "excess_z": 1.8090680674665818
+      },
+      {
+        "position": -30.551285827407337,
+        "pixels": 6,
+        "si": 874,
+        "vacuum": 937,
+        "si_per_pixel": 145.66666666666666,
+        "vacuum_per_pixel": 156.16666666666666,
+        "ratio": 0.9327641408751334,
+        "excess_z": -1.4804076624517422
+      },
+      {
+        "position": -29.54241198894859,
+        "pixels": 7,
+        "si": 3471,
+        "vacuum": 3600,
+        "si_per_pixel": 495.85714285714283,
+        "vacuum_per_pixel": 514.2857142857143,
+        "ratio": 0.9641666666666666,
+        "excess_z": -1.5340845343417606
+      },
+      {
+        "position": -28.3965210010029,
+        "pixels": 7,
+        "si": 3263,
+        "vacuum": 3522,
+        "si_per_pixel": 466.14285714285717,
+        "vacuum_per_pixel": 503.14285714285717,
+        "ratio": 0.9264622373651334,
+        "excess_z": -3.1443062436519806
+      },
+      {
+        "position": -27.497706045529412,
+        "pixels": 5,
+        "si": 2389,
+        "vacuum": 2500,
+        "si_per_pixel": 477.8,
+        "vacuum_per_pixel": 500.0,
+        "ratio": 0.9556,
+        "excess_z": -1.587497171455824
+      },
+      {
+        "position": -26.536566959487,
+        "pixels": 8,
+        "si": 4048,
+        "vacuum": 4032,
+        "si_per_pixel": 506.0,
+        "vacuum_per_pixel": 504.0,
+        "ratio": 1.003968253968254,
+        "excess_z": 0.1779976637959939
+      },
+      {
+        "position": -25.421787521778715,
+        "pixels": 7,
+        "si": 3672,
+        "vacuum": 3677,
+        "si_per_pixel": 524.5714285714286,
+        "vacuum_per_pixel": 525.2857142857143,
+        "ratio": 0.9986401958118031,
+        "excess_z": -0.05832515218437282
+      },
+      {
+        "position": -24.51698251732288,
+        "pixels": 5,
+        "si": 2529,
+        "vacuum": 2607,
+        "si_per_pixel": 505.8,
+        "vacuum_per_pixel": 521.4,
+        "ratio": 0.9700805523590333,
+        "excess_z": -1.0883838657625977
+      },
+      {
+        "position": -23.50996243061233,
+        "pixels": 7,
+        "si": 3591,
+        "vacuum": 3727,
+        "si_per_pixel": 513.0,
+        "vacuum_per_pixel": 532.4285714285714,
+        "ratio": 0.9635095250872016,
+        "excess_z": -1.5898007802574987
+      },
+      {
+        "position": -22.48484977230312,
+        "pixels": 6,
+        "si": 3180,
+        "vacuum": 3208,
+        "si_per_pixel": 530.0,
+        "vacuum_per_pixel": 534.6666666666666,
+        "ratio": 0.9912718204488778,
+        "excess_z": -0.3503285871479439
+      },
+      {
+        "position": -21.51092396964756,
+        "pixels": 6,
+        "si": 3065,
+        "vacuum": 3260,
+        "si_per_pixel": 510.8333333333333,
+        "vacuum_per_pixel": 543.3333333333334,
+        "ratio": 0.9401840490797546,
+        "excess_z": -2.451908992501533
+      },
+      {
+        "position": -20.5354021941465,
+        "pixels": 6,
+        "si": 3144,
+        "vacuum": 3291,
+        "si_per_pixel": 524.0,
+        "vacuum_per_pixel": 548.5,
+        "ratio": 0.9553327256153145,
+        "excess_z": -1.8324961004165763
+      },
+      {
+        "position": -19.505284033345436,
+        "pixels": 7,
+        "si": 3580,
+        "vacuum": 3605,
+        "si_per_pixel": 511.42857142857144,
+        "vacuum_per_pixel": 515.0,
+        "ratio": 0.9930651872399445,
+        "excess_z": -0.294935209850812
+      },
+      {
+        "position": -18.485752603996982,
+        "pixels": 6,
+        "si": 3018,
+        "vacuum": 3056,
+        "si_per_pixel": 503.0,
+        "vacuum_per_pixel": 509.3333333333333,
+        "ratio": 0.987565445026178,
+        "excess_z": -0.4875803590379659
+      },
+      {
+        "position": -17.57442016008525,
+        "pixels": 7,
+        "si": 3581,
+        "vacuum": 3625,
+        "si_per_pixel": 511.57142857142856,
+        "vacuum_per_pixel": 517.8571428571429,
+        "ratio": 0.9878620689655172,
+        "excess_z": -0.5183290474088178
+      },
+      {
+        "position": -16.475003433901698,
+        "pixels": 7,
+        "si": 3665,
+        "vacuum": 3566,
+        "si_per_pixel": 523.5714285714286,
+        "vacuum_per_pixel": 509.42857142857144,
+        "ratio": 1.0277621985417835,
+        "excess_z": 1.1642225684588254
+      },
+      {
+        "position": -15.458232871535651,
+        "pixels": 5,
+        "si": 2670,
+        "vacuum": 2535,
+        "si_per_pixel": 534.0,
+        "vacuum_per_pixel": 507.0,
+        "ratio": 1.0532544378698225,
+        "excess_z": 1.8712137564132545
+      },
+      {
+        "position": -14.5420614804738,
+        "pixels": 7,
+        "si": 3501,
+        "vacuum": 3680,
+        "si_per_pixel": 500.14285714285717,
+        "vacuum_per_pixel": 525.7142857142857,
+        "ratio": 0.9513586956521739,
+        "excess_z": -2.112324166063829
+      },
+      {
+        "position": -13.439391679573527,
+        "pixels": 6,
+        "si": 3117,
+        "vacuum": 3182,
+        "si_per_pixel": 519.5,
+        "vacuum_per_pixel": 530.3333333333334,
+        "ratio": 0.9795725958516657,
+        "excess_z": -0.8189880264825786
+      },
+      {
+        "position": -12.51721296007735,
+        "pixels": 6,
+        "si": 3033,
+        "vacuum": 3134,
+        "si_per_pixel": 505.5,
+        "vacuum_per_pixel": 522.3333333333334,
+        "ratio": 0.9677728142948309,
+        "excess_z": -1.2861286109703582
+      },
+      {
+        "position": -11.494746304921312,
+        "pixels": 8,
+        "si": 4078,
+        "vacuum": 4163,
+        "si_per_pixel": 509.75,
+        "vacuum_per_pixel": 520.375,
+        "ratio": 0.9795820321883257,
+        "excess_z": -0.93633006521232
+      },
+      {
+        "position": -10.409272907065194,
+        "pixels": 6,
+        "si": 3091,
+        "vacuum": 3277,
+        "si_per_pixel": 515.1666666666666,
+        "vacuum_per_pixel": 546.1666666666666,
+        "ratio": 0.9432407689960329,
+        "excess_z": -2.3308343880944475
+      },
+      {
+        "position": -9.488438652276347,
+        "pixels": 6,
+        "si": 3084,
+        "vacuum": 3235,
+        "si_per_pixel": 514.0,
+        "vacuum_per_pixel": 539.1666666666666,
+        "ratio": 0.953323029366306,
+        "excess_z": -1.8995589229910348
+      },
+      {
+        "position": -8.486971260673197,
+        "pixels": 6,
+        "si": 3263,
+        "vacuum": 3130,
+        "si_per_pixel": 543.8333333333334,
+        "vacuum_per_pixel": 521.6666666666666,
+        "ratio": 1.0424920127795527,
+        "excess_z": 1.6634099261793898
+      },
+      {
+        "position": -7.535558927723826,
+        "pixels": 6,
+        "si": 3119,
+        "vacuum": 3137,
+        "si_per_pixel": 519.8333333333334,
+        "vacuum_per_pixel": 522.8333333333334,
+        "ratio": 0.9942620337902455,
+        "excess_z": -0.22757478184087812
+      },
+      {
+        "position": -6.481582842017497,
+        "pixels": 7,
+        "si": 3668,
+        "vacuum": 3618,
+        "si_per_pixel": 524.0,
+        "vacuum_per_pixel": 516.8571428571429,
+        "ratio": 1.013819789939193,
+        "excess_z": 0.58576770060042
+      },
+      {
+        "position": -5.499807054656777,
+        "pixels": 5,
+        "si": 2533,
+        "vacuum": 2549,
+        "si_per_pixel": 506.6,
+        "vacuum_per_pixel": 509.8,
+        "ratio": 0.9937230286386818,
+        "excess_z": -0.2244412363084973
+      },
+      {
+        "position": -4.557346252203694,
+        "pixels": 7,
+        "si": 3581,
+        "vacuum": 3662,
+        "si_per_pixel": 511.57142857142856,
+        "vacuum_per_pixel": 523.1428571428571,
+        "ratio": 0.9778809393773894,
+        "excess_z": -0.95175633514919
+      },
+      {
+        "position": -3.4693728984839174,
+        "pixels": 7,
+        "si": 3487,
+        "vacuum": 3627,
+        "si_per_pixel": 498.14285714285717,
+        "vacuum_per_pixel": 518.1428571428571,
+        "ratio": 0.9614006065618969,
+        "excess_z": -1.6598586470364556
+      },
+      {
+        "position": -2.568151027864111,
+        "pixels": 6,
+        "si": 2872,
+        "vacuum": 3066,
+        "si_per_pixel": 478.6666666666667,
+        "vacuum_per_pixel": 511.0,
+        "ratio": 0.9367253750815394,
+        "excess_z": -2.517570455214447
+      },
+      {
+        "position": -1.5416917531868035,
+        "pixels": 7,
+        "si": 3491,
+        "vacuum": 3537,
+        "si_per_pixel": 498.7142857142857,
+        "vacuum_per_pixel": 505.2857142857143,
+        "ratio": 0.9869946282160023,
+        "excess_z": -0.5487088378464403
+      },
+      {
+        "position": -0.4460688435441831,
+        "pixels": 6,
+        "si": 2877,
+        "vacuum": 3094,
+        "si_per_pixel": 479.5,
+        "vacuum_per_pixel": 515.6666666666666,
+        "ratio": 0.9298642533936652,
+        "excess_z": -2.808252785019913
+      },
+      {
+        "position": 0.4460688435441831,
+        "pixels": 6,
+        "si": 2972,
+        "vacuum": 3052,
+        "si_per_pixel": 495.3333333333333,
+        "vacuum_per_pixel": 508.6666666666667,
+        "ratio": 0.9737876802096985,
+        "excess_z": -1.0307361440601464
+      },
+      {
+        "position": 1.5416917531868035,
+        "pixels": 7,
+        "si": 3405,
+        "vacuum": 3602,
+        "si_per_pixel": 486.42857142857144,
+        "vacuum_per_pixel": 514.5714285714286,
+        "ratio": 0.9453081621321489,
+        "excess_z": -2.353423942448527
+      },
+      {
+        "position": 2.568151027864111,
+        "pixels": 6,
+        "si": 3077,
+        "vacuum": 3000,
+        "si_per_pixel": 512.8333333333334,
+        "vacuum_per_pixel": 500.0,
+        "ratio": 1.0256666666666667,
+        "excess_z": 0.9877478817493256
+      },
+      {
+        "position": 3.4693728984839174,
+        "pixels": 7,
+        "si": 3515,
+        "vacuum": 3604,
+        "si_per_pixel": 502.14285714285717,
+        "vacuum_per_pixel": 514.8571428571429,
+        "ratio": 0.9753052164261932,
+        "excess_z": -1.054825232893254
+      },
+      {
+        "position": 4.557346252203693,
+        "pixels": 7,
+        "si": 3484,
+        "vacuum": 3598,
+        "si_per_pixel": 497.7142857142857,
+        "vacuum_per_pixel": 514.0,
+        "ratio": 0.9683157309616454,
+        "excess_z": -1.35464934120107
+      },
+      {
+        "position": 5.499807054656777,
+        "pixels": 5,
+        "si": 2549,
+        "vacuum": 2540,
+        "si_per_pixel": 509.8,
+        "vacuum_per_pixel": 508.0,
+        "ratio": 1.0035433070866142,
+        "excess_z": 0.12616133734966106
+      },
+      {
+        "position": 6.481582842017497,
+        "pixels": 7,
+        "si": 3558,
+        "vacuum": 3757,
+        "si_per_pixel": 508.2857142857143,
+        "vacuum_per_pixel": 536.7142857142857,
+        "ratio": 0.9470322065477775,
+        "excess_z": -2.3267295803307975
+      },
+      {
+        "position": 7.535558927723824,
+        "pixels": 6,
+        "si": 2959,
+        "vacuum": 3213,
+        "si_per_pixel": 493.1666666666667,
+        "vacuum_per_pixel": 535.5,
+        "ratio": 0.9209461562402739,
+        "excess_z": -3.233112062680621
+      },
+      {
+        "position": 8.486971260673199,
+        "pixels": 6,
+        "si": 3080,
+        "vacuum": 3091,
+        "si_per_pixel": 513.3333333333334,
+        "vacuum_per_pixel": 515.1666666666666,
+        "ratio": 0.99644128113879,
+        "excess_z": -0.140028008402801
+      },
+      {
+        "position": 9.488438652276347,
+        "pixels": 6,
+        "si": 3213,
+        "vacuum": 3279,
+        "si_per_pixel": 535.5,
+        "vacuum_per_pixel": 546.5,
+        "ratio": 0.979871912168344,
+        "excess_z": -0.8191334856314992
+      },
+      {
+        "position": 10.409272907065194,
+        "pixels": 6,
+        "si": 3202,
+        "vacuum": 3173,
+        "si_per_pixel": 533.6666666666666,
+        "vacuum_per_pixel": 528.8333333333334,
+        "ratio": 1.0091396155058305,
+        "excess_z": 0.36321008882938666
+      },
+      {
+        "position": 11.494746304921312,
+        "pixels": 8,
+        "si": 4295,
+        "vacuum": 4217,
+        "si_per_pixel": 536.875,
+        "vacuum_per_pixel": 527.125,
+        "ratio": 1.0184965615366375,
+        "excess_z": 0.8454322202860169
+      },
+      {
+        "position": 12.51721296007735,
+        "pixels": 6,
+        "si": 3353,
+        "vacuum": 3141,
+        "si_per_pixel": 558.8333333333334,
+        "vacuum_per_pixel": 523.5,
+        "ratio": 1.0674944285259471,
+        "excess_z": 2.6307508463172313
+      },
+      {
+        "position": 13.439391679573527,
+        "pixels": 6,
+        "si": 3423,
+        "vacuum": 3084,
+        "si_per_pixel": 570.5,
+        "vacuum_per_pixel": 514.0,
+        "ratio": 1.109922178988327,
+        "excess_z": 4.20251521867665
+      },
+      {
+        "position": 14.542061480473796,
+        "pixels": 7,
+        "si": 3916,
+        "vacuum": 3619,
+        "si_per_pixel": 559.4285714285714,
+        "vacuum_per_pixel": 517.0,
+        "ratio": 1.082066869300912,
+        "excess_z": 3.421486423042724
+      },
+      {
+        "position": 15.458232871535651,
+        "pixels": 5,
+        "si": 2739,
+        "vacuum": 2655,
+        "si_per_pixel": 547.8,
+        "vacuum_per_pixel": 531.0,
+        "ratio": 1.031638418079096,
+        "excess_z": 1.1437307958963274
+      },
+      {
+        "position": 16.475003433901694,
+        "pixels": 7,
+        "si": 4049,
+        "vacuum": 3406,
+        "si_per_pixel": 578.4285714285714,
+        "vacuum_per_pixel": 486.57142857142856,
+        "ratio": 1.1887844979448032,
+        "excess_z": 7.4470993727584816
+      },
+      {
+        "position": 17.57442016008525,
+        "pixels": 7,
+        "si": 3937,
+        "vacuum": 3558,
+        "si_per_pixel": 562.4285714285714,
+        "vacuum_per_pixel": 508.2857142857143,
+        "ratio": 1.1065205171444632,
+        "excess_z": 4.377774541928807
+      },
+      {
+        "position": 18.485752603996982,
+        "pixels": 6,
+        "si": 3393,
+        "vacuum": 3113,
+        "si_per_pixel": 565.5,
+        "vacuum_per_pixel": 518.8333333333334,
+        "ratio": 1.0899453902987473,
+        "excess_z": 3.471370766935886
+      },
+      {
+        "position": 19.505284033345436,
+        "pixels": 7,
+        "si": 3938,
+        "vacuum": 3689,
+        "si_per_pixel": 562.5714285714286,
+        "vacuum_per_pixel": 527.0,
+        "ratio": 1.067497966928707,
+        "excess_z": 2.8511658060150196
+      },
+      {
+        "position": 20.535402194146496,
+        "pixels": 6,
+        "si": 3399,
+        "vacuum": 3192,
+        "si_per_pixel": 566.5,
+        "vacuum_per_pixel": 532.0,
+        "ratio": 1.0648496240601504,
+        "excess_z": 2.5497329105886952
+      },
+      {
+        "position": 21.510923969647553,
+        "pixels": 6,
+        "si": 3307,
+        "vacuum": 3173,
+        "si_per_pixel": 551.1666666666666,
+        "vacuum_per_pixel": 528.8333333333334,
+        "ratio": 1.042231326820044,
+        "excess_z": 1.6646283832498434
+      },
+      {
+        "position": 22.48484977230312,
+        "pixels": 6,
+        "si": 3455,
+        "vacuum": 3140,
+        "si_per_pixel": 575.8333333333334,
+        "vacuum_per_pixel": 523.3333333333334,
+        "ratio": 1.1003184713375795,
+        "excess_z": 3.878851506157892
+      },
+      {
+        "position": 23.509962430612326,
+        "pixels": 7,
+        "si": 3891,
+        "vacuum": 3823,
+        "si_per_pixel": 555.8571428571429,
+        "vacuum_per_pixel": 546.1428571428571,
+        "ratio": 1.0177870782108291,
+        "excess_z": 0.7742283955681415
+      },
+      {
+        "position": 24.516982517322877,
+        "pixels": 5,
+        "si": 2648,
+        "vacuum": 2722,
+        "si_per_pixel": 529.6,
+        "vacuum_per_pixel": 544.4,
+        "ratio": 0.9728141072740631,
+        "excess_z": -1.00982141607563
+      },
+      {
+        "position": 25.421787521778707,
+        "pixels": 7,
+        "si": 3623,
+        "vacuum": 3693,
+        "si_per_pixel": 517.5714285714286,
+        "vacuum_per_pixel": 527.5714285714286,
+        "ratio": 0.9810452206877877,
+        "excess_z": -0.8183916537036724
+      },
+      {
+        "position": 26.536566959487,
+        "pixels": 8,
+        "si": 3917,
+        "vacuum": 4370,
+        "si_per_pixel": 489.625,
+        "vacuum_per_pixel": 546.25,
+        "ratio": 0.8963386727688787,
+        "excess_z": -4.976219544080318
+      },
+      {
+        "position": 27.497706045529405,
+        "pixels": 5,
+        "si": 2497,
+        "vacuum": 2668,
+        "si_per_pixel": 499.4,
+        "vacuum_per_pixel": 533.6,
+        "ratio": 0.9359070464767616,
+        "excess_z": -2.3793643346447952
+      },
+      {
+        "position": 28.3965210010029,
+        "pixels": 7,
+        "si": 3469,
+        "vacuum": 3772,
+        "si_per_pixel": 495.57142857142856,
+        "vacuum_per_pixel": 538.8571428571429,
+        "ratio": 0.9196712619300106,
+        "excess_z": -3.560765346802904
+      },
+      {
+        "position": 29.54241198894859,
+        "pixels": 7,
+        "si": 3900,
+        "vacuum": 3981,
+        "si_per_pixel": 557.1428571428571,
+        "vacuum_per_pixel": 568.7142857142857,
+        "ratio": 0.9796533534287868,
+        "excess_z": -0.9124190730705553
+      },
+      {
+        "position": 30.551285827407337,
+        "pixels": 6,
+        "si": 1029,
+        "vacuum": 1047,
+        "si_per_pixel": 171.5,
+        "vacuum_per_pixel": 174.5,
+        "ratio": 0.9828080229226361,
+        "excess_z": -0.3950561531755324
+      },
+      {
+        "position": 31.505146733751527,
+        "pixels": 6,
+        "si": 31,
+        "vacuum": 14,
+        "si_per_pixel": 5.166666666666667,
+        "vacuum_per_pixel": 2.3333333333333335,
+        "ratio": 2.2142857142857144,
+        "excess_z": 2.5342103744997617
+      },
+      {
+        "position": 32.45610392919936,
+        "pixels": 6,
+        "si": 25,
+        "vacuum": 2,
+        "si_per_pixel": 4.166666666666667,
+        "vacuum_per_pixel": 0.3333333333333333,
+        "ratio": 12.5,
+        "excess_z": 4.426352063787131
+      },
+      {
+        "position": 33.455835550550304,
+        "pixels": 7,
+        "si": 24,
+        "vacuum": 2,
+        "si_per_pixel": 3.4285714285714284,
+        "vacuum_per_pixel": 0.2857142857142857,
+        "ratio": 12.0,
+        "excess_z": 4.314554973040049
+      },
+      {
+        "position": 34.568698508984326,
+        "pixels": 8,
+        "si": 21,
+        "vacuum": 2,
+        "si_per_pixel": 2.625,
+        "vacuum_per_pixel": 0.25,
+        "ratio": 10.5,
+        "excess_z": 3.9617738670844207
+      },
+      {
+        "position": 35.552522907595346,
+        "pixels": 6,
+        "si": 12,
+        "vacuum": 0,
+        "si_per_pixel": 2.0,
+        "vacuum_per_pixel": 0.0,
+        "ratio": null,
+        "excess_z": 3.464101615137755
+      },
+      {
+        "position": 36.436425497938565,
+        "pixels": 6,
+        "si": 5,
+        "vacuum": 0,
+        "si_per_pixel": 0.8333333333333334,
+        "vacuum_per_pixel": 0.0,
+        "ratio": null,
+        "excess_z": 2.23606797749979
+      },
+      {
+        "position": 37.489617872676114,
+        "pixels": 7,
+        "si": 4,
+        "vacuum": 0,
+        "si_per_pixel": 0.5714285714285714,
+        "vacuum_per_pixel": 0.0,
+        "ratio": null,
+        "excess_z": 2.0
+      },
+      {
+        "position": 38.448458839395066,
+        "pixels": 6,
+        "si": 4,
+        "vacuum": 0,
+        "si_per_pixel": 0.6666666666666666,
+        "vacuum_per_pixel": 0.0,
+        "ratio": null,
+        "excess_z": 2.0
+      },
+      {
+        "position": 39.472765950445755,
+        "pixels": 7,
+        "si": 4,
+        "vacuum": 1,
+        "si_per_pixel": 0.5714285714285714,
+        "vacuum_per_pixel": 0.14285714285714285,
+        "ratio": 4.0,
+        "excess_z": 1.3416407864998738
+      },
+      {
+        "position": 40.53800147735291,
+        "pixels": 7,
+        "si": 2,
+        "vacuum": 0,
+        "si_per_pixel": 0.2857142857142857,
+        "vacuum_per_pixel": 0.0,
+        "ratio": null,
+        "excess_z": 1.414213562373095
+      },
+      {
+        "position": 41.49183811594229,
+        "pixels": 7,
+        "si": 5,
+        "vacuum": 0,
+        "si_per_pixel": 0.7142857142857143,
+        "vacuum_per_pixel": 0.0,
+        "ratio": null,
+        "excess_z": 2.23606797749979
+      },
+      {
+        "position": 42.59433290654533,
+        "pixels": 8,
+        "si": 7,
+        "vacuum": 0,
+        "si_per_pixel": 0.875,
+        "vacuum_per_pixel": 0.0,
+        "ratio": null,
+        "excess_z": 2.6457513110645903
+      },
+      {
+        "position": 43.56718486441133,
+        "pixels": 6,
+        "si": 5,
+        "vacuum": 0,
+        "si_per_pixel": 0.8333333333333334,
+        "vacuum_per_pixel": 0.0,
+        "ratio": null,
+        "excess_z": 2.23606797749979
+      },
+      {
+        "position": 44.44194163992777,
+        "pixels": 6,
+        "si": 2,
+        "vacuum": 0,
+        "si_per_pixel": 0.3333333333333333,
+        "vacuum_per_pixel": 0.0,
+        "ratio": null,
+        "excess_z": 1.414213562373095
+      }
+    ],
+    "camera_sha256": "48c2f7808548bd417e0ed0f394e6c5c9d7d67272c532be9c69a8616ce62d3640",
+    "pitch_um": 28.0,
+    "detected_si": 4806457,
+    "detected_vacuum": 4808066,
+    "max_field_error_px": 0.005403408866453911
+  }
+}

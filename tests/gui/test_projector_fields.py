@@ -226,7 +226,7 @@ class ProjectorFieldDialogTests(unittest.TestCase):
             self.bar._set_fields(data)
             self.assertFalse(self.bar.fields.isEnabled())
 
-    def test_shielded_insert_and_waist_readout_clear_together_on_mode_change(self):
+    def shielded_projection(self):
         import hashlib
         import json
 
@@ -248,6 +248,11 @@ class ProjectorFieldDialogTests(unittest.TestCase):
         self.data["field"]["transfer_fem"] = dict(shield=True, bore_sha256="joint", scale=.65, hp2_rad=.1)
         self.data["post_crossovers"] = dict(status="MEASURED", count=1, rays=3, min_shoulder_ratio=1.25,
                                              waists=[dict(z_mm=1702.51, from_specimen_mm=102.51)])
+        return stage
+
+    def test_shielded_insert_and_waist_readout_clear_together_on_mode_change(self):
+        from temsim.fem.image_column import JOINT_CENTRES
+        self.shielded_projection()
         self.finish()
         self.assertIn("HP + DP off", self.bar.info.text())
         self.assertIn("1702.51", self.bar.crossovers.text())
@@ -265,3 +270,38 @@ class ProjectorFieldDialogTests(unittest.TestCase):
         self.bar.scale.setValue(70.)
         self.assertTrue(self.bar.crossovers.isHidden())
         self.assertFalse(self.bar.crossovers.text())
+
+    def test_imaging_air_core_hexapoles_follow_calibrated_clocking_and_joint_fem(self):
+        from temsim.fem.image_column import BAND_CENTRES, DODECA
+        stage = self.shielded_projection()
+        self.data["calibration"].update(mode="imaging", target=100000., band_optimized=True,
+                                        energy_ev=300000.55, high_tension_V=300000.)
+        self.data["geometry"].update(planes_mm=BAND_CENTRES, pitch_um=28.)
+        self.data["field"]["transfer_fem"]["auxiliary"] = True
+        stage.update(z_mm=BAND_CENTRES, auxiliary_hexapoles=DODECA)
+        stage["currents_a"].update(HX1=-.125, HX2=.25, HP1=4., HP2=1., DP=5.)
+        stage["rotation_rad"].update(HX1=-.04, HX2=.13)
+        self.bar.mode.setCurrentIndex(self.bar.mode.findText("Imaging · camera"))
+        self.finish()
+        self.assertIn("HX1 + HX2 installed", self.bar.info.text())
+        self.assertIn("Reference 300,000.550 eV", self.bar.info.text())
+        self.assertIn("28 µm camera", self.bar.info.text())
+        self.assertIn("High tension 300 kV", self.bar.info.toolTip())
+        self.assertIn("HX1   1,900.000 mm   -0.125 A", self.bar.info.toolTip())
+        self.bar.fields.click()
+        view = self.bar._field_dialog
+        view.insert.click()
+        overview, _, _, hx1, hx2, dp = view.canvas.figure.axes
+        np.testing.assert_allclose(overview.get_xticks(), list(BAND_CENTRES.values()))
+        for name, axis, order in (("HX1", hx1, 3), ("HX2", hx2, 3), ("DP", dp, 6)):
+            self.assertIn(name, axis.get_title())
+            values = axis.collections[0].get_array().ravel()
+            angle = np.deg2rad(np.arange(360)+.5)-stage["rotation_rad"][name]
+            np.testing.assert_allclose(values, np.sin(order*angle), atol=1.e-12)
+        stage["rotation_rad"]["HX1"] = np.nan
+        with self.assertRaisesRegex(ValueError, "clocking"):
+            post_field_caption(self.data)
+        stage["rotation_rad"]["HX1"] = -.04
+        self.data["field"]["transfer_fem"]["auxiliary"] = False
+        with self.assertRaisesRegex(ValueError, "Auxiliary"):
+            post_field_caption(self.data)

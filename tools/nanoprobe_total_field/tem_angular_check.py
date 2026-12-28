@@ -9,20 +9,37 @@ import numpy as np
 from temsim.fem.profiles import default_fem_profile, load_profile
 from temsim.fem.tem_angular import BRANCH, evaluate, object_vectors, wave_surface
 from temsim.fem.tem_camera import load_camera
+from temsim.fem.tem_field_camera import fit_field, _jacobian
+
+
+def displacement(coeff, h, t, phi):
+    """Return the fitted ray displacement in the input radial basis."""
+    raw = evaluate(coeff, t, phi)[1]
+    if h is None:
+        return raw
+    field = raw*np.exp(1j*phi)
+    lab = np.stack((field.real, field.imag), axis=-1)
+    inv = np.linalg.inv(_jacobian(h, t, phi).swapaxes(-1, -2))
+    vector = np.einsum("...ij,...j->...i", inv, lab)
+    return (vector[..., 0]+1j*vector[..., 1])*np.exp(-1j*phi)
 
 
 def pencils(table, calibration, channel):
     """Compare the fitted gradient with a disjoint set of measured ray endpoints."""
     edge = table["u_rad"][-1]
     wavelength = channel["wavelength_nm"]
-    coeff, _ = wave_surface(table, calibration, wavelength, 0.)
+    h = None
+    if "field_jacobian" in table:
+        h, coeff, _ = fit_field(table, calibration, wavelength, 0.)
+    else:
+        coeff, _ = wave_surface(table, calibration, wavelength, 0.)
     coeff /= 2.*np.pi*edge/wavelength
     u = table["held_u_rad"]
     phi = table["held_phi_rad"]
     raw = object_vectors(table["held_xy_mm"], phi, calibration)
-    predicted = evaluate(coeff, u/edge, phi)[1]
+    predicted = displacement(coeff, h, u/edge, phi)
     index, = np.flatnonzero(u == np.sin(.03))
-    return dict(edge=edge, coeff=coeff, angle=1000.*np.arcsin(u), offsets=phi,
+    return dict(edge=edge, coeff=coeff, h=h, angle=1000.*np.arcsin(u), offsets=phi,
                 measured=raw[index], error=abs(predicted-raw), energy=channel["energy_eV"])
 
 
@@ -39,7 +56,7 @@ def figure(samples):
     ax = fig.add_axes([.08, .25, .31, .55])
     t = np.linspace(0., 1., 180)
     phi = np.linspace(0., 2*np.pi, 361)
-    _, grad = evaluate(mid["coeff"], t, phi)
+    grad = displacement(mid["coeff"], mid["h"], t, phi)
     ray = (1000.*np.arcsin(t*mid["edge"]))[:, None]*np.exp(1j*phi)
     mesh = ax.contourf(ray.real, ray.imag, abs(grad), levels=64, cmap="viridis")
     ax.plot(30.*np.cos(phi), 30.*np.sin(phi), "--", color="white", lw=1.)
@@ -51,7 +68,7 @@ def figure(samples):
     ring = fig.add_axes([.508, .57, .445, .22])
     check = fig.add_axes([.508, .175, .445, .22])
     for sample, colour in zip(samples, colours, strict=True):
-        fit = evaluate(sample["coeff"], np.array([np.sin(.03)/sample["edge"]]), phi)[1][0]
+        fit = displacement(sample["coeff"], sample["h"], np.array([np.sin(.03)/sample["edge"]]), phi)[0]
         ring.plot(np.degrees(phi), abs(fit), color=colour, lw=1.4, label=f"{sample['energy']:.3f} eV")
         ring.scatter(np.degrees(sample["offsets"]), abs(sample["measured"]), s=12,
                      color=colour, edgecolors="white", linewidths=.3, zorder=5)

@@ -8,8 +8,8 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.special import betainc
 
-from .image_column import JOINT_CENTRES, ROUND
-from .image_joint import NAMES, solve_joint
+from .image_column import BAND_CENTRES, ROUND, AUX
+from .image_joint import NAMES, TRIMS, solve_joint
 
 SCALE = .65
 PADDING = 800.
@@ -23,8 +23,8 @@ def field_digest(fields):
 
 
 @lru_cache(maxsize=2)
-def basis(angle, scale=SCALE):
-    fields, meta = solve_joint(angle, scale, PADDING, shield=True, dense_fringe=True)
+def basis(angle, scale=SCALE, auxiliary=False):
+    fields, meta = solve_joint(angle, scale, PADDING, shield=True, dense_fringe=True, auxiliary=auxiliary)
     for key in fields:
         fields[key].setflags(write=False)
     return fields, dict(meta, bore_sha256=field_digest(fields))
@@ -40,7 +40,7 @@ def round_profiles(z, fields):
     axis = fields["z_mm"]
     rings = np.minimum(np.arange(13)*.25, 2.5)
     for j,key in enumerate(ROUND):
-        mid = JOINT_CENTRES[key]
+        mid = BAND_CENTRES[key]
         select = abs(axis-mid)<30.
         q = axis[select]-mid
         g = fields["bz_T_A"][select,j]
@@ -59,10 +59,13 @@ def round_profiles(z, fields):
 def components(nodes, fields):
     """Complex field and three derivatives for each local multipole basis."""
     z = fields["z_mm"]
-    for tag in ("HP1","HP2","DP","DPskew"):
-        hp = tag.startswith("HP")
-        mid = JOINT_CENTRES[tag if hp else "DP"]
-        col = fields["g3_T_mm2_A" if hp else "g6_T_mm5_A"][:,NAMES.index(tag)]
+    names = tuple(fields["names"])
+    if names not in (NAMES, NAMES+TRIMS):
+        raise ValueError("Unexpected bore coefficient layout")
+    for tag in names[len(ROUND):]:
+        hp = tag.startswith("H")
+        mid = BAND_CENTRES[tag.removesuffix("skew")]
+        col = fields["g3_T_mm2_A" if hp else "g6_T_mm5_A"][:,names.index(tag)]
         near = abs(z-mid)<21.
         q = z[near]-mid
         edge = betainc(6,6,np.clip((20.-abs(q))/2.,0.,1.))
@@ -74,15 +77,19 @@ def components(nodes, fields):
 def multipoles(nodes, spec, fields=None):
     """Both angular quadratures, including variation through the fringes."""
     if fields is None:
-        fields, _ = basis(spec["rotation_rad"]["HP2"],spec["joint_scale"])
+        fields, _ = basis(spec["rotation_rad"]["HP2"],spec["joint_scale"],"auxiliary_hexapoles" in spec)
     if spec["joint_sha256"] != field_digest(fields):
         raise ValueError("The round and multipole fields require the same joint solve")
     currents = spec["currents_a"]
     dp = currents["DP"]*np.exp(6j*spec["rotation_rad"]["DP"])
     drives = [currents["HP1"],currents["HP2"],dp.real,dp.imag]
+    if "auxiliary_hexapoles" in spec:
+        for key in AUX:
+            trim = currents[key]*np.exp(3j*spec["rotation_rad"][key])
+            drives.extend([trim.real, trim.imag])
     result = np.zeros((len(nodes),11))
-    for j, ((idx,row),current) in enumerate(zip(components(nodes, fields), drives, strict=True),1):
-        result[idx,0] = min(j,3)
+    for j, ((idx,row),current) in enumerate(zip(components(nodes, fields), drives, strict=True)):
+        result[idx,0] = (1,2,3,3,4,4,5,5)[j]
         result[idx,1] = 1.
         result[idx,3:7] += row.real*current
         result[idx,7:] += row.imag*current

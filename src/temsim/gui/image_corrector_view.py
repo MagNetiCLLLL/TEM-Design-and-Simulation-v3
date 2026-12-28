@@ -5,7 +5,7 @@ import json
 import numpy as np
 from matplotlib.patches import Rectangle, Wedge
 
-from temsim.fem.image_column import CENTRES, DODECA, JOINT_CENTRES, REVISION, ROUND, sections
+from temsim.fem.image_column import BAND_CENTRES, CENTRES, DODECA, JOINT_CENTRES, REVISION, ROUND, sections
 from temsim.fem.image_hex_fem import design
 from temsim.paths import project_root
 
@@ -13,16 +13,19 @@ from temsim.paths import project_root
 def draw_insert(figure, stage, ink, colors):
     """Draw only when the local hardware matches the calibrated field."""
     shield = stage.get("revision") == REVISION
-    centres = JOINT_CENTRES if shield else CENTRES
+    auxiliary = "auxiliary_hexapoles" in stage
+    centres = BAND_CENTRES if auxiliary else JOINT_CENTRES if shield else CENTRES
     body = sections(shield=shield)
     hex_file = project_root()/"configs/physics/image_hex.json"
     if (hashlib.sha256(hex_file.read_bytes()).hexdigest() != stage["hex_sha256"]
             or hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest() != stage["round_sha256"]
-            or stage["z_mm"] != centres or (shield and stage["dodecapole"] != DODECA)):
+            or stage["z_mm"] != centres or (shield and stage["dodecapole"] != DODECA)
+            or (auxiliary and (not shield or stage["auxiliary_hexapoles"] != DODECA))):
         raise ValueError("Calibration and hardware differ")
     hexagon = design()
     iron, copper, return_iron, leg = colors
-    grid = figure.add_gridspec(2, 3 if shield else 2, height_ratios=(1, 2))
+    air = ("HX1", "HX2", "DP") if auxiliary else ("DP",) if shield else ()
+    grid = figure.add_gridspec(2, 2+len(air), height_ratios=(1, 1.25 if auxiliary else 2))
     overview = figure.add_subplot(grid[0, :])
     meridian = figure.add_subplot(grid[1, 0])
     transverse = figure.add_subplot(grid[1, 1])
@@ -64,8 +67,8 @@ def draw_insert(figure, stage, ink, colors):
                     for sign in (-1., 1.):
                         axis.fill(shell[:, 0]-origin, shell[:, 1]*sign, color=ink, alpha=.65)
                 block(axis, pack["start"]-origin, pack["stop"]-origin, pack["inner"], pack["outer"], copper)
-        elif name == "DP":
-            d = stage["dodecapole"]
+        elif name in air:
+            d = stage["dodecapole" if name == "DP" else "auxiliary_hexapoles"]
             block(overview, mid-d["end"], mid+d["end"], d["inner"], d["outer"], copper)
         else:
             # A longitudinal cut through a pole centre intersects both winding ends.
@@ -91,34 +94,41 @@ def draw_insert(figure, stage, ink, colors):
             lo, hi = sorted(centre+sign*np.array(hexagon["winding_side_deg"]))
             transverse.add_patch(Wedge((0., 0.), b, lo, hi, width=b-a, color=copper))
     title = "TL11 with outer shield" if shield else "TL11 longitudinal section"
+    if auxiliary:
+        title = "TL11\nwith outer shield"
+    section = "HP1\ntransverse section" if auxiliary else "HP1 transverse section"
     for axis, title, x, y in ((meridian, title, "z from TL11 centre", "x"),
-                              (transverse, "HP1 transverse section", "x", "y")):
+                              (transverse, section, "x", "y")):
         axis.set_aspect("equal")
         axis.set_title(title, color=ink, weight="bold", fontsize=10)
         axis.set_xlabel(x+" (mm)", color=ink, fontsize=9)
         axis.set_ylabel(y+" (mm)", color=ink, fontsize=9)
     winding = packs["TL11"][0]
     extra = ""
-    if shield:
-        dp = figure.add_subplot(grid[1, 2])
-        dp.set_facecolor(figure.get_facecolor())
-        dp.tick_params(colors=ink, labelsize=8)
-        dp.spines[:].set_visible(False)
-        dp.set_aspect("equal")
-        dp.set_axisbelow(True)
-        dp.grid(color=ink, alpha=.10)
+    for index, name in enumerate(air, 2):
+        coil = figure.add_subplot(grid[1, index])
+        coil.set_facecolor(figure.get_facecolor())
+        coil.tick_params(colors=ink, labelsize=8)
+        coil.spines[:].set_visible(False)
+        coil.set_aspect("equal")
+        coil.set_axisbelow(True)
+        coil.grid(color=ink, alpha=.10)
         theta = np.linspace(0., 2*np.pi, 361)
+        d = stage["dodecapole" if name == "DP" else "auxiliary_hexapoles"]
         radius = np.array([d["inner"], d["outer"]])
-        rotation = stage["rotation_rad"]["DP"]
-        weight = np.sin(6.*((theta[:-1]+theta[1:])/2-rotation))
-        dp.pcolormesh(np.outer(radius, np.cos(theta)), np.outer(radius, np.sin(theta)),
-                      weight[None, :], cmap="RdBu_r", vmin=-1., vmax=1.)
-        dp.set_title("Air-core DP winding function", color=ink, weight="bold", fontsize=10)
-        dp.set_xlabel("x (mm)", color=ink, fontsize=9)
-        dp.set_ylabel("y (mm)", color=ink, fontsize=9)
-        extra = (f"\nDP   ·   {d['turns']} peak equivalent turns   ·   r = {d['inner']:g}–{d['outer']:g} mm"
-                 f"   ·   Clocking {np.degrees(rotation):.3f}°   ·   Radial excitation per ampere, "
-                 "red positive and blue negative")
+        rotation = stage["rotation_rad"][name]
+        harmonic = 6 if name == "DP" else 3
+        weight = np.sin(harmonic*((theta[:-1]+theta[1:])/2-rotation))
+        coil.pcolormesh(np.outer(radius, np.cos(theta)), np.outer(radius, np.sin(theta)),
+                        weight[None, :], cmap="RdBu_r", vmin=-1., vmax=1.)
+        split = "\n" if auxiliary else "   ·   "
+        coil.set_title(f"Air-core {name}{split}{np.degrees(rotation):.3f}°", color=ink, weight="bold", fontsize=10)
+        coil.set_xlabel("x (mm)", color=ink, fontsize=9)
+        coil.set_ylabel("y (mm)", color=ink, fontsize=9)
+    if air:
+        d = stage["dodecapole"]
+        extra = (f"\n{', '.join(air)}   ·   {d['turns']} peak equivalent turns   ·   r = {d['inner']:g}–{d['outer']:g} mm"
+                 "   ·   Winding clocking from +x   ·   Radial excitation per ampere, red positive and blue negative")
     return (f"TL11   ·   {winding['turns']} turns   ·   Copper pack r = {winding['inner']:g}–{winding['outer']:g} mm"
             f"     |     HP1 and HP2   ·   {hexagon['turns_per_pole']} turns per pole   ·   Bore radius {bore:g} mm"
             f"\nPole centre angles from +x   ·   HP1 {angle['HP1']:.3f}°   ·   HP2 {angle['HP2']:.3f}°"

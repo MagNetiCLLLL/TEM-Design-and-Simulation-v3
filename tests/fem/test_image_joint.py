@@ -37,6 +37,15 @@ class JointImageMagnetTest(unittest.TestCase):
             trace = np.sin(m*(theta[:-1]-phase))
             self.assertAlmostEqual(abs(harmonic(theta,trace,m)-np.exp(1j*m*phase)), 0., places=6)
 
+    def test_trim_pairs_have_independent_quadratures(self):
+        basis, info = solve_joint(.12678343,scale=.4,padding=500.,auxiliary=True,dense_fringe=True)
+        self.assertEqual(len(basis["names"]),13)
+        g3 = trapezoid(basis["g3_T_mm2_A"],basis["z_mm"],axis=0)
+        for k in (9,11):
+            self.assertGreater(abs(g3[k]),1.e-4)
+            self.assertAlmostEqual(np.angle(g3[k+1]/g3[k]),np.pi/2.,delta=.06)
+        np.testing.assert_allclose(info["direct_specimen_Bz_T_per_A"][-4:],0.,atol=1.e-12)
+
     def test_combined_bore_and_residual(self):
         phi = .105
         basis, info = solve_joint(phi, scale=.4, padding=500., dense_fringe=True)

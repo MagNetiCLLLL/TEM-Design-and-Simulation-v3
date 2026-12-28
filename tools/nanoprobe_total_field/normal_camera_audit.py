@@ -23,11 +23,12 @@ def _branch(meta):
     if revision is not None:
         if name != BRANCH or revision != INSERT_REVISION:
             raise ValueError("Unexpected projector branch or insert revision")
-        value = 4
+        value = 5 if cal.get("band_optimized") else 4
     if (value is None or meta["baseline"] != (value == 0)
             or (meta.get("previous", False) and value != 1)
             or (meta.get("equivalent", False) and value != 2)
-            or (meta.get("original_insert", False) and value != 3)):
+            or (meta.get("original_insert", False) and value != 3)
+            or (meta.get("prior_joint", False) and value != 4)):
         raise ValueError("Unexpected projector branch")
     return value
 
@@ -51,6 +52,12 @@ def _pixel_metrics(frame, meta):
             data["angular_check"] = {name: max(c[name] for c in channels) for name in (
                 "gradient_rms_nm", "gradient_max_nm", "held_rms_nm", "held_max_nm",
                 "max_ring_phase_mismatch_rad")}
+        if channels[0].get("fine_sensor"):
+            data["field_transfer"] = {name: max(c[name] for c in channels) for name in (
+                "raw_field_max_nm", "field_max_nm", "field_rms_nm", "remapped_gradient_max_nm",
+                "remapped_held_max_nm", "remapped_held_rms_nm")}
+            data["field_transfer"]["max_angular_mass_error"] = max(
+                abs(s["angular_mass_error"]) for e in meta["transfer"]["channels"] for s in e["nodes"])
     return data
 
 
@@ -168,7 +175,7 @@ def _summary(frame, meta):
     return row
 
 
-def compare(profile, illumination, before, after):
+def compare(profile, illumination, before, after, *, control=None, sensor_figure=None):
     trial, rays = trial_trace(illumination, profile)
     config = trial["illumination"]
     if (config["mode"] != "nano_probe" or config["geometry"] != "split_return"
@@ -182,25 +189,37 @@ def compare(profile, illumination, before, after):
                         "Overlapping diffraction disks preclude isolated reflection integration.")
     common = None
     original = None
+    samples = {}
     for mode, target, planes in (("imaging", 100000., 4), ("diffraction", 50., 3)):
         pair = report[mode] = {}
-        for label, root in (("before", before), ("after", after)):
-            frame, meta = load_camera(root/mode, profile, repeat_draw=True)
+        folders = [("before", before/mode), ("after", after/mode)]
+        if mode == "imaging" and control:
+            folders.append(("fine_control", control))
+        for label, folder in folders:
+            frame, meta = load_camera(folder, profile, repeat_draw=True)
             cal = meta["projection"]["calibration"]
             branch = _branch(meta)
+            if label == "before":
+                reference_cal = cal
             if original is None:
                 original = branch
-                if original in (1, 2, 3):
+                if original in (1, 2, 3, 4):
                     report["schema"] = f"temsim-normal-b-camera-comparison-v{original+1}"
-                    report["scope"] += (" The central four pixels span 0.56 nm per side at 100,000x."
-                                        " Pixels outside 1 nm are classified by their centres."
+                    if original == 4:
+                        report["scope"] += (" The fine imaging sensor spans 0.05 nm in its central two pixels"
+                                            " versus 0.56 nm on the original chip. Their core counts cover"
+                                            " different areas. The fine transfer includes measured field"
+                                            " dependence and square-pixel integration before sampling.")
+                    else:
+                        report["scope"] += " The central four pixels span 0.56 nm per side at 100,000x."
+                    report["scope"] += (" Pixels outside 1 nm are classified by their centres."
                                         " The 30 mrad pencil uses the nominal rotation and scale at fixed"
                                         " currents. Its RMS covers three energy nodes at one angle.")
-                    if original in (2, 3):
+                    if original in (2, 3, 4):
                         report["scope"] += (" The multipole imaging check additionally covers a full"
                                             " ring at 30 mrad for each energy. The angular check gives"
                                             " the worst gradient errors across the energy groups.")
-                    if original == 3:
+                    if original in (3, 4):
                         report["scope"] += (" Projected image positions are paraxial specimen conjugates."
                                             " Beam waists require a separate finite-ray measurement."
                                             " Harmonic amplitudes come from independent rays on the"
@@ -209,7 +228,7 @@ def compare(profile, illumination, before, after):
                                             " across the transmitted pupil at each beam energy. Wave"
                                             " degree 14 is nominal. Degrees 12 and 16 test sensitivity.")
             expected_planes = 5 if branch >= 3 and mode == "diffraction" else planes
-            if (original not in (0, 1, 2, 3) or branch != original + int(label == "after")
+            if (original not in (0, 1, 2, 3, 4) or branch != original + int(label == "after")
                     or (branch > 0 and len(cal["intermediate_planes"]["images"]) != expected_planes)):
                 raise ValueError("Require successive projector calibrations and matched image counts")
             fields = {k: meta[k] for k in ("source_density", "specimen", "seed", "exposure_ms",
@@ -228,28 +247,80 @@ def compare(profile, illumination, before, after):
                     or any(c["transfer"]["pupil_mrad"] <= c["sampled_edge_mrad"]
                            for c in meta["transfer"]["channels"])):
                 raise ValueError("Source, dose, exit wave, pupil or camera target changed")
-            if label == "after" and meta["objective_um"] != pair["before"]["objective_um"]:
+            if label != "before" and meta["objective_um"] != pair["before"]["objective_um"]:
                 raise ValueError("Unmatched objective apertures")
             pair[label] = _summary(frame, meta)
-            if original == 3:
+            if mode == "imaging" and sensor_figure:
+                mid = len(frame)//2
+                half = int(np.ceil(.84/pair[label]["object_pixel_nm"]-1.e-7))
+                samples[label] = frame[mid-half:mid+half, mid-half:mid+half].copy()
+            if original in (3, 4):
                 sensor = meta["projection"]["geometry"]
                 pair[label].update(insert_revision=cal["image_corrector"].get("revision", "original"),
                                    detector_z_mm=sensor["detector_z_mm"], pitch_um=sensor["pitch_um"],
                                    pixels=sensor["pixels"])
-                if label == "after" and any(pair[label][k] != pair["before"][k]
-                                            for k in ("detector_z_mm", "pitch_um", "pixels")):
+                if original == 4:
+                    fine = mode == "imaging" and label != "before"
+                    if sensor["pitch_um"] != (2.5 if fine else 28.):
+                        raise ValueError("Expected matched fine imaging and wide diffraction sensors")
+                    pair[label].update(reference_eV=cal["energy_ev"], band_optimized=bool(cal.get("band_optimized")))
+                if label == "fine_control" and (original != 4 or any(
+                        reference_cal[k] != cal[k] for k in ("image_corrector", "currents_a", "energy_ev"))):
+                    raise ValueError("The fine-sensor control changed the original optics")
+                keys = ("detector_z_mm", "pixels") if original == 4 else ("detector_z_mm", "pixels", "pitch_um")
+                if label != "before" and any(pair[label][k] != pair["before"][k] for k in keys):
                     raise ValueError("Camera position or sampling changed")
-            if original in (1, 2, 3):
+            if original in (1, 2, 3, 4):
                 pair[label].update(_pixel_metrics(frame, meta))
-                with np.load(root/mode/"transfer.npz", allow_pickle=False) as radial:
-                    pair[label]["energy_error"] = _energy_error(meta, radial, decompose=original == 3)
+                with np.load(folder/"transfer.npz", allow_pickle=False) as radial:
+                    pair[label]["energy_error"] = _energy_error(meta, radial, decompose=original in (3, 4))
+    if sensor_figure:
+        sensor_comparison(report, samples).savefig(sensor_figure, dpi=165)
     return report
+
+
+def sensor_comparison(report, samples):
+    """Identical object field of view on three native grids with no rebinning."""
+    from matplotlib.colors import LogNorm
+    from matplotlib.figure import Figure
+    if set(samples) != {"before", "fine_control", "after"}:
+        raise ValueError("The sensor figure requires the original-optics fine-pitch control")
+    fig = Figure(figsize=(13.4, 5.65), facecolor="white")
+    ink, note = "#102237", "#435b70"
+    fig.text(.039, .91, "Si [110]   /   Native camera sampling", color=ink, weight="bold", fontsize=18)
+    fig.text(.039, .842, f"100,000×    ·    {report['incident']:,} incident electrons per exposure"
+             "    ·    Camera axes    ·    Central 1.68 nm square in object space", color=note, fontsize=11)
+    norm = LogNorm(1., max(float(frame.max()) for frame in samples.values()))
+    for j, key in enumerate(("before", "fine_control", "after")):
+        left = .039+j*.301
+        record = report["imaging"][key]
+        frame = samples[key]
+        pitch = record["object_pixel_nm"]
+        extent = .5*len(frame)*pitch
+        ax = fig.add_axes([left, .17, .242, .574])
+        layer = ax.imshow(np.ma.masked_less(frame, 1), origin="lower", interpolation="nearest",
+                          cmap="inferno", norm=norm, extent=[-extent, extent, -extent, extent])
+        ax.set_facecolor("black")
+        ax.set(xticks=[], yticks=[], xlim=(-.84, .84), ylim=(-.84, .84))
+        name = "Revised" if key == "after" else "Earlier"
+        ax.set_title(f"{name} optics   /   {record['pitch_um']:g} µm sensor", fontsize=12,
+                     color=ink, loc="left", pad=10)
+        distance = report["column_separation_nm"]
+        ax.plot([-.76, -.76+distance], [-.73, -.73], color="white", lw=2.2, solid_capstyle="butt")
+        ax.text(-.76, -.66, f"{distance*1000.:.1f} pm", color="white", fontsize=9)
+        fig.text(left, .112, f"{pitch*1000.:g} pm / pixel    ·    {distance/pitch:.2f} pixels per pair spacing",
+                 color=note, fontsize=10)
+    bar = fig.colorbar(layer, cax=fig.add_axes([.91, .17, .012, .574]))
+    bar.set_label("Recorded electrons per pixel", fontsize=10, color=note)
+    fig.text(.039, .035, "Each bin retains its recorded count. The fine camera includes field-dependent"
+             " wave transfer. Only the two fine images share a sampling model.", fontsize=10, color=note)
+    return fig
 
 
 def comparison_figure(report):
     """Show the measured ring separately from the fitted fifth-order terms."""
     from matplotlib.figure import Figure
-    if report["schema"] != "temsim-normal-b-camera-comparison-v4":
+    if report["schema"] not in ("temsim-normal-b-camera-comparison-v4", "temsim-normal-b-camera-comparison-v5"):
         raise ValueError("Comparison plots require both distributed correctors")
     ink, note = "#102237", "#435b70"
     fig = Figure(figsize=(12.5, 7.6), facecolor="white")
@@ -307,11 +378,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--angular-figure", type=Path, help="Compare the two distributed imaging pupils")
+    parser.add_argument("--control", type=Path, help="Original joint drives on the fine imaging chip")
+    parser.add_argument("--sensor-figure", type=Path, help="Show the three measured native imaging grids")
     parser.add_argument("--profile", type=Path, default=default_fem_profile())
     for key in ("illumination", "before", "after"):
         parser.add_argument("--"+key, type=Path, required=True)
     args = parser.parse_args(argv)
-    report = compare(load_profile(args.profile), args.illumination, args.before, args.after)
+    report = compare(load_profile(args.profile), args.illumination, args.before, args.after,
+                     control=args.control, sensor_figure=args.sensor_figure)
     if args.angular_figure is not None:
         comparison_figure(report).savefig(args.angular_figure, dpi=165)
     args.output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n", encoding="utf-8")

@@ -56,6 +56,8 @@ def reflections(frame, meta, radial):
 def _window(meta):
     if meta.get("convergent"):
         if meta["mode"]=="imaging":
+            if meta["projection"].get("fine_sensor"):
+                return 96
             return int(np.ceil(.50*meta["transfer"]["image_width_nm"]/meta["transfer"]["object_pixel_nm"]))
         return int(np.ceil(1.15*meta["transfer"]["pupil_mrad"]*.001/
                            (meta["transfer"]["reciprocal_pixel_nm_inv"]*meta["specimen"]["wavelength_nm"])))
@@ -114,6 +116,8 @@ def _optics_label(meta):
     branch = meta["projection"]["calibration"].get("branch")
     if branch == "normal-b-projection-v3":
         revision = meta["projection"]["calibration"]["image_corrector"].get("revision")
+        if meta["projection"].get("fine_sensor"):
+            return "   ·   2.5 µm sensor pitch"
         if revision == INSERT_REVISION:
             return "   ·   Joint correction" if meta["mode"] == "imaging" else "   ·   Joint relay"
         label = "Distributed hexapoles" if meta["mode"] == "imaging" else "Hexapoles off"
@@ -168,7 +172,10 @@ def plot_frame(path,frame,meta):
         detail = 16 if imaging else 64
         ax = fig.add_axes([.56,.095,.388,.718])
         linear_range = None
-        if imaging:
+        if imaging and meta["projection"].get("fine_sensor"):
+            linear_range = (0, int(frame.max()))
+            scale = f"25 pm / px   ·   Linear 0–{linear_range[1]:,} e⁻ / px"
+        elif imaging:
             scale = f"{1000*meta['transfer']['object_pixel_nm']:.1f} pm / pixel   ·   Log counts"
         else:
             # A log display flattens the overlapping disks. Show the unfiltered
@@ -215,6 +222,9 @@ def plot_pair(path, frames):
             low, high = _disc_window(frame)
             _panel(ax,frame,meta,64,linear_range=(low,high))
             display = f"Central 128 × 128   ·   Linear {low}–{high} e⁻ / px"
+        elif imaging and meta["projection"].get("fine_sensor"):
+            _panel(ax,frame,meta,32)
+            display = "Central 64 × 64   ·   25 pm / px   ·   Log counts"
         else:
             _panel(ax,frame,meta,_window(meta),labels=not imaging)
             display = "Linear counts" if imaging and not meta.get("convergent") else "Log counts"
@@ -260,6 +270,10 @@ def main(argv=None):
     branch.add_argument("--equivalent",action="store_true",help="Replay the earlier equivalent multipole model")
     branch.add_argument("--original-insert",action="store_true",
                         help="Replay the original distributed image corrector and its transfer lens drives")
+    branch.add_argument("--prior-joint", action="store_true",
+                        help="Use the earlier shielded corrector and its original drives")
+    parser.add_argument("--pitch-um", type=float, choices=(2.5, 28.),
+                        help="Imaging sensor pitch in micrometres. Diffraction retains 28 um.")
     parser.add_argument("--target",type=float,help="Imaging magnification or camera length in mm")
     add_projector_options(parser)
     parser.add_argument("--underfocus-nm",type=float,help="Image underfocus, positive toward Scherzer focus")
@@ -268,6 +282,8 @@ def main(argv=None):
     optics = projector_options(parser, args)
     if args.mode=="both" and any(x is not None for x in (args.target,args.underfocus_nm,args.objective_um)):
         parser.error("Use a single mode for mode-specific controls")
+    if args.mode == "diffraction" and args.pitch_um == 2.5:
+        parser.error("The diffraction camera requires the 28 um sensor to retain its field of view")
     if args.output.exists():
         parser.error("Choose a new exposure directory")
     limit_worker()
@@ -282,7 +298,8 @@ def main(argv=None):
                     cells=args.cells,seed=args.seed,exposure_ms=args.exposure_ms,
                     objective_um=args.objective_um,underfocus_nm=args.underfocus_nm,
                     baseline=args.baseline,previous=args.previous,equivalent=args.equivalent,
-                    original_insert=args.original_insert,**optics))
+                    original_insert=args.original_insert, prior_joint=args.prior_joint,
+                    pitch_um=args.pitch_um if mode=="imaging" else None, **optics))
         frame,meta = load_camera(directory,profile,repeat_draw=True)
         print(mode,meta["audit"],flush=True)
         frames.append((frame,meta))

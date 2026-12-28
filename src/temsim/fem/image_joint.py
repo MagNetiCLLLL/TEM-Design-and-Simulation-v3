@@ -21,7 +21,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import splu
 from scipy.special import ive
 
-from temsim.fem.image_column import JOINT_CENTRES as CENTRES, DODECA, ROUND, sections
+from temsim.fem.image_column import JOINT_CENTRES as CENTRES, DODECA, ROUND, AUX, sections
 from temsim.fem.image_hex_fem import design, _axes
 from temsim.fem.profiles import default_fem_profile, load_profile
 from temsim.fem.projector_field import _extract
@@ -31,6 +31,7 @@ PERIOD = np.pi/3.
 HP = ("HP1", "HP2")
 DP = ("DP", "DPskew")
 NAMES = ROUND+HP+DP
+TRIMS = tuple(tag+suffix for tag in AUX for suffix in ("", "skew"))
 BORE = 2.5
 TRIM_CENTRE = CENTRES["DP"]
 
@@ -67,7 +68,7 @@ def angular_grid(d, centres, scale):
     return np.deg2rad(subdivide(edges, 4./scale))
 
 
-def sector(theta, d, centres, which, anti):
+def sector(theta, d, centres, which, anti, auxiliary=False):
     """Return angular eigenvalues, forward/inverse transforms and winding factors."""
     n = len(theta)-1
     t, w = np.polynomial.legendre.leggauss(6)
@@ -92,6 +93,8 @@ def sector(theta, d, centres, which, anti):
             delta = x-centres[key]
             count = np.floor(delta/PERIOD+.5)
             functions.append((-1.)**count*np.clip((b-abs(delta-count*PERIOD))/(b-a), 0., 1.))
+        if auxiliary:
+            functions.extend([np.sin(3.*x), -np.cos(3.*x)]*len(AUX))
     else:
         functions = [np.ones_like(x)]*len(ROUND)+[np.sin(6.*x), -np.cos(6.*x)]
     load = v.T @ ((shape.T*wt) @ np.array(functions).T)
@@ -109,9 +112,10 @@ class Grid:
     centres: dict
     packs: dict
     sample: float
+    auxiliary: bool
 
 
-def grid(scale, padding, hp2_rad, shield, angular_scale, *, radial_pitch=None, dense_fringe=False):
+def grid(scale, padding, hp2_rad, shield, angular_scale, *, radial_pitch=None, dense_fringe=False, auxiliary=False):
     from matplotlib.path import Path as Boundary
     blocks, packs, sample = layout(shield)
     d = design()
@@ -139,6 +143,9 @@ def grid(scale, padding, hp2_rad, shield, angular_scale, *, radial_pitch=None, d
     z.extend(TRIM_CENTRE+np.array([-DODECA["end"], -DODECA["half"], 0., DODECA["half"], DODECA["end"]]))
     if dense_fringe:
         z.extend(TRIM_CENTRE+np.arange(-28.,29.,1.))
+    if auxiliary:
+        for centre in AUX.values():
+            z.extend(centre+np.arange(-27.,28.,1.))
     z = np.unique(np.round(z, 10))
     mid = .5*(z[:-1]+z[1:])
     step = np.where(abs(mid-sample)<12., .75, 8.)
@@ -171,7 +178,7 @@ def grid(scale, padding, hp2_rad, shield, angular_scale, *, radial_pitch=None, d
         c, e = hi.min(), hi.max()+1
         ids = np.arange(len(r)*len(z)).reshape(len(r), len(z))
         border[key] = np.r_[ids[[a,b], c:e+1].ravel(), ids[a+1:b, [c,e]].ravel()]
-    return Grid(r, theta, z, mu, region, border, centres, packs, sample)
+    return Grid(r, theta, z, mu, region, border, centres, packs, sample, auxiliary)
 
 
 def meridian(mesh, region_id, names):
@@ -221,6 +228,8 @@ def meridian(mesh, region_id, names):
                 turns = d["turns_per_pole"]
             else:
                 centre, inner, outer = TRIM_CENTRE, DODECA["inner"], DODECA["outer"]
+                if key in TRIMS:
+                    centre = AUX[key.removesuffix("skew")]
                 c, e, turns = DODECA["half"], DODECA["end"], DODECA["turns"]
             radial = .5*(a+b)
             active = (radial > inner) & (radial < outer)
@@ -237,7 +246,7 @@ def condensed(mesh, region_id, anti, names):
     key = (None, *HP)[region_id]
     edge = np.concatenate(list(mesh.border.values())) if key is None else mesh.border[key]
     n = len(mesh.theta)-1
-    vals, v, inv, factors = sector(mesh.theta, design(), mesh.centres, key, anti)
+    vals, v, inv, factors = sector(mesh.theta, design(), mesh.centres, key, anti, mesh.auxiliary)
     k, t, load, nodes = meridian(mesh, region_id, names)
     nz = len(mesh.z)
     used = (nodes//nz < len(mesh.r)-1) & (nodes%nz > 0) & (nodes%nz < nz-1)
@@ -268,7 +277,7 @@ def condensed(mesh, region_id, anti, names):
 
 def sector_solve(mesh, anti):
     """Eliminate all interior degrees of freedom, preserving the shared shell interfaces."""
-    names = HP if anti else ROUND+DP
+    names = (HP+TRIMS if mesh.auxiliary else HP) if anti else ROUND+DP
     angular = len(mesh.theta)-1
     n = angular*sum(len(a) for a in mesh.border.values())
     matrix, rhs, size, solves, v, inv = condensed(mesh, 0, anti, names)
@@ -352,18 +361,19 @@ def continue_bore(mesh, trace, order):
 def basis_fields(mesh, odd, even):
     z = np.linspace(1360.,2390.,41201)
     keep = slice(6400, 6400+len(z))
-    shape = len(z), len(NAMES)
+    names = NAMES+TRIMS if mesh.auxiliary else NAMES
+    shape = len(z), len(names)
     bz, g3, g6 = np.zeros(shape), np.zeros(shape,complex), np.zeros(shape,complex)
-    odd_indices = [NAMES.index(tag) for tag in HP]
+    odd_indices = [names.index(tag) for tag in (HP+TRIMS if mesh.auxiliary else HP)]
     even_indices = [NAMES.index(tag) for tag in ROUND+DP]
     bz[:,even_indices] = continue_bore(mesh,even,0)[keep]
     g3[:,odd_indices] = continue_bore(mesh,odd,3)[keep]
     g6[:,even_indices] = continue_bore(mesh,even,6)[keep]
-    return dict(z_mm=z,names=np.array(NAMES),bz_T_A=bz,g3_T_mm2_A=g3,g6_T_mm5_A=g6)
+    return dict(z_mm=z,names=np.array(names),bz_T_A=bz,g3_T_mm2_A=g3,g6_T_mm5_A=g6)
 
 
 def solve_joint(hp2_rad, scale=1., padding=800., shield=True, angular_scale=None, *,
-                radial_pitch=None, dense_fringe=False):
+                radial_pitch=None, dense_fringe=False, auxiliary=False):
     """Solve one shared 3-D FE model, returning unit current columns and an audit.
 
     Complex G = normal + i skew, with Bx = Re(G) Im(w^(m-1)) - Im(G) Re(w^(m-1))
@@ -373,12 +383,13 @@ def solve_joint(hp2_rad, scale=1., padding=800., shield=True, angular_scale=None
     if not (.4 <= scale <= 1.8 and .4 <= angular_scale <= 1.8 and 400. <= padding <= 3000.
             and np.isfinite(hp2_rad)):
         raise ValueError("Invalid joint mesh settings or clocking")
-    mesh = grid(scale,padding,hp2_rad,shield,angular_scale,radial_pitch=radial_pitch,dense_fringe=dense_fringe)
+    mesh = grid(scale,padding,hp2_rad,shield,angular_scale,radial_pitch=radial_pitch,
+                dense_fringe=dense_fringe,auxiliary=auxiliary)
     p, _, ma = sector_solve(mesh, True)
     q, a, mb = sector_solve(mesh, False)
     basis = basis_fields(mesh,p,q)
     sample = mesh.sample
-    direct = np.zeros(len(NAMES))
+    direct = np.zeros(len(basis["names"]))
     for i,key in enumerate(ROUND+DP):
         direct[NAMES.index(key)] = -1.e3*MU0*(np.interp(sample+.5,mesh.z,a[:,i])
                                                -np.interp(sample-.5,mesh.z,a[:,i]))
@@ -390,4 +401,6 @@ def solve_joint(hp2_rad, scale=1., padding=800., shield=True, angular_scale=None
         meta["radial_pitch_mm"] = radial_pitch
     if dense_fringe:
         meta["dense_fringe"] = True
+    if auxiliary:
+        meta["auxiliary"] = True
     return basis, meta

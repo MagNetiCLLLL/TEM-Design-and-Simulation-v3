@@ -72,7 +72,7 @@ def sample_projector(tracer, projection, specimen, *, spacing_mrad=.04, channel_
     rotated = (pos[...,0]+1j*pos[...,1])*np.exp(-1j*cal["rotation_rad"])
     residual = rotated-rotated[:,:1]-cal["a"]*(points[:,0]+1j*points[:,1])
     field_error = float(np.max(abs(residual)))
-    if field_error > .5*projection["geometry"]["pitch_um"]*.001:
+    if not projection.get("fine_sensor") and field_error > .5*projection["geometry"]["pitch_um"]*.001:
         raise ValueError("Field dependence exceeds half a camera pixel. Reduce the angular or spatial field.")
     return dict(u_rad=u, x_mm=xy[:,0], y_mm=xy[:,1], first_stop=owner, energy_eV=energy,
                 edge_field_error_mm=field_error, tested_u_rad=angles,
@@ -219,6 +219,10 @@ def wide_image_map(radial, calibration, specimen, underfocus_nm, *, window_facto
     if window_factor not in (1, 2):
         raise ValueError("Use the nominal or doubled image window")
     width = 2*int(np.ceil(half_width/pitch))*window_factor
+    if "field_jacobian" in radial:
+        # The Normal B source grid has 4 pm samples. Expand in 200 pm
+        # increments (50 samples, eight 25 pm pixels) at nonzero focus.
+        width = 50*((width+49)//50)
     du = wavelength/(width*pitch)
     m = int(np.ceil(u[-1]/du))
     n = 2*fft.next_fast_len(2*m+2)
@@ -228,6 +232,9 @@ def wide_image_map(radial, calibration, specimen, underfocus_nm, *, window_facto
     if distributed:
         if radial["tested_edge_margin_rad"] >= du:
             raise ValueError("The field-dependent pupil edge needs a finer ray check")
+        if "field_jacobian" in radial:
+            from temsim.fem.tem_field_camera import fine_map
+            return fine_map(radial, calibration, specimen, underfocus_nm, width, details)
         kernel = pupil_kernel(index/u[-1], coeff)
     else:
         kernel = np.zeros((2*m+1, 2*m+1), np.complex64)
@@ -294,6 +301,26 @@ def transfer_wave(wave, specimen, projection, radial, *, underfocus_nm=0., paddi
     if imaging:
         if detail["first_stop"] != "objective_aperture":
             raise ValueError("The coherent TEM image requires a resolved objective pupil")
+        if projection.get("fine_sensor"):
+            from temsim.fem.tem_field_camera import FINE_UM, fine_image
+            if (not image_map or not image_map[2].get("fine_sensor") or geometry["pitch_um"] != FINE_UM
+                    or bore < np.sqrt(2.)*geometry["outer_mm"]):
+                raise ValueError("The fine camera requires its calibrated field transfer and a clear housing")
+            prob, passed, mismatch, factor = fine_image(wave, image_map, side, refine=samples == 8)
+            if passed > transmitted+1.e-10:
+                raise ValueError("Transmitted wave exceeds specimen flux")
+            pupil_loss = max(0., transmitted-passed)
+            losses = dict(unresolved=max(0., 1.-transmitted), blocked=pupil_loss,
+                          missed=max(0., passed-float(prob.sum())))
+            scale = cal["a"]*1.e-6*np.exp(1j*cal["rotation_rad"])
+            detail.update(**image_map[2])
+            detail.update(object_pixel_nm=sensor_pitch/abs(scale), axis_rotation_rad=float(np.angle(scale)),
+                          bandwidth_nm_inv=cutoff/wavelength, subdivisions=factor,
+                          intensity_oversampling=factor, angular_mass_error=mismatch,
+                          balance=float(prob.sum()+sum(losses.values())), objective_pupil_loss=pupil_loss,
+                          final_or_angular_clip=losses["missed"],
+                          edge_error_pixels=detail["field_max_nm"]*abs(scale)/sensor_pitch)
+            return prob, losses, detail
         if cal.get("branch") == ANGULAR_BRANCH:
             if image_map is None or "angular_model" not in image_map[2]:
                 raise ValueError("A distributed corrector cannot use a radial imaging transfer")

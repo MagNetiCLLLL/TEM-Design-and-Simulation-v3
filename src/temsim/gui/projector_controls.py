@@ -70,6 +70,9 @@ def _projection_tooltip(data, model):
     caption = post_field_caption(data)
     if caption:
         lines.append("Normal B · " + caption)
+        if cal.get("band_optimized") and cal["mode"] == "imaging":
+            lines.append(f"High tension {cal['high_tension_V']/1000:g} kV · Reference {cal['energy_ev']:,.6f} eV")
+            lines.append("The open beam uses the original camera. Select the Si imaging sensor in Si [110] TEM.")
         lines.append("The illumination and OL current stay fixed. The post-field assumes ideal isolation.")
         lines.append("Select Lens fields → Show OL post-field to compare axial profiles.")
         if "image_corrector" in cal:
@@ -329,6 +332,10 @@ class ProjectorBar(QWidget):
             images = f" · {count} intermediate image{'s' if count != 1 else ''}"
         caption = post_field_caption(data)
         correction = f" · {caption}" if caption else ""
+        cal = data["calibration"]
+        if cal.get("band_optimized") and mode == "imaging":
+            value += f" · Reference {cal['energy_ev']:,.3f} eV"
+            correction += f" · {data['geometry']['pitch_um']:g} µm camera"
         self.info.setText(f"Paraxial check passed · {value}{images}{correction} · Open beam {data['detector_rays']:,} / "
                           f"{data['specimen_rays']:,} rays detected · {data['detector_pA']:.5g} pA · "
                           f"{data['blocked']:,} blocked · {data['missed']:,} missed{turned}")

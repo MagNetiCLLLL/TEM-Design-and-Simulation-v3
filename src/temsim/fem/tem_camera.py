@@ -9,6 +9,7 @@ import numpy as np
 
 from temsim.fem.camera_counts import audit_camera, count_camera
 from temsim.fem.image_column import REVISION as INSERT_REVISION
+from temsim.fem.tem_field_camera import FINE_UM, STANDARD_UM, sensor
 from temsim.fem.profiles import input_file
 from temsim.fem.relay import reference
 from temsim.module_manifest import read_document
@@ -68,7 +69,8 @@ def camera_axes(profile):
 
 def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=4721,
              exposure_ms=None, objective_um=None, underfocus_nm=None, nonlinear=False,
-             compact=False, baseline=False, previous=False, equivalent=False, original_insert=False):
+             compact=False, baseline=False, previous=False, equivalent=False, original_insert=False,
+             prior_joint=False, pitch_um=None):
     """A single exposure. Electrons are counted after coherent transfer and pixel integration."""
     from temsim.fem.projector import solve_projector, trial_trace
     from temsim.fem.tem_exit import si110_exit
@@ -76,8 +78,8 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=
     imaging = mode == "imaging"
     if mode not in ("imaging","diffraction"):
         raise ValueError("Select TEM imaging or diffraction")
-    if sum((previous, baseline, equivalent, original_insert)) > 1:
-        raise ValueError("Choose either previous, baseline, equivalent or original insert projection")
+    if sum((previous, baseline, equivalent, original_insert, prior_joint)) > 1:
+        raise ValueError("Choose either the active projector or one historical projection")
     source = Path(illumination) if illumination else bundled_illumination()
     report, rays = trial_trace(source,profile)
     plan = report["illumination"]
@@ -103,7 +105,7 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=
     tracer, pr = solve_projector(profile,report,mode,"camera",target=target,
                                  objective_um=objective_um or None,nonlinear=nonlinear,compact=compact,
                                  baseline=baseline, previous=previous, equivalent=equivalent,
-                                 original_insert=original_insert)
+                                 original_insert=original_insert, prior_joint=prior_joint)
     if previous and pr["calibration"].get("branch") != "normal-b-projection-v1":
         raise ValueError("The previous Normal B projection is unavailable for these settings")
     if equivalent and pr["calibration"].get("branch") != "normal-b-projection-v2":
@@ -111,6 +113,10 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=
     if original_insert and (pr["calibration"].get("branch") != "normal-b-projection-v3"
                             or pr["calibration"].get("image_corrector", {}).get("revision") is not None):
         raise ValueError("The original Normal B image corrector is unavailable for these settings")
+    if prior_joint and (pr["calibration"].get("image_corrector", {}).get("revision") != INSERT_REVISION
+                        or pr["calibration"].get("band_optimized")):
+        raise ValueError("The prior joint calibration is unavailable for these settings")
+    sensor(tracer, pr, STANDARD_UM if original_insert and pitch_um is None else pitch_um)
     if (not np.isclose(tracer.sample_bz_t,float(rays["axial_field_T"]),rtol=1.e-6,atol=1.e-9)
             or not np.isclose(report["sample_z_mm"],tracer.geometry.sample_z_mm,rtol=0,atol=1.e-7)):
         raise ValueError("Illumination and camera objective fields or specimen positions differ")
@@ -137,11 +143,16 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=
                 objective_um=objective_um,underfocus_nm=underfocus_nm,current_pa=current,
                 thickness_nm=specimen["thickness_nm"],specimen=specimen,projection=pr,transfer=transfer,
                 exit_wave_sha256=wave_hash, baseline=baseline, previous=previous, equivalent=equivalent,
-                original_insert=original_insert, convergent=convergent,
+                original_insert=original_insert, prior_joint=prior_joint, convergent=convergent,
                 counts=stats["counts"],stats=stats,audit=audit,
                 scope="Simulated integer camera landings. Static elastic Si, coherent transfer per source state, "
                       "isoplanatic transfer, ideal pixel response with Poisson dose. No phonons, "
                       "readout, saturation, scintillator blur or measured detector calibration.")
+    if pr.get("fine_sensor"):
+        meta["scope"] = ("Simulated integer camera landings on an ideal 2.5 um pitch 2048-square sensor. "
+                         "First-order field dependence, coherent angular transport, static elastic Si, "
+                         "exact square-pixel integration and Poisson dose. No readout noise, phonons, "
+                         "saturation or scintillator blur. No measured detector response.")
     return image, events, prob, radial, meta
 
 
@@ -152,6 +163,12 @@ def load_camera(directory, profile, *, repeat_draw=False):
     meta = json.loads((root/"camera.json").read_text(encoding="utf-8"))
     pr = meta["projection"]
     cal, geom = pr["calibration"], pr["geometry"]
+    fine = pr.get("fine_sensor", False)
+    if (geom.get("pitch_um") != (FINE_UM if fine else STANDARD_UM)
+            or (fine and (cal.get("branch") != "normal-b-projection-v3" or meta["mode"] != "imaging"
+                          or meta["target"] != 100000. or geom["pixels"] != 2048 or geom["outer_mm"] != 2.56
+                          or not meta["transfer"].get("fine_sensor")))):
+        raise ValueError("Camera sampling or transfer model does not match the sensor")
     if meta.get("original_insert") and cal.get("branch") != "normal-b-projection-v3":
         raise ValueError("A reference insert requires a physical Normal B corrector")
     if cal.get("branch") == "normal-b-projection-v3":
@@ -159,9 +176,16 @@ def load_camera(directory, profile, *, repeat_draw=False):
         currents = insert.get("currents_a", {})
         joint = insert.get("revision") == INSERT_REVISION
         multipoles = ("HP1", "HP2", "DP") if joint else ("HP1", "HP2")
+        for key in ("HX1", "HX2"):
+            if key in currents and (not np.isfinite([currents[key], insert["z_mm"][key],
+                                                     insert["rotation_rad"][key]]).all()
+                                    or (meta["mode"] == "diffraction" and currents[key] != 0.)):
+                raise ValueError("Inconsistent camera corrector trim")
         if (not meta.get("convergent") or meta.get("previous") or meta.get("baseline")
                 or insert.get("revision") not in (None, INSERT_REVISION)
                 or ("original_insert" in meta and meta["original_insert"] == joint)
+                or (meta.get("prior_joint") and (not joint or cal.get("band_optimized")))
+                or (cal.get("band_optimized") and not joint)
                 or (joint and (not insert.get("dodecapole")
                                or not np.isfinite(insert.get("rotation_rad", {}).get("DP", np.nan))))
                 or cal.get("cs_corrector") or insert != pr["field"].get("image_insert")
@@ -172,6 +196,7 @@ def load_camera(directory, profile, *, repeat_draw=False):
     aperture = next((2000*s["radius_mm"] for s in geom["stops"]
                      if s["key"]=="objective_aperture"),0.)
     if (meta["schema"]!=SCHEMA or meta["mode"] not in ("imaging","diffraction")
+            or (meta.get("prior_joint") and cal.get("branch") != "normal-b-projection-v3")
             or (meta.get("equivalent") and (meta.get("baseline") or meta.get("previous")
                                            or cal.get("branch") != "normal-b-projection-v2"))
             or (meta.get("previous") and (meta.get("baseline")

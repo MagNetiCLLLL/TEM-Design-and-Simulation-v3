@@ -492,7 +492,7 @@ class JointFEMPage(QWidget):
         """Keep the transfer lens and hexapole labels distinct on the full tip-to-receiver view."""
         for i, key in enumerate(image_stages(stage)):
             z, current = stage["z_mm"][key], stage["currents_a"][key]
-            multipole = key.startswith("HP") or key == "DP"
+            multipole = key.startswith(("HP", "HX")) or key == "DP"
             color = ("#ff98c3" if current else "#a5adbe") if multipole else "#c4a7ff"
             label = "Image ADL" if key == "ADL" else key
             marker = pg.InfiniteLine(pos=z, angle=90, movable=False, label=label,
@@ -501,6 +501,8 @@ class JointFEMPage(QWidget):
                                                 "fill": pg.mkBrush(5, 8, 22, 185),
                                                 "anchors": [(.5, 0)]*2})
             role = "dodecapole" if key == "DP" else "hexapole" if multipole else "round lens"
+            if key.startswith("HX"):
+                role = "air-core hexapole"
             marker.setToolTip(f"Image corrector {role} {key} at {z:.4f} mm from tip\n"
                               f"Signed winding current {current:+.8g} A")
             self.plot.addItem(marker, ignoreBounds=True)

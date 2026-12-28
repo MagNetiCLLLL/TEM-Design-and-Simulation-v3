@@ -1,0 +1,138 @@
+{
+  "schema": "normal-b-vacuum-check-v1",
+  "landings_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+  "scope": "Independent Poisson exposures with the same mean dose. Imaging counts use the four central pixels. Diffraction counts use centres outside the nominal 35 mrad radius of a 50 mm camera. This is a scattering control only.",
+  "paired_transfer": true,
+  "imaging": {
+    "seed": 4722,
+    "shot_ms": 1.0,
+    "current_pa": 770.2469719046791,
+    "vacuum_wave_sha256": "4175012df55d656ef63ad5fdf69f9a8152bbd1e72bacb07adfcc367eb5403eff",
+    "si_wave_sha256": "c233b4f7a05b6106e64fd0cf1e54eb42717569392cd88a37d1f797af385a175f",
+    "blank_file_sha256": "55576ba2111d99ed4185e3dd87535f6fd60a11b6b7755523e7a49236dff3eae1",
+    "transfer_sha256": "48a8d6e78c8e7e7652bcc7a42437403c9c0b6b45c2fcf3ccb32d857a009fb2f4",
+    "audit": {
+      "status": "PASS",
+      "pixels": 4194304,
+      "occupied_pixels": 14319,
+      "counts": {
+        "incident": 4808099,
+        "unresolved": 0,
+        "blocked": 301,
+        "missed": 0,
+        "detected": 4807798
+      }
+    },
+    "dose": {
+      "schema": "temsim-fem-camera-counts-v1",
+      "shape": [
+        2048,
+        2048
+      ],
+      "current_pa": 770.2469719046791,
+      "exposure_ms": 1.0,
+      "seed": 4722,
+      "probability": {
+        "incident": 1.0,
+        "unresolved": 7.492328815067874e-16,
+        "blocked": 6.696016090213577e-05,
+        "missed": 9.34319979986314e-16,
+        "detected": 0.9999330398390962
+      },
+      "expected": {
+        "incident": 4807503.464718979,
+        "unresolved": 3.601939673725264e-09,
+        "blocked": 321.911205535158,
+        "missed": 4.491746540940371e-09,
+        "detected": 4807181.553513436
+      },
+      "counts": {
+        "incident": 4808099,
+        "unresolved": 0,
+        "blocked": 301,
+        "missed": 0,
+        "detected": 4807798
+      },
+      "encoding": "Row-major pixel_id = y * width + x, one multiplicity per occupied pixel. Losses in order of unresolved, blocked, missed."
+    },
+    "blank_counts": {
+      "central_four": 430314
+    },
+    "si_counts": {
+      "central_four": 425768
+    },
+    "si_dose": {
+      "incident": 4807221,
+      "unresolved": 217,
+      "blocked": 8556,
+      "missed": 0,
+      "detected": 4798448
+    }
+  },
+  "diffraction": {
+    "seed": 4722,
+    "shot_ms": 1.0,
+    "current_pa": 770.2469719046791,
+    "vacuum_wave_sha256": "4175012df55d656ef63ad5fdf69f9a8152bbd1e72bacb07adfcc367eb5403eff",
+    "si_wave_sha256": "c233b4f7a05b6106e64fd0cf1e54eb42717569392cd88a37d1f797af385a175f",
+    "blank_file_sha256": "ef7e9b2f484a97a903ad5ab4b6ff165dbb92b12e9afe9ef6e0dffbc306cd62a3",
+    "transfer_sha256": "7ec2a862ef62aac9b55bc0606c5f4fc336618f73d6a42603a4467a9f3b3c5c13",
+    "audit": {
+      "status": "PASS",
+      "pixels": 4194304,
+      "occupied_pixels": 11167,
+      "counts": {
+        "incident": 4808099,
+        "unresolved": 0,
+        "blocked": 33,
+        "missed": 0,
+        "detected": 4808066
+      }
+    },
+    "dose": {
+      "schema": "temsim-fem-camera-counts-v1",
+      "shape": [
+        2048,
+        2048
+      ],
+      "current_pa": 770.2469719046791,
+      "exposure_ms": 1.0,
+      "seed": 4722,
+      "probability": {
+        "incident": 1.0,
+        "unresolved": 7.492328815067874e-16,
+        "blocked": 7.530262114611137e-06,
+        "missed": 4.1603733137521645e-17,
+        "detected": 0.9999924697378846
+      },
+      "expected": {
+        "incident": 4807503.464718979,
+        "unresolved": 3.601939673725264e-09,
+        "blocked": 36.201761206235105,
+        "missed": 2.000100912038791e-10,
+        "detected": 4807467.2629577685
+      },
+      "counts": {
+        "incident": 4808099,
+        "unresolved": 0,
+        "blocked": 33,
+        "missed": 0,
+        "detected": 4808066
+      },
+      "encoding": "Row-major pixel_id = y * width + x, one multiplicity per occupied pixel. Losses in order of unresolved, blocked, missed."
+    },
+    "blank_counts": {
+      "beyond_35_mrad": 384
+    },
+    "si_counts": {
+      "beyond_35_mrad": 9427
+    },
+    "si_dose": {
+      "incident": 4807221,
+      "unresolved": 217,
+      "blocked": 547,
+      "missed": 0,
+      "detected": 4806457
+    }
+  }
+}

@@ -22,6 +22,10 @@ from temsim.gui.projector_fields import post_field_caption
 from temsim.paths import bundled_root
 
 
+CAMERA_SIDE = 2048
+CHIP_PITCHES_UM = (2.5, 28.)
+
+
 @dataclass(frozen=True)
 class _CameraSource:
     directory: Path
@@ -150,6 +154,16 @@ class TEMCameraDialog(QDialog):
         self.magnification = _field(rows[0], "Magnification", (10000, 400000), 400000, 10000, " ×")
         self.underfocus = _field(rows[0], "Underfocus", (-200., 200.), 70., 1., " nm", 2)
         self.image_aperture = _field(rows[0], "OL aperture Ø", (1., 34.), 30., 1., " µm", 2)
+        self.chip_label = QLabel("Pixel pitch")
+        self.chip = WheelSafeComboBox()
+        self.chip.setAccessibleName("Imaging camera pixel pitch")
+        for pitch in CHIP_PITCHES_UM:
+            self.chip.addItem(f"{pitch:g} µm", pitch)
+        self.chip.setToolTip("Simulated 2,048 × 2,048 sensor at the same camera plane. "
+                             "A smaller pitch narrows the active area. The open beam and diffraction "
+                             "use the original 28 µm sensor. Pixel spacing alone does not establish resolution.")
+        rows[0].addWidget(self.chip_label)
+        rows[0].addWidget(self.chip)
         self.length = _field(rows[1], "Camera length", (150., 1200.), 500., 10., " mm", 2)
         self.diffraction_aperture = _field(rows[1], "OL aperture Ø", (0., 500.), 0., 1., " µm", 2)
         self.diffraction_aperture.setSpecialValueText("Out")
@@ -183,6 +197,7 @@ class TEMCameraDialog(QDialog):
         for field in self._initial:
             field.valueChanged.connect(self._reset)
         self.mode.currentIndexChanged.connect(self._reset)
+        self.chip.currentIndexChanged.connect(self._reset)
         self.source.currentIndexChanged.connect(self._select_source)
         self.material.currentIndexChanged.connect(self._reset)
         self._select_source()
@@ -213,14 +228,14 @@ class TEMCameraDialog(QDialog):
             for field, value in values.items():
                 field.setValue(value)
                 field.blockSignals(False)
-            self.note.setText("Current Normal B probe · convergent illumination · overlapping diffraction disks"
-                              if normal else "Coherent parallel illumination · static Si [110] · ideal camera. "
-                              "Some settings may exceed the projector or wave sampling limits.")
         self._reset()
 
     def _defaults(self):
         self._saved.clear()
         self._normal = None
+        self.chip.blockSignals(True)
+        self.chip.setCurrentIndex(0)
+        self.chip.blockSignals(False)
         self.source.blockSignals(True)
         self.source.setCurrentIndex(self._default_source("linear"))
         self.source.blockSignals(False)
@@ -229,6 +244,24 @@ class TEMCameraDialog(QDialog):
         self.material.setToolTip(self.material.notice())
         self.material.blockSignals(False)
         self._select_source()
+
+    def _selectable_chip(self):
+        return (self._normal and self.mode.currentData() == "imaging"
+                and self.material.currentData() == "linear" and self.magnification.value() == 100000)
+
+    def _sampling_note(self):
+        selectable = self._selectable_chip()
+        self.chip_label.setVisible(selectable)
+        self.chip.setVisible(selectable)
+        if not self._normal:
+            return ("Coherent parallel illumination · static Si [110] · ideal camera. "
+                    "Some settings may exceed the projector or wave sampling limits.")
+        if self.mode.currentData() == "diffraction":
+            return "Current Normal B probe · convergent illumination · overlapping diffraction disks · 28 µm camera"
+        pitch = self.chip.currentData() if selectable else CHIP_PITCHES_UM[-1]
+        step_pm = pitch*1.e6/self.magnification.value()
+        return (f"Normal B · convergent illumination · {pitch*CAMERA_SIDE/1000:g} mm sensor width · "
+                f"Nominal object sampling {step_pm:.5g} pm/pixel · {step_pm*CAMERA_SIDE/1000:.5g} nm field")
 
     def _settings(self, *, defaults=False):
         image = self.mode.currentData() == "imaging"
@@ -250,6 +283,7 @@ class TEMCameraDialog(QDialog):
     def _reset(self):
         self._clear()
         self.panels.setCurrentIndex(self.mode.currentIndex())
+        self.note.setText(self._sampling_note())
         self.picture.setText("Run exposure to calculate the camera counts for these settings.")
         self.status.setText("Ready. The selected FEM working point will stay unchanged.")
         model = self.material.currentData()
@@ -290,10 +324,16 @@ class TEMCameraDialog(QDialog):
             cal = meta.get("projection", {}).get("calibration", {})
             old = cal.get("branch") in ("normal-b-projection-v1", "normal-b-projection-v2")
             if cal.get("branch") == "normal-b-projection-v3":
-                old = cal["image_corrector"].get("revision") != REVISION
-            if source and source.normal and (old or any(meta.get(key) for key in
-                                                       ("baseline", "previous", "equivalent", "original_insert"))):
+                old = (cal["image_corrector"].get("revision") != REVISION
+                       or cal.get("band_optimized") is not True)
+            history = ("baseline", "previous", "equivalent", "original_insert", "prior_joint")
+            if source and source.normal and (old or any(meta.get(key) for key in history)):
                 raise ValueError("An earlier calibration cannot replace the current camera exposure")
+            if source and source.normal:
+                geometry = meta["projection"]["geometry"]
+                pitch = self.chip.currentData() if self._selectable_chip() else CHIP_PITCHES_UM[-1]
+                if geometry["pitch_um"] != pitch or geometry["pixels"] != CAMERA_SIDE:
+                    raise ValueError("Exposure and selected camera pixel pitch differ")
             plot = QPixmap()
             if not plot.loadFromData((directory / "camera.png").read_bytes()):
                 raise ValueError("Cannot read camera plot")
@@ -328,6 +368,8 @@ class TEMCameraDialog(QDialog):
                 "--exposure-ms", str(settings["exposure_ms"]), "--seed", str(settings["seed"])]
         if settings["mode"] == "imaging":
             args.extend(["--underfocus-nm", str(settings["underfocus_nm"])])
+        if self._selectable_chip():
+            args.extend(["--pitch-um", str(self.chip.currentData())])
         if settings["objective_um"]:
             args.extend(["--objective-um", str(settings["objective_um"])])
         source = self.sources.get(self.source.currentData())

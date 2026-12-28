@@ -19,7 +19,7 @@ def main(argv=None):
     parser.add_argument("output", type=Path, help="New directory for projection.json and paths.npz")
     parser.add_argument("--profile", type=Path, default=default_fem_profile())
     parser.add_argument("--mode", choices=("imaging", "diffraction"), default="diffraction")
-    parser.add_argument("--detector", choices=("camera", "haadf"), default="camera")
+    parser.add_argument("--detector", choices=("camera", "haadf", "flu_screen"), default="camera")
     parser.add_argument("--target", type=float, help="Camera length in mm or imaging magnification")
     add_projector_options(parser)
     beam = parser.add_mutually_exclusive_group()

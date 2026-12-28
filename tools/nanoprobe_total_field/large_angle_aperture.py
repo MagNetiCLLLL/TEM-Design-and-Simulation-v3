@@ -27,9 +27,10 @@ def _pool_current(weights, budgets, source_uA):
         raise ValueError("Angular quadrature changed the emitted current")
 
 
-def incident(profile, cache, count, seed, diameter):
+def incident(profile, cache, count, seed, diameter, *, capture_display=False):
     """Rescore every launch using a passive insert in the existing C1 ring."""
     budgets = _budgets(count)
+    display = {}
     request = load_profile(input_file(profile, "electrodes"))["request"]
     c1, = [r for r in request["rings"] if r["key"] == "C1_aperture"]
     previous = np.array([c1[k] for k in ("start_m", "stop_m", "inner_m", "outer_m")])
@@ -43,12 +44,16 @@ def incident(profile, cache, count, seed, diameter):
         print("C1 stop", i, previous, "->", revised[i], flush=True)
         events, exits, crossing = cached_gun(cache, profile, _gun, phase, weights, electric, magnetic,
                                               revised, exit_m, step=GUN_STEP_SCALE, record=True, seed=seed)
+        if capture_display:
+            from temsim.fem.gun_beam import GunTrace
+            display["gun_trace"] = GunTrace(phase, electric, magnetic, revised, exit_m, GUN_STEP_SCALE, events)
         info.update(stop_index=int(i), intercepted=int((events == i).sum()),
                     intercepted_nA=float(1e3*weights[events == i].sum()))
         return events, exits, crossing
 
     mesh, table, exits, ids, rows, weights, parents, _ = prepare_launches(profile, budgets, 1, seed, gun_trace=solve)
     mesh["population"] = dict(method="angular_quadrature", runs=rows)
+    mesh.update(display)
     return mesh, table, (exits, ids, weights, parents), info
 
 
@@ -137,7 +142,7 @@ def validate(plan_path, output, cache, count=16384, seed=8107, diameter=200., *,
     if output.exists():
         raise FileExistsError(output)
     trial, c2_diameter = trial_fields(profile, plan)
-    mesh, _, rays, info = incident(profile, cache, count, seed, diameter)
+    mesh, _, rays, info = incident(profile, cache, count, seed, diameter, capture_display=True)
     mesh = refine_mesh(mesh, plan.get("objective_field"))
     mesh["capture_large_angle_entrance"] = True
     mesh["cc_calibration"] = "cc_correction" in plan

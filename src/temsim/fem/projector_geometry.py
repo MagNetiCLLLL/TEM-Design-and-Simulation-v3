@@ -19,6 +19,7 @@ _LENSES = {"DL": "diffraction_lens", "IL": "intermediate_lens",
            "P1": "projector_lens_1", "P2": "projector_lens_2"}
 _DPA = "projection_chamber_dpa_aperture"
 _RECEIVERS = ("haadf", "flu_screen", "df", "bf", "camera")
+_SHAPES = {"haadf": "annulus", "flu_screen": "disk", "camera": "square"}
 _TOL_MM = 1.e-9
 
 
@@ -30,7 +31,7 @@ class ProjectorGeometry:
     detector: str
     detector_z_mm: float
     inner_mm: float
-    outer_mm: float  # Outer radius for HAADF, half-width for the square camera.
+    outer_mm: float  # Radius for HAADF or fluorescent screen, half-width for the camera.
     pixels: int | None
     stops: tuple[tuple[float, float, float, str], ...]
     _planes: tuple[tuple[str, float], ...]
@@ -76,7 +77,7 @@ class ProjectorGeometry:
 
     def summary(self):
         return dict(detector=self.detector, detector_z_mm=self.detector_z_mm, sample_z_mm=self.sample_z_mm,
-                    active_shape="square" if self.detector == "camera" else "annulus",
+                    active_shape=_SHAPES[self.detector],
                     inner_mm=self.inner_mm, outer_mm=self.outer_mm, pixels=self.pixels,
                     pitch_um=2000*self.outer_mm/self.pixels if self.pixels else None,
                     retracted_upstream=[k for k in _RECEIVERS if self.planes_mm[k] < self.detector_z_mm],
@@ -112,8 +113,8 @@ def projector_geometry(profile, detector="camera", *, objective_um=None, selecte
     always inserted. This diagnostic uses centred detectors and an ideal hit
     response before any point-spread, readout or detector efficiency model.
     """
-    if detector not in ("camera", "haadf"):
-        raise ValueError("Choose camera or haadf for the straight projector")
+    if detector not in _SHAPES:
+        raise ValueError("Choose camera, flu_screen or haadf for the straight projector")
     validate_active_fem_profile(profile)
     origin = validate_gun_handoff(profile)
     column, recording = (read_document(input_file(profile, name))
@@ -141,7 +142,7 @@ def projector_geometry(profile, detector="camera", *, objective_um=None, selecte
             or abs(origin+target["local_start_z_mm"]-end) > _TOL_MM):
         raise ValueError("Inconsistent specimen, lens or recording plane coordinates")
     inner, outer = float(target["inner_diameter_mm"])/2., float(target["outer_width_mm"])/2.
-    shape = "annulus" if detector == "haadf" else "square"
+    shape = _SHAPES[detector]
     if (target["mechanical_footprint_shape"] != shape or not 0 <= inner < outer < math.inf
             or (shape == "annulus") != (inner > 0)):
         raise ValueError("Invalid detector shape or active area")

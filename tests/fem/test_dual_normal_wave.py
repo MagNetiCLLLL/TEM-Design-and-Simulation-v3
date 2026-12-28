@@ -3,7 +3,7 @@ from copy import deepcopy
 import unittest
 
 from tools.nanoprobe_total_field.dual_normal_wave import compare, validate_source
-from tools.nanoprobe_total_field.normal_wave import DUAL_SEEDS
+from tools.nanoprobe_total_field.normal_wave import DUAL_SEEDS, EXTENDED_DUAL_SEEDS
 
 
 def beam(field):
@@ -21,6 +21,28 @@ def beam(field):
 
 
 class DualWaveTests(unittest.TestCase):
+    def test_extended_pool_checks_the_third_scramble_and_fwhm(self):
+        a = beam("first")
+        src = a["source"]
+        src.update(count=6291456, sample=4800000, base_count=393216)
+        src["runs"].append(dict(src["runs"][0], seed=EXTENDED_DUAL_SEEDS[-1],
+                                gun_cache_sha256="third", sample_pA=770.5))
+        for run in src["runs"]:
+            run["sample"] = 1600000
+        a["validation"].append(deepcopy(a["validation"][0]))
+        a["wave"]["fwhm_nm"] = .049
+        b = deepcopy(a)
+        b["field_sha256"] = "second"
+        self.assertEqual(compare(a, b)["after"]["fwhm_pm"], 49.)
+        for key, value in (("seed", 17), ("sample", 1600032), ("sample_pA", 770.)):
+            broken = deepcopy(b)
+            broken["source"]["runs"][-1][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                compare(a, broken)
+        b["wave"]["fwhm_nm"] = float("nan")
+        with self.assertRaises(ValueError):
+            compare(a, b)
+
     def test_separate_scrambles_average_absolute_currents(self):
         src = beam("B")["source"]
         runs = [dict(source_sha256="tip", solution_sha256="sol", electrode_request_sha256="req",

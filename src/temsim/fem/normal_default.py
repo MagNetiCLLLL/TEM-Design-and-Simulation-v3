@@ -204,6 +204,7 @@ def verify(directory, profile, *, dual_gap=False):
     from temsim.physics.fem_source_sampling import angular_budgets, landing_metrics
     from .illumination import read_lenses
     from .probe_screen import screen
+    from .ray_paths import load_illumination_paths, representative_indices
 
     directory = Path(directory)
     plan = load_profile(directory / "proposal.json")
@@ -267,11 +268,16 @@ def verify(directory, profile, *, dual_gap=False):
     # A repeatable beam may still miss the independent Si resolution targets.
     if report.get("geometric_screen") != screen(report, MODE):
         raise ValueError("The Si [110] geometric screen does not match these arrivals")
-    with np.load(directory / "paths.npz", allow_pickle=False) as paths:
-        reached = paths["source_ids"][paths["groups"] == 3]
-        if (str(paths["field_sha"]) != plan["field_sha256"] or not len(reached)
-                or not np.isin(reached, ids).all()):
-            raise ValueError("Default Normal display paths belong to a different trace")
+    paths = load_illumination_paths(directory, report)
+    reached = paths.source_ids[paths.groups == 3]
+    if (not len(reached) or paths.source_ids.max() >= COUNT or not np.isin(reached, ids).all()):
+        raise ValueError("Default Normal display paths belong to a different trace")
+    if "gun_beam" in report:
+        selected = representative_indices(np.arange(n), 64)
+        if (not np.array_equal(reached, ids[selected])
+                or not np.allclose(paths.xy_mm[paths.groups == 3, -1], end[selected, :2]*1000.,
+                                   rtol=1.e-6, atol=1.e-11)):
+            raise ValueError("Tip trajectories do not reach the measured Normal specimen arrivals")
     column = report["relative_crossovers"]
     if report["gun_crossovers"]["status"] != "PASS":
         raise ValueError("Default Normal gun crossover check failed")

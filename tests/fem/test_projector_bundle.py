@@ -68,6 +68,16 @@ class ProjectorBundleTests(unittest.TestCase):
         self.assertAlmostEqual(sum(report[k+"_pA"] for k in ("detector", "blocked", "missed", "turned")),
                                report["sample_pA"])
 
+    def test_screen_uses_its_own_calibrated_front_surface(self):
+        self.run_normal.side_effect = self.fresh_trial
+        report, paths = self.project("--detector", "flu_screen", "--target", "50")
+        self.assertEqual(report["calibration"]["detector"], "flu_screen")
+        self.assertEqual(report["geometry"]["retracted_upstream"], ["haadf"])
+        self.assertAlmostEqual(paths["z_mm"][-1], 2714.15)
+        self.assertAlmostEqual(report["validation"]["b_norm_mm"], 50., delta=.05)
+        self.assertGreater(report["detector_rays"], 0)
+        self.assertAlmostEqual(report["detector_pA"], paths["current_uA"][paths["all_hit"]].sum()*1.e6)
+
     def test_plot_uses_the_same_default_and_respects_custom_profiles(self):
         for options, expected in ((["--reference"], None),
                                   (["--profile", str(default_c1_fem_profile())], None),
@@ -78,6 +88,17 @@ class ProjectorBundleTests(unittest.TestCase):
                     plot_projector.main([str(self.root), str(self.output), *options])
                 self.assertEqual(read.call_args.args[1], expected)
         self.run_normal.assert_not_called()
+
+    def test_tip_to_camera_concatenation_matches_ids_after_reordering(self):
+        from temsim.fem.ray_paths import FEMRayPaths
+        xy = np.zeros((3, 3, 2))
+        xy[:, 1, 0] = [1., 3., 5.]
+        rays = FEMRayPaths(np.array([0., 450., 1600.]), xy, np.array([42, 17, 8]), np.array([3, 2, 3]))
+        projected = dict(source_ids=[8, 42], hit=np.array([True, True]), z_mm=np.array([1600., 2986.65]),
+                         xy_mm=np.array([[[0., 0.], [7., 0.]], [[0., 0.], [9., 0.]]]))
+        z, x = plot_projector._tip_to_camera(rays, projected)
+        np.testing.assert_array_equal(z, [0., 450., 1600., 2986.65])
+        np.testing.assert_array_equal(x, [[0., 5., 0., 7.], [0., 1., 0., 9.]])
 
     def test_custom_profile_keeps_its_own_beam(self):
         manifest = default_c1_fem_profile()
@@ -104,7 +125,14 @@ class ProjectorBundleTests(unittest.TestCase):
             projector_trace.main([str(self.root / (mode + "-camera")), "--mode", mode])
         self.assertEqual(self.run_normal.call_count, 2)
         image = self.root / "rays.png"
-        plot_projector.draw(self.root, image)
+        with patch.object(plot_projector, "_rays", wraps=plot_projector._rays) as plotted:
+            plot_projector.draw(self.root, image)
+        self.assertEqual(plotted.call_count, 3)
+        for call in plotted.call_args_list[1:]:
+            z = call.args[1]
+            self.assertAlmostEqual(z[0], 0.)
+            self.assertAlmostEqual(z[-1], 2986.65)
+            self.assertEqual(np.count_nonzero(z == self.profile["specimen_upper_surface_z_mm"]), 1)
         self.assertGreater(image.stat().st_size, 0)
         # A different energy spread leaves the field, IDs, weights and displayed handoff unchanged.
         self.trial(self.root / "imaging-camera-illumination", energy_offset=10.)

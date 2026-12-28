@@ -2,11 +2,30 @@
 
 See the [installed lens viewer and validation](installed_projector.md) for the 400,000× imaging and 500 mm diffraction checks, two mesh pitches, symmetry diagnostics and the separate count of axial turns.
 
-Open **Ray Diagram → Column Rays → Hard-Edge Lens FEM**. The **Projector** row selects the recording plane and transfer condition independently of the upstream illumination. Changing the mode starts a new solve. After editing a target, press **Calibrate**. Hover over the measured scale to read signed currents. **Projection files** opens the numerical report and paths. **Illumination only** restores the specimen-ended view.
+Open **Ray Diagram → Column Rays → Hard-Edge Lens FEM**. The default **Diffraction · fluorescent screen** mode calibrates DL, IL, P1 and P2 for a 50 mm camera length at the inserted screen. The screen is an 80 mm disk with its front face 2,714.15 mm from the tip. HAADF is retracted. Selecting camera diffraction, camera imaging or HAADF diffraction starts a separate solve for that receiver. After editing a target, press **Calibrate**. Hover over the measured scale to read signed currents. **Projection files** opens the numerical report and paths.
+
+## Full Normal B ray diagram
+
+[The FEM page](data/dual_halo/Ray-Diagram.png) shows both the complete trajectory in millimetres and an enlarged view of the illumination in micrometres. Both horizontal axes give millimetres from the emitting tip. Green dashed lines in the detail plot mark measured waists. Clear **Specimen arrivals only** to inspect where additional rays were intercepted. **Illumination only** selects a diagnostic view ending at the specimen.
+
+The gun and column traces must share the same particle IDs, interception groups and exit coordinates at 450 mm. The projector checks the specimen landing file digest, the source IDs and coordinates at the handoff, and the weighted detector census. A trace without gun history requires a fresh launch for a full diagram. The fluorescent screen terminates the trajectory at the first active surface. The camera at 2,986.65 mm requires a separate calculation with the screen retracted.
+
+Reproduce the [screen calibration and current ledger](data/dual_halo/screen-projection.json) and GUI capture with fresh output directories. The standalone projector defaults to the camera for compatibility with existing camera workflows, so specify the screen explicitly.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path src).Path
+$py = '.\.venv\Scripts\python.exe'
+$t = 'tools/nanoprobe_total_field'
+& $py "$t/replay.py" tmp/normal-gui
+& $py "$t/projector_trace.py" tmp/normal-screen --incident tmp/normal-gui --detector flu_screen --target 50
+& $py "$t/whole_ray_diagram.py" tmp/normal-gui tmp/normal-screen tmp/Ray-Diagram.png
+```
 
 The main diagram follows an **open beam**. All specimen arrivals contribute to its current ledger. The plot continues the displayed subset by source ID, using the saved positions and slopes. Green trajectories hit the receiver and purple trajectories miss or intercept a stop. The reference landing file lacks an energy column, so it uses the design energy. New illumination trials retain individual energies. When the reference or geometry changes the previous projection is invalidated.
 
-![The same 536 specimen arrivals at two camera settings](projector_modes.png)
+![Complete Normal B trajectory from the emitting tip to the inserted screen](data/dual_halo/Ray-Diagram.png)
+
+The [earlier comparison of 536 specimen arrivals](projector_modes.png) used separate upstream and downstream panels. The current `plot_projector.py` shows complete tip-to-camera paths in both diffraction and imaging, with one enlarged illumination panel.
 
 ## Two transfer conditions and three receiver settings
 
@@ -62,7 +81,7 @@ Counts assume unit detection efficiency. There is no phonon scattering, detector
 
 ## Reproduce from the checkout
 
-Use fresh output directories. Remove `--incident` for the archived FEM reference. Optional `--objective-um` and `--selected-area-um` values are clear diameters.
+Use fresh output directories. Replace `--incident $beam` with `--reference` for the archived FEM reference. Optional `--objective-um` and `--selected-area-um` values are clear diameters.
 
 ```powershell
 $env:PYTHONPATH = (Resolve-Path src).Path

@@ -60,15 +60,21 @@ def _gun(phase, weights, electric, magnetic, stops, exit_m, *, record):
 
 
 def prepare_population(profile, *, angular=False, seed=17, count=100000, gun_cache=None,
-                       record_gun=False):
+                       record_gun=False, capture_display=False):
     """Launch once from the physical tip. Reuse exits only for downstream-only field changes."""
     sizes = _budgets(count) if angular else [count]
+    display = {}
 
     def trace(phase, weights, electric, magnetic, stops, exit_m):
         if gun_cache is not None:
-            return cached_gun(gun_cache, profile, _gun, phase, weights, electric, magnetic, stops, exit_m,
-                              step=GUN_STEP_SCALE, record=record_gun or not angular, seed=seed if angular else None)
-        return _gun(phase, weights, electric, magnetic, stops, exit_m, record=record_gun or not angular)
+            result = cached_gun(gun_cache, profile, _gun, phase, weights, electric, magnetic, stops, exit_m,
+                                step=GUN_STEP_SCALE, record=record_gun or not angular, seed=seed if angular else None)
+        else:
+            result = _gun(phase, weights, electric, magnetic, stops, exit_m, record=record_gun or not angular)
+        if capture_display:
+            from temsim.fem.gun_beam import GunTrace
+            display["gun_trace"] = GunTrace(phase, electric, magnetic, stops, exit_m, GUN_STEP_SCALE, result[0])
+        return result
 
     mesh, table, exits, entering, rows, weights, parents, _ = prepare_launches(
         profile, sizes, 1, seed, original_population=not angular, gun_trace=trace)
@@ -82,6 +88,7 @@ def prepare_population(profile, *, angular=False, seed=17, count=100000, gun_cac
     if not np.isclose(weights.sum(), profile["source_current_uA"], rtol=1e-12, atol=0):
         raise ValueError("Population current differs from the immutable tip current")
     mesh["population"] = dict(method="angular_quadrature" if angular else "paired_tip_archive", runs=rows)
+    mesh.update(display)
     return mesh, table, exits, entering, weights, parents
 
 

@@ -1,0 +1,90 @@
+"""Guard particle identity, stage handoffs and full-span FEM display."""
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+from PySide6.QtWidgets import QApplication
+
+from temsim.fem.profiles import default_fem_profile, load_profile
+from temsim.fem.projector import save_projection
+from temsim.fem.projector_geometry import projector_geometry
+from temsim.fem.ray_paths import load_illumination_paths
+from temsim.fem.relay import reference
+from temsim.gui.joint_fem_page import JointFEMPage
+from temsim.gui.projector_controls import load_projection
+
+
+class FullDiagramTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with patch.dict("os.environ", {"QT_QPA_PLATFORM": "offscreen"}):
+            cls.app = QApplication.instance() or QApplication([])
+        cls.profile = load_profile(default_fem_profile())
+        cls.screen = projector_geometry(cls.profile, "flu_screen")
+
+    def setUp(self):
+        self.folder = Path(self.enterContext(TemporaryDirectory()))
+        self.result = dict(field_sha256="field", sample=1, sample_nA=.005, gun_exit_z_mm=450.,
+                           sample_z_mm=self.screen.sample_z_mm, landings_sha256="seed-A", gun_beam={})
+
+    def read(self, **change):
+        data = dict(field_sha="field", z_mm=[450., self.screen.sample_z_mm], groups=[3], source_ids=[8],
+                    xy_mm=[[[.01, 0.], [0., 0.]]], gun_z_mm=[0., 18., 450.],
+                    gun_groups=[3, 0], gun_source_ids=[8, 2],
+                    gun_xy_mm=[[[0., 0.], [.03, 0.], [.01, 0.]], [[0., 0.], [.2, 0.], [np.nan, np.nan]]])
+        path = self.folder / "paths.npz"
+        np.savez(path, **(data | change))
+        self.result["paths_sha256"] = sha256(path.read_bytes()).hexdigest()
+        return load_illumination_paths(self.folder, self.result)
+
+    def test_tip_and_column_share_one_exit_plane_and_never_extend_interceptions(self):
+        rays = self.read()
+        np.testing.assert_array_equal(rays.z_mm, [0., 18., 450., self.screen.sample_z_mm])
+        np.testing.assert_array_equal(rays.xy_mm[0, :, 0], [0., .03, .01, 0.])
+        self.assertTrue(np.isnan(rays.xy_mm[1, 2:]).all())
+        with (self.folder / "paths.npz").open("ab") as stream:
+            stream.write(b"unexpected")
+        with self.assertRaisesRegex(ValueError, "completed trace"):
+            load_illumination_paths(self.folder, self.result)
+        for change in (dict(gun_source_ids=[7, 2]), dict(gun_groups=[2, 0]), dict(gun_z_mm=[1., 18., 450.]),
+                       dict(gun_z_mm=[0., 18., 449.]), dict(xy_mm=[[[.02, 0.], [0., 0.]]])):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.read(**change)
+
+    def test_full_screen_is_default_and_rejects_stale_landings(self):
+        page = JointFEMPage()
+        self.addCleanup(page.close)
+        self.assertEqual(page.projector.mode.currentData(), ("diffraction", "flu_screen"))
+        page.profile = self.profile
+        page.result = self.result
+        page.ray_paths = self.read()
+        page._draw_rays()
+        self.assertFalse(page._curves)  # No partial diagram while waiting for the projection.
+        geometry = self.screen
+        folder = self.folder / "screen"
+        data = dict(reference=reference(self.profile), incident_sha256="field", incident_landings_sha256="seed-A",
+                    validation=dict(status="PASS"), calibration=dict(mode="diffraction", target=50.),
+                    specimen_rays=1, detector_rays=1, detector_pA=5., geometry=geometry.summary(),
+                    field=dict(peak_z_mm=geometry.lens_z_mm, material_model="linear", compact=False))
+        arrays = dict(source_ids=[8], all_ids=[8], all_hit=[True], hit=[True], current_uA=[5.e-6],
+                      z_mm=[geometry.sample_z_mm, geometry.detector_z_mm], xy_mm=[[[0., 0.], [.1, 0.]]],
+                      final_mm=[[.1, 0.]])
+        save_projection(folder, data, arrays)
+        result = self.result | {"illumination": {}}
+        args = (folder, self.profile, result, page.ray_paths, "diffraction", "flu_screen", 50.)
+        page._overlay(load_projection(*args))
+        self.assertEqual(set(page._curves), {0, 3, 4})
+        self.assertFalse(page._curves[0].isVisible())
+        self.assertEqual(set(page._detail), {0, 3})
+        self.assertAlmostEqual(np.nanmin(page._curves[3].xData), 0.)
+        self.assertAlmostEqual(np.nanmax(page._curves[4].xData), geometry.detector_z_mm)
+        page.arrivals.setChecked(False)
+        self.assertTrue(page._detail[0].isVisible())
+        page._overlay(None)
+        self.assertFalse(page._curves)
+        result["landings_sha256"] = "seed-B"
+        with self.assertRaisesRegex(ValueError, "disagree"):
+            load_projection(*args)

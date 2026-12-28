@@ -39,9 +39,11 @@ def trace(profile, mesh, table, rays, foil, output):
         selected = np.concatenate([representative_indices(np.flatnonzero(groups == g), 64)
                                    for g in (1, 2, 3)])
         z_mm = mesh["z"][observations]*1000.
+        gun = mesh.get("gun_trace")
+        upstream = gun.paths(entering, exits, selected, groups) if gun is not None else {}
         np.savez_compressed(output / "paths.npz", z_mm=z_mm,
                             xy_mm=paths[selected]*1000., groups=groups[selected],
-                            source_ids=entering[selected], field_sha=table["field_sha"])
+                            source_ids=entering[selected], field_sha=table["field_sha"], **upstream)
         ids = entering[loss == -1]
         if mesh.get("capture_large_angle_entrance") or mesh.get("capture_normal_entrance"):
             # Two observations in the field-free drift after the foil and
@@ -65,8 +67,14 @@ def trace(profile, mesh, table, rays, foil, output):
         dense = np.r_[dense, z[(abs(z-.547) < .003) | (abs(z-.777) < .003) | (abs(z-1.003) < .004)]]
     if mesh.get("cc_calibration"):
         dense = np.r_[dense, z[(abs(z-.772) < .004)]]
-    return evaluate_population(profile, mesh, table, *rays, column_runner=record,
-                               extra_observations_m=dense)
+    report = evaluate_population(profile, mesh, table, *rays, column_runner=record,
+                                 extra_observations_m=dense)
+    if mesh.get("gun_trace") is not None:
+        report["paths_sha256"] = hashlib.sha256((output / "paths.npz").read_bytes()).hexdigest()
+    if len(entering) and mesh.get("gun_trace") is not None:
+        from temsim.fem.gun_beam import beam_metrics
+        report["gun_beam"] = beam_metrics(rays[0], weights, entering)
+    return report
 
 
 def _fixed_plan(args):
@@ -120,7 +128,8 @@ def run(args, *, flat_output=False):
     if flat_output and any(args.output.iterdir()):
         raise ValueError("A fresh destination is required for a full tip replay")
     mesh, table, *rays = prepare_population(
-        profile, angular=True, count=args.count, seed=args.seed, gun_cache=args.gun_cache, record_gun=True)
+        profile, angular=True, count=args.count, seed=args.seed, gun_cache=args.gun_cache, record_gun=True,
+        capture_display=not args.propose_only)
     source = effective_source_mm(rays[0])
     original_stops = mesh["radius"]
     study = WindowStudy(profile, table)

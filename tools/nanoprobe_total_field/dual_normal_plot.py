@@ -64,6 +64,11 @@ def plot(before, after, destination):
                        extent=[*(edge-cx), *(edge-cy)], interpolation="nearest")
         ax.set(xlim=(-.65, .65), ylim=(-.65, .65), xlabel="x (nm)", ylabel="y (nm)" if not i else "")
         ax.set_title(name, color=c, weight="bold")
+        if row["wave"].get("fwhm_nm"):
+            size = results["after" if i else "before"]
+            ax.text(.035, .965, f'D50 {size["d50_pm"]:.1f} pm    D95 {size["d95_pm"]:.1f} pm\n'
+                    f'FWHM {size["fwhm_pm"]:.1f} pm', transform=ax.transAxes, va="top",
+                    color="white", fontsize=8.5, bbox=dict(facecolor="#10111d", alpha=.78, edgecolor="none"))
         for key, style in (("d50_nm", "solid"), ("d95_nm", "dashed")):
             ax.add_patch(plt.Circle((0., 0.), .5*row["continuous"][key], edgecolor="white",
                                     linestyle=style, linewidth=1., fill=False))
@@ -79,9 +84,13 @@ def plot(before, after, destination):
     radial.set(title="Wave current outside radius", xlim=(0, 2), ylim=(1, 1000),
                xlabel="Radius about centroid (nm)", ylabel="Current (pA)")
     radial.axvline(1., color="#9aabbb", ls=":", lw=1)
+    radial.text(.96, .70, "Beyond 1 nm\n"
+                f'{results["before"]["outside_1nm_pA"]:.3f} → {results["after"]["outside_1nm_pA"]:.3f} pA',
+                transform=radial.transAxes, color="#34445d", ha="right", fontsize=9.5)
     order.set(title="Geometric residual by orthogonal order", xticks=degrees,
               xlabel="Polynomial order at mean energy", ylabel="RMS (pm)", yscale="log", ylim=(.005, 140))
     line.set(title="Si [110] HAADF  /  central row", xlabel="Scan position (pm)", ylabel="Electrons per dwell")
+    line.set_ylim(0., 1.2*max(before[4].max(), after[4].max()))
     for pos in before[3][[len(before[3])//4, 3*(len(before[3])//4)]]:
         line.axvline(pos, color="#9aabbb", ls=":", lw=1)
     line.yaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
@@ -89,7 +98,7 @@ def plot(before, after, destination):
         ax.spines[["right", "top"]].set_visible(False)
         ax.set_axisbelow(True)
         ax.grid(axis="y", color="#e3e8ed")
-        ax.legend(frameon=False, fontsize=9, ncol=2)
+        ax.legend(frameon=False, fontsize=9, ncol=2, loc="upper right")
     fig.savefig(destination, dpi=165, bbox_inches="tight")
     plt.close(fig)
     return results

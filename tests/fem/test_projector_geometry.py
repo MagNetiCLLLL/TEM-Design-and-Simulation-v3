@@ -16,6 +16,7 @@ class ProjectorGeometryTests(unittest.TestCase):
         cls.profile = load_profile(default_fem_profile())
         cls.camera = projector_geometry(cls.profile)
         cls.haadf = projector_geometry(cls.profile, "haadf")
+        cls.screen = projector_geometry(cls.profile, "flu_screen")
 
     def test_receiver_and_lens_planes_follow_manifest(self):
         g = self.camera
@@ -28,6 +29,10 @@ class ProjectorGeometryTests(unittest.TestCase):
         self.assertAlmostEqual(g.summary()["pitch_um"], 28.)
         self.assertEqual(g.summary()["retracted_upstream"], ["haadf", "flu_screen", "df", "bf"])
         self.assertEqual(self.haadf.summary()["retracted_upstream"], [])
+        self.assertEqual(self.screen.detector_z_mm, g.planes_mm["flu_screen"])
+        self.assertEqual(self.screen.summary()["retracted_upstream"], ["haadf"])
+        self.assertEqual(self.screen.summary()["active_shape"], "disk")
+        self.assertIsNone(self.screen.pixels)
         json.dumps(g.summary(), allow_nan=False)
 
     def test_detector_edges_and_central_hole(self):
@@ -38,9 +43,12 @@ class ProjectorGeometryTests(unittest.TestCase):
         np.testing.assert_array_equal(
             self.camera.active([0., -28.672, 28.673, 0.], [0., 28.672, 0., -28.673]),
             [True, True, False, False])
+        np.testing.assert_array_equal(
+            self.screen.active([0., 40., 40.001, 30.], [0., 0., 0., 30.]),
+            [True, True, False, False])
 
     def test_liner_and_dpa_are_always_present(self):
-        for g in (self.camera, self.haadf):
+        for g in (self.camera, self.haadf, self.screen):
             np.testing.assert_allclose(g.boundaries_mm,
                                        [g.sample_z_mm, 1601.9, 1814.4, 2586.8, 2587., g.detector_z_mm])
             np.testing.assert_allclose(g.radii_mm(g.boundaries_mm), [2.5, 2.88, 10., 6., 10.])

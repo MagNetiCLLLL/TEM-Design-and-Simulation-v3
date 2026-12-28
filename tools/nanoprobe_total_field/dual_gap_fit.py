@@ -76,12 +76,14 @@ def select_pairs(entering, pairs):
     return np.column_stack((starts, starts+1)).ravel()
 
 
-def prepare(profile, args):
+def prepare(profile, args, *, initial=None):
+    """Build the paired training relay from a supplied or default excitation."""
     mesh, table, exits, entering, current, parents = nf.prepare_population(
         profile, angular=True, count=args.count, seed=args.seed, gun_cache=args.gun_cache, record_gun=True)
     ids = select_pairs(entering, args.pairs)
     study = nf.WindowStudy(profile, table)
-    settings = set_lenses(configured_currents(profile), dict(C1=args.c1, C2=args.c2))
+    settings = set_lenses(configured_currents(profile) if initial is None else initial,
+                          dict(C1=args.c1, C2=args.c2))
     field = compose_field(study, settings, SplitCondenser(profile, table, pitch_mm=.5, return_plate=True))
     print("Tracing condenser section", flush=True)
     rays = exits[ids], entering[ids], current, parents

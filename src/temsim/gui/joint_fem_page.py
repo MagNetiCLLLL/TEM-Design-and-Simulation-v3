@@ -288,6 +288,7 @@ class JointFEMPage(QWidget):
         self.fit = QPushButton("Fit rays")
         view_controls.addWidget(self.fit)
         self.arrivals = QCheckBox("Specimen arrivals only")
+        self.arrivals.setChecked(True)
         self.arrivals.setToolTip("Hide intercepted rays in the plot. Current and waists still use the full population.")
         self.arrivals.toggled.connect(self._fit_rays)
         view_controls.addWidget(self.arrivals)
@@ -302,8 +303,17 @@ class JointFEMPage(QWidget):
         self.plot.showGrid(x=True, y=True, alpha=0.18)
         self.plot.addLegend(offset=(8, -8))
         self._curves = {}
-        layout.addWidget(self.plot, 1)
+        layout.addWidget(self.plot, 3)
+        self.incident_plot = pg.PlotWidget(background="#050816")
+        self.incident_plot.setObjectName("femIncidentDetail")
+        self.incident_plot.setLabel("bottom", "Axial distance from emitting tip", units="mm")
+        for axis in ("left", "bottom"):
+            self.incident_plot.getAxis(axis).enableAutoSIPrefix(False)
+        self.incident_plot.showGrid(x=True, y=True, alpha=.18)
+        self._detail = {}
+        layout.addWidget(self.incident_plot, 2)
         self.projection_controls.angle_changed.connect(self._project_rays)
+        self.projection_controls.angle_changed.connect(self._fit_rays)
         self.fit.clicked.connect(self._fit_rays)
         self.working_point.currentIndexChanged.connect(self.start)
         self._clear_rays()
@@ -323,6 +333,10 @@ class JointFEMPage(QWidget):
         self.result = self.ray_paths = None
         self.probe_details.clear()
         self.plot.clear()
+        self.plot.setTitle(None)
+        self.incident_plot.clear()
+        self.incident_plot.hide()
+        self._detail.clear()
         self._curves.clear()
         self.arrivals.setEnabled(False)
         self.fit.setEnabled(False)
@@ -330,6 +344,7 @@ class JointFEMPage(QWidget):
 
     def _project_rays(self, angle):
         self.plot.setLabel("left", projection_axis_name(angle), units="mm")
+        self.incident_plot.setLabel("left", projection_axis_name(angle), units="µm")
         if self.ray_paths is None:
             return
         for group, curve in self._curves.items():
@@ -340,74 +355,114 @@ class JointFEMPage(QWidget):
             y = np.pad(projected, ((0, 0), (0, 1)), constant_values=np.nan).ravel()
             z = np.tile(np.append(paths.z_mm, np.nan), len(xy))
             curve.setData(z, y, connect="finite")
+            if group in self._detail:
+                self._detail[group].setData(z, y * 1000., connect="finite")
 
     def _fit_rays(self):
         selected = self.arrivals.isChecked() and 3 in self._curves
+        legend = self.plot.plotItem.legend
+        legend.clear()
         for group, curve in self._curves.items():
             curve.setVisible(not selected or group >= 3)
-            self.plot.plotItem.legend.getLabel(curve).setVisible(curve.isVisible())
-        visible = [curve for curve in self._curves.values() if curve.isVisible()]
-        if visible:
-            self.plot.getViewBox().autoRange(items=visible, padding=0.04)
+            if curve.isVisible():
+                legend.addItem(curve, self._RAY_GROUPS[group][0])
+            if group in self._detail:
+                self._detail[group].setVisible(curve.isVisible())
+        for plot, curves in ((self.plot, self._curves), (self.incident_plot, self._detail)):
+            visible = [curve for curve in curves.values() if curve.isVisible()]
+            if visible:
+                view = plot.getViewBox()
+                view.autoRange(items=visible, padding=.04)
+                # Reserve a header above the traces for the component labels.
+                lo, hi = view.viewRange()[1]
+                headroom = max(.24, min(.60, 40. / max(view.height(), 1.)))
+                view.setYRange(lo, hi + headroom * (hi - lo), padding=0.)
 
     def _overlay(self, projection):
-        if projection is None and self.projection is None:
-            return
         self.projection = projection
         if self.ray_paths is not None:
-            self.plot.clear()
             self._draw_rays()
 
     def _draw_rays(self):
+        from temsim.fem.ray_paths import incident_lens_markers
+
+        self.plot.clear()
+        self.incident_plot.clear()
+        self.incident_plot.hide()
         self._curves = {}
-        for group, (label, colour) in enumerate(self._RAY_GROUPS):
+        self._detail = {}
+        full = self.projector.mode.currentData() is not None
+        tip = abs(self.ray_paths.z_mm[0]) < 1.e-9
+        if full and (not tip or self.projection is None):
+            self.fit.setEnabled(False)
+            self.arrivals.setEnabled(False)
+            self.projection_controls.setEnabled(False)
+            self.plot.setTitle("Ray diagram requires a calibrated projection" if tip else
+                               "Gun trajectories unavailable · Retrace to display the full ray diagram")
+            return
+        if full:
+            self.incident_plot.show()
+            self.incident_plot.setTitle("Illumination detail · independent transverse scale", color="#94bbe7")
+        else:
+            self.plot.setTitle("Illumination only" if tip else "Column only · no recorded gun trajectories")
+        for group, (_, colour) in enumerate(self._RAY_GROUPS):
             if group > 3 and self.projection is None:
                 continue
             paths = self.ray_paths if group <= 3 else self.projection[1]
             if np.any(paths.groups == group):
-                self._curves[group] = self.plot.plot(pen=pg.mkPen(colour, width=1), name=label)
+                self._curves[group] = self.plot.plot(pen=pg.mkPen(colour, width=1), antialias=True)
+                if full and group <= 3:
+                    self._detail[group] = self.incident_plot.plot(pen=pg.mkPen(colour, width=1), antialias=True)
         self._project_rays(self.projection_controls.angle_deg)
-        markers = [(self.result["gun_exit_z_mm"], "Gun exit")]
+        markers = [(z, name) for z, name in incident_lens_markers(self.profile, self.result)
+                   if z >= self.ray_paths.z_mm[0]]
+        markers.append((self.result["sample_z_mm"], "OL · specimen"))
+        detail = list(markers)
+        column = self.incident_plot if full else self.plot
         if "illumination" in self.result:
             from temsim.fem.illumination import MODE_REPORT
-            from temsim.fem.profiles import input_file
             request = load_profile(input_file(self.profile, "electrodes"))["request"]
-            insert = self.result["illumination"].get("split") or {}
-            for i, (a, b) in enumerate(insert.get("gaps_from_tip_mm", ()), 1):
-                markers.append(((a+b)/2, f"C{i} gap"))
             for ring in request["rings"]:
                 if ring["key"] in ("condenser_aperture_2", "condenser_aperture_3"):
-                    markers.append((ring["stop_m"]*1000., f"C{ring['key'][-1]} aperture"))
+                    detail.append((ring["stop_m"]*1000., f"C{ring['key'][-1]} aperture"))
             report = self.result[MODE_REPORT[self.illumination_mode]]
             for row in report["intervals"].values():
                 for waist in row["waist_z_mm"]:
                     marker = pg.InfiniteLine(pos=waist, angle=90, movable=False,
                                              pen=pg.mkPen("#34d399", style=Qt.PenStyle.DashLine))
                     marker.setToolTip(f"Weighted waist at {waist:.3f} mm")
-                    self.plot.addItem(marker, ignoreBounds=True)
-        labels = {"C2_exit": "C2 exit", "C3_mid": "C3", "ADL_mid": "ADL", "HP2_mid": "HP2"}
-        for key, plane in self.result.get("planes", {}).items():
-            if key in labels:
-                markers.append((plane[0], labels[key]))
-        markers.append((self.result["sample_z_mm"], "OL · specimen"))
+                    column.addItem(marker, ignoreBounds=True)
+        self._mark_planes(column, sorted(detail))
         if self.projection:
             data, _ = self.projection
             geometry = data["geometry"]
             peaks = data["field"]["peak_z_mm"]
+            markers = [(z, label) for z, label in markers
+                       if label in ("Tip", "Gun exit", "C1", "C2", "C3", "ADL", "OL · specimen")]
             markers.extend((peaks[k], k) for k in ("DL", "IL", "P1", "P2"))
             markers.append((geometry["planes_mm"]["projection_chamber_dpa_aperture"], "DPA"))
-            markers.append((geometry["detector_z_mm"], "HAADF" if geometry["detector"] == "haadf" else "Camera"))
-        for index, (z, label) in enumerate(markers):
-            marker = pg.InfiniteLine(pos=z, angle=90, movable=False, label=label,
-                                     pen=pg.mkPen("#64748b", style=Qt.PenStyle.DotLine),
-                                     labelOpts={"position": .96 if index % 2 == 0 else .84,
-                                                "color": "#cbd5e1", "anchors": [(0 if index == 0 else 1, 1)]*2})
-            marker.setToolTip(f"{label}   {z:.4f} mm")
-            self.plot.addItem(marker, ignoreBounds=True)
+            receiver = {"flu_screen": "Fluorescent screen", "camera": "Camera", "haadf": "HAADF"}[geometry["detector"]]
+            markers.append((geometry["detector_z_mm"], "Screen" if geometry["detector"] == "flu_screen" else receiver))
+            self._mark_planes(self.plot, markers)
+            self.plot.setTitle(f"Ray diagram · emitting tip to {receiver} at {geometry['detector_z_mm']:,.2f} mm · "
+                               f"{len(self.projection[1].source_ids)} matched rays · open beam without specimen scattering",
+                               color="#cbd5e1")
         self.fit.setEnabled(True)
         self.arrivals.setEnabled(3 in self._curves)
         self.projection_controls.setEnabled(True)
         self._fit_rays()
+
+    @staticmethod
+    def _mark_planes(plot, markers):
+        for index, (z, label) in enumerate(markers):
+            anchor = 0 if index <= 1 else 1 if index == len(markers)-1 else .5
+            marker = pg.InfiniteLine(pos=z, angle=90, movable=False, label=label,
+                                     pen=pg.mkPen("#64748b", style=Qt.PenStyle.DotLine),
+                                     labelOpts={"position": .995 if index % 2 == 0 else .89,
+                                                "fill": pg.mkBrush(5, 8, 22, 185), "color": "#cbd5e1",
+                                                "anchors": [(anchor, 0)]*2})
+            marker.setToolTip(f"{label}   {z:.4f} mm")
+            plot.addItem(marker, ignoreBounds=True)
 
     def _view_probe(self):
         from temsim.gui.fem_probe_view import FEMProbeView
@@ -637,7 +692,8 @@ class JointFEMPage(QWidget):
 
     def _tem_camera(self):
         from temsim.gui.fem_tem_camera import TEMCameraDialog
-        mode = "diffraction" if self.projector.mode.currentData() == ("diffraction", "camera") else "imaging"
+        mode = "diffraction" if self.projector.mode.currentData() in (
+            ("diffraction", "camera"), ("diffraction", "flu_screen")) else "imaging"
         dialog = TEMCameraDialog(self.total_field_manifest, self.profile, self.trial_directory, self,
                                  mode=mode, projector_model=self.projector.material.currentData())
         dialog.exec()
@@ -674,9 +730,9 @@ class JointFEMPage(QWidget):
         self.process.start(sys.executable, ["-u", str(script), str(root), "--profile",
                                             str(self.total_field_manifest), *options])
 
-    def _show_illumination(self, directory, mode, options):
+    def _show_illumination(self, directory, mode, options, *, projection=None):
         from temsim.fem.illumination import MODE_REPORT
-        from temsim.fem.ray_paths import FEMRayPaths
+        from temsim.fem.ray_paths import load_illumination_paths
         from temsim.fem.relay import reference
         from temsim.gui.illumination_controls import MODES, objective_design, relay_label
         dual = "--split-return" in options
@@ -706,12 +762,7 @@ class JointFEMPage(QWidget):
                 or plan["field_sha256"] != report["field_sha256"]
                 or report["emitted"] != plan["count"]):
             raise ValueError("Mismatched illumination, source or field")
-        with np.load(directory / "paths.npz", allow_pickle=False) as files:
-            paths = FEMRayPaths(*(files[k] for k in ("z_mm", "xy_mm", "source_ids", "groups")))
-            if (str(files["field_sha"]) != report["field_sha256"]
-                    or paths.xy_mm.shape != (len(paths.groups), len(paths.z_mm), 2)
-                    or not np.allclose(paths.z_mm[[0,-1]], [report["gun_exit_z_mm"], report["sample_z_mm"]])):
-                raise ValueError("Trajectory and measurement identities differ")
+        paths = load_illumination_paths(directory, report)
         details = _probe_summary(report, shared_gap=plan["geometry"] == "installed")
         excitation = _trial_excitation(plan)
         column = report[MODE_REPORT[mode]]
@@ -741,7 +792,7 @@ class JointFEMPage(QWidget):
             f"{report['C2_transmitted']:,} through C2 · "
             f"{report['sample']:,} at specimen ({report['sample_nA']*1000:.6g} pA weighted) · "
             f"Gun {report['gun_crossovers']['status']} · Column {column['status']} ({waists} crossovers) · "
-            "Column view from gun exit. Green lines mark measured waists.")
+            "Green dashed lines mark measured waists.")
         self._clear_rays()
         self.result, self.ray_paths = report, paths
         self._draw_rays()
@@ -760,7 +811,7 @@ class JointFEMPage(QWidget):
         if self.total_field_manifest in self._outdated_profiles:
             self._geometry_saved()
             return
-        self.projector.bind(self.total_field_manifest, self.profile, report, paths, directory)
+        self.projector.bind(self.total_field_manifest, self.profile, report, paths, directory, projection=projection)
         self.illumination_changed.emit()
 
     def _replay(self):

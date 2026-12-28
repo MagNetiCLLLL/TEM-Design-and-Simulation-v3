@@ -77,6 +77,8 @@ def load_projection(folder, profile, result, upstream, mode, detector, target, *
     cal = data["calibration"]
     path = folder / "paths.npz"
     if (data["reference"] != reference(profile) or data["incident_sha256"] != result["field_sha256"]
+            or ("illumination" in result and (not result.get("landings_sha256")
+                or data.get("incident_landings_sha256") != result["landings_sha256"]))
             or data["validation"]["status"] != "PASS" or cal["mode"] != mode
             or cal["target"] != target or data["geometry"]["detector"] != detector
             or data["specimen_rays"] != result["sample"]
@@ -85,12 +87,23 @@ def load_projection(folder, profile, result, upstream, mode, detector, target, *
     with np.load(path, allow_pickle=False) as a:
         z, xy, ids, hit = (a[k] for k in ("z_mm", "xy_mm", "source_ids", "hit"))
         source = upstream.groups == 3
-        if (not np.array_equal(upstream.source_ids[source], ids)
-                or xy.shape != (len(ids), len(z), 2) or hit.shape != ids.shape
+        if (not np.array_equal(upstream.source_ids[source], ids) or z.ndim != 1 or z.size < 2
+                or xy.shape != (len(ids), len(z), 2) or hit.shape != ids.shape or hit.dtype.kind != "b"
+                or not np.isfinite(xy[hit]).all() or not np.isfinite(z).all()
                 or not np.allclose(xy[:,0], upstream.xy_mm[source,-1], rtol=1.e-6, atol=1.e-8)
                 or not np.allclose(z[[0,-1]], [upstream.z_mm[-1], data["geometry"]["detector_z_mm"]],
                                    atol=1.e-7, rtol=0.) or not np.all(np.diff(z)>0)):
             raise ValueError("Projection does not continue the displayed paths at the specimen")
+        if "illumination" in result:
+            all_ids, hits, weights = (a[k] for k in ("all_ids", "all_hit", "current_uA"))
+            if (all_ids.shape != (result["sample"],) or hits.shape != all_ids.shape or hits.dtype.kind != "b"
+                    or len(np.unique(all_ids)) != len(all_ids) or not np.array_equal(all_ids[:len(ids)], ids)
+                    or not np.array_equal(hits[:len(ids)], hit) or hits.sum() != data["detector_rays"]
+                    or weights.shape != hits.shape or not np.isfinite(weights).all() or (weights < 0.).any()
+                    or not np.isclose(weights[hits].sum()*1.e6, data["detector_pA"], rtol=1.e-8, atol=1.e-9)
+                    or not np.isclose(weights.sum()*1.e3, result["sample_nA"], rtol=1.e-8, atol=0.)
+                    or not np.allclose(xy[:, -1], a["final_mm"][:len(ids)], equal_nan=True)):
+                raise ValueError("Projected paths and detector census disagree")
         return data, FEMRayPaths(z, xy, ids, np.where(hit, 4, 5))
 
 
@@ -108,10 +121,11 @@ class ProjectorBar(QWidget):
         layout.addLayout(row)
         row.addWidget(QLabel("Projector"))
         self.mode = WheelSafeComboBox()
-        for name, option in (("Diffraction · camera", ("diffraction", "camera")),
+        for name, option in (("Diffraction · fluorescent screen", ("diffraction", "flu_screen")),
                              ("Imaging · camera", ("imaging", "camera")),
                              ("Diffraction · HAADF", ("diffraction", "haadf")),
-                             ("Illumination only", None)):
+                             ("Illumination only", None),
+                             ("Diffraction · camera", ("diffraction", "camera"))):
             self.mode.addItem(name, option)
         self.scale = WheelSafeDoubleSpinBox()
         self.scale.setKeyboardTracking(False)
@@ -134,7 +148,7 @@ class ProjectorBar(QWidget):
         self.info.setTextInteractionFlags(Qt.TextSelectableByMouse)
         model.addWidget(self.info, 1)
         self.targets = {("diffraction", "camera"): 50., ("imaging", "camera"): 100000.,
-                        ("diffraction", "haadf"): 50.}
+                        ("diffraction", "haadf"): 50., ("diffraction", "flu_screen"): 50.}
         self._image_targets = {}
         self._illumination = "nano_probe"
         self._switch()
@@ -230,13 +244,36 @@ class ProjectorBar(QWidget):
         self.info.clear()
         self.setEnabled(False)
 
-    def bind(self, manifest, profile, result, paths, incident=None):
+    def bind(self, manifest, profile, result, paths, incident=None, *, projection=None):
         from temsim.fem.projector import imaging_default
         self._illumination = result.get("illumination", {}).get("mode", "nano_probe")
         self.targets[("imaging", "camera")] = self._image_targets.get(self._illumination, imaging_default(result))
         self.inputs = manifest, profile, result, paths, incident
         self.setEnabled(True)
-        self._switch()
+        if projection is None:
+            self._switch()
+        else:
+            self.cancel()
+            self._display(projection)
+
+    def _display(self, out):
+        _, profile, result, paths, _ = self.inputs
+        mode, detector = self.mode.currentData()
+        model = self.material.currentData()
+        data, projected = load_projection(out, profile, result, paths, mode, detector, self.scale.value(), model=model)
+        measured = data["validation"]
+        value = (f"|A| {measured['a_norm']:,.2f} × · |B| {measured['b_norm_mm']:.4g} mm"
+                 if mode == "imaging" else
+                 f"|B| {measured['b_norm_mm']:.5g} mm · |A| {measured['a_norm']:.3g}")
+        turned = f" · {data['turned']:,} turned back" if data.get("turned", 0) else ""
+        self.info.setText(f"Paraxial check passed · {value} · Open beam {data['detector_rays']:,} / "
+                          f"{data['specimen_rays']:,} rays detected · {data['detector_pA']:.5g} pA · "
+                          f"{data['blocked']:,} blocked · {data['missed']:,} missed{turned}")
+        self.info.setToolTip(_projection_tooltip(data, model))
+        self.output = out
+        self.folder.setEnabled(True)
+        self._set_fields(data)
+        self.changed.emit((data, projected))
 
     def run(self):
         if not self.inputs:
@@ -253,7 +290,6 @@ class ProjectorBar(QWidget):
             self.info.setText("No specimen arrivals to project.")
             return
         self.apply.setEnabled(False)
-        model = self.material.currentData()
         self.info.setText("Calibrating DL, IL, P1 and P2 and tracing the open beam… " + self.material.notice())
         out = application_cache_root("fem_projector") / uuid4().hex
         script = bundled_root() / "tools/nanoprobe_total_field/projector_trace.py"
@@ -274,20 +310,7 @@ class ProjectorBar(QWidget):
                 if code or status != QProcess.NormalExit:
                     log = bytes(worker.readAllStandardOutput()).decode(errors="replace").strip()
                     raise ValueError(log.splitlines()[-1][-420:] if log else worker.errorString())
-                data, projected = load_projection(out, profile, result, paths, mode, detector, target, model=model)
-                measured = data["validation"]
-                value = (f"|A| {measured['a_norm']:,.2f} × · |B| {measured['b_norm_mm']:.4g} mm"
-                         if mode == "imaging" else
-                         f"|B| {measured['b_norm_mm']:.5g} mm · |A| {measured['a_norm']:.3g}")
-                turned = f" · {data['turned']:,} turned back" if data.get("turned", 0) else ""
-                self.info.setText(f"Paraxial check passed · {value} · Open beam {data['detector_rays']:,} / "
-                                  f"{data['specimen_rays']:,} rays detected · {data['detector_pA']:.5g} pA · "
-                                  f"{data['blocked']:,} blocked · {data['missed']:,} missed{turned}")
-                self.info.setToolTip(_projection_tooltip(data, model))
-                self.output = out
-                self.folder.setEnabled(True)
-                self._set_fields(data)
-                self.changed.emit((data, projected))
+                self._display(out)
             except (ValueError, TypeError, KeyError, IndexError, OSError) as exc:
                 self.info.setText(f"Projection unavailable. {exc}")
 

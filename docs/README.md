@@ -14,11 +14,13 @@ The [Hard-Edge window survey](nanoprobe/data/window_survey.json) compares the th
 
 ## Nanoprobe Normal
 
+The [current dual-gap B working point](nanoprobe/dual_halo.md) includes a tip-to-screen FEM view, three independent source scrambles, 128-group wave probes and Si [110] HAADF counts. See the [electron gun](nanoprobe/normal_gun.md) for the exit distribution and the [previous B tune](nanoprobe/dual_normal.md) for the preceding comparison.
+
 The [full-bandwidth Normal correction](nanoprobe/normal_geometry.md) uses the installed magnetic circuits and the 100 µm C2 opening. It compares matched 128-group wave probes, geometric orders, third and sixth harmonics, distant sidelobes and all four measured column waists.
 
 The [Normal C50 and focus study](nanoprobe/normal_focus.md) constrains the individual sixth, seventh and eighth geometric degrees and measures the effect of an isolated series objective current adjustment through focus.
 
-The [Normal halo study](nanoprobe/normal_halo.md) supplies the default Hard-Edge FEM currents and a paired Si [110] scan with and without vacuum peak registration. [Reproduce the GUI and backend beam](hard_edge_lens_fem.md#reproduce-the-default-normal-beam) or review the [previous 100,000-launch validation](nanoprobe/normal_default_100k.md). The [higher-statistics study](nanoprobe/normal_sixfold.md) compares 128-group waves before and after the earlier objective trim.
+The [Normal halo study](nanoprobe/normal_halo.md) covers the optional tecnai currents and a paired Si [110] scan with and without vacuum peak registration. [Reproduce the GUI and backend beam](hard_edge_lens_fem.md#reproduce-the-default-normal-beam) or review the [previous 100,000-launch validation](nanoprobe/normal_default_100k.md). The [higher-statistics study](nanoprobe/normal_sixfold.md) compares 128-group waves before and after the earlier objective trim.
 
 The [installed C1/C2 study](nanoprobe/installed_c12.md) covers shared-gap field responses, independent adjustments, measured crossovers and Microprobe camera frames.
 

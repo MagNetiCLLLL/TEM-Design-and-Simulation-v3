@@ -1,6 +1,6 @@
 # Normal with the dual-gap B condenser
 
-The [active settings](../../configs/physics/dual_gap.json) define the two condenser currents and all 16 downstream illumination winding values. The GUI and the command-line replay use this file. The original shared-gap **tecnai** preset and Large Angle remain separate. The [mechanical section and magnetic tests](dual_gap.md) describe the insert and the linear magnetic assumption.
+This study records the [previous B excitation](data/dual_halo/start.json) with its two condenser currents and all 16 downstream illumination winding values. See the [next B refinement](dual_halo.md) for the current GUI and command-line replay, including the complete tip-to-screen view. The original shared-gap **tecnai** preset and Large Angle remain separate. The [mechanical section and magnetic tests](dual_gap.md) describe the insert and the linear magnetic assumption.
 
 ## Fixed specimen surface
 
@@ -20,7 +20,7 @@ Both runs used a 300 kV gun, the same 15 µA source distribution, the same 1,000
 
 The four retuned waists occur near 599.03, 1031.02, 1212.03 and 1502.00 mm. There is one additional crossing in the gun. Each surviving ray retains its absolute incident weight. The [GUI check](data/dual_normal/gui-check.json) compares the CPU replay with the independent validation transport. The two methods use different C3 entrance recording precision. The landing IDs, source parents, energy, absolute weights, final states and specimen axial field agree exactly.
 
-![Retuned B rays displayed by the FEM page](data/dual_normal/gui-rays.png)
+[Historical illumination view](data/dual_normal/gui-rays.png) · [Current complete ray diagram](data/dual_halo/Ray-Diagram.png)
 
 ## Wave verification
 
@@ -99,8 +99,7 @@ $py = ".\.venv\Scripts\python.exe"
 $tools = "tools/nanoprobe_total_field"
 $out = "tmp/dual-normal-" + [guid]::NewGuid().ToString("N")
 New-Item -ItemType Directory -Path $out | Out-Null
-$drives = @{before="docs/nanoprobe/data/dual_normal/start.json"; after="configs/physics/dual_gap.json"}
-& $py "$tools/replay.py" "$out/gui" --gun-cache "$out/gun1249.npz"
+$drives = @{before="docs/nanoprobe/data/dual_normal/start.json"; after="docs/nanoprobe/data/dual_halo/start.json"}
 foreach ($side in "before","after") {
     foreach ($seed in 1249,29041,36960) {
         $count = if ($seed -eq 1249) {100000} else {131072}

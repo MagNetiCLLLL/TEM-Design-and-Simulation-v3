@@ -1,25 +1,25 @@
 {
   "schema": "c12-dual-gap-v1",
   "current_A": {
-    "C1": -7.274667023878649,
-    "C2": -1.01
+    "C1": -7.27443176311454,
+    "C2": -1.012
   },
   "relay_current_A": {
-    "probe_hp1_hexapole": 6.327891693795905,
-    "probe_hp2_hexapole": 11.092245069989382,
-    "probe_hpol_hexapole_x": -12.440379681750683,
-    "probe_hpol_hexapole_y": 20.905781827762805,
-    "probe_tl21_lens": 144.95275713703825,
-    "probe_tl22_lens": -148.8182467345316,
-    "condenser_lens_3/physical-pack-2": -3.9466546309321324,
-    "mini_condenser/physical-pack-3": 144.77215459415908,
-    "objective_lens/physical-pack-4": -11.959073378930217,
-    "objective_lens/physical-pack-5": -11.959073378930217,
-    "adapter_lens": -6.533021754759382,
-    "probe_tl12_lens": -94.59148491982477,
-    "probe_hpc_hexapole_x": -39.56645652617628,
-    "probe_hpc_hexapole_y": 15.995116169126794,
-    "qpolx": 0.015907718698743058,
-    "qpoly": -0.006531345047534141
+    "probe_hp1_hexapole": 6.184565537057263,
+    "probe_hp2_hexapole": 11.367310369715096,
+    "probe_hpol_hexapole_x": -11.205807457653833,
+    "probe_hpol_hexapole_y": 27.258456472952815,
+    "probe_tl21_lens": 145.16558889076936,
+    "probe_tl22_lens": -149.3904083316036,
+    "condenser_lens_3/physical-pack-2": -3.9457091445627763,
+    "mini_condenser/physical-pack-3": 141.76765047045106,
+    "objective_lens/physical-pack-4": -11.95843905395067,
+    "objective_lens/physical-pack-5": -11.95843905395067,
+    "adapter_lens": -7.247842054158624,
+    "probe_tl12_lens": -93.76508393741487,
+    "probe_hpc_hexapole_x": -35.7686138892728,
+    "probe_hpc_hexapole_y": 13.930060314959624,
+    "qpolx": 0.017239692481379947,
+    "qpoly": -0.006907111982159983
   }
 }

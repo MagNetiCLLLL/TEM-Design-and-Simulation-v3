@@ -1,4 +1,4 @@
-"""Measure a dual-gap Normal beam from two complete, audited transport runs."""
+"""Measure a dual-gap Normal beam from two or three audited transport runs."""
 from __future__ import annotations
 
 import argparse
@@ -17,15 +17,16 @@ else:
     from normal_default_wave import _audit_modes
 
 
-def validate_source(source, runs):
+def validate_source(source, runs, *, extended=False):
     """Check the full tip current and the averaging rule at both physical stops."""
     same = ("source_sha256", "solution_sha256", "electrode_request_sha256", "sample_z_mm",
             "field_sha256", "relay_sha256", "emitted")
-    if (len(runs) != len(nw.DUAL_SEEDS) or len(source["runs"]) != len(runs)
+    seeds = nw.EXTENDED_DUAL_SEEDS if extended else nw.DUAL_SEEDS
+    if (len(runs) != len(seeds) or len(source["runs"]) != len(runs)
             or any(any(row[k] != runs[0][k] for k in same) for row in runs)
             or any(not np.isclose(row["emitted_nA"], runs[0]["emitted_nA"], rtol=1.e-12, atol=0.)
                    for row in runs)
-            or [r["source_sampling"]["seed"] for r in runs] != list(nw.DUAL_SEEDS)
+            or [r["source_sampling"]["seed"] for r in runs] != list(seeds)
             or len({r["source_sampling"]["gun_cache_sha256"] for r in runs}) != len(runs)
             or any(r["C2_transmitted"] != r["sample"] or r["sample"] > r["gun_exit"]
                    or not 0. < r["sample_nA"] <= r["gun_exit_nA"] <= r["emitted_nA"] for r in runs)
@@ -36,18 +37,19 @@ def validate_source(source, runs):
         raise ValueError("Incompatible or incorrectly weighted dual-gap populations")
 
 
-def solve(folder, relay, output, *, unrotated=False):
+def solve(folder, relay, output, *, unrotated=False, extended=False):
     if output.exists():
         raise FileExistsError(output)
-    rays, row = nw.pool(folder, relay, dual_gap=True, unrotated=unrotated)
+    seeds = nw.EXTENDED_DUAL_SEEDS if extended else nw.DUAL_SEEDS
+    rays, row = nw.pool(folder, relay, dual_gap=True, unrotated=unrotated, extended=extended)
     if unrotated:
         row.update(geometry="split_return",
-                   scope="Source-only sensitivity check, original azimuths and weights from the same two "
+                   scope="Source-only sensitivity check, original azimuths and weights from the same "
                          "scrambles. Alternate fit orders and sampling.")
         return nw.evaluate(output, rays, row, "split_return", alternate=True, audit_modes=_audit_modes)
-    runs = [load_profile(folder/str(seed)/"result.json") for seed in nw.DUAL_SEEDS]
+    runs = [load_profile(folder/str(seed)/"result.json") for seed in seeds]
     source = row["source"]
-    validate_source(source, runs)
+    validate_source(source, runs, extended=extended)
     output.mkdir(parents=True)
     first = runs[0]
     row.update(geometry="split_return", current_A=first["illumination"]["current_A"],
@@ -61,7 +63,7 @@ def solve(folder, relay, output, *, unrotated=False):
     rays["entrance_z_m"] = .860
     np.savez_compressed(output/"landings.npz", **rays)
     row["landings_sha256"] = nw._sha(output/"landings.npz")
-    plan = dict(first["illumination"], count=source["count"], seed=None, seeds=list(nw.DUAL_SEEDS))
+    plan = dict(first["illumination"], count=source["count"], seed=None, seeds=list(seeds))
     report = {k:first[k] for k in ("source_sha256", "solution_sha256", "electrode_request_sha256",
                                   "field_sha256", "sample_z_mm", "emitted_nA")}
     report.update(schema="dual-normal-pool-v1", illumination=plan, emitted=source["count"],
@@ -79,13 +81,34 @@ def compare(a, b):
         return (source["count"], source["base_count"], source["azimuths"], row["sample_z_mm"],
                 [(r["seed"], r["launches"], r["base_gun_exit"], r["gun_cache_sha256"]) for r in source["runs"]])
 
+    def valid_pool(row):
+        source = row["source"]
+        runs = source["runs"]
+        seeds = tuple(r["seed"] for r in runs)
+        size = nw.BASE_COUNT * nw.AZIMUTHS
+        return (seeds in (nw.DUAL_SEEDS, nw.EXTENDED_DUAL_SEEDS)
+                and len(row["validation"]) == len(seeds)
+                and source["azimuths"] == nw.AZIMUTHS
+                and source["base_count"] == nw.BASE_COUNT * len(seeds)
+                and source["count"] == size * len(seeds)
+                and len({r["gun_cache_sha256"] for r in runs}) == len(seeds)
+                and all(r["launches"] == size and 0. < r["sample_pA"] for r in runs)
+                and np.isclose(source["sample_pA"], np.mean([r["sample_pA"] for r in runs]),
+                               rtol=1.e-12, atol=0.)
+                and np.isclose(row["wave"]["sample_pA"], source["sample_pA"], rtol=1.e-12, atol=0.)
+                and (seeds == nw.DUAL_SEEDS
+                     or (source["sample"] == sum(r["sample"] for r in runs)
+                         and source["sample"] > size * len(nw.DUAL_SEEDS)
+                         and 0. < (row["wave"].get("fwhm_nm") or 0.) < np.inf)))
+
     if (sampling(a) != sampling(b) or a["field_sha256"] == b["field_sha256"]
+            or not valid_pool(a) or not valid_pool(b)
             or any(a["wave"][k] != b["wave"][k] for k in
                    ("modes", "pitch_nm", "pixels", "map_order", "phase_order", "chromatic_order"))
             or any(r["geometry"] != "split_return" or r["foil_diameter_um"] != 100.
                    or r["source"]["sample"] <= 2_000_000 or r["wave"]["modes"] != 128
                    or any(len(v["waists_mm"]) != 4 for v in r["validation"]) for r in (a, b))
-            or any(abs(b[k]["alpha95_mrad"]-30.) > 1. for k in ("wave", "ray"))
+            or any(not 29. <= b[k]["alpha95_mrad"] <= 31. for k in ("wave", "ray"))
             or any(new["sample_pA"] < old["sample_pA"] for old, new in
                    zip(a["source"]["runs"], b["source"]["runs"], strict=True))):
         raise ValueError("Unmatched sources or failed Normal operating constraints")
@@ -94,6 +117,7 @@ def compare(a, b):
         w, c, ab = row["wave"], row["continuous"], row["aberrations"]
         orders = ab["order_rms_nm"]
         return dict(sample_pA=w["sample_pA"], alpha95_mrad=w["alpha95_mrad"],
+                    fwhm_pm=1000.*w["fwhm_nm"] if w.get("fwhm_nm") else None,
                     d50_pm=c["d50_nm"]*1000., d95_pm=c["d95_nm"]*1000.,
                     order5_to_9_pm=1000.*float(np.linalg.norm([orders[str(k)] for k in range(5, 10)])),
                     sixfold_pm=ab["sixfold_rms_nm"]*1000.,
@@ -107,8 +131,9 @@ def compare(a, b):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("folder", type=Path, help="Parent directory containing the two seed directories")
-    parser.add_argument("relay", type=Path, help="Dual-gap configuration used in both traces")
+    parser.add_argument("folder", type=Path, help="Parent directory containing the seed directories")
+    parser.add_argument("--extended", action="store_true", help="Add seed 44879 to the two original scrambles")
+    parser.add_argument("relay", type=Path, help="Dual-gap configuration used in all traces")
     parser.add_argument("output", type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--before", type=Path, help="Wave report from matched baseline launches")
@@ -116,7 +141,7 @@ def main():
                       help="Original azimuths only, alternate grid and polynomial orders for sensitivity")
     args = parser.parse_args()
     limit_worker()
-    result = solve(args.folder, args.relay, args.output, unrotated=args.unrotated)
+    result = solve(args.folder, args.relay, args.output, unrotated=args.unrotated, extended=args.extended)
     if args.before:
         comparison = compare(load_profile(args.before), result)
         nw._save(args.output/"comparison.json", comparison)

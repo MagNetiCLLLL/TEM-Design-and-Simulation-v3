@@ -59,7 +59,7 @@ The return seat is sensitive to fit. A uniform film is an illustrative perturbat
 
 ## Initial Normal beam check
 
-The measurements and screenshots in this section document the first B excitation. See the [retuned default and its wave and detector results](dual_normal.md) for current performance.
+The measurements and screenshots in this section document the first B excitation. See the [retuned default and its wave and detector results](dual_halo.md) for current performance.
 
 The [paired transport record](data/dual_gap/transport.json) uses the same 100,000 weighted launches and the same 87,662 gun exits in both cases. The C2 opening stays at 100 µm. Among the 30 winding drives only C1 and C2 differ.
 

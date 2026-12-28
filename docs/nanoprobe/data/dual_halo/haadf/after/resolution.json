@@ -1,0 +1,249 @@
+{
+  "audit": {
+    "status": "PASS",
+    "modes": 3,
+    "pixels": 289,
+    "counts": {
+      "incident": 1388489413,
+      "unresolved": 38948,
+      "blocked": 30337,
+      "missed": 1387388586,
+      "detected": 1031542
+    },
+    "detected_pA": 0.5718728336988331
+  },
+  "line": {
+    "nominal_columns_both_local_maxima": true,
+    "midpoint_dip_relative_to_weaker_column": 0.4906666666666667,
+    "line_counts": [
+      3573,
+      4492,
+      6184,
+      8728,
+      9978,
+      8695,
+      6838,
+      5506,
+      4775,
+      4866,
+      5872,
+      8187,
+      9375,
+      8023,
+      6250,
+      4635,
+      3617
+    ],
+    "nominal_indices": [
+      4,
+      12
+    ],
+    "nominal_counts": [
+      9978,
+      9375
+    ],
+    "peak_indices": [
+      4,
+      12
+    ],
+    "peak_counts": [
+      9978,
+      9375
+    ],
+    "peak_is_local_maximum": [
+      true,
+      true
+    ],
+    "pitch_pm": 17.011569906249996,
+    "peak_position_pm": [
+      -68.046279625,
+      68.04627962500001
+    ],
+    "peak_offset_pm": [
+      0.0,
+      0.0
+    ],
+    "peak_spacing_pm": 136.09255925000002,
+    "midpoint_dip_relative_to_weaker_sampled_peak": 0.4906666666666667
+  },
+  "peaks_2d": [
+    {
+      "index_xy": [
+        4,
+        8
+      ],
+      "peak_counts": 9978,
+      "offset_xy_pm": [
+        0.0,
+        0.0
+      ],
+      "nominal_above_eight_neighbors": true
+    },
+    {
+      "index_xy": [
+        12,
+        8
+      ],
+      "peak_counts": 9375,
+      "offset_xy_pm": [
+        0.0,
+        0.0
+      ],
+      "nominal_above_eight_neighbors": true
+    }
+  ],
+  "scan_registration": {
+    "method": "vacuum-peak-v1",
+    "pitch_nm": 0.004,
+    "sampled_peak_before_xy_nm": [
+      -0.02,
+      -0.012
+    ],
+    "peak_before_xy_nm": [
+      -0.019038763966915666,
+      -0.011019728778752324
+    ],
+    "applied_shift_xy_nm": [
+      0.019038763966915666,
+      0.011019728778752324
+    ],
+    "peak_after_xy_nm": [
+      5.61145293431764e-09,
+      1.5475316558877238e-08
+    ]
+  },
+  "wave": {
+    "modes": 3,
+    "peak_xy_nm": [
+      -0.02,
+      -0.012
+    ],
+    "d50_nm": 0.1786389157075392,
+    "d95_nm": 0.6983530381989721,
+    "warnings": [
+      "Pupil support inferred from sampled directions. The physical aperture edge is unverified."
+    ]
+  },
+  "dwell_us": 1000.0,
+  "shot_seed": 4721,
+  "detector_mrad": [
+    40.00677035924852,
+    123.79381869166912
+  ],
+  "schema": "si110-haadf-resolution-v1",
+  "source": {
+    "geometry": "split_return",
+    "mode": "nano_probe",
+    "lenses_A": {
+      "C1": -7.27443176311454,
+      "C2": -1.012,
+      "C3": -3.9457091445627763,
+      "ADL": -7.247842054158624,
+      "TL22": -149.3904083316036,
+      "TL21": 145.16558889076936,
+      "TL12": -93.76508393741487,
+      "Mini": 141.76765047045106,
+      "OL": -11.95843905395067
+    },
+    "foil_diameter_um": 100.0,
+    "emitted": 100000,
+    "arrivals": 76578,
+    "sample_pA": 769.7573049180709,
+    "field_sha256": "2c51ff7cac815ce23b31342252072c69d99c120f4e5f6d3254cf11977d5b7470",
+    "landings_sha256": "2ce04ad7982c1de06e5d2bb2d3c01c5480ef00becbcc73648ed7be15f744f120"
+  },
+  "specimen_z_mm": 1599.1999974999999,
+  "thickness_nm": 0.769855772117656,
+  "energy_groups": [
+    {
+      "arrivals": 25734,
+      "sample_pA": 256.61961335386815,
+      "energy_eV": 300000.26914034627
+    },
+    {
+      "arrivals": 26518,
+      "sample_pA": 256.561700582549,
+      "energy_eV": 300000.4561630516
+    },
+    {
+      "arrivals": 24326,
+      "sample_pA": 256.5759909816538,
+      "energy_eV": 300000.92830813554
+    }
+  ],
+  "pixels": 768,
+  "pitch_nm": 0.004,
+  "multislice": {
+    "backend": "cuda-fp64",
+    "library": "cupy",
+    "version": "13.6.0",
+    "cpu_checks": [
+      {
+        "energy_eV": 300000.2691403462,
+        "positions": 757,
+        "padded_indices": [
+          104,
+          544,
+          984
+        ],
+        "l1_errors": [
+          2.0123412356523533e-15,
+          1.9306884026313356e-15,
+          2.108057500372211e-15
+        ]
+      },
+      {
+        "energy_eV": 300000.45616305125,
+        "positions": 861,
+        "padded_indices": [
+          76,
+          612,
+          1148
+        ],
+        "l1_errors": [
+          1.750993691538313e-15,
+          1.6290302506165208e-15,
+          1.8185036071164306e-15
+        ]
+      },
+      {
+        "energy_eV": 300000.92830813536,
+        "positions": 6092,
+        "padded_indices": [
+          587,
+          5507,
+          10437
+        ],
+        "l1_errors": [
+          1.9765300084079586e-15,
+          2.0261430479346194e-15,
+          1.939469443884947e-15
+        ]
+      }
+    ]
+  },
+  "nominal": {
+    "separation_pm": 136.09255925,
+    "midpoint_detected": 4775,
+    "sites": [
+      {
+        "position_pm": -68.046279625,
+        "detected": 9978,
+        "margin_over_larger_line_neighbor": 1250,
+        "excess_over_midpoint": 5203,
+        "excess_in_shot_noise_units": 42.8364679984028
+      },
+      {
+        "position_pm": 68.04627962500001,
+        "detected": 9375,
+        "margin_over_larger_line_neighbor": 1188,
+        "excess_over_midpoint": 4600,
+        "excess_in_shot_noise_units": 38.670484357246266
+      }
+    ]
+  },
+  "calibration": "PASS",
+  "camera_length_mm": 49.99999999998579,
+  "scope": "Simulated integer HAADF front-surface hits at unit efficiency. Static elastic Si, Poisson dose, axial point source after scattering, rotationally symmetric bores. Unresolved is multislice bandwidth loss. No readout noise, MTF or phonons.",
+  "scan_sha256": "943182eb3c7b5e9b5c2ade082d5f66b799a6167b80703cdfc29029db4f803baa"
+}

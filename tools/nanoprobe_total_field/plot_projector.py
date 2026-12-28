@@ -13,9 +13,8 @@ from temsim.fem import normal_default
 from temsim.fem.profiles import default_fem_profile, input_file, load_profile
 from temsim.fem.projector import trial_trace
 from temsim.fem.projector_options import plot_suffix
-from temsim.fem.ray_paths import FEMRayPaths, load_fem_ray_paths
+from temsim.fem.ray_paths import incident_lens_markers, load_fem_ray_paths, load_illumination_paths
 from temsim.fem.relay import reference
-from temsim.module_manifest import read_document
 
 if __package__:
     from .projector_trace import illumination_directory
@@ -27,10 +26,7 @@ def _incident(profile, directory):
     if directory is None:
         return load_fem_ray_paths(profile), load_profile(input_file(profile, "result"))
     report, _ = trial_trace(directory, profile)
-    with np.load(directory / "paths.npz", allow_pickle=False) as archive:
-        if str(archive["field_sha"]) != report["field_sha256"]:
-            raise ValueError("Incident field and ray history disagree")
-        return FEMRayPaths(*(archive[k] for k in ("z_mm", "xy_mm", "source_ids", "groups"))), report
+    return load_illumination_paths(directory, report), report
 
 
 def _load(folder, mode, profile, incident, z_sample, tip_xy, *, require_landings=False):
@@ -65,6 +61,17 @@ def _limit(values):
     return next(m*scale for m in (1., 1.5, 2., 3., 4., 5., 6., 8., 10., 12.) if m*scale >= 1.06*peak)
 
 
+def _tip_to_camera(rays, projected):
+    """Keep the receiver's row order, removing only the shared specimen plane."""
+    by_id = {rays.source_ids[i]: i for i in np.flatnonzero(rays.groups == 3)}
+    rows = [by_id[k] for k in projected["source_ids"]]
+    z = np.concatenate((rays.z_mm[:-1], projected["z_mm"]))
+    x = np.concatenate((rays.xy_mm[rows, :-1, 0], projected["xy_mm"][:, :, 0]), axis=1)
+    if not np.isfinite(z).all() or not (np.diff(z) > 0.).all() or not np.isfinite(x[projected["hit"]]).all():
+        raise ValueError("Discontinuous tip-to-camera trajectories")
+    return z, x
+
+
 INK, NOTE, GRID = "#112f46", "#466177", "#cbd8e0"
 COLOURS = ("#2362ae", "#008277")
 
@@ -81,7 +88,7 @@ def _rays(ax, z, x, labels, limit, colour, units):
     ax.axhline(0., lw=.8, color=GRID)
     for pos, label in labels:
         ax.axvline(pos, lw=1., ls="--", color="#91a9bd", zorder=1)
-        align = "left" if pos <= z[0]+1 else "right" if pos >= z[-1]-1 else "center"
+        align = "left" if pos <= z[0]+1 else "right" if pos >= z[-1]-1 or label == "Gun exit" else "center"
         ax.text(pos, 1.034, label, ha=align, transform=ax.get_xaxis_transform(), color=NOTE, fontsize=9)
     ax.plot(z, x.T, color=colour, alpha=.36, lw=.60, zorder=2)
 
@@ -98,37 +105,35 @@ def draw(folder, output, *, illumination=None, manifest=None, use_reference=Fals
         if illumination is None:
             raise ValueError("No illumination beside the camera projections. Supply their source with --illumination.")
     rays, report = _incident(profile, illumination)
+    if abs(rays.z_mm[0]) > 1.e-9:
+        raise ValueError("Missing gun trajectories. Retrace from the emitting tip before plotting.")
     use = rays.groups == 3
     ids, upstream = rays.source_ids[use], rays.xy_mm[use]
     tip_xy = dict(zip(ids, upstream[:, -1], strict=True))
     if not len(ids) or len(tip_xy) != len(ids):
         raise ValueError("Need unique specimen arrivals for this diagram")
-    rows = [_load(folder, mode, profile, report, rays.z_mm[-1], tip_xy, require_landings=local)
+    rows = [_load(folder, mode, profile, report, rays.z_mm[-1], tip_xy, require_landings=illumination is not None)
             for mode in ("diffraction", "imaging")]
     if set(rows[0][1]["all_ids"]) != set(rows[1][1]["all_ids"]):
         raise ValueError("The two camera settings must share one launch population")
     figure = Figure(figsize=(14, 9), facecolor="white")
-    figure.text(.058, .946, "From illumination to camera", fontsize=23, weight="bold", color=INK)
+    figure.text(.058, .946, "From emitting tip to camera", fontsize=23, weight="bold", color=INK)
     figure.text(.058, .906, f"Open beam   /   {rows[0][0]['calibration']['energy_ev']/1000:g} kV   /   "
                 f"{len(ids)} matched trajectories   /   {report['sample']:,} specimen arrivals   /   "
                 "No specimen scattering", color=NOTE, fontsize=12)
     figure.add_artist(plt_line(.058, .96, .883))
     left, width, height = .067, .701, .158
     top = figure.add_axes([left, .64, width, height])
-    figure.text(left, .843, "Incident beam", color=INK, weight="bold", fontsize=14)
+    figure.text(left, .843, "Illumination detail", color=INK, weight="bold", fontsize=14)
     figure.text(left+width, .843, f"Specimen at {rays.z_mm[-1]:,.2f} mm", ha="right", color=NOTE, fontsize=11)
-    parts = read_document(input_file(profile, "column_manifest"))["parts"]
-    names = {"condenser_lens_1": "C1", "condenser_lens_2": "C2", "condenser_lens_3": "C3",
-             "adapter_lens": "ADL", "probe_tl22_lens": "TL22", "probe_tl21_lens": "TL21",
-             "probe_tl12_lens": "TL12", "mini_condenser": "Mini"}
-    labels = [(profile["gun_exit_z_mm"]+part["optical_reference_local_z_mm"], names[part["key"]])
-              for part in parts if part["key"] in names]
+    labels = [(z, name) for z, name in incident_lens_markers(profile, report) if name != "Gun lens"]
+    wide_labels = [(z, name) for z, name in labels if name in ("Tip", "Gun exit", "C1", "C2", "C3", "ADL")]
     x = upstream[:, :, 0]*1000.
     _rays(top, rays.z_mm, x, labels, _limit([x]), "#3b637c", "µm")
     figure.text(.81, .782, "Camera hits", color=INK, fontsize=14, weight="bold")
     figure.text(.81, .751, "Each dot marks one\ntransmitted ray. Current\nuses all hit weights.\n\nCentral crop · X and Y in mm",
                 va="top", linespacing=1.38, fontsize=10, color=NOTE)
-    limit = _limit([v for _, data in rows for v in
+    limit = _limit([upstream[:, :, 0]] + [v for _, data in rows for v in
                     (data["xy_mm"][:, :, 0], data["final_mm"][data["all_hit"]]) if v.size])
     for (record, data), colour, y in zip(rows, COLOURS, (.37, .10), strict=True):
         mode = record["calibration"]["mode"]
@@ -141,11 +146,12 @@ def draw(folder, output, *, illumination=None, manifest=None, use_reference=Fals
                     f"{record['detector_rays']:,} / {record['specimen_rays']:,} hits    ·    "
                     f"{record['detector_pA']:.3f} pA", color=NOTE, ha="right", fontsize=11)
         ax = figure.add_axes([left, y, width, height])
-        labels = [(rays.z_mm[-1], "Specimen / OL"),
+        labels = [*wide_labels, (rays.z_mm[-1], "Specimen / OL"),
                   *((record["field"]["peak_z_mm"][key], key) for key in ("DL", "IL", "P1", "P2")),
                   (record["geometry"]["planes_mm"]["projection_chamber_dpa_aperture"], "DPA"),
                   (data["z_mm"][-1], "Camera")]
-        _rays(ax, data["z_mm"], data["xy_mm"][:, :, 0], labels, limit, colour, "mm")
+        z, x = _tip_to_camera(rays, data)
+        _rays(ax, z, x, labels, limit, colour, "mm")
         camera = figure.add_axes([.815, y, .135, height])
         camera.set_aspect("equal")
         camera.set_facecolor("#f5f8fb")
@@ -160,7 +166,7 @@ def draw(folder, output, *, illumination=None, manifest=None, use_reference=Fals
         hits = data["final_mm"][data["all_hit"]]
         camera.scatter(*hits.T, color=colour, s=4., alpha=.55, edgecolors="none")
     figure.text(left, .031, "Z from emitting tip  (mm)", color=INK, fontsize=11, weight="bold")
-    figure.text(.253, .031, "Incident lens labels mark optical references. DL, IL, P1 and P2 mark axial field peaks.",
+    figure.text(.253, .031, "C1/C2 use split gaps when installed. DL, IL, P1 and P2 mark axial field peaks.",
                 color=NOTE, fontsize=10)
     figure.savefig(output, dpi=155)
 

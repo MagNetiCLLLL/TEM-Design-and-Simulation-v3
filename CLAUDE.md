@@ -71,6 +71,7 @@ Physical geometry is shared: coils, pole pieces, yokes and other parts live in t
 - Ideal-coil providers use installed winding currents and signed multipole biases. Presets, Gaussian excitation percentages and FEM operating points cannot set those currents. Explicit edits in amperes take precedence.
 - Keep active deflector commands and gun voltage on the live components. On a method switch, `editable_steering.py` stores inactive commands under the corresponding method profile. Commands entered before the first method selection belong to that method.
 - Validate installed field inputs before starting a fresh Normal trace. Never show archived rays, detector counts or probe summaries as current results. Only explicit reference selections may open a historical design. Rebuild from `configs/physics/fem_rebuild_inputs.json` unless the user chooses another profile.
+- Present every ray diagram from the emitting tip through the gun, specimen plane and projection lenses to the final screen. Use the same electron IDs across segments. Show any magnified sections alongside the full diagram. For a different selected receiver, label its actual plane. If part of a path is missing, regenerate it before presenting the diagram.
 - Smoke tests cover `test_ideal_coil_defaults`, `test_steering_isolation`, `test_simulation_method_guards`, `test_fem_default` and `test_normal_default`. Run full discovery for changes to mode transitions or serialized state.
 
 ## Probe evaluation criteria

@@ -28,6 +28,7 @@ else:
 
 SEEDS = (67981, 86179, 62191)
 DUAL_SEEDS = (29041, 36960)
+EXTENDED_DUAL_SEEDS = (*DUAL_SEEDS, 44879)
 BASE_COUNT = 131072
 AZIMUTHS = 16
 MATCH = ("entrance", "energy_eV", "current_uA", "ray_ids", "parent_ids")
@@ -133,7 +134,7 @@ def _check_rays(rays, report):
             raise ValueError("Incomplete or reweighted entrance rotations")
 
 
-def pool(folder, relay, *, unrotated=False, dual_gap=False):
+def pool(folder, relay, *, unrotated=False, dual_gap=False, extended=False):
     """All scrambles represent the full source, so average their incident currents."""
     profile = load_profile(default_fem_profile())
     if dual_gap:
@@ -141,7 +142,9 @@ def pool(folder, relay, *, unrotated=False, dual_gap=False):
         settings = dual_gap_drives(profile, relay)
     else:
         settings = trial_currents(profile, load_profile(relay))
-    seeds = DUAL_SEEDS if dual_gap else SEEDS
+    if extended and not dual_gap:
+        raise ValueError("The extended dual-gap validation requires a B insert")
+    seeds = (EXTENDED_DUAL_SEEDS if extended else DUAL_SEEDS) if dual_gap else SEEDS
     chunks = {k: [] for k in (*MATCH, "end")}
     rows, runs = [], []
     size = BASE_COUNT*(1 if unrotated else AZIMUTHS)

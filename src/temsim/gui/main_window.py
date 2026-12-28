@@ -629,7 +629,7 @@ class MainWindow(QMainWindow):
             self.fem_page = JointFEMPage(self.workspace.ray_models)
             self.fem_page.status_changed.connect(self._fem_status_changed)
             self.fem_page.profile_changed.connect(self.workspace.set_fem_profile)
-            self.fem_page.illumination_changed.connect(self._sync_illumination)
+            self.fem_page.illumination_changed.connect(lambda: self._sync_illumination(reset_mode=True))
         self._cancel_calculations()
         if self._direct_alignment_state_token is not None or self._preset_state_token is not None:
             self._invalidate_direct_alignment()
@@ -644,9 +644,9 @@ class MainWindow(QMainWindow):
         if self._material_fields_active:
             self.status_label.setText(text)
 
-    def _sync_illumination(self):
+    def _sync_illumination(self, *, reset_mode=False):
         mode = self.fem_page.illumination_mode if self._material_fields_active else None
-        self.workspace.illumination_bar.sync(self.state, mode)
+        self.workspace.illumination_bar.sync(self.state, mode, reset_mode=reset_mode)
         trial = self.fem_page.trial_directory if mode else None
         self.workspace.single_electron_rays.emission.set_illumination_trial(trial / "proposal.json" if trial else None)
 

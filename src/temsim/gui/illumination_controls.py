@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 
-from PySide6.QtCore import Qt, Signal, QObject, QRunnable, QThreadPool
+from PySide6.QtCore import Qt, Signal, QObject, QRunnable, QSignalBlocker, QThreadPool
 from PySide6.QtWidgets import (
     QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout,
     QHeaderView, QLabel, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
@@ -74,11 +74,11 @@ class IlluminationBar(QWidget):
         layout.addStretch()
         self._last = None
 
-    def sync(self, state, fem_mode=None):
+    def sync(self, state, fem_mode=None, *, reset_mode=False):
         method = "hard_edge_lens_fem" if fem_mode else editor_optics_mode(state)
         mode = fem_mode or condenser_mode_key(state)
         self.method.setCurrentIndex(self.method.findData(method) if method else -1)
-        if (method, mode) != self._last:
+        if reset_mode or (method, mode) != self._last:
             self.mode.setCurrentIndex(self.mode.findData(mode))
             self._last = method, mode
         self.apply.setEnabled(method is not None)
@@ -116,6 +116,25 @@ def objective_design(plan):
     if "outer_correction" in plan:
         return "C83, C90 and outer current"
     return "higher-order geometry" if "geometric_correction" in plan else "objective coil FEM"
+
+
+def geometric_screen_summary(result):
+    """Report the recorded specimen checks separately from topology and wave optics."""
+    screen = result.get("geometric_screen")
+    if not screen:
+        return ""
+    parts = [f"Si [110] · Geometric screen {screen['status']}"]
+    for key, label, unit in (("emitted", "Emitted", ""), ("d95_nm", "D95", " nm"),
+                             ("rms_radius_nm", "RMS radius", " nm"), ("alpha95_mrad", "α95", " mrad")):
+        criterion = screen["criteria"][key]
+        if criterion["status"] == "FAIL":
+            if criterion["value"] < criterion["minimum"]:
+                parts.append(f"{label} < {criterion['minimum']:g}{unit}")
+            else:
+                parts.append(f"{label} > {criterion['maximum']:g}{unit}")
+        elif criterion["status"] == "UNRESOLVED":
+            parts.append(f"{label} unavailable")
+    return " · ".join(parts)
 
 
 def wave_probe_summary(result):
@@ -253,6 +272,7 @@ class BeamReport(QDialog):
         fem = method == "hard_edge_lens_fem"
         plan = result.get("illumination", {}) if fem and result else {}
         self.wave_summary = wave_probe_summary(result) if fem and result else ""
+        self.screen_summary = geometric_screen_summary(result) if fem and result else ""
         self.resize(900, 565 if plan.get("coupled") else 500)
         layout = QVBoxLayout(self)
         self.title = QLabel(OPTICS_LABELS[method] + "   ·   Last completed trace")
@@ -300,12 +320,17 @@ class BeamReport(QDialog):
             return
         mode, column, gun, metrics = report
         self.title.setText(f"{self.title.text()}   ·   {MODES.get(mode, mode)}")
+        geometric = bool(self.wave_summary) or "d50_nm" in metrics
         stats = [("Sample current", metrics.get("sample_pA"), "pA"),
                  ("α95", metrics.get("alpha95_mrad"), "mrad"),
                  ("RMS radius", metrics.get("rms_radius_nm"), "nm"),
-                 ("Geometric D95" if self.wave_summary else "D95", metrics.get("d95_nm"), "nm"),
+                 ("Geometric D95" if geometric else "D95", metrics.get("d95_nm"), "nm"),
                  ("Tangent focus offset", (metrics.get("linear_focus") or {}).get("rms_offset_nm"), "nm")]
+        if "d50_nm" in metrics:
+            stats.insert(3, ("Geometric D50", metrics["d50_nm"], "nm"))
         details = "    ".join(f"{name}  {_value(value, unit)}" for name, value, unit in stats)
+        if self.screen_summary:
+            details += "\n" + self.screen_summary
         if self.wave_summary:
             details += "\n" + self.wave_summary
         self.metrics.setText(details + "\n" + column.get("message", "No interval history. Retrace to measure."))
@@ -404,7 +429,10 @@ class FEMIlluminationDialog(QDialog):
         if mode == "nano_probe_large_angle":
             self.count.addItems(["32768", "65536"])
         self.count.addItem("100000")
-        self.count.setCurrentText(str(normal_default.COUNT) if self.normal_default else "4096")
+        self.count.setCurrentText("4096")
+        self._count_edited = False
+        if self.normal_default:
+            self.count.currentIndexChanged.connect(self._remember_count_edit)
         self._fixed_counts = sorted({n for _, n, _, _ in _FIXED_LARGE.values() if self.count.findText(str(n)) < 0})
         self._count_before_fixed = None
         layout.addRow("Emitted rays", self.count)
@@ -412,7 +440,8 @@ class FEMIlluminationDialog(QDialog):
         self.seed.setRange(0, 2**31-1)
         if mode == "nano_probe":
             self.seed.setValue(normal_default.SEED)
-        self.seed.setToolTip("Use the same ray count and seed to compare fixed-current fits on the same launches.")
+        first_seed = "Each additional launch batch uses the next seed. " if self.normal_default else ""
+        self.seed.setToolTip(first_seed + "Use the same ray count and seed to compare fixed-current fits on the same launches.")
         layout.addRow("Launch seed", self.seed)
 
         def drive(lens):
@@ -493,8 +522,15 @@ class FEMIlluminationDialog(QDialog):
         self.focus.currentIndexChanged.connect(self._update)
         self._defaults()
 
+    def _remember_count_edit(self):
+        # Preserve a deliberately matched launch set when comparing Normal designs.
+        self._count_edited = True
+
     def _defaults(self):
         choice = self.design.currentData()
+        if self.normal_default and not self._count_edited:
+            with QSignalBlocker(self.count):
+                self.count.setCurrentText(str(normal_default.COUNT) if choice == normal_default.DESIGN else "4096")
         if choice in _FIXED_LARGE:
             if self._count_before_fixed is None:
                 self._count_before_fixed = self.count.currentText()

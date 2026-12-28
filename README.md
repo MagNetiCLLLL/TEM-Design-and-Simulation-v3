@@ -2,7 +2,7 @@
 
 A PySide6 workbench for TEM and STEM instrument design, electron optics and specimen simulations. Start with [the documentation index](docs/README.md) for the FEM model and Nanoprobe studies.
 
-**Hard-Edge Lens FEM opens in Nanoprobe Normal · Sixfold and halo.** The GUI preview and backend use the same 100 µm C2 aperture, angular sampling and absolute tip currents. Select **Retrace 4,096 particles** to recalculate from the emitter. See [how to reproduce and check the default](docs/hard_edge_lens_fem.md#reproduce-the-default-normal-beam).
+**Hard-Edge Lens FEM opens in Nanoprobe Normal · Sixfold and halo.** The GUI preview and backend use the same 100 µm C2 aperture, angular sampling and absolute tip currents. Select **Retrace 100,000 particles** to recalculate from the emitter. See [how to reproduce the default](docs/hard_edge_lens_fem.md#reproduce-the-default-normal-beam) and the [geometric, wave and Si [110] checks](docs/nanoprobe/normal_default_100k.md).
 
 Use [coordinated C1/C2 control](docs/nanoprobe/installed_c12.md) to adjust the original shared-gap assembly. In **Hard-Edge Lens FEM → Apply mode…**, choose **Installed · coordinated C1/C2**. The beam report shows the fitted currents and weighted waist positions.
 

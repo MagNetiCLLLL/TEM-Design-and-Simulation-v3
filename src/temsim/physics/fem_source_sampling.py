@@ -21,6 +21,13 @@ INWARD_PER_NM = 3.02e-4  # momentum in units of m_e c, per nm of tip radius
 BAND_EDGES = (4.0e-5, 7.0e-5, 1.5e-4)
 
 
+def angular_budgets(count):
+    """Partition an exact launch count into complete independent scrambled Sobol nets."""
+    if type(count) is not int or count < 16 or count % 16:
+        raise ValueError("Angular ray count must be a positive multiple of 16")
+    return [1 << bit for bit in reversed(range(count.bit_length())) if count & (1 << bit)]
+
+
 def _fractions(t, b):
     """CDF of |tangent + b e_radial| for a uniform local tangent azimuth."""
     # With delta measured from inward, squared residual is
@@ -183,7 +190,7 @@ def _linear_focus(xy_nm, slopes, weight, surface_r95):
                 d95_offset_nm=d95_z, d95_nm=2*best)
 
 
-def landing_metrics(end, current_uA, parent_ids):
+def landing_metrics(end, current_uA, parent_ids, *, project_focus=True):
     """Current-weighted geometric metrics at the single specimen plane."""
     end = np.asarray(end, dtype=float)
     current = np.asarray(current_uA, dtype=float)
@@ -193,7 +200,7 @@ def landing_metrics(end, current_uA, parent_ids):
         raise ValueError("Expect finite (x,y,dx/dz,dy/dz) states with positive currents")
     if not len(current):
         return dict(sample=0, sample_pA=0., effective_rays=0., effective_source_pairs=0.,
-                    rms_radius_nm=None, d95_nm=None, alpha95_mrad=None, linear_focus=None)
+                    rms_radius_nm=None, d50_nm=None, d95_nm=None, alpha95_mrad=None, linear_focus=None)
     weight = current / current.sum()
     centered = end - end[0]
     centered -= weight @ centered
@@ -205,9 +212,10 @@ def landing_metrics(end, current_uA, parent_ids):
     return dict(sample=len(weight), sample_pA=float(current.sum()*1e6),
                 effective_rays=float(1/(weight @ weight)),
                 effective_source_pairs=float(1/(pair_w @ pair_w)),
-                rms_radius_nm=float(np.sqrt(weight @ radius**2)),
+                rms_radius_nm=float(np.sqrt(weight @ radius**2)), d50_nm=2*_weighted_quantile(radius, weight, .50),
                 d95_nm=2*r95, alpha95_mrad=_weighted_quantile(angles, weight, .95),
-                linear_focus=_linear_focus(centered[:, :2]*1e9, centered[:, 2:], weight, r95))
+                linear_focus=(_linear_focus(centered[:, :2]*1e9, centered[:, 2:], weight, r95)
+                              if project_focus else None))
 
 
 def budget_summary(rows):

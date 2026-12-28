@@ -41,7 +41,8 @@ def _average(raster, margin, residual_nm, weights, step_nm):
     return out
 
 
-def _exit_patterns(pupil, energy, potential, pitch_nm, offsets_nm, *, minimum_outer_mrad=None):
+def _exit_patterns(pupil, energy, potential, pitch_nm, offsets_nm, *,
+                   minimum_outer_mrad=None, scan_indices=None):
     """Yield absolutely normalized, centred diffraction bins before the projection optics."""
     import abtem
     from abtem.core.axes import UnknownAxis
@@ -51,6 +52,9 @@ def _exit_patterns(pupil, energy, potential, pitch_nm, offsets_nm, *, minimum_ou
     spectrum = fft.ifftshift(pupil.T / np.linalg.norm(pupil)).astype(np.complex64)
     q = fft.fftfreq(n, pitch_nm)
     xx, yy = np.meshgrid(offsets_nm, offsets_nm)
+    if scan_indices is not None:
+        # The scan grid stays in row-major [y, x] order, including its padding.
+        xx, yy = xx.ravel()[scan_indices], yy.ravel()[scan_indices]
     for start in range(0, xx.size, 8):
         block = slice(start, start + 8)
 

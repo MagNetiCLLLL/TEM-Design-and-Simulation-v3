@@ -134,7 +134,8 @@ def main(argv=None):
               and normal_default.is_reference_profile(args.profile))
     if normal:
         args.illumination = args.output / "illumination" if sampling else normal_default.preview_dir()
-    args.count = normal_default.COUNT if args.count is None else args.count
+    if args.count is None:
+        args.count = normal_default.COUNT if normal else 4096
     args.seed = normal_default.SEED if args.seed is None else args.seed
     args.variant = "illumination" if args.illumination else (args.variant or "both")
     if args.aperture_um is not None and (args.variant != "neither" or args.trace):

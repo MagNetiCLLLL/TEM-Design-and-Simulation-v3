@@ -7,12 +7,13 @@ from PySide6.QtCore import QProcess, QThreadPool
 from PySide6.QtWidgets import QApplication, QLabel
 
 from temsim.fem import normal_default
+from temsim.fem.probe_screen import screen
 from temsim.fem.profiles import default_c1_fem_profile, default_fem_profile
 from temsim.gui.fem_excitation_dialog import FEMExcitationDialog
 from temsim.gui.fem_si110 import Si110Dialog
 from temsim.gui.fem_tem_camera import TEMCameraDialog
-from temsim.gui.illumination_controls import FEMIlluminationDialog
-from temsim.gui.joint_fem_page import JointFEMPage
+from temsim.gui.illumination_controls import BeamReport, FEMIlluminationDialog, IlluminationBar, fem_report
+from temsim.gui.joint_fem_page import JointFEMPage, _probe_summary
 from temsim.gui.main_window import MainWindow
 
 
@@ -28,9 +29,11 @@ class FEMDefaultTests(unittest.TestCase):
         self.addCleanup(self.page.shutdown)
         self.page.projector.mode.setCurrentIndex(3)  # Illumination only, no external worker.
         self.workspace = Mock()
+        self.workspace.illumination_bar = IlluminationBar()
+        self.addCleanup(self.workspace.illumination_bar.close)
         window = SimpleNamespace(_material_fields_active=True, state=None,
                                  fem_page=self.page, workspace=self.workspace)
-        self.page.illumination_changed.connect(lambda: MainWindow._sync_illumination(window))
+        self.page.illumination_changed.connect(lambda: MainWindow._sync_illumination(window, reset_mode=True))
         self.preview = normal_default.preview_dir()
         self.proposal = self.workspace.single_electron_rays.emission.set_illumination_trial
 
@@ -46,10 +49,21 @@ class FEMDefaultTests(unittest.TestCase):
         self.assertEqual(page.trial_directory, self.preview, page.status.text())
         self.assertEqual(page.projector.inputs[-1], self.preview)
         self.proposal.assert_called_with(self.preview / "proposal.json")
+        result = page.result
+        self.assertEqual(result["emitted"], 100_000)
         for item in ("Default preview", "Normal sixfold", "100 µm C2", "angular_quadrature", "seed 1249",
-                     "4,096 emitted", "3,596 at gun exit", "1,422 through C2", "1,422 at specimen",
-                     "143.635 pA weighted", "4 crossovers"):
+                     "100,000 emitted", f"{result['gun_exit']:,} at gun exit",
+                     f"{result['C2_transmitted']:,} through C2", f"{result['sample']:,} at specimen",
+                     f"{result['sample_nA'] * 1000:.6g} pA weighted", "4 crossovers"):
             self.assertIn(item, page.status.text())
+        runs = result["source_sampling"]["runs"]
+        self.assertIn(f"{len(runs)} batches", page.status.text())
+        for row in runs:
+            self.assertIn(f"{row['emitted']:,} emitted · seed {row['seed']}", page.status.toolTip())
+        probe = result["geometric_probe"]
+        for key, name in (("d50_nm", "D50"), ("d95_nm", "D95"), ("rms_radius_nm", "RMS radius")):
+            self.assertIn(f"{name} {probe[key]:.4g} nm", page.probe_details.text())
+        self.assertIn(f"Geometric screen {result['geometric_screen']['status']}", page.probe_details.text())
         self.assertFalse(page.view_probe.isEnabled())
         self.assertTrue(page.fit.isEnabled())
         with patch("temsim.gui.projector_controls.QProcess.start") as launch:
@@ -61,6 +75,14 @@ class FEMDefaultTests(unittest.TestCase):
         scan = Si110Dialog(page.total_field_manifest, page.profile, page.trial_directory)
         self.addCleanup(scan.close)
         self.assertEqual(scan.arguments(), ["--illumination", str(self.preview)])
+        self.assertIn("Reusing", scan.note.text())
+        self.assertNotIn("4,096", scan.note.text())
+        self.assertEqual(scan.output, normal_default.scan_dir(), scan.status.text())
+        self.assertIn("Saved Normal scan", scan.status.text())
+        scan.seed.setValue(scan.seed.value()+1)
+        self.assertIsNone(scan.output)
+        scan.seed.setValue(4721)
+        self.assertEqual(scan.output, normal_default.scan_dir())
         with patch.object(TEMCameraDialog, "exec", return_value=False), \
                 patch("temsim.gui.fem_tem_camera._microprobe", return_value=None) as compatible:
             page.tem_camera.click()
@@ -91,9 +113,13 @@ class FEMDefaultTests(unittest.TestCase):
             self.assertIn("--legacy-reference", args)
             page._finished(1, QProcess.CrashExit)
         page._replays[default_fem_profile()] = self.preview / "unrelated-replay"
+        mode = self.workspace.illumination_bar.mode
+        mode.setCurrentIndex(mode.findData("micro_probe"))
         page.restore.click()
         self.finish_load()
+        self.assertEqual(mode.currentData(), normal_default.MODE)
         self.assertEqual(page.trial_directory, self.preview)
+        self.assertEqual(page._trial_options, (normal_default.MODE, normal_default.options()))
         with patch.object(normal_default, "verify", side_effect=ValueError("invalid preview")):
             page.start()
             self.finish_load()
@@ -118,6 +144,25 @@ class FEMDefaultTests(unittest.TestCase):
         self.addCleanup(dialog.close)
         self.assertEqual(dialog.design.currentData(), "installed")
         self.assertNotIn("--relay", dialog.arguments())
+        self.assertEqual(dialog.count.currentText(), "4096")
+
+    def test_geometric_failures_are_visible_even_when_crossovers_pass(self):
+        probe = dict(sample=50, effective_rays=23., rms_radius_nm=.08, d50_nm=.04,
+                     d95_nm=.22, alpha95_mrad=30.)
+        result = dict(schema="temsim-population-trace-v1", emitted=100_000, sample=probe["sample"],
+                      geometric_probe=probe, gun_crossovers={"status": "PASS"},
+                      relative_crossovers={"status": "PASS"})
+        result["geometric_screen"] = screen(result)
+        with patch("temsim.gui.illumination_controls.QThreadPool"):
+            report = BeamReport("hard_edge_lens_fem", result)
+        self.addCleanup(report.close)
+        report.show_data(fem_report(result), "")
+        self.assertIn("Geometric D50  0.04 nm", report.metrics.text())
+        self.assertIn("Geometric D95  0.22 nm", report.metrics.text())
+        for details in (_probe_summary(result), report.metrics.text()):
+            for label in ("Geometric screen FAIL", "D95 > 0.136 nm", "RMS radius > 0.068 nm"):
+                self.assertIn(label, details)
+            self.assertNotIn("Wave optics", details)
 
     def test_rebuild_starts_with_verified_currents_and_keeps_the_original_profile(self):
         page = self.page

@@ -55,7 +55,7 @@ class NormalSixfoldTests(unittest.TestCase):
             self.assertFalse(ui.layout().isRowVisible(widget))
         for text in ("C50", "sixth intensity harmonic", "1 nm radius", "128-channel", "geometric diameters"):
             self.assertIn(text, ui.note.text())
-        self.assertEqual((ui.count.currentText(), ui.seed.value()), ("4096", 1249))
+        self.assertEqual((ui.count.currentText(), ui.seed.value()), (str(normal_default.COUNT), 1249))
         ui.count.setCurrentText("16384")
         ui.seed.setValue(67981)
         options = ui.arguments()
@@ -72,11 +72,28 @@ class NormalSixfoldTests(unittest.TestCase):
         self.assertEqual(relay_label("nano_probe", options), "Normal sixfold and halo")
         self.assertEqual(relay_label("nano_probe", ui.arguments()), "Normal C50 and objective focus")
 
+    def test_only_the_default_normal_design_uses_the_larger_launch_set(self):
+        ui = self.dialog()
+        self.assertEqual(ui.count.currentText(), "100000")
+        for choice in ("normal_focus", "normal_geometry", "installed", "coupled", "split", "relay"):
+            with self.subTest(design=choice):
+                ui.design.setCurrentIndex(ui.design.findData(choice))
+                self.assertEqual(ui.count.currentText(), "4096")
+                args = ui.arguments()
+                self.assertEqual(args[args.index("--count")+1], "4096")
+                ui.design.setCurrentIndex(ui.design.findData("normal_sixfold"))
+                self.assertEqual(ui.arguments(), normal_default.options())
+        ui.count.setCurrentText("4096")
+        ui.design.setCurrentIndex(ui.design.findData("normal_focus"))
+        ui.design.setCurrentIndex(ui.design.findData("normal_sixfold"))
+        self.assertEqual(ui.arguments(), normal_default.options(count=4096))
+
     def test_sixfold_loads_only_for_normal_and_independently_of_the_prior_relay(self):
         for mode in ("nano_probe_large_angle", "micro_probe"):
             ui = self.dialog(mode)
             self.assertEqual(ui.design.findData("normal_sixfold"), -1)
             self.assertEqual(ui.design.currentData(), "coupled")
+            self.assertEqual(ui.count.currentText(), "4096")
         for trial in (FileNotFoundError(), self.trial | {"reference": {}}, self.trial | {"current_A": {}}):
             ui = self.dialog(trial=trial)
             self.assertEqual(ui.design.findData("normal_sixfold"), -1)

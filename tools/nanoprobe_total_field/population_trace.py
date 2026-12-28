@@ -19,7 +19,7 @@ from temsim.optics.relative_crossovers import fem_relative_crossover_report, gun
 from temsim.physics.bore_interpolation import inner_coefficients
 from temsim.physics.fei_tip_transport import transport
 from temsim.physics.fem_column_geometry import column_landmarks, foil_intervals
-from temsim.physics.fem_source_sampling import landing_metrics
+from temsim.physics.fem_source_sampling import angular_budgets as _budgets, landing_metrics
 from temsim.physics.joint_fem_column import POLAR_INTERPOLATION, _trace_column, column_inputs
 
 if __package__:
@@ -30,13 +30,6 @@ else:
     from sampling_study import prepare_launches
 
 GUN_STEP_SCALE = .5
-
-
-def _budgets(count):
-    """Exact non-power-of-two sizes use complete independent scrambled Sobol nets."""
-    if type(count) is not int or count < 16 or count % 16:
-        raise ValueError("Angular ray count must be a positive multiple of 16")
-    return [1 << bit for bit in reversed(range(count.bit_length())) if count & (1 << bit)]
 
 
 def _gun(phase, weights, electric, magnetic, stops, exit_m, *, record):

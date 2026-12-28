@@ -66,13 +66,22 @@ class SourceSamplingTests(unittest.TestCase):
         values = landing_metrics(end, np.full(4, .000025), np.array([3, 3, 5, 5]))
         self.assertAlmostEqual(values["sample_pA"], 100.)
         self.assertAlmostEqual(values["rms_radius_nm"], 1.)
+        self.assertAlmostEqual(values["d50_nm"], 2.)
         self.assertAlmostEqual(values["d95_nm"], 2.)
         self.assertAlmostEqual(values["alpha95_mrad"], np.arctan(.02)*1000)
         self.assertEqual(values["effective_rays"], 4.)
         self.assertEqual(values["effective_source_pairs"], 2.)
         empty = landing_metrics(np.empty((0, 4)), np.empty(0), np.empty(0, dtype=int))
         self.assertIsNone(empty["d95_nm"])
+        self.assertIsNone(empty["d50_nm"])
         self.assertIsNone(empty["linear_focus"])
+
+    def test_d50_and_d95_use_absolute_current_around_the_same_centroid(self):
+        end = np.zeros((4, 4))
+        end[:, 0] = np.array([-1, 1, -4, 4])*1e-9
+        metrics = landing_metrics(end, [42., 42., 8., 8.], [0, 0, 1, 1])
+        self.assertAlmostEqual(metrics["d50_nm"], 2.)
+        self.assertAlmostEqual(metrics["d95_nm"], 8.)
 
     def test_linear_focus_separates_rms_and_d95_on_identical_rays(self):
         # 96% comes to a point at +100 nm. A symmetric halo comes to a

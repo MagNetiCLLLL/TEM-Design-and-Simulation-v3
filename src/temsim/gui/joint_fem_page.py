@@ -43,18 +43,23 @@ def _trial_excitation(plan):
 
 def _probe_summary(result, shared_gap=False):
     """Keep geometric landings, reconstructed wave widths and calibration distinct."""
-    from temsim.gui.illumination_controls import objective_design, wave_probe_summary
+    from temsim.gui.illumination_controls import geometric_screen_summary, objective_design, wave_probe_summary
     metrics = result.get("geometric_probe")
     if not metrics:
         return "Archived trace. Retrace for current interpolation and sampling diagnostics."
     if not metrics["sample"]:
         return "No particles reached the specimen."
+    d50 = f"D50 {metrics['d50_nm']:.4g} nm   " if metrics.get("d50_nm") is not None else ""
     lines = [
-        f"Specimen geometry   RMS radius {metrics['rms_radius_nm']:.4g} nm   "
+        f"Specimen geometry   RMS radius {metrics['rms_radius_nm']:.4g} nm   {d50}"
         f"D95 {metrics['d95_nm']:.4g} nm   α95 {metrics['alpha95_mrad']:.4g} mrad   "
-        f"Effective rays {metrics['effective_rays']:.2f} of {metrics['sample']:,}   "
-        "Sampling convergence unverified."
+        f"Effective rays {metrics['effective_rays']:.2f} of {metrics['sample']:,}"
     ]
+    screen = geometric_screen_summary(result)
+    if screen:
+        lines.append(screen + "   ·   Sampling convergence unverified.")
+    else:
+        lines[0] += "   Sampling convergence unverified."
     wave = wave_probe_summary(result)
     if wave:
         lines.append(wave)
@@ -217,7 +222,8 @@ class JointFEMPage(QWidget):
         self.working_point.setMinimumContentsLength(12)
         reference = default_fem_profile()
         if normal_default.is_reference_profile(reference):
-            self.working_point.addItem("Default  |  Nanoprobe Normal · Sixfold and halo", None)
+            self.working_point.addItem(f"Default  |  Nanoprobe Normal · Sixfold and halo · "
+                                       f"{normal_default.COUNT:,} rays", None)
             self.working_point.addItem("Legacy reference  |  Original currents · 100,000 rays", str(reference))
         else:
             self.working_point.addItem("Nanoprobe Normal", str(reference))
@@ -684,6 +690,11 @@ class JointFEMPage(QWidget):
         sampling = report.get("source_sampling", {})
         method = sampling.get("method") if isinstance(sampling, dict) else sampling
         population = f"{method} · seed {plan['seed']} · " if method and "seed" in plan else ""
+        runs = sampling.get("runs", []) if isinstance(sampling, dict) else []
+        if default and len(runs) > 1:
+            population = f"{method} · base seed {plan['seed']} · {len(runs)} batches · "
+            excitation += "\nLaunch batches\n" + "\n".join(
+                f"{row['emitted']:,} emitted · seed {row['seed']}" for row in runs)
         waists = sum(len(row["waist_z_mm"]) for row in column["intervals"].values())
         status = (
             f"{source} · {MODES[mode]} · {design} · "

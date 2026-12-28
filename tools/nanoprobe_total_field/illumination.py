@@ -43,7 +43,7 @@ def trace(profile, mesh, table, rays, foil, output):
                             xy_mm=paths[selected]*1000., groups=groups[selected],
                             source_ids=entering[selected], field_sha=table["field_sha"])
         ids = entering[loss == -1]
-        if mesh.get("capture_large_angle_entrance"):
+        if mesh.get("capture_large_angle_entrance") or mesh.get("capture_normal_entrance"):
             # Two observations in the field-free drift after the foil and
             # before C3. Use the actual observation spacing, in SI units.
             z = mesh["z"][observations]
@@ -89,7 +89,7 @@ def _fixed_plan(args):
         return "large_angle_higher_order", 65536, 19271
     if args.fixed_large_angle:
         return "large_angle_corrected/nano_probe_large_angle", 4096, 1249
-    return None, normal_default.COUNT, normal_default.SEED
+    return None, 4096, normal_default.SEED
 
 
 def run(args, *, flat_output=False):
@@ -201,7 +201,15 @@ def run(args, *, flat_output=False):
         (dest / "proposal.json").write_text(json.dumps(plan, indent=2, allow_nan=False), encoding="utf-8")
         if args.propose_only:
             continue
+        # Record the unmodified pre-C3 drift for the wave calculation without
+        # selecting the experimental Large Angle trajectory integrator.
+        mesh["capture_normal_entrance"] = (mode == normal_default.MODE and relay is not None
+                                            and relay.resolve() == normal_default.relay_path().resolve())
         report = trace(profile, mesh, trial, rays, foil, dest)
+        if mode == normal_default.MODE:
+            from temsim.fem.probe_screen import screen
+            report["geometric_screen"] = screen(report, mode)
+            print("Si [110] geometric screen", report["geometric_screen"]["status"], flush=True)
         report["illumination"] = plan
         report["landings_sha256"] = hashlib.sha256((dest / "landings.npz").read_bytes()).hexdigest()
         selected = report[MODE_REPORT[mode]]
@@ -279,12 +287,8 @@ def parse_args(argv=None):
     parser.add_argument("--propose-only", action="store_true")
     args = parser.parse_args(argv)
     folder, count, seed = _fixed_plan(args)
-    if args.count is None:
-        args.count = count
     if args.seed is None:
         args.seed = seed
-    if args.count < 16 or args.count % 16 or args.seed < 0:
-        parser.error("Use a positive multiple of 16 launches and a non-negative seed")
     if args.reference and (args.relay or args.split or args.coupled or folder):
         parser.error("--reference is for installed excitation without a relay or automatic design")
     if (args.mode == [normal_default.MODE] and normal_default.is_reference_profile(args.profile)
@@ -293,6 +297,12 @@ def parse_args(argv=None):
         args.relay = normal_default.relay_path()
         if args.aperture_um is None:
             args.aperture_um = normal_default.APERTURE_UM
+    if args.count is None:
+        use_normal = (args.mode == [normal_default.MODE] and args.relay is not None
+                      and args.relay.resolve() == normal_default.relay_path().resolve())
+        args.count = normal_default.COUNT if use_normal else count
+    if args.count < 16 or args.count % 16 or args.seed < 0:
+        parser.error("Use a positive multiple of 16 launches and a non-negative seed")
     if folder and (
             args.mode != ["nano_probe_large_angle"] or args.split or args.manual
             or args.coupled or args.current or args.relay or args.propose_only or args.focus_lens

@@ -1,0 +1,243 @@
+{
+  "schema": "normal-100k-validation-v1",
+  "field_sha256": "3edf8aa31e77fe8e8c244dc99cffb02ed1da8f9a0e8b755d3954e2d6f7ca4fb5",
+  "geometric_screen": {
+    "schema": "temsim-probe-screen-v1",
+    "mode": "nano_probe",
+    "status": "FAIL",
+    "criteria": {
+      "emitted": {
+        "value": 100000,
+        "minimum": 100000,
+        "maximum": 100000,
+        "status": "PASS"
+      },
+      "d95_nm": {
+        "value": 0.4363561479512872,
+        "minimum": 0.0,
+        "maximum": 0.136,
+        "status": "FAIL"
+      },
+      "rms_radius_nm": {
+        "value": 0.11228628492332345,
+        "minimum": 0.0,
+        "maximum": 0.068,
+        "status": "FAIL"
+      },
+      "alpha95_mrad": {
+        "value": 29.690545884437718,
+        "minimum": 27.0,
+        "maximum": 33.0,
+        "status": "PASS"
+      }
+    },
+    "statistics": {
+      "sample": 34316,
+      "sample_pA": 137.10547791101777,
+      "effective_rays": 9388.564708631724,
+      "effective_source_pairs": 316.1187510636235
+    },
+    "gun_status": "PASS",
+    "column_status": "PASS",
+    "topology_status": "PASS",
+    "conjugacy_status": "UNRESOLVED",
+    "imaging_status": "UNRESOLVED",
+    "scope": "Status covers the emitted population and current-weighted geometric probe at the specimen only. Crossover checks are separate. Conjugacy, physical probe size and imaging resolution require independent verification."
+  },
+  "probe": {
+    "sample": 34316,
+    "sample_pA": 137.10547791101777,
+    "effective_rays": 9388.564708631724,
+    "effective_source_pairs": 316.1187510636235,
+    "rms_radius_nm": 0.11228628492332345,
+    "d50_nm": 0.11141311948753523,
+    "d95_nm": 0.4363561479512872,
+    "alpha95_mrad": 29.690545884437718,
+    "linear_focus": {
+      "rms_offset_nm": 0.7289573876760443,
+      "rms_radius_nm": 0.11116596295819867,
+      "d95_offset_nm": 0.5662683904330956,
+      "d95_nm": 0.4307992143105639
+    }
+  },
+  "geometry": {
+    "energy_sigma_eV": 0.33513140442037787,
+    "screen_radius_nm": 0.068,
+    "outside_screen_radius": {
+      "current_fraction": 0.40607529775575335,
+      "current_pA": 55.67514776666139,
+      "second_moment_fraction": 0.920903259767658
+    },
+    "outside_250pm": {
+      "current_fraction": 0.032626878058112235,
+      "current_pA": 4.473323708901977,
+      "second_moment_fraction": 0.4095010824026681
+    },
+    "beyond_one_energy_sigma": {
+      "current_fraction": 0.17643421242196228,
+      "current_pA": 24.19009701396716,
+      "second_moment_fraction": 0.5681625216394568
+    },
+    "tangent_r2": 0.019855194812662513,
+    "energy_slope_incremental_r2": 0.6091791032508717,
+    "batches": [
+      {
+        "emitted": 65536,
+        "seed": 1249,
+        "arrivals": 22530,
+        "contribution_pA": 89.94745688158064,
+        "d50_nm": 0.11057627359312022,
+        "d95_nm": 0.41794299692979797
+      },
+      {
+        "emitted": 32768,
+        "seed": 1250,
+        "arrivals": 11220,
+        "contribution_pA": 44.903534916866874,
+        "d50_nm": 0.11331777724643294,
+        "d95_nm": 0.47467575999665973
+      },
+      {
+        "emitted": 1024,
+        "seed": 1251,
+        "arrivals": 350,
+        "contribution_pA": 1.4685530575159067,
+        "d50_nm": 0.1137848596371485,
+        "d95_nm": 0.2992811981403472
+      },
+      {
+        "emitted": 512,
+        "seed": 1252,
+        "arrivals": 172,
+        "contribution_pA": 0.6364014581939057,
+        "d50_nm": 0.11466374594562208,
+        "d95_nm": 0.4084047545513585
+      },
+      {
+        "emitted": 128,
+        "seed": 1253,
+        "arrivals": 36,
+        "contribution_pA": 0.12827190262746851,
+        "d50_nm": 0.08489579914757373,
+        "d95_nm": 0.3512465081616566
+      },
+      {
+        "emitted": 32,
+        "seed": 1254,
+        "arrivals": 8,
+        "contribution_pA": 0.021259694232975777,
+        "d50_nm": 0.09182650179680345,
+        "d95_nm": 0.3932072875449988
+      }
+    ]
+  },
+  "waves": {
+    "16": {
+      "sample_pA": 137.10547791101774,
+      "alpha95_mrad": 29.670858579391044,
+      "d50_nm": 0.11140958901227499,
+      "d95_nm": 0.591211243446983,
+      "min_effective_rays_per_channel": 119.8387188533942,
+      "groups_under_100_effective_rays": 0,
+      "warnings": []
+    },
+    "128": {
+      "sample_pA": 137.10547791101777,
+      "alpha95_mrad": 29.66887492254237,
+      "d50_nm": 0.11182906874008683,
+      "d95_nm": 0.5653234926777869,
+      "min_effective_rays_per_channel": 10.000000000000004,
+      "groups_under_100_effective_rays": 28,
+      "warnings": [
+        "Sparse angular sampling within an energy channel."
+      ]
+    }
+  },
+  "haadf": {
+    "audit": {
+      "status": "PASS",
+      "modes": 3,
+      "pixels": 289,
+      "counts": {
+        "incident": 247312432,
+        "unresolved": 7438,
+        "blocked": 5703,
+        "missed": 247101854,
+        "detected": 197437
+      },
+      "detected_pA": 0.10945638342112732
+    },
+    "line": {
+      "nominal_columns_both_local_maxima": false,
+      "midpoint_dip_relative_to_weaker_column": 0.6121919584954605,
+      "line_counts": [
+        461,
+        606,
+        837,
+        1263,
+        2543,
+        2999,
+        2098,
+        1250,
+        897,
+        807,
+        921,
+        1298,
+        2313,
+        2884,
+        1991,
+        1033,
+        630
+      ],
+      "nominal_indices": [
+        4,
+        12
+      ],
+      "nominal_counts": [
+        2543,
+        2313
+      ],
+      "peak_indices": [
+        5,
+        13
+      ],
+      "peak_counts": [
+        2999,
+        2884
+      ],
+      "peak_is_local_maximum": [
+        true,
+        true
+      ],
+      "pitch_pm": 17.011569906249996,
+      "peak_position_pm": [
+        -51.03470971875,
+        85.05784953125001
+      ],
+      "peak_offset_pm": [
+        17.011569906249996,
+        17.011569906249996
+      ],
+      "peak_spacing_pm": 136.09255925000002,
+      "midpoint_dip_relative_to_weaker_sampled_peak": 0.6889736477115118
+    },
+    "wave": {
+      "modes": 3,
+      "peak_xy_nm": [
+        -0.012,
+        -0.012
+      ],
+      "d50_nm": 0.12733604008300803,
+      "d95_nm": 0.5669141636592139,
+      "warnings": [
+        "Pupil support inferred from sampled directions. The physical aperture edge is unverified."
+      ]
+    },
+    "dwell_us": 1000.0,
+    "shot_seed": 4721,
+    "detector_mrad": [
+      40.00677108532641,
+      123.80294224277205
+    ]
+  }
+}

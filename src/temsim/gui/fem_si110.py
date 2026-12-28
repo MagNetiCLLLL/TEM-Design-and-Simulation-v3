@@ -10,6 +10,7 @@ from PySide6.QtGui import QDesktopServices, QPixmap
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
 from temsim.branding import application_cache_root
+from temsim.fem import normal_default
 from temsim.fem.profiles import load_profile
 from temsim.fem.projector_options import check_projector_model
 from temsim.fem.relay import reference
@@ -88,9 +89,7 @@ class Si110Dialog(QDialog):
         self.material.currentIndexChanged.connect(self._reset)
         model.addWidget(QLabel("Projector"))
         model.addWidget(self.material)
-        self.note = QLabel("17 × 17 static Si · elastic multislice · Poisson arrivals · ideal HAADF. "
-                           "The projector is calibrated in diffraction mode at the annulus. "
-                           "New traces use 4,096 launches. Broad probes may exceed the wave grid.")
+        self.note = QLabel()
         self.note.setWordWrap(True)
         model.addWidget(self.note, 1)
         self.picture = QLabel()
@@ -125,7 +124,17 @@ class Si110Dialog(QDialog):
         if model != "linear":
             self.status.setText(self.material.notice())
         variant = self.variant.currentData()
-        if variant in ("archived", "neither") and self._detector_args() == self.material.arguments():
+        source = ("Reusing the saved specimen arrivals." if variant in ("illumination", "archived")
+                  else "New traces use 4,096 launches.")
+        self.note.setText("17 × 17 static Si · elastic multislice · Poisson arrivals · ideal HAADF. "
+                          "The projector is calibrated in diffraction mode at the annulus. "
+                          f"{source} Broad probes may exceed the wave grid.")
+        if (variant == "illumination" and self.trial == normal_default.preview_dir()
+                and model == "linear" and not self._detector_args()):
+            example = normal_default.scan_dir()
+            if (example / "si110.npz").is_file():
+                self._show(example / "si110.npz", example / "si110.png", "Saved Normal scan")
+        elif variant in ("archived", "neither") and self._detector_args() == self.material.arguments():
             data = bundled_root() / "docs/nanoprobe/data"
             if model != "linear":
                 data = data / "projector_bh" / model
@@ -152,8 +161,7 @@ class Si110Dialog(QDialog):
                     or meta["variant"] != ("both" if selected == "archived" else selected)):
                 raise ValueError("The scan belongs to another FEM design")
             if selected == "illumination":
-                if meta["field_sha256"] != load_profile(self.trial / "result.json")["field_sha256"]:
-                    raise ValueError("The illumination trial has changed")
+                normal_default.check_scan_source(self.trial, archive.parent, meta)
             if selected == "neither" and meta["beam_selection"].get("insert_um") != 60.:
                 raise ValueError("Unexpected C2 insert")
             if selected in ("archived", "both", "neither"):
@@ -169,7 +177,8 @@ class Si110Dialog(QDialog):
                 raise ValueError("Cannot read scan plot")
             dip = meta["midpoint_dip_relative_to_weaker_column"]
             contrast = f"midpoint dip {dip:.1%}" if dip is not None else "dip unavailable"
-            outcome = "two local maxima" if meta["nominal_columns_both_local_maxima"] else "columns unresolved"
+            outcome = ("two local maxima at nominal columns" if meta["nominal_columns_both_local_maxima"]
+                       else "peak test at nominal columns failed")
             warning = " ".join(meta["wave"].get("warnings", []))
             count = meta["emitted"]
             if selected == "archived" and count != 100000:
@@ -178,7 +187,7 @@ class Si110Dialog(QDialog):
             angles = meta["detector_mrad"]
             active = (f"Accepted range {angles[0]:.2f}–{angles[1]:.2f} mrad"
                       if angles else "No transmitted channels reach HAADF")
-            self.status.setText(f"{label} · {count:,} launched · {meta['sample_pA']:.4g} pA · "
+            self.status.setText(f"{label} · {count:,} launched · {meta['sample_pA']:.6g} pA · "
                                 f"{active} · {outcome} · {contrast}\n"
                                 f"{totals['detected']:,} hits from {totals['incident']:,} electrons · "
                                 f"{totals['blocked']:,} blocked · {totals['missed']:,} missed · "

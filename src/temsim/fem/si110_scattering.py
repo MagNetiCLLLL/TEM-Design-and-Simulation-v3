@@ -46,6 +46,11 @@ def radius_groups(n):
     return squared, labels.ravel()
 
 
+def _used_offsets(mix):
+    """Keep every padded position contributing to at least one dwell, in scan order."""
+    return np.flatnonzero(mix.getnnz(axis=0))
+
+
 def exit_modes(rays, specimen_builder, *, samples=17, bins=3, pixels=512, pitch_nm=.004):
     """Yield a positive probability table [scan y, scan x, outgoing momentum radius]."""
     import abtem
@@ -55,18 +60,23 @@ def exit_modes(rays, specimen_builder, *, samples=17, bins=3, pixels=512, pitch_
     for pupil, info, residual, weights, potential, shifts, margin in _mode_grids(
             modes, atoms, thickness, samples, pixels, pitch_nm, step):
         mix = translation_matrix(samples, margin, residual, weights, step)
+        # Empty columns are padding only. No small-weight threshold is used.
+        used = _used_offsets(mix)
+        mix = mix[:, used]
+        print(f"Multislice positions with nonzero weight: {len(used)}/{len(shifts)**2}", flush=True)
         # Only occupied rings inside the propagation bandwidth need storage.
         # Keep the tiny out-of-band tail in the missing-flux budget.
         raster = None
         offset = 0
-        for pattern, cutoff in _exit_patterns(pupil, info["energy_eV"], potential, pitch_nm, shifts):
+        for pattern, cutoff in _exit_patterns(pupil, info["energy_eV"], potential, pitch_nm, shifts,
+                                              scan_indices=used):
             ax, ay = pattern.angular_sampling
             if not pattern.fftshift or not np.isclose(ax, ay) or pattern.shape[-2:] != (pixels, pixels):
                 raise ValueError("Need centred square diffraction samples on a common angular grid")
             if raster is None:
                 theta = np.sqrt(squared)*float(ax)
                 count = int(np.searchsorted(theta, cutoff, side="right"))
-                raster = np.empty((len(shifts)**2, count), dtype=float)
+                raster = np.empty((len(used), count), dtype=float)
             for wave in pattern.array:
                 histogram = np.bincount(labels, weights=wave.ravel(), minlength=len(squared))
                 raster[offset] = histogram[:count]

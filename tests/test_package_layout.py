@@ -26,8 +26,11 @@ class PackageLayoutTests(unittest.TestCase):
             for src in root.glob(pattern)
             if src.is_relative_to(root / normal) or Path(dest).is_relative_to(target)
         }
-        runtime = ("relay.json", "preview/proposal.json", "preview/result.json",
-                   "preview/paths.npz", "preview/landings.npz")
+        runtime = ("relay.json", "default_100k/proposal.json", "default_100k/result.json",
+                   "default_100k/paths.npz", "default_100k/landings.npz")
+        runtime += tuple("check_100k/haadf/" + name for name in (
+            "si110.npz", "si110.png", "si110.json", "haadf_paths.png", "audit.json", "landings.npz",
+            "particles.json", "channels/mode-1.npz", "channels/mode-2.npz", "channels/mode-3.npz"))
         self.assertEqual(shipped, {(normal / name, target / name) for name in runtime})
 
     def test_fem_imports_share_the_same_implementations(self):

@@ -1,0 +1,1038 @@
+{
+  "schema": "temsim-fem-si110-detector-v2",
+  "projection": {
+    "reference": {
+      "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+      "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+      "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+      "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+    },
+    "incident_sha256": "3edf8aa31e77fe8e8c244dc99cffb02ed1da8f9a0e8b755d3954e2d6f7ca4fb5",
+    "field": {
+      "schema": "fem-projector-field-v1",
+      "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+      "compact": false,
+      "material_model": "linear",
+      "saturation": false,
+      "linear_relative_permeability": {
+        "armco_pure_iron": 18302.818457984533
+      },
+      "scope": "Linear axisymmetric A-phi projector solve with symmetric continuation of archived 3-D OL",
+      "section_sha256": "6100cb8787d7bdf3f85c237f61a3d2ec83eb6288a50c50726a05db3d4a30b46f",
+      "mesh": {
+        "nodes_rz": [
+          150,
+          1241
+        ],
+        "relative_residuals": [
+          9.4860881667291e-12,
+          3.1768097676045004e-12,
+          7.114883499301992e-12,
+          2.251832127143982e-12,
+          8.179632415644047e-12
+        ],
+        "pitch_mm": 0.5,
+        "padding_mm": 170.0
+      },
+      "ol_centre_mm": 1599.2,
+      "ol_3d_to_rz_ratio": 1.0152587222598284,
+      "ol_overlap_mm": 1.7999999999999545,
+      "ol_overlap_max_difference_T": 0.0001567458530197164,
+      "ol_radial_overlap_max_difference_T": 0.06792107183866544,
+      "windows_mm": {
+        "OL": [
+          1588.2273271070312,
+          1610.1726728929689
+        ],
+        "DL": [
+          1756.108956434732,
+          1969.1910435652683
+        ],
+        "IL": [
+          2073.0210994446475,
+          2140.7789005553527
+        ],
+        "P1": [
+          2175.4508826877163,
+          2330.349117312284
+        ],
+        "P2": [
+          2342.5210994446475,
+          2411.2789005553527
+        ]
+      },
+      "peak_z_mm": {
+        "OL": 1599.1999974999999,
+        "DL": 1864.7366539461054,
+        "IL": 2106.9744811879395,
+        "P1": 2251.1672353190957,
+        "P2": 2376.960914027136
+      },
+      "peak_t_per_a": {
+        "OL": 0.21303254960023776,
+        "DL": 0.010114747157653398,
+        "IL": 0.046249734918543325,
+        "P1": 0.010736327255969912,
+        "P2": 0.045309186220934945
+      },
+      "packs_mm": {
+        "DL": [
+          {
+            "inner": 30.0,
+            "outer": 66.0,
+            "start": 1401.9,
+            "stop": 1491.8999999999999,
+            "turns": 360
+          }
+        ],
+        "IL": [
+          {
+            "inner": 30.0,
+            "outer": 66.0,
+            "start": 1535.9,
+            "stop": 1697.9,
+            "turns": 648
+          }
+        ],
+        "OL": [
+          {
+            "inner": 40.0,
+            "outer": 66.0,
+            "start": 946.5,
+            "stop": 1091.5,
+            "turns": 580
+          },
+          {
+            "inner": 40.0,
+            "outer": 66.0,
+            "start": 1206.9,
+            "stop": 1351.9,
+            "turns": 580
+          }
+        ],
+        "P1": [
+          {
+            "inner": 30.0,
+            "outer": 66.0,
+            "start": 1742.9,
+            "stop": 1850.9,
+            "turns": 432
+          }
+        ],
+        "P2": [
+          {
+            "inner": 30.0,
+            "outer": 66.0,
+            "start": 1918.4,
+            "stop": 2080.4,
+            "turns": 648
+          }
+        ]
+      },
+      "basis_sha256": "3b20054323388207bd5647e3716cdd026fda219c17481b99580ff7affbae35e4",
+      "radial_basis_sha256": "1f6c5150f423fde3dcd3da24118d49c12e8b9ff318bbe08757b4ce3fce629d2f",
+      "radial_step_mm": 0.25,
+      "objective_bore_mm": 2.8800001
+    },
+    "geometry": {
+      "detector": "haadf",
+      "detector_z_mm": 2594.15,
+      "sample_z_mm": 1599.1999974999999,
+      "active_shape": "annulus",
+      "inner_mm": 2.0,
+      "outer_mm": 11.0,
+      "pixels": null,
+      "pitch_um": null,
+      "retracted_upstream": [],
+      "lens_z_mm": {
+        "DL": 1896.9,
+        "IL": 2066.9,
+        "P1": 2246.9,
+        "P2": 2449.4
+      },
+      "planes_mm": {
+        "sample": 1599.2,
+        "objective_lens": 1599.2,
+        "objective_aperture": 1600.7,
+        "descan_deflector": 1686.9,
+        "image_diffraction_deflector": 1686.9,
+        "objective_stigmator": 1746.9,
+        "selected_area_aperture": 1824.4,
+        "diffraction_stigmator": 1839.4,
+        "diffraction_lens": 1896.9,
+        "intermediate_lens": 2066.9,
+        "projector_lens_1": 2246.9,
+        "projector_lens_2": 2449.4,
+        "projection_chamber_dpa_aperture": 2586.9,
+        "haadf": 2594.15,
+        "flu_screen": 2714.15,
+        "df": 2804.15,
+        "bf": 2874.15,
+        "camera": 2986.65
+      },
+      "stops": [
+        {
+          "start_mm": 1599.1999974999999,
+          "end_mm": 1601.9,
+          "radius_mm": 2.5,
+          "key": "grounded_liner"
+        },
+        {
+          "start_mm": 1601.9,
+          "end_mm": 1814.4,
+          "radius_mm": 2.88,
+          "key": "grounded_liner"
+        },
+        {
+          "start_mm": 1814.4,
+          "end_mm": 2594.15,
+          "radius_mm": 10.0,
+          "key": "grounded_liner"
+        },
+        {
+          "start_mm": 2586.8,
+          "end_mm": 2587.0,
+          "radius_mm": 6.0,
+          "key": "projection_chamber_dpa_aperture"
+        }
+      ]
+    },
+    "calibration": {
+      "schema": "fem-projector-calibration-v1",
+      "mode": "diffraction",
+      "detector": "haadf",
+      "target": 50.0,
+      "currents_a": {
+        "OL": -11.959616808673978,
+        "DL": 7.139846570159542,
+        "IL": 8.850959297896743,
+        "P1": 6.656371265482542,
+        "P2": 3.8018316470786426
+      },
+      "energy_ev": 300000.0,
+      "sample_z_mm": 1599.1999974999999,
+      "detector_z_mm": 2594.15,
+      "a": 6.086667411406288e-12,
+      "b_mm": -49.99999999998419,
+      "rotation_rad": 1.9851546021815722,
+      "k0_per_mm": -0.6064261591727361,
+      "magnification": null,
+      "camera_length_mm": 49.99999999998419,
+      "cutoff_mrad": 125.17384983803446,
+      "limiting_bore": "projection_chamber_dpa_aperture",
+      "validation": {
+        "a": -1.4247656008058206e-06,
+        "b_mm": -50.000000175688854,
+        "relative_scale_error": 3.513777047103872e-09,
+        "conjugacy_error": 1.4247656008058206e-06,
+        "tolerance": 0.001,
+        "status": "PASS",
+        "maximum_step_mm": 0.024998743781452504
+      },
+      "scope": "First-order canonical Larmor transport. Cutoff is the on-axis bore limit before the active detector. Excitations are simulation settings only."
+    },
+    "validation": {
+      "a_norm": 7.312781914775644e-06,
+      "b_norm_mm": 50.0000000235165,
+      "relative_scale_error": 4.70329997170893e-10,
+      "status": "PASS",
+      "canonical_step": 1e-08,
+      "xy_blocks": [
+        [
+          3.1121459123104222e-06,
+          -6.6175015794149425e-06
+        ],
+        [
+          6.6175015794149425e-06,
+          3.1121459123104222e-06
+        ],
+        [
+          20.13013252841137,
+          -45.76874224555711
+        ],
+        [
+          45.76874224555711,
+          20.13013252841137
+        ]
+      ]
+    }
+  },
+  "beam": "[110]",
+  "scan_x": "[001]",
+  "scan_y": "[1,-1,0]",
+  "abtem": "1.0.10",
+  "thickness_nm": 0.769855772117656,
+  "sample_pA": 137.10547791101777,
+  "column_separation_nm": 0.13609255925,
+  "pitch_nm": 0.004,
+  "pixels": 512,
+  "detector_mrad": [
+    40.00677108532641,
+    123.80294224277205
+  ],
+  "wave": {
+    "schema": "fem-pupil-diffraction-v1",
+    "sample_pA": 137.10547791101777,
+    "pixels": 512,
+    "pitch_nm": 0.0040000000000000036,
+    "modes": 3,
+    "representative_mode": 2,
+    "representative_energy_eV": 300000.9194328446,
+    "mode_diagnostics": [
+      {
+        "mode_id": 0,
+        "current_uA": 4.5701801001583484e-05,
+        "energy_eV": 300000.268441118,
+        "wavelength_nm": 0.0019687478189435136,
+        "span_eV": 0.14890216110507026,
+        "rays": 15026,
+        "effective_rays": 11362.313394713223,
+        "occupied_sectors_of_12": 12,
+        "sampled_edge_mrad": 30.786343314911395,
+        "center_inv_nm": [
+          -0.000950368846940133,
+          0.0007416473269460809
+        ],
+        "radius_inv_nm": 15.63505495148967,
+        "kde_sigma_inv_nm": 1.648763213189914,
+        "max_phase_step_rad": 0.8863477106025606,
+        "phase_order": 6,
+        "condition": 55.86228344209213,
+        "scalar_powers_xy": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            0,
+            6
+          ]
+        ],
+        "scalar_coefficients_nm": [
+          -0.031745468390948786,
+          -0.02413314037992037,
+          0.08821547632711983,
+          0.018685251266305172,
+          0.06949891017032923,
+          0.020036891393854176,
+          0.025629067192199238,
+          0.0704461298656882,
+          0.023771750023443342,
+          -0.1406192810628427,
+          -0.039372868029768256,
+          -0.25033225287030325,
+          -0.03997195272031647,
+          -0.11191093055568471,
+          0.012748163176752314,
+          -0.0041030914062840885,
+          -0.026756115587337464,
+          -0.0026330783364509887,
+          -0.03923405041672778,
+          0.000938127176336019,
+          0.10005934337847061,
+          0.09102940986469364,
+          0.06257359093205585,
+          -0.3035899672962883,
+          0.4516588183999171,
+          0.09238053259529418,
+          0.07360575956577795
+        ],
+        "residual_rms_nm": 0.011315044842415755,
+        "holdout_rms_nm": 0.011383264579964934,
+        "holdout_vector_rms_nm": 0.01121807397118424,
+        "holdout_count": 3005
+      },
+      {
+        "mode_id": 1,
+        "current_uA": 4.5696953616375275e-05,
+        "energy_eV": 300000.453457503,
+        "wavelength_nm": 0.001968747074094884,
+        "span_eV": 0.24039620155235752,
+        "rays": 12184,
+        "effective_rays": 7868.542293534466,
+        "occupied_sectors_of_12": 12,
+        "sampled_edge_mrad": 30.809316747777636,
+        "center_inv_nm": [
+          0.0021344619226043937,
+          -0.0027018914303327574
+        ],
+        "radius_inv_nm": 15.646724395754573,
+        "kde_sigma_inv_nm": 1.7541944123320747,
+        "max_phase_step_rad": 0.7193962754079664,
+        "phase_order": 6,
+        "condition": 56.537670481913324,
+        "scalar_powers_xy": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            0,
+            6
+          ]
+        ],
+        "scalar_coefficients_nm": [
+          -0.03175227925983867,
+          -0.024144519089254406,
+          0.05508376294182435,
+          0.018882629750367416,
+          0.03664133945664944,
+          0.0202850479960518,
+          0.025983631739621562,
+          0.06979987294955252,
+          0.023771638731662586,
+          -0.14021150592534115,
+          -0.04079922702365357,
+          -0.2532556267791736,
+          -0.039317416107585434,
+          -0.11274761406536776,
+          0.012770925665212979,
+          -0.00413019750525636,
+          -0.02655952730942466,
+          -0.0034407566738278053,
+          -0.03896629822759011,
+          0.0009347080313774074,
+          0.09982371636973156,
+          0.09133005548242631,
+          0.0665209209903822,
+          -0.29949327887239685,
+          0.45763963587678164,
+          0.0882264315347429,
+          0.07465850724574348
+        ],
+        "residual_rms_nm": 0.01671901305699841,
+        "holdout_rms_nm": 0.017075841341388256,
+        "holdout_vector_rms_nm": 0.016989791736728876,
+        "holdout_count": 2436
+      },
+      {
+        "mode_id": 2,
+        "current_uA": 4.5706723293059024e-05,
+        "energy_eV": 300000.9194328446,
+        "wavelength_nm": 0.001968745198150001,
+        "span_eV": 1.657269581919536,
+        "rays": 7106,
+        "effective_rays": 1345.2029427947944,
+        "occupied_sectors_of_12": 12,
+        "sampled_edge_mrad": 30.787506420545565,
+        "center_inv_nm": [
+          -0.003263799537034887,
+          -0.0019907597144448366
+        ],
+        "radius_inv_nm": 15.635666270167913,
+        "kde_sigma_inv_nm": 2.3529991038196494,
+        "max_phase_step_rad": 0.9284013691577151,
+        "phase_order": 6,
+        "condition": 61.58557673755439,
+        "scalar_powers_xy": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            0,
+            6
+          ]
+        ],
+        "scalar_coefficients_nm": [
+          -0.03158990564018223,
+          -0.024057420319512746,
+          -0.019650278021976386,
+          0.017158650734290598,
+          -0.03461560279975041,
+          0.01956305006068629,
+          0.02501102296875502,
+          0.06983007330672328,
+          0.02324154684597253,
+          -0.12713029076105728,
+          0.006341590413599976,
+          -0.2482974225894382,
+          -0.07719404773149578,
+          -0.11839137665238206,
+          0.013773449776805386,
+          -0.0028240477737975296,
+          -0.026293617346380714,
+          -0.0012449503577788832,
+          -0.039082329845836816,
+          0.0015581545554968317,
+          0.08478889954966069,
+          0.05469749125721501,
+          -0.024575937420772687,
+          -0.3624879262820869,
+          0.5137812738569353,
+          0.15762495566503726,
+          0.06924602006501628
+        ],
+        "residual_rms_nm": 0.08696456427998299,
+        "holdout_rms_nm": 0.07792128975800203,
+        "holdout_vector_rms_nm": 0.07806499400545516,
+        "holdout_count": 1421
+      }
+    ],
+    "warnings": [
+      "Pupil support inferred from sampled directions. The physical aperture edge is unverified."
+    ],
+    "reliable": false,
+    "centroid_xy_nm": [
+      4.938643912442716e-05,
+      -0.0001593697426866687
+    ],
+    "peak_xy_nm": [
+      -0.012,
+      -0.012
+    ],
+    "boundary_fraction": 0.001255976401690062,
+    "d50_nm": 0.12733604008300803,
+    "d80_nm": 0.2849493281427796,
+    "d95_nm": 0.5669141636592139,
+    "fwhm_nm": 0.04341266453555224,
+    "fwhm_min_nm": 0.04298367323186497,
+    "fwhm_max_nm": 0.043803044481435516,
+    "fwhm_x_nm": 0.04357609921498062,
+    "fwhm_y_nm": 0.04319152147985671,
+    "alpha50_mrad": 21.915925113296552,
+    "alpha95_mrad": 30.029186337033117,
+    "alpha99_mrad": 30.71336131913365,
+    "angular_axis_xyz": [
+      -7.742886972843439e-06,
+      -2.1815350922152264e-06,
+      0.9999999999676443
+    ],
+    "spectral_edge_mrad": 30.78960445440909,
+    "origin_xy_nm": [
+      0.0317620440395131,
+      0.024097381203730794
+    ],
+    "rays": 34316,
+    "effective_rays": 9388.56470863168,
+    "include_residuals": true,
+    "gauge": "Local uniform Bz, symmetric gauge about the optical axis",
+    "axial_field_T": -2.547787660993677,
+    "pupil_edge_mrad": null,
+    "sampled_edge_mrad": 30.809316747777636,
+    "edge_definition": "Largest sampled radius about each mode's current centroid"
+  },
+  "dwell_us": 1000.0,
+  "shot_seed": 4721,
+  "modes": [
+    {
+      "energy_eV": 300000.268441118,
+      "current_uA": 4.5701801001583484e-05,
+      "represented_radii": 7510,
+      "active_radii": 3866,
+      "active_mrad": [
+        40.00682434233823,
+        123.80294224277205
+      ],
+      "cutoff_mrad": 164.3827516359897,
+      "stopped_by": [
+        {
+          "key": "grounded_liner",
+          "start_mm": 1599.1999974999999,
+          "end_mm": 1601.9,
+          "radius_mm": 2.5,
+          "electrons": 0
+        },
+        {
+          "key": "grounded_liner",
+          "start_mm": 1601.9,
+          "end_mm": 1814.4,
+          "radius_mm": 2.88,
+          "electrons": 0
+        },
+        {
+          "key": "grounded_liner",
+          "start_mm": 1814.4,
+          "end_mm": 2594.15,
+          "radius_mm": 10.0,
+          "electrons": 0
+        },
+        {
+          "key": "projection_chamber_dpa_aperture",
+          "start_mm": 2586.8,
+          "end_mm": 2587.0,
+          "radius_mm": 6.0,
+          "electrons": 1949
+        }
+      ],
+      "transmitted_fraction_range": [
+        0.9996767711923757,
+        0.9999986532101416
+      ],
+      "counts": {
+        "incident": 82438880,
+        "unresolved": 2580,
+        "blocked": 1949,
+        "missed": 82367610,
+        "detected": 66741
+      },
+      "channel_sha256": "664bf106acdddda6b2a4684819c2c7f9111ec7ef7d49c29a49851904ae64e918"
+    },
+    {
+      "energy_eV": 300000.453457503,
+      "current_uA": 4.5696953616375275e-05,
+      "represented_radii": 7510,
+      "active_radii": 3866,
+      "active_mrad": [
+        40.006809206307075,
+        123.80289540363346
+      ],
+      "cutoff_mrad": 164.38268944403896,
+      "stopped_by": [
+        {
+          "key": "grounded_liner",
+          "start_mm": 1599.1999974999999,
+          "end_mm": 1601.9,
+          "radius_mm": 2.5,
+          "electrons": 0
+        },
+        {
+          "key": "grounded_liner",
+          "start_mm": 1601.9,
+          "end_mm": 1814.4,
+          "radius_mm": 2.88,
+          "electrons": 0
+        },
+        {
+          "key": "grounded_liner",
+          "start_mm": 1814.4,
+          "end_mm": 2594.15,
+          "radius_mm": 10.0,
+          "electrons": 0
+        },
+        {
+          "key": "projection_chamber_dpa_aperture",
+          "start_mm": 2586.8,
+          "end_mm": 2587.0,
+          "radius_mm": 6.0,
+          "electrons": 1997
+        }
+      ],
+      "transmitted_fraction_range": [
+        0.9994221118123967,
+        0.9999991418861675
+      ],
+      "counts": {
+        "incident": 82419540,
+        "unresolved": 2621,
+        "blocked": 1997,
+        "missed": 82346456,
+        "detected": 68466
+      },
+      "channel_sha256": "9022d98ceb5ee31bae0e0bbc368dacbf4cf0f6bdb257118136d388a40055403d"
+    },
+    {
+      "energy_eV": 300000.9194328446,
+      "current_uA": 4.5706723293059024e-05,
+      "represented_radii": 7510,
+      "active_radii": 3866,
+      "active_mrad": [
+        40.00677108532641,
+        123.80277743652046
+      ],
+      "cutoff_mrad": 164.38253280996963,
+      "stopped_by": [
+        {
+          "key": "grounded_liner",
+          "start_mm": 1599.1999974999999,
+          "end_mm": 1601.9,
+          "radius_mm": 2.5,
+          "electrons": 0
+        },
+        {
+          "key": "grounded_liner",
+          "start_mm": 1601.9,
+          "end_mm": 1814.4,
+          "radius_mm": 2.88,
+          "electrons": 0
+        },
+        {
+          "key": "grounded_liner",
+          "start_mm": 1814.4,
+          "end_mm": 2594.15,
+          "radius_mm": 10.0,
+          "electrons": 0
+        },
+        {
+          "key": "projection_chamber_dpa_aperture",
+          "start_mm": 2586.8,
+          "end_mm": 2587.0,
+          "radius_mm": 6.0,
+          "electrons": 1757
+        }
+      ],
+      "transmitted_fraction_range": [
+        0.9998949247067624,
+        0.9999974467823947
+      ],
+      "counts": {
+        "incident": 82454012,
+        "unresolved": 2237,
+        "blocked": 1757,
+        "missed": 82387788,
+        "detected": 62230
+      },
+      "channel_sha256": "29410389f3d33501676b0c8f7b848dffaeff1a4813dcdd79323b3a9725279af5"
+    }
+  ],
+  "counts": {
+    "incident": 247312432,
+    "unresolved": 7438,
+    "blocked": 5703,
+    "missed": 247101854,
+    "detected": 197437
+  },
+  "detected_pA": 0.10945638342112732,
+  "nominal_columns_both_local_maxima": false,
+  "midpoint_dip_relative_to_weaker_column": 0.6121919584954605,
+  "scope": "Simulated integer HAADF front-surface hits at unit efficiency. Static elastic Si, Poisson dose, axial point source after scattering, rotationally symmetric bores. Unresolved is multislice bandwidth loss. No readout noise, MTF or phonons.",
+  "variant": "illumination",
+  "reference": {
+    "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+    "basis_sha256": "fe0487cf94a9bd3422670c142797a17afe9f121f12a9afa7c770cfcac8813625",
+    "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+    "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+    "column_interpolation": "cartesian-taylor5-hexapole-round-flux-v3"
+  },
+  "beam_selection": {
+    "description": "installed geometry \u00b7 nano_probe \u00b7 100 \u00b5m C2"
+  },
+  "emitted": 100000,
+  "arrivals": 34316,
+  "field_sha256": "3edf8aa31e77fe8e8c244dc99cffb02ed1da8f9a0e8b755d3954e2d6f7ca4fb5",
+  "source_sampling": {
+    "method": "angular_quadrature",
+    "runs": [
+      {
+        "emitted": 65536,
+        "seed": 1249
+      },
+      {
+        "emitted": 32768,
+        "seed": 1250
+      },
+      {
+        "emitted": 1024,
+        "seed": 1251
+      },
+      {
+        "emitted": 512,
+        "seed": 1252
+      },
+      {
+        "emitted": 128,
+        "seed": 1253
+      },
+      {
+        "emitted": 32,
+        "seed": 1254
+      }
+    ]
+  },
+  "sample_z_mm": 1599.1999974999999,
+  "cif_sha256": "b41985a5ec1dd921dca85da25b32076a2b8181beea224fede741ca2d973c7ad6",
+  "landings_sha256": "798e3583f54168b9835adeada19bf8780f765a7c19083218ae18c4c492d5d141",
+  "plot_sha256": "1e93b482ec45c9de8e24acd54a3536d25f4758d270a33185a824e788708cb13d",
+  "paths_plot_sha256": "05e7462eb03641e4e09011db24448394a479e8393b4f4a375fcfe69b3bedcb5b"
+}

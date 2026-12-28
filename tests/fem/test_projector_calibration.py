@@ -1,5 +1,6 @@
 """Physical receiver and conjugacy checks for the downstream FEM calibration."""
 
+from dataclasses import replace
 import json
 from types import SimpleNamespace
 import unittest
@@ -8,14 +9,50 @@ import numpy as np
 
 from temsim.fem.profiles import default_fem_profile, load_profile
 from temsim.fem.projector import verify_projector
-from temsim.fem.projector_calibration import calibrate, transport
+from temsim.fem.projector_calibration import ProjectorTransfer, calibrate, transport
 from temsim.fem.projector_field import projector_field
 from temsim.fem.projector_geometry import projector_geometry
 from temsim.fem.projector_transport import ProjectorTransport
+from tools.nanoprobe_total_field.projector_planes import trace_pencils
 
 
 class SolenoidalTransferTests(unittest.TestCase):
     """In a constant solenoid the laboratory mechanical orbit is a helix."""
+
+    def test_intermediate_conjugates_exclude_specimen_and_calibrated_receiver(self):
+        # A=cos(z), B=sin(z). Include one exact interior node and put the
+        # final image just inside the detector's last integration step.
+        z = np.unique(np.r_[np.linspace(0., 3*np.pi+1.e-7, 500), np.pi])
+        a, b = np.cos(z), np.sin(z)
+        b[z == np.pi] = 0.
+        t = ProjectorTransfer(z, a, b, -b, a, z, 1., {}, 300000., 10., "bore", "camera")
+        self.assertEqual(len(t.intermediate_planes()["images"]), 3)
+        planes = replace(t, mode="imaging", validation={"status": "PASS"}).report()["intermediate_planes"]
+        np.testing.assert_allclose([p["z_mm"] for p in planes["images"]], np.pi*np.arange(1, 3), rtol=1.e-9)
+        np.testing.assert_allclose([p["a"] for p in planes["images"]], [-1., 1.], rtol=1.e-9)
+        np.testing.assert_allclose([p["z_mm"] for p in planes["diffraction"]],
+                                   np.pi*(np.arange(3)+.5), rtol=1.e-9)
+        np.testing.assert_allclose([p["b_mm"] for p in planes["diffraction"]], [1., -1., 1.], rtol=1.e-9)
+
+    def test_receiver_pencils_separate_object_magnification_and_angular_displacement(self):
+        def trace(states, energy_ev, *, canonical, keep):
+            self.assertTrue(canonical)
+            self.assertEqual(energy_ev, 300000.)
+            self.assertAlmostEqual(states[0, 0], 1.e-7, places=14)
+            # Apply both blocks, a rotation and a constant origin offset.
+            xy = (100000.*states[:, :2]+50.*states[:, 2:]) @ [[0., -1.], [1., 0.]]+.2
+            return SimpleNamespace(hit=np.ones(len(states), bool), final_mm=xy)
+
+        cal = dict(mode="imaging", target=100000., energy_ev=300000.)
+        tracer = SimpleNamespace(trace=trace)
+        rows = trace_pencils(tracer, cal)
+        self.assertEqual([row["canonical_mrad"] for row in rows], [0., 1., 10., 30.])
+        self.assertAlmostEqual(rows[-1]["object_scale_x"], 100000.)
+        self.assertAlmostEqual(rows[-1]["object_scale_y"], 100000.)
+        self.assertAlmostEqual(rows[-1]["equivalent_object_radius_nm"], 15.)
+        diff = trace_pencils(tracer, dict(cal, mode="diffraction", target=50.))
+        self.assertNotIn("effective_length_mm", diff[0])
+        self.assertAlmostEqual(diff[-1]["effective_length_mm"], 50.)
 
     def test_canonical_basis_handoff_rotation_and_units(self):
         z = np.linspace(0., 5., 101)

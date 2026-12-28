@@ -3,7 +3,9 @@ from copy import deepcopy
 import unittest
 
 from tools.nanoprobe_total_field.dual_normal_wave import compare, validate_source
-from tools.nanoprobe_total_field.normal_wave import DUAL_SEEDS, EXTENDED_DUAL_SEEDS
+from tools.nanoprobe_total_field.normal_wave import (
+    DUAL_SEEDS, EXTENDED_DUAL_SEEDS, FOUR_DUAL_SEEDS, dual_seeds, pool,
+)
 
 
 def beam(field):
@@ -20,7 +22,67 @@ def beam(field):
                                 outer={r:dict(current_pA=5.) for r in ("0.50", "1.00", "2.00")}))
 
 
+def four_beam(field):
+    result = beam(field)
+    src = result["source"]
+    src.update(count=8388608, sample=6400000, base_count=524288)
+    src["runs"] = [dict(src["runs"][0], seed=s, gun_cache_sha256=str(s), sample=1600000,
+                        sample_pA=770.5) for s in FOUR_DUAL_SEEDS]
+    result["validation"] = [deepcopy(result["validation"][0]) for _ in src["runs"]]
+    result["wave"]["fwhm_nm"] = .051
+    result["aberrations"]["threefold_rms_nm"] = .017
+    return result
+
+
 class DualWaveTests(unittest.TestCase):
+    def test_four_source_scrambles_share_the_same_flux_scale(self):
+        self.assertEqual(dual_seeds(), DUAL_SEEDS)
+        self.assertEqual(dual_seeds(extended=True), EXTENDED_DUAL_SEEDS)
+        self.assertEqual(dual_seeds(four=True), (29041, 36960, 44879, 52798))
+        with self.assertRaises(ValueError):
+            dual_seeds(four=True, extended=True)
+        with self.assertRaises(ValueError):
+            pool(None, None, four=True)
+        src = four_beam("B")["source"]
+        runs = [dict(source_sha256="tip", solution_sha256="sol", electrode_request_sha256="req",
+                     sample_z_mm=1599.2, field_sha256="B", relay_sha256="set", emitted_nA=15000.,
+                     emitted=r["launches"], sample=r["sample"], C2_transmitted=r["sample"],
+                     gun_exit=1800000, gun_exit_nA=10., source_sampling=r, sample_nA=.7705)
+                for r in src["runs"]]
+        validate_source(src, runs, four=True)
+        with self.assertRaises(ValueError):
+            validate_source(src, runs, extended=True)
+        with self.assertRaises(ValueError):
+            validate_source(src, runs[:-1], four=True)
+        with self.assertRaises(ValueError):
+            validate_source(dict(src, sample_pA=3082.), runs, four=True)
+        with self.assertRaises(ValueError):
+            validate_source(src, [*runs[:-1], runs[0]], four=True)
+
+    def test_four_scramble_comparison_uses_continuous_d95_and_threefold(self):
+        a, b = four_beam("first"), four_beam("second")
+        b["aberrations"]["threefold_rms_nm"] = .014
+        result = compare(a, b)
+        self.assertEqual(result["after"]["threefold_pm"], 14.)
+        self.assertEqual(result["before"]["fwhm_pm"], 51.)
+        b["continuous"]["d95_nm"] = .799
+        self.assertEqual(compare(a, b)["after"]["d95_pm"], 799.)
+        for value in (.80000001, float("nan"), 0.):
+            b["continuous"]["d95_nm"] = value
+            with self.subTest(d95=value), self.assertRaisesRegex(ValueError, "D95"):
+                compare(a, b)
+        b["continuous"]["d95_nm"] = .799
+        b["aberrations"]["threefold_rms_nm"] = float("nan")
+        with self.assertRaisesRegex(ValueError, "threefold"):
+            compare(a, b)
+
+    def test_four_scrambles_cannot_compensate_one_current_loss_with_another_gain(self):
+        a, b = four_beam("first"), four_beam("second")
+        b["source"]["runs"][0]["sample_pA"] += .25
+        b["source"]["runs"][-1]["sample_pA"] -= .25
+        with self.assertRaises(ValueError):
+            compare(a, b)
+
     def test_extended_pool_checks_the_third_scramble_and_fwhm(self):
         a = beam("first")
         src = a["source"]

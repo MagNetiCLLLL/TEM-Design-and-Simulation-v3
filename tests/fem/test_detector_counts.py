@@ -122,6 +122,33 @@ class EventArchiveTests(unittest.TestCase):
         np.testing.assert_array_equal(self.arrays["detected"], expected)
         self.assertAlmostEqual(report["detected_pA"], expected.sum()*elementary_charge*1.e18/25000.)
 
+    def test_annular_probability_does_not_rescale_missing_or_blocked_flux(self):
+        self.assertEqual(audit_channels(self.folder)["status"], "PASS")
+        for mode, accepted in [(1, .60), (2, .40)]:
+            with np.load(self.path.with_name(f"mode-{mode}.npz")) as data:
+                np.testing.assert_allclose(data["site_probability"].sum(axis=1), [.75]*3)
+                np.testing.assert_allclose(data["detected_probability"], np.full((5, 5), accepted))
+
+    def test_expected_site_flux_checked_by_independent_detector_acceptance(self):
+        self.meta["modes"][0].pop("channel_sha256")
+        self.write_scan()
+        with np.load(self.path) as archive:
+            raw = dict(archive)
+        hit = raw["detected_probability"].copy()
+        hit[2, 1] = .40
+        for key, invalid in (("detected_probability", hit), ("site_probability", raw["site_probability"]*2),
+                             ("site_probability", -raw["site_probability"])):
+            np.savez(self.path, **(raw | {key:invalid}))
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "probabilities"):
+                audit_channels(self.folder)
+        raw.pop("detected_probability")
+        np.savez(self.path, **raw)
+        with self.assertRaisesRegex(ValueError, "probabilities"):
+            audit_channels(self.folder)
+        raw.pop("site_probability")
+        np.savez(self.path, **raw)
+        self.assertEqual(audit_channels(self.folder)["status"], "PASS")
+
     def test_reject_pixel_swap_even_when_every_global_total_and_dwell_balance_is_preserved(self):
         # Emulate early archives without file digests. Swap one hit with one
         # miss between two pixels, preserving all mode and channel totals.

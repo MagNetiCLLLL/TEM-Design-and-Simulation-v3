@@ -14,7 +14,7 @@ The [Hard-Edge window survey](nanoprobe/data/window_survey.json) compares the th
 
 ## Nanoprobe Normal
 
-The [current dual-gap B working point](nanoprobe/dual_halo.md) includes a tip-to-screen FEM view, three independent source scrambles, 128-group wave probes and Si [110] HAADF counts. See the [electron gun](nanoprobe/normal_gun.md) for the exit distribution and the [previous B tune](nanoprobe/dual_normal.md) for the preceding comparison.
+The [current dual-gap B working point](nanoprobe/dual_core.md) includes complete FEM views to the screen and camera, four independent source scrambles, 128-group wave probes and Si [110] HAADF counts. See the [electron gun](nanoprobe/normal_gun.md) for the exit distribution and the [previous B tune](nanoprobe/dual_halo.md) for the preceding comparison.
 
 The [full-bandwidth Normal correction](nanoprobe/normal_geometry.md) uses the installed magnetic circuits and the 100 µm C2 opening. It compares matched 128-group wave probes, geometric orders, third and sixth harmonics, distant sidelobes and all four measured column waists.
 

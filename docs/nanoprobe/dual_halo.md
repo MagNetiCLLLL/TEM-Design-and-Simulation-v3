@@ -1,6 +1,6 @@
 # Normal B at 300 kV with a 100 µm C2 aperture
 
-[Active settings](../../configs/physics/dual_gap.json) · [Previous settings](data/dual_halo/start.json) · [Magnetic insert](dual_gap.md) · [Gun exit](normal_gun.md)
+[Current B and projector verification](dual_core.md) · [Settings used here](data/dual_core/start.json) · [Previous settings](data/dual_halo/start.json) · [Magnetic insert](dual_gap.md) · [Gun exit](normal_gun.md)
 
 The two condenser windings have independent signed currents. This refinement retains the split-return B insert, the one-piece inner tube, both outer shells and the installed objective. The magnetic model is linear, without saturation or heating. Both settings use the same 15 µA source, 1,000 / 100 / 4,000 µm apertures and specimen entrance at z = 1599.1999975 mm. Both objective packs remain in series. The optimization held chromatic phase derivatives fixed and used the full accepted energy distribution in the transport and wave checks. There is no phase plate or energy selection.
 
@@ -131,7 +131,7 @@ The separate geometric screen fails at both settings. A 644.21 pm geometric D95 
 
 ## Reproduction
 
-Use the [pinned Windows environment](../hard_edge_lens_fem.md#reproduce-the-default-normal-beam) and run the [paired verification driver](../../tools/nanoprobe_total_field/verify_dual_halo.py) from the project root. It creates a new directory, runs workers in sequence and reuses only a verified gun cache from the same seed. It leaves the raw specimen archives and detector channels available for audit. The full study uses several GB of temporary storage and is computationally expensive. The shorter `tools/verify-normal.ps1` runs the default beam and a single HAADF scan.
+For this historical three-scramble comparison use revision `5ae3910` with the [pinned Windows environment](../hard_edge_lens_fem.md#reproduce-the-default-normal-beam) and run the [paired verification driver](../../tools/nanoprobe_total_field/verify_dual_halo.py) from the project root. It creates a new directory, runs workers in sequence and reuses only a verified gun cache from the same seed. It leaves the raw specimen archives and detector channels available for audit. The full study uses several GB of temporary storage and is computationally expensive. The shorter `tools/verify-normal.ps1` runs the default beam and a single HAADF scan.
 
 ```powershell
 $py = ".\.venv\Scripts\python.exe"

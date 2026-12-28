@@ -1,6 +1,6 @@
 # Normal with the dual-gap B condenser
 
-This study records the [previous B excitation](data/dual_halo/start.json) with its two condenser currents and all 16 downstream illumination winding values. See the [next B refinement](dual_halo.md) for the current GUI and command-line replay, including the complete tip-to-screen view. The original shared-gap **tecnai** preset and Large Angle remain separate. The [mechanical section and magnetic tests](dual_gap.md) describe the insert and the linear magnetic assumption.
+This study records the [previous B excitation](data/dual_halo/start.json) with its two condenser currents and all 16 downstream illumination winding values. See the [latest B refinement](dual_core.md) for the current GUI and command-line replay, including the complete tip-to-screen view. The original shared-gap **tecnai** preset and Large Angle remain separate. The [mechanical section and magnetic tests](dual_gap.md) describe the insert and the linear magnetic assumption.
 
 ## Fixed specimen surface
 
@@ -20,7 +20,7 @@ Both runs used a 300 kV gun, the same 15 µA source distribution, the same 1,000
 
 The four retuned waists occur near 599.03, 1031.02, 1212.03 and 1502.00 mm. There is one additional crossing in the gun. Each surviving ray retains its absolute incident weight. The [GUI check](data/dual_normal/gui-check.json) compares the CPU replay with the independent validation transport. The two methods use different C3 entrance recording precision. The landing IDs, source parents, energy, absolute weights, final states and specimen axial field agree exactly.
 
-[Historical illumination view](data/dual_normal/gui-rays.png) · [Current complete ray diagram](data/dual_halo/Ray-Diagram.png)
+[Historical illumination view](data/dual_normal/gui-rays.png) · [Current complete ray diagram](data/dual_core/Ray-Diagram.png)
 
 ## Wave verification
 

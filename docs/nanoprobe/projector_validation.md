@@ -6,11 +6,11 @@ Open **Ray Diagram → Column Rays → Hard-Edge Lens FEM**. The default **Diffr
 
 ## Full Normal B ray diagram
 
-[The FEM page](data/dual_halo/Ray-Diagram.png) shows both the complete trajectory in millimetres and an enlarged view of the illumination in micrometres. Both horizontal axes give millimetres from the emitting tip. Green dashed lines in the detail plot mark measured waists. Clear **Specimen arrivals only** to inspect where additional rays were intercepted. **Illumination only** selects a diagnostic view ending at the specimen.
+[The FEM page](data/dual_core/Ray-Diagram.png) shows both the complete trajectory in millimetres and an enlarged view of the illumination in micrometres. Both horizontal axes give millimetres from the emitting tip. Green dashed lines in the detail plot mark measured waists. Clear **Specimen arrivals only** to inspect where additional rays were intercepted. **Illumination only** selects a diagnostic view ending at the specimen.
 
 The gun and column traces must share the same particle IDs, interception groups and exit coordinates at 450 mm. The projector checks the specimen landing file digest, the source IDs and coordinates at the handoff, and the weighted detector census. A trace without gun history requires a fresh launch for a full diagram. The fluorescent screen terminates the trajectory at the first active surface. The camera at 2,986.65 mm requires a separate calculation with the screen retracted.
 
-Reproduce the [screen calibration and current ledger](data/dual_halo/screen-projection.json) and GUI capture with fresh output directories. The standalone projector defaults to the camera for compatibility with existing camera workflows, so specify the screen explicitly.
+Reproduce the [screen calibration and current ledger](data/dual_core/screen-projection.json) and GUI capture with fresh output directories. The standalone projector defaults to the camera for compatibility with existing camera workflows, so specify the screen explicitly.
 
 ```powershell
 $env:PYTHONPATH = (Resolve-Path src).Path
@@ -19,15 +19,28 @@ $t = 'tools/nanoprobe_total_field'
 & $py "$t/replay.py" tmp/normal-gui
 & $py "$t/projector_trace.py" tmp/normal-screen --incident tmp/normal-gui --detector flu_screen --target 50
 & $py "$t/whole_ray_diagram.py" tmp/normal-gui tmp/normal-screen tmp/Ray-Diagram.png
+& $py "$t/projector_trace.py" tmp/normal-camera --incident tmp/normal-gui --mode imaging --detector camera --target 100000
+& $py "$t/whole_ray_diagram.py" tmp/normal-gui tmp/normal-camera tmp/Ray-Diagram-Imaging.png --imaging
 ```
 
 The main diagram follows an **open beam**. All specimen arrivals contribute to its current ledger. The plot continues the displayed subset by source ID, using the saved positions and slopes. Green trajectories hit the receiver and purple trajectories miss or intercept a stop. The reference landing file lacks an energy column, so it uses the design energy. New illumination trials retain individual energies. When the reference or geometry changes the previous projection is invalidated.
 
-![Complete Normal B trajectory from the emitting tip to the inserted screen](data/dual_halo/Ray-Diagram.png)
+![Complete Normal B trajectory from the emitting tip to the inserted screen](data/dual_core/Ray-Diagram.png)
 
 The [earlier comparison of 536 specimen arrivals](projector_modes.png) used separate upstream and downstream panels. The current `plot_projector.py` shows complete tip-to-camera paths in both diffraction and imaging, with one enlarged illumination panel.
 
 ## Two transfer conditions and three receiver settings
+
+An intermediate image need not fall in every gap. In the FEM page amber markers identify the intermediate real images of the specimen. Hover over the calibration to inspect their cumulative scales and the diffraction planes. The count of green illumination waists describes the incident beam. Even downstream, a waist of the displayed envelope alone cannot establish conjugacy.
+
+The [paired pencil measurements](data/dual_core/projector.json) check symmetric transverse object displacements along x and y and several incident momenta in the laboratory frame. The [full camera view](data/dual_core/Ray-Diagram-Imaging.png) uses the imaging currents. With those currents the IL to P1 interval contains a diffraction plane. The relay can still produce the requested 100,000× image at the camera. All distances below are measured from the emitting tip.
+
+| Mode and receiver | Intermediate specimen images in mm | Final condition |
+| --- | --- | --- |
+| Imaging, camera | 1711.986, 2099.131, 2365.001 | B ≈ 0 at 2986.65 mm |
+| Diffraction, fluorescent screen | 1711.986, 2397.223 | A ≈ 0 at 2714.15 mm |
+
+Two specimen sites at ±0.1 nm give an on-axis camera scale of 100000.0016× from continuous ray coordinates. The separation at the camera is about 20 µm, below the 28 µm pixel pitch. A ray launched from the specimen centre with normalized transverse momentum 0.030 lands 3.081 mm off centre, equivalent to 30.81 nm at the specimen. This measures the displacement of one ray. A finite-aperture image requires the full distribution of angles and energies. A passing paraxial scale check alone cannot certify image sharpness. The Si [110] STEM doublet is measured in scan coordinates using an annular detector.
 
 At the camera the objective image and diffraction pattern correspond to different conjugate planes. See [ETH Zürich on TEM imaging and diffraction](https://scopem.ethz.ch/education/EM-ken/basics_theory/TEM_image-formation/TEM-imag-diff.html). In the rotating frame the first-order detector position is A times specimen position plus B times normalized canonical transverse momentum. The specimen sits in a magnetic field, so momentum includes the vector potential. Imaging targets B = 0 and the requested magnification |A|. Diffraction targets A = 0 and the requested camera length |B|.
 

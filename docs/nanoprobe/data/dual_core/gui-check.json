@@ -1,0 +1,114 @@
+{
+  "schema": "normal-b-handoff-v1",
+  "emitted": 100000,
+  "gun_exit": 87662,
+  "C2_transmitted": 76584,
+  "sample": 76584,
+  "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+  "sample_z_mm": 1599.1999974999999,
+  "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+  "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+  "electrode_request_sha256": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+  "gun_exit_matched": 76584,
+  "identical_arrays": [
+    "ray_ids",
+    "parent_ids",
+    "current_uA",
+    "energy_eV",
+    "end",
+    "axial_field_T"
+  ],
+  "default_landings_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+  "independent_landings_sha256": "601144311a62b1e87772ffd4f5fd491f7630788432b22faffe5c9f53cd7038de",
+  "exit_archive_sha256": "a6026ec31f6b51cdc8d0953bfb8135727aa42d2f79c737023a7428147db6ae2a",
+  "source_sampling": {
+    "method": "angular_quadrature",
+    "runs": [
+      {
+        "emitted": 65536,
+        "seed": 1249
+      },
+      {
+        "emitted": 32768,
+        "seed": 1250
+      },
+      {
+        "emitted": 1024,
+        "seed": 1251
+      },
+      {
+        "emitted": 512,
+        "seed": 1252
+      },
+      {
+        "emitted": 128,
+        "seed": 1253
+      },
+      {
+        "emitted": 32,
+        "seed": 1254
+      }
+    ]
+  },
+  "gun_exit_nA": 196.24155773822832,
+  "foil_diameter_um": 100.0,
+  "waists_mm": [
+    599.0348122476,
+    1034.0196708607,
+    1212.0334743786002,
+    1502.0033808168
+  ],
+  "geometric_probe": {
+    "sample": 76584,
+    "sample_pA": 770.2469719046791,
+    "effective_rays": 12345.483739967904,
+    "effective_source_pairs": 727.8328092720903,
+    "rms_radius_nm": 0.1525537034580468,
+    "d50_nm": 0.1472038587587981,
+    "d95_nm": 0.6389265036011671,
+    "alpha95_mrad": 29.55822687745707
+  },
+  "geometric_screen": {
+    "schema": "temsim-probe-screen-v1",
+    "mode": "nano_probe",
+    "status": "FAIL",
+    "criteria": {
+      "emitted": {
+        "value": 100000,
+        "minimum": 100000,
+        "maximum": 100000,
+        "status": "PASS"
+      },
+      "d95_nm": {
+        "value": 0.6389265036011678,
+        "minimum": 0.0,
+        "maximum": 0.136,
+        "status": "FAIL"
+      },
+      "rms_radius_nm": {
+        "value": 0.15255370345804684,
+        "minimum": 0.0,
+        "maximum": 0.068,
+        "status": "FAIL"
+      },
+      "alpha95_mrad": {
+        "value": 29.558226877457127,
+        "minimum": 27.0,
+        "maximum": 33.0,
+        "status": "PASS"
+      }
+    },
+    "statistics": {
+      "sample": 76584,
+      "sample_pA": 770.2469719046791,
+      "effective_rays": 12345.483739967904,
+      "effective_source_pairs": 727.8328092720903
+    },
+    "gun_status": "PASS",
+    "column_status": "PASS",
+    "topology_status": "PASS",
+    "conjugacy_status": "UNRESOLVED",
+    "imaging_status": "UNRESOLVED",
+    "scope": "Status covers the emitted population and current-weighted geometric probe at the specimen only. Crossover checks are separate. Conjugacy, physical probe size and imaging resolution require independent verification."
+  }
+}

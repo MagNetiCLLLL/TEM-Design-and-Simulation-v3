@@ -444,6 +444,17 @@ class JointFEMPage(QWidget):
             receiver = {"flu_screen": "Fluorescent screen", "camera": "Camera", "haadf": "HAADF"}[geometry["detector"]]
             markers.append((geometry["detector_z_mm"], "Screen" if geometry["detector"] == "flu_screen" else receiver))
             self._mark_planes(self.plot, markers)
+            planes = data["calibration"].get("intermediate_planes", {})
+            for i, plane in enumerate(planes.get("images", ()), 1):
+                z = plane["z_mm"]
+                marker = pg.InfiniteLine(pos=z, angle=90, movable=False, label=f"Image {i}",
+                                         pen=pg.mkPen("#fbbf24", style=Qt.PenStyle.DashLine),
+                                         labelOpts={"position": .04, "color": "#fbbf24",
+                                                    "fill": pg.mkBrush(5, 8, 22, 185),
+                                                    "anchors": [(.5, 1)]*2})
+                marker.setToolTip(f"Paraxial specimen image {i} (B = 0) at {z:.4f} mm\n"
+                                  f"Cumulative |A| = {abs(plane['a']):,.5g} ×")
+                self.plot.addItem(marker, ignoreBounds=True)
             self.plot.setTitle(f"Ray diagram · emitting tip to {receiver} at {geometry['detector_z_mm']:,.2f} mm · "
                                f"{len(self.projection[1].source_ids)} matched rays · open beam without specimen scattering",
                                color="#cbd5e1")

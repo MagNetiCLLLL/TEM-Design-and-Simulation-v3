@@ -7,12 +7,13 @@ import unittest
 from unittest.mock import patch
 
 import numpy as np
+from scipy.constants import elementary_charge
 
 from temsim.fem import normal_default, si110_scattering
 from temsim.fem.si110 import _mode_grids
 from temsim.fem.tem_exit import silicon_110_unit
 from tools.nanoprobe_total_field import si110_image
-from tools.nanoprobe_total_field.haadf_resolution import _check_spectrum, _nominal_columns
+from tools.nanoprobe_total_field.haadf_resolution import _check_spectrum, _contrast_expectation, _nominal_columns
 
 
 class HaadfResolutionTests(unittest.TestCase):
@@ -51,6 +52,39 @@ class HaadfResolutionTests(unittest.TestCase):
         self.assertAlmostEqual(right["position_pm"], 68.)
         with self.assertRaisesRegex(ValueError, "coordinates"):
             _nominal_columns(x+.01, .136, line)
+
+    def test_expected_contrast_uses_absolute_doses_and_fixed_sites(self):
+        axis = np.linspace(-.136, .136, 17)
+        dose = elementary_charge*1.e9  # µA giving one electron per 1 ms dwell
+        meta = dict(modes=[dict(current_uA=dose*n) for n in [10000, 20000]], dwell_us=1000.)
+        p = np.zeros((17, 17))
+        p[8, [4, 8, 12]] = [.2, .1, .3]
+        q = np.zeros_like(p)
+        q[8, [4, 8, 12, 13]] = [.4, .15, .25, .45]
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder/"channels").mkdir()
+            paths = [folder/"channels"/f"mode-{i}.npz" for i in (1, 2)]
+            for path in paths:
+                np.savez(path)
+            self.assertIsNone(_contrast_expectation(folder, axis, meta))
+            np.savez(paths[0], detected_probability=p)
+            with self.assertRaisesRegex(ValueError, "Missing probabilities"):
+                _contrast_expectation(folder, axis, meta)
+            np.savez(paths[1], detected_probability=q)
+            result = _contrast_expectation(folder, axis, meta)
+            self.assertEqual(result, _contrast_expectation(folder, axis, meta))
+            np.testing.assert_allclose(result["site_means_left_mid_right"], [10000., 4000., 8000.])
+            self.assertAlmostEqual(result["midpoint_dip_relative_to_weaker_column"], .5)
+            np.testing.assert_allclose(result["nominal_margin_above_eight_neighbors"], [10000., -1000.])
+            self.assertFalse(result["nominal_columns_both_local_maxima"])
+            low, high = result["single_scan_dip_interval_95"]
+            self.assertTrue(.47 < low < .5 < high < .53)
+            for path in paths:
+                np.savez(path, detected_probability=np.zeros_like(p))
+            result = _contrast_expectation(folder, axis, meta)
+            self.assertEqual(result["defined_repeats"], 0)
+            self.assertIsNone(result["single_scan_dip_interval_95"])
 
 
 class HaadfMultisliceTests(unittest.TestCase):

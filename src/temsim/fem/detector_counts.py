@@ -105,11 +105,19 @@ def scan_detector(tracer, projection, modes, *, dwell_us=1000., seed=4721, event
         ring_counts = events.sum(axis=(0,1))
         if event_folder is not None:
             path = event_folder/f"mode-{index+1}.npz"
+            # Preserve a compact, unnormalised expectation for repeat-dose
+            # diagnostics. Keep the full channel spectra at the three fixed
+            # contrast sites so the acceptance can be independently reapplied.
+            expected = {}
+            if len(axis) % 4 == 1:
+                quarter = len(axis)//4
+                expected["site_probability"] = np.asarray(probability[2*quarter, [quarter, 2*quarter, 3*quarter]], float)
+                expected["detected_probability"] = np.sum(probability, axis=-1, where=outcome.hit, dtype=float)
             np.savez_compressed(path, electrons=events,
                                 unresolved=missing, canonical_mrad=theta, hit=outcome.hit,
                                 stop_index=outcome.stop_index, stop_z_mm=outcome.stop_z_mm,
                                 radius_mm=np.hypot(*outcome.final_mm.T),
-                                energy_eV=info["energy_eV"])
+                                energy_eV=info["energy_eV"], **expected)
         by_stop = []
         for j, (lo, hi, radius, key) in enumerate(tracer.geometry.stops):
             by_stop.append(dict(key=key, start_mm=lo, end_mm=hi, radius_mm=radius,
@@ -173,6 +181,8 @@ def _audit_mode(path, record, geometry, shape):
         theta, energy = raw["canonical_mrad"], raw["energy_eV"]
         hit, owner = raw["hit"], raw["stop_index"]
         radius, z = raw["radius_mm"], raw["stop_z_mm"]
+        site_probability = raw.get("site_probability")
+        detected_probability = raw.get("detected_probability")
     stops = geometry["stops"]
     cutoff = record["cutoff_mrad"]
     if (theta.ndim != 1 or not theta.size or theta.size != record["represented_radii"]
@@ -212,6 +222,18 @@ def _audit_mode(path, record, geometry, shape):
     if (not np.array_equal(active, hit) or observed.size != record["active_radii"]
             or bounds != record["active_mrad"] or np.any(observed >= .9*cutoff)):
         raise ValueError(f"Annular hits or angular coverage differ in {path.name}")
+    if site_probability is not None or detected_probability is not None:
+        quarter = shape[0]//4
+        if (shape != (4*quarter+1, 4*quarter+1)
+                or site_probability is None or site_probability.shape != (3, theta.size)
+                or detected_probability is None or detected_probability.shape != shape
+                or any(p.dtype.kind != "f" or not np.isfinite(p).all() or p.min() < 0. or p.max() > 1.+1.e-10
+                       for p in (site_probability, detected_probability))
+                or np.any(site_probability.sum(axis=1) > 1.+1.e-10)
+                or not np.allclose(site_probability[:, active].sum(axis=1, dtype=float),
+                                   detected_probability[2*quarter, [quarter, 2*quarter, 3*quarter]],
+                                   rtol=1.e-10, atol=0.)):
+            raise ValueError(f"Invalid HAADF probabilities or nominal-site acceptance in {path.name}")
     counts = dict(incident=events.sum(axis=-1)+unresolved, unresolved=unresolved,
                   blocked=events.sum(axis=-1, where=~reached),
                   missed=events.sum(axis=-1, where=reached & ~active),

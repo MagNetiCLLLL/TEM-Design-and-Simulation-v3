@@ -7,10 +7,12 @@ from pathlib import Path
 import shutil
 
 import numpy as np
+from scipy.constants import elementary_charge
 
 from temsim.fem.detector_counts import audit_channels, load_scan
 from temsim.fem.diffraction import _groups
 from temsim.fem.profiles import load_profile
+from temsim.fem.si110 import contrast
 from temsim.fem.tem_exit import silicon_110_unit
 from temsim.paths import BUNDLED_SI_CIF
 
@@ -64,6 +66,45 @@ def _nominal_columns(axis, separation, line):
     return dict(separation_pm=separation*1000., midpoint_detected=center, sites=sites)
 
 
+def _contrast_expectation(scan, axis, meta):
+    """Use audited pre-sampling probabilities to separate optical contrast from shot noise."""
+    n = len(axis)
+    mean = np.zeros((n, n))
+    available = []
+    for index, row in enumerate(meta["modes"], start=1):
+        with np.load(scan/"channels"/f"mode-{index}.npz", allow_pickle=False) as data:
+            p = data.get("detected_probability")
+            available.append(p is not None)
+            if p is not None:
+                dose = row["current_uA"]*meta["dwell_us"]*1.e-12/elementary_charge
+                mean += dose*p
+    if not any(available):  # Earlier hit-only scans cannot supply noise-free probabilities.
+        return None
+    if not all(available):
+        raise ValueError("Missing probabilities for one or more HAADF energy groups")
+    middle, left = n//2, n//4
+    sites = mean[middle, [left, middle, 3*left]]
+    margins = []
+    for i in (left, 3*left):
+        patch = mean[middle-1:middle+2, i-1:i+2].ravel()
+        margins.append(float(patch[4]-np.delete(patch, 4).max()))
+    # Independent Poisson channels add to a Poisson count for each fixed
+    # raster site. This diagnostic never draws from the acquired scan's RNG.
+    seed, repeats = 917333, 65536
+    samples = np.random.default_rng(seed).poisson(sites, size=(repeats, 3))
+    weak = np.minimum(samples[:, 0], samples[:, 2])
+    valid = weak > 0
+    dip = 1.-samples[valid, 1]/weak[valid]
+    interval = np.quantile(dip, [.025, .975]).tolist() if len(dip) else None
+    return dict(**contrast(mean), site_means_left_mid_right=sites.tolist(),
+                nominal_margin_above_eight_neighbors=margins,
+                expected_detected_electrons=float(mean.sum()),
+                poisson_repeats=repeats, poisson_seed=seed, defined_repeats=len(dip),
+                single_scan_dip_interval_95=interval,
+                scope="Dip of expected site counts. Repeat interval includes shot noise alone, conditional "
+                      "on nonzero counts at both nominal sites. The displayed image uses integer detections.")
+
+
 def measure(illumination, scan):
     result, axis, meta = _scan(illumination, scan)
     _check_origin(result["scan_registration"])
@@ -90,6 +131,9 @@ def measure(illumination, scan):
                   calibration=meta["projection"]["validation"]["status"],
                   camera_length_mm=meta["projection"]["calibration"]["camera_length_mm"],
                   scope=meta["scope"], scan_sha256=_digest(scan/"si110.npz"))
+    expected = _contrast_expectation(scan, axis, meta)
+    if expected is not None:
+        result["contrast_expectation"] = expected
     return result
 
 
@@ -163,6 +207,8 @@ def main(argv=None):
     print("Recount", result["audit"])
     print("Nominal columns", result["nominal"])
     print("2D peaks", result["peaks_2d"])
+    if "contrast_expectation" in result:
+        print("Dip from expected site counts", result["contrast_expectation"])
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ from temsim.fem.projector_geometry import projector_geometry
 from temsim.fem.ray_paths import load_illumination_paths
 from temsim.fem.relay import reference
 from temsim.gui.joint_fem_page import JointFEMPage
-from temsim.gui.projector_controls import load_projection
+from temsim.gui.projector_controls import _projection_tooltip, load_projection
 
 
 class FullDiagramTests(unittest.TestCase):
@@ -81,6 +81,20 @@ class FullDiagramTests(unittest.TestCase):
         self.assertEqual(set(page._detail), {0, 3})
         self.assertAlmostEqual(np.nanmin(page._curves[3].xData), 0.)
         self.assertAlmostEqual(np.nanmax(page._curves[4].xData), geometry.detector_z_mm)
+        # Old projections have no planes. With fresh metadata only specimen
+        # images get amber lines. Diffraction planes are in the tooltip.
+        report, rays = page.projection
+        report["calibration"].update(currents_a={}, intermediate_planes=dict(
+            images=[dict(z_mm=1700., a=-55.)], diffraction=[dict(z_mm=2000., b_mm=-2.)]))
+        report.update(energy_source="nominal", scope="test")
+        page._overlay((report, rays))
+        text = _projection_tooltip(report, "linear")
+        self.assertIn("B = 0", text)
+        self.assertIn("A = 0", text)
+        self.assertIn("|B| = 2 mm", text)
+        images = [item for item in page.plot.getPlotItem().items if "Paraxial specimen image " in item.toolTip()]
+        self.assertEqual([line.value() for line in images], [1700.])
+        self.assertIn("|A| = 55 ×", images[0].toolTip())
         page.arrivals.setChecked(False)
         self.assertTrue(page._detail[0].isVisible())
         page._overlay(None)

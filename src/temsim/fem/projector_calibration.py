@@ -14,13 +14,23 @@ import math
 from numba import njit
 import numpy as np
 from scipy.constants import c
-from scipy.interpolate import CubicSpline
-from scipy.optimize import least_squares
+from scipy.interpolate import CubicHermiteSpline, CubicSpline
+from scipy.optimize import brentq, least_squares
 from scipy.stats import qmc
 
 from temsim.physics.fei_tip_transport import REST_EV
 
 _NAMES = ("OL", "DL", "IL", "P1", "P2")
+
+
+def _interior_zeros(z, values, spline, receiver):
+    """Locate simple conjugate roots, counting exact grid-node zeros once."""
+    changes = np.flatnonzero(values[1:]*values[:-1] < 0.)
+    zeros = list(z[1:-1][values[1:-1] == 0.])
+    zeros.extend(brentq(spline, z[i], z[i+1]) for i in changes)
+    # The calibrated receiver conjugate can fall just inside the last step
+    # due to finite integration accuracy. It is already reported separately.
+    return sorted(float(x) for x in zeros if not receiver or x < z[-2])
 
 
 @dataclass(frozen=True)
@@ -61,6 +71,23 @@ class ProjectorTransfer:
         xy = (r*self.a[index]+u*self.b_mm[index])*np.exp(1j*self.rotation_rad[index])
         return np.stack((xy.real, xy.imag), axis=-1)
 
+    def intermediate_planes(self):
+        """Paraxial specimen conjugates strictly between specimen and receiver.
+
+        In the rotating frame A'=C and B'=D, so the integrated transfer
+        supplies both values and slopes for cubic interpolation. B=0 removes
+        input-angle dependence and A=0 removes specimen-position dependence.
+        Neither criterion uses a minimum in the traced beam envelope.
+        """
+        z = self.z_mm
+        a = CubicHermiteSpline(z, self.a, self.c_per_mm)
+        b = CubicHermiteSpline(z, self.b_mm, self.d)
+        passed = (self.validation or {}).get("status") == "PASS"
+        images = _interior_zeros(z, self.b_mm, b, passed and self.mode == "imaging")
+        diffraction = _interior_zeros(z, self.a, a, passed and self.mode == "diffraction")
+        return dict(images=[dict(z_mm=x, a=float(a(x))) for x in images],
+                    diffraction=[dict(z_mm=x, b_mm=float(b(x))) for x in diffraction])
+
     def report(self):
         """Return JSON-compatible calibration and receiver-plane measurements."""
         return dict(schema="fem-projector-calibration-v1", mode=self.mode, detector=self.detector,
@@ -71,7 +98,7 @@ class ProjectorTransfer:
                     magnification=abs(float(self.a[-1])) if self.mode == "imaging" else None,
                     camera_length_mm=abs(float(self.b_mm[-1])) if self.mode == "diffraction" else None,
                     cutoff_mrad=self.cutoff_mrad, limiting_bore=self.limiting_bore,
-                    validation=self.validation,
+                    validation=self.validation, intermediate_planes=self.intermediate_planes(),
                     scope="First-order canonical Larmor transport. Cutoff is the on-axis bore limit "
                           "before the active detector. Excitations are simulation settings only.")
 

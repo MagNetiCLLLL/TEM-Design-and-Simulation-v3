@@ -29,6 +29,7 @@ else:
 SEEDS = (67981, 86179, 62191)
 DUAL_SEEDS = (29041, 36960)
 EXTENDED_DUAL_SEEDS = (*DUAL_SEEDS, 44879)
+FOUR_DUAL_SEEDS = (*EXTENDED_DUAL_SEEDS, 52798)
 BASE_COUNT = 131072
 AZIMUTHS = 16
 MATCH = ("entrance", "energy_eV", "current_uA", "ray_ids", "parent_ids")
@@ -134,17 +135,26 @@ def _check_rays(rays, report):
             raise ValueError("Incomplete or reweighted entrance rotations")
 
 
-def pool(folder, relay, *, unrotated=False, dual_gap=False, extended=False):
+def dual_seeds(*, extended=False, four=False):
+    """Return the ordered launch blocks required for a paired B measurement."""
+    if four and extended:
+        raise ValueError("Select either three or four dual-gap scrambles")
+    if four:
+        return FOUR_DUAL_SEEDS
+    return EXTENDED_DUAL_SEEDS if extended else DUAL_SEEDS
+
+
+def pool(folder, relay, *, unrotated=False, dual_gap=False, extended=False, four=False):
     """All scrambles represent the full source, so average their incident currents."""
+    if (extended or four) and not dual_gap:
+        raise ValueError("The extended dual-gap validation requires a B insert")
+    seeds = dual_seeds(extended=extended, four=four) if dual_gap else SEEDS
     profile = load_profile(default_fem_profile())
     if dual_gap:
         from temsim.fem.normal_default import check_dual_gap, dual_gap_drives
         settings = dual_gap_drives(profile, relay)
     else:
         settings = trial_currents(profile, load_profile(relay))
-    if extended and not dual_gap:
-        raise ValueError("The extended dual-gap validation requires a B insert")
-    seeds = (EXTENDED_DUAL_SEEDS if extended else DUAL_SEEDS) if dual_gap else SEEDS
     chunks = {k: [] for k in (*MATCH, "end")}
     rows, runs = [], []
     size = BASE_COUNT*(1 if unrotated else AZIMUTHS)
@@ -199,7 +209,9 @@ def pool(folder, relay, *, unrotated=False, dual_gap=False, extended=False):
                          gun_cache_sha256=source["gun_cache_sha256"], sample_pA=result["sample_nA"]*1000.))
         rows.append(dict(seed=seed, waists_mm=_positions(result), landings_sha256=result["landings_sha256"],
                          result_sha256=_sha(directory/"result.json"), geometric_probe=result["geometric_probe"]))
+    # Release the separate launch blocks before allocating geometric fit arrays.
     pooled = {k: np.concatenate(v) for k, v in chunks.items()}
+    del chunks, rays, a
     pooled["axial_field_T"] = bz
     geom = geometric_spot(pooled["end"], pooled["current_uA"], pooled["parent_ids"])
     if not unrotated and geom["sample"] <= 2000000:

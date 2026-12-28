@@ -67,6 +67,15 @@ def _projection_tooltip(data, model):
     for title, currents in groups:
         lines.append(title)
         lines.extend(f"{key}   {current:+.8g}" for key, current in currents.items())
+    planes = cal.get("intermediate_planes")
+    if planes is not None:
+        lines.append("Paraxial specimen images (B = 0, amber) · cumulative magnification")
+        for i, plane in enumerate(planes["images"], 1):
+            lines.append(f"Image {i}   z = {plane['z_mm']:.4f} mm   |A| = {abs(plane['a']):,.5g} ×")
+        lines.append("Diffraction planes (A = 0) · angular scale")
+        for plane in planes["diffraction"]:
+            lines.append(f"z = {plane['z_mm']:.4f} mm   |B| = {abs(plane['b_mm']):.5g} mm")
+        lines.append("Green waist markers describe the illumination beam only.")
     return "\n".join([*lines, data["energy_source"], data["scope"]])
 
 

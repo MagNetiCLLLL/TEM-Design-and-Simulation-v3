@@ -1,0 +1,271 @@
+{
+  "audit": {
+    "status": "PASS",
+    "modes": 3,
+    "pixels": 289,
+    "counts": {
+      "incident": 1389344396,
+      "unresolved": 39045,
+      "blocked": 30278,
+      "missed": 1388233737,
+      "detected": 1041336
+    },
+    "detected_pA": 0.5773024938903197
+  },
+  "line": {
+    "nominal_columns_both_local_maxima": true,
+    "midpoint_dip_relative_to_weaker_column": 0.5613084487256672,
+    "line_counts": [
+      3693,
+      4741,
+      6462,
+      9187,
+      10624,
+      9221,
+      7010,
+      5075,
+      4372,
+      4671,
+      6218,
+      8864,
+      9966,
+      8858,
+      6341,
+      4433,
+      3251
+    ],
+    "nominal_indices": [
+      4,
+      12
+    ],
+    "nominal_counts": [
+      10624,
+      9966
+    ],
+    "peak_indices": [
+      4,
+      12
+    ],
+    "peak_counts": [
+      10624,
+      9966
+    ],
+    "peak_is_local_maximum": [
+      true,
+      true
+    ],
+    "pitch_pm": 17.011569906249996,
+    "peak_position_pm": [
+      -68.046279625,
+      68.04627962500001
+    ],
+    "peak_offset_pm": [
+      0.0,
+      0.0
+    ],
+    "peak_spacing_pm": 136.09255925000002,
+    "midpoint_dip_relative_to_weaker_sampled_peak": 0.5613084487256672
+  },
+  "peaks_2d": [
+    {
+      "index_xy": [
+        4,
+        8
+      ],
+      "peak_counts": 10624,
+      "offset_xy_pm": [
+        0.0,
+        0.0
+      ],
+      "nominal_above_eight_neighbors": true
+    },
+    {
+      "index_xy": [
+        12,
+        8
+      ],
+      "peak_counts": 9966,
+      "offset_xy_pm": [
+        0.0,
+        0.0
+      ],
+      "nominal_above_eight_neighbors": true
+    }
+  ],
+  "scan_registration": {
+    "method": "vacuum-peak-v1",
+    "pitch_nm": 0.004,
+    "sampled_peak_before_xy_nm": [
+      -0.024,
+      -0.012
+    ],
+    "peak_before_xy_nm": [
+      -0.02427551315343976,
+      -0.011304681224582737
+    ],
+    "applied_shift_xy_nm": [
+      0.02427551315343976,
+      0.011304681224582737
+    ],
+    "peak_after_xy_nm": [
+      2.1613595890812576e-10,
+      1.2931727042087004e-08
+    ]
+  },
+  "wave": {
+    "modes": 3,
+    "peak_xy_nm": [
+      -0.024,
+      -0.012
+    ],
+    "d50_nm": 0.17623607375004616,
+    "d95_nm": 0.6995527094397489,
+    "warnings": [
+      "Pupil support inferred from sampled directions. The physical aperture edge is unverified."
+    ]
+  },
+  "dwell_us": 1000.0,
+  "shot_seed": 4721,
+  "detector_mrad": [
+    40.006770385394695,
+    123.80874751414498
+  ],
+  "schema": "si110-haadf-resolution-v1",
+  "source": {
+    "geometry": "split_return",
+    "mode": "nano_probe",
+    "lenses_A": {
+      "C1": -7.274313999360218,
+      "C2": -1.013,
+      "C3": -3.913463882653614,
+      "ADL": -8.126222806550839,
+      "TL22": -149.0326446363306,
+      "TL21": 144.62940098220818,
+      "TL12": -95.13692400600036,
+      "Mini": 137.25974967920087,
+      "OL": -11.961822103187144
+    },
+    "foil_diameter_um": 100.0,
+    "emitted": 100000,
+    "arrivals": 76584,
+    "sample_pA": 770.2469719046791,
+    "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+    "landings_sha256": "601144311a62b1e87772ffd4f5fd491f7630788432b22faffe5c9f53cd7038de"
+  },
+  "specimen_z_mm": 1599.1999974999999,
+  "thickness_nm": 0.769855772117656,
+  "energy_groups": [
+    {
+      "arrivals": 25736,
+      "sample_pA": 256.8536385657484,
+      "energy_eV": 300000.26908141334
+    },
+    {
+      "arrivals": 26518,
+      "sample_pA": 256.561700582549,
+      "energy_eV": 300000.45609540807
+    },
+    {
+      "arrivals": 24330,
+      "sample_pA": 256.83163275638174,
+      "energy_eV": 300000.92798853456
+    }
+  ],
+  "pixels": 768,
+  "pitch_nm": 0.004,
+  "multislice": {
+    "backend": "cuda-fp64",
+    "library": "cupy",
+    "version": "13.6.0",
+    "cpu_checks": [
+      {
+        "energy_eV": 300000.2690814132,
+        "positions": 751,
+        "padded_indices": [
+          104,
+          544,
+          984
+        ],
+        "l1_errors": [
+          2.0285684281053257e-15,
+          1.958368429518663e-15,
+          2.1903077998124265e-15
+        ]
+      },
+      {
+        "energy_eV": 300000.45609540766,
+        "positions": 880,
+        "padded_indices": [
+          76,
+          616,
+          1148
+        ],
+        "l1_errors": [
+          1.753298038714022e-15,
+          1.935692869113935e-15,
+          1.7389222598546246e-15
+        ]
+      },
+      {
+        "energy_eV": 300000.9279885348,
+        "positions": 5947,
+        "padded_indices": [
+          471,
+          5297,
+          10136
+        ],
+        "l1_errors": [
+          1.949899370802109e-15,
+          2.0579117167689346e-15,
+          2.0490650025942118e-15
+        ]
+      }
+    ]
+  },
+  "nominal": {
+    "separation_pm": 136.09255925,
+    "midpoint_detected": 4372,
+    "sites": [
+      {
+        "position_pm": -68.046279625,
+        "detected": 10624,
+        "margin_over_larger_line_neighbor": 1403,
+        "excess_over_midpoint": 6252,
+        "excess_in_shot_noise_units": 51.05417391666572
+      },
+      {
+        "position_pm": 68.04627962500001,
+        "detected": 9966,
+        "margin_over_larger_line_neighbor": 1102,
+        "excess_over_midpoint": 5594,
+        "excess_in_shot_noise_units": 46.7173472219354
+      }
+    ]
+  },
+  "calibration": "PASS",
+  "camera_length_mm": 49.99999999998411,
+  "scope": "Simulated integer HAADF front-surface hits at unit efficiency. Static elastic Si, Poisson dose, axial point source after scattering, rotationally symmetric bores. Unresolved is multislice bandwidth loss. No readout noise, MTF or phonons.",
+  "scan_sha256": "848218213355bee851f8b34befcee35f2bd1182b627a9262e9391d5cc1fc10b1",
+  "contrast_expectation": {
+    "nominal_columns_both_local_maxima": true,
+    "midpoint_dip_relative_to_weaker_column": 0.5593179498223342,
+    "site_means_left_mid_right": [
+      10541.51663817498,
+      4385.734323623055,
+      9952.151039178698
+    ],
+    "nominal_margin_above_eight_neighbors": [
+      1265.9835623547206,
+      1211.810698961035
+    ],
+    "expected_detected_electrons": 1038844.6089556944,
+    "poisson_repeats": 65536,
+    "poisson_seed": 917333,
+    "defined_repeats": 65536,
+    "single_scan_dip_interval_95": [
+      0.5434127782150234,
+      0.5747455181308208
+    ],
+    "scope": "Dip of expected site counts. Repeat interval includes shot noise alone, conditional on nonzero counts at both nominal sites. The displayed image uses integer detections."
+  }
+}

@@ -1,4 +1,4 @@
-"""Measure a dual-gap Normal beam from two or three audited transport runs."""
+"""Measure a dual-gap Normal beam from two, three or four audited transport runs."""
 from __future__ import annotations
 
 import argparse
@@ -17,11 +17,11 @@ else:
     from normal_default_wave import _audit_modes
 
 
-def validate_source(source, runs, *, extended=False):
+def validate_source(source, runs, *, extended=False, four=False):
     """Check the full tip current and the averaging rule at both physical stops."""
     same = ("source_sha256", "solution_sha256", "electrode_request_sha256", "sample_z_mm",
             "field_sha256", "relay_sha256", "emitted")
-    seeds = nw.EXTENDED_DUAL_SEEDS if extended else nw.DUAL_SEEDS
+    seeds = nw.dual_seeds(extended=extended, four=four)
     if (len(runs) != len(seeds) or len(source["runs"]) != len(runs)
             or any(any(row[k] != runs[0][k] for k in same) for row in runs)
             or any(not np.isclose(row["emitted_nA"], runs[0]["emitted_nA"], rtol=1.e-12, atol=0.)
@@ -37,11 +37,11 @@ def validate_source(source, runs, *, extended=False):
         raise ValueError("Incompatible or incorrectly weighted dual-gap populations")
 
 
-def solve(folder, relay, output, *, unrotated=False, extended=False):
+def solve(folder, relay, output, *, unrotated=False, extended=False, four=False):
     if output.exists():
         raise FileExistsError(output)
-    seeds = nw.EXTENDED_DUAL_SEEDS if extended else nw.DUAL_SEEDS
-    rays, row = nw.pool(folder, relay, dual_gap=True, unrotated=unrotated, extended=extended)
+    seeds = nw.dual_seeds(extended=extended, four=four)
+    rays, row = nw.pool(folder, relay, dual_gap=True, unrotated=unrotated, extended=extended, four=four)
     if unrotated:
         row.update(geometry="split_return",
                    scope="Source-only sensitivity check, original azimuths and weights from the same "
@@ -49,7 +49,7 @@ def solve(folder, relay, output, *, unrotated=False, extended=False):
         return nw.evaluate(output, rays, row, "split_return", alternate=True, audit_modes=_audit_modes)
     runs = [load_profile(folder/str(seed)/"result.json") for seed in seeds]
     source = row["source"]
-    validate_source(source, runs, extended=extended)
+    validate_source(source, runs, extended=extended, four=four)
     output.mkdir(parents=True)
     first = runs[0]
     row.update(geometry="split_return", current_A=first["illumination"]["current_A"],
@@ -86,7 +86,7 @@ def compare(a, b):
         runs = source["runs"]
         seeds = tuple(r["seed"] for r in runs)
         size = nw.BASE_COUNT * nw.AZIMUTHS
-        return (seeds in (nw.DUAL_SEEDS, nw.EXTENDED_DUAL_SEEDS)
+        return (seeds in (nw.DUAL_SEEDS, nw.EXTENDED_DUAL_SEEDS, nw.FOUR_DUAL_SEEDS)
                 and len(row["validation"]) == len(seeds)
                 and source["azimuths"] == nw.AZIMUTHS
                 and source["base_count"] == nw.BASE_COUNT * len(seeds)
@@ -113,10 +113,17 @@ def compare(a, b):
                    zip(a["source"]["runs"], b["source"]["runs"], strict=True))):
         raise ValueError("Unmatched sources or failed Normal operating constraints")
 
+    four = len(a["source"]["runs"]) == len(nw.FOUR_DUAL_SEEDS)
+    if four:
+        if not 0. < b["continuous"]["d95_nm"] <= a["continuous"]["d95_nm"] < np.inf:
+            raise ValueError("Four-scramble Normal requires a non-increasing wave D95")
+        if any(not 0. <= row["aberrations"].get("threefold_rms_nm", -1.) < np.inf for row in (a, b)):
+            raise ValueError("Four-scramble Normal requires the measured threefold geometric residual")
+
     def metrics(row):
         w, c, ab = row["wave"], row["continuous"], row["aberrations"]
         orders = ab["order_rms_nm"]
-        return dict(sample_pA=w["sample_pA"], alpha95_mrad=w["alpha95_mrad"],
+        result = dict(sample_pA=w["sample_pA"], alpha95_mrad=w["alpha95_mrad"],
                     fwhm_pm=1000.*w["fwhm_nm"] if w.get("fwhm_nm") else None,
                     d50_pm=c["d50_nm"]*1000., d95_pm=c["d95_nm"]*1000.,
                     order5_to_9_pm=1000.*float(np.linalg.norm([orders[str(k)] for k in range(5, 10)])),
@@ -125,6 +132,9 @@ def compare(a, b):
                     outside_05nm_pA=c["outer"]["0.50"]["current_pA"],
                     outside_1nm_pA=c["outer"]["1.00"]["current_pA"],
                     outside_2nm_pA=c["outer"]["2.00"]["current_pA"])
+        if four:
+            result["threefold_pm"] = 1000.*ab["threefold_rms_nm"]
+        return result
 
     return dict(schema="dual-normal-comparison-v1", before=metrics(a), after=metrics(b))
 
@@ -132,7 +142,9 @@ def compare(a, b):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, help="Parent directory containing the seed directories")
-    parser.add_argument("--extended", action="store_true", help="Add seed 44879 to the two original scrambles")
+    population = parser.add_mutually_exclusive_group()
+    population.add_argument("--extended", action="store_true", help="Add seed 44879 to the original two scrambles")
+    population.add_argument("--four", action="store_true", help="Use all four scrambles including 52798")
     parser.add_argument("relay", type=Path, help="Dual-gap configuration used in all traces")
     parser.add_argument("output", type=Path)
     mode = parser.add_mutually_exclusive_group()
@@ -141,7 +153,8 @@ def main():
                       help="Original azimuths only, alternate grid and polynomial orders for sensitivity")
     args = parser.parse_args()
     limit_worker()
-    result = solve(args.folder, args.relay, args.output, unrotated=args.unrotated, extended=args.extended)
+    result = solve(args.folder, args.relay, args.output, unrotated=args.unrotated,
+                   extended=args.extended, four=args.four)
     if args.before:
         comparison = compare(load_profile(args.before), result)
         nw._save(args.output/"comparison.json", comparison)

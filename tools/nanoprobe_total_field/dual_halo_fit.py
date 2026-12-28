@@ -53,7 +53,7 @@ nf = dg.nf
 WIDTH = 6.144
 
 
-def operators(image, axis):
+def operators(image, axis, *, half_current=.0775, containment=.392, half_height=.0248):
     """Fourier integrals on centroid disks and a peak-centred half-height ring."""
     n = len(axis)
     cx, cy = image.sum(0) @ axis, image.sum(1) @ axis
@@ -61,7 +61,7 @@ def operators(image, axis):
     u = 2*np.pi*np.hypot(q, q[:, None])
     phase = np.exp(2j*np.pi*(cx*q+cy*q[:, None]))
     rows = []
-    for radius in (.0775, .392, .50, .75, 1., 1.25, 1.5, 2.):
+    for radius in (half_current, containment, .50, .75, 1., 1.25, 1.5, 2.):
         weight = 2*j1(u*radius)/np.maximum(u*radius, 1.e-30)
         weight[0, 0] = 1.
         rows.append(-np.fft.fftshift(np.fft.fft2(phase*weight).real)*np.pi*radius**2/WIDTH**2)
@@ -70,7 +70,7 @@ def operators(image, axis):
     fine = resample(resample(image, 1536, axis=0), 1536, axis=1)
     y, x = (np.asarray(np.unravel_index(fine.argmax(), fine.shape))-768)*WIDTH/1536
     peak = np.exp(2j*np.pi*(x*q+y*q[:, None]))
-    rows.append(np.fft.fftshift(np.fft.fft2(peak*(j0(u*.0248)-.5)).real)/WIDTH**2)
+    rows.append(np.fft.fftshift(np.fft.fft2(peak*(j0(u*half_height)-.5)).real)/WIDTH**2)
     return np.asarray(rows), halo.peak_operators(image, cx, cy)
 
 
@@ -81,6 +81,11 @@ def cost(data, weights):
     def loss(image):
         peak = (b @ image*a).sum(axis=1)
         height = np.linalg.norm(peak, ord=32)
+        # For nearly empty outer rings the 32nd powers can underflow
+        # even when every individual interpolation is well resolved.
+        if height == 0. and np.any(peak):
+            scale = np.max(np.abs(peak))
+            height = scale*np.linalg.norm(peak/scale, ord=32)
         coeff = weights[-1]*(peak/max(height, 1.e-30))**31
         return (profile*image).sum()+weights[-1]*height, profile+b.T @ (coeff[:, None]*a)
     return loss

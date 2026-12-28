@@ -1,0 +1,443 @@
+{
+  "schema": "normal-b-core-training-v1",
+  "seed": 1249,
+  "count": 100000,
+  "bins": 128,
+  "pixels": 512,
+  "pitch_nm": 0.012,
+  "scope": "100k launch selection only. Full landing plane, 128 energy groups and continuous disk integrals. Separate 16-group pilot and geometric residuals from the same rays.",
+  "candidates": [
+    {
+      "name": "start",
+      "drives": {
+        "schema": "c12-dual-gap-v1",
+        "current_A": {
+          "C1": -7.27443176311454,
+          "C2": -1.012
+        },
+        "relay_current_A": {
+          "probe_hp1_hexapole": 6.184565537057263,
+          "probe_hp2_hexapole": 11.367310369715096,
+          "probe_hpol_hexapole_x": -11.205807457653833,
+          "probe_hpol_hexapole_y": 27.258456472952815,
+          "probe_tl21_lens": 145.16558889076936,
+          "probe_tl22_lens": -149.3904083316036,
+          "condenser_lens_3/physical-pack-2": -3.9457091445627763,
+          "mini_condenser/physical-pack-3": 141.76765047045106,
+          "objective_lens/physical-pack-4": -11.95843905395067,
+          "objective_lens/physical-pack-5": -11.95843905395067,
+          "adapter_lens": -7.247842054158624,
+          "probe_tl12_lens": -93.76508393741487,
+          "probe_hpc_hexapole_x": -35.7686138892728,
+          "probe_hpc_hexapole_y": 13.930060314959624,
+          "qpolx": 0.017239692481379947,
+          "qpoly": -0.006907111982159983
+        }
+      },
+      "sample": 76578,
+      "sample_pA": 769.7573049180709,
+      "threefold_pm": 17.226026141485484,
+      "order5_to_9_pm": 42.752063282749845,
+      "pilot16": {
+        "pixels": 640,
+        "pitch_nm": 0.0096,
+        "d50_pm": 156.6264971983955,
+        "d95_pm": 808.4443869180648,
+        "fwhm_pm": 51.8151249164687,
+        "outside_1nm_pA": 5.178690699855071
+      },
+      "wave128": {
+        "d50_pm": 156.7069947731381,
+        "d95_pm": 779.4687781685619,
+        "fwhm_pm": 51.48585821888764,
+        "alpha95_mrad": 29.373045116514092,
+        "outside_1nm_pA": 5.280195532137653,
+        "peak_1nm_pA_nm2": 2.981603248741888
+      }
+    },
+    {
+      "name": "ag1",
+      "drives": {
+        "schema": "c12-dual-gap-v1",
+        "current_A": {
+          "C1": -7.274313999360218,
+          "C2": -1.013
+        },
+        "relay_current_A": {
+          "probe_hp1_hexapole": 6.512165687929551,
+          "probe_hp2_hexapole": 12.103915921632941,
+          "probe_hpol_hexapole_x": -11.305315620631108,
+          "probe_hpol_hexapole_y": 30.717544148644343,
+          "probe_tl21_lens": 144.71768335479968,
+          "probe_tl22_lens": -148.96652373687584,
+          "condenser_lens_3/physical-pack-2": -3.921047750974957,
+          "mini_condenser/physical-pack-3": 138.7616682761216,
+          "objective_lens/physical-pack-4": -11.96144947058777,
+          "objective_lens/physical-pack-5": -11.96144947058777,
+          "adapter_lens": -7.607968945997566,
+          "probe_tl12_lens": -95.0158198440096,
+          "probe_hpc_hexapole_x": -37.168637987297636,
+          "probe_hpc_hexapole_y": 15.049283039076087,
+          "qpolx": 0.01842074280825256,
+          "qpoly": -0.007234705810069152
+        }
+      },
+      "sample": 76584,
+      "sample_pA": 770.2469719046791,
+      "threefold_pm": 15.863958990480306,
+      "order5_to_9_pm": 42.305631835183384,
+      "pilot16": {
+        "pixels": 640,
+        "pitch_nm": 0.0096,
+        "d50_pm": 155.84689053567143,
+        "d95_pm": 806.676677803666,
+        "fwhm_pm": 51.434654592461605,
+        "outside_1nm_pA": 5.1917938666833
+      },
+      "wave128": {
+        "d50_pm": 155.9954695749481,
+        "d95_pm": 778.5269901684779,
+        "fwhm_pm": 51.11148761422462,
+        "alpha95_mrad": 29.4646063058621,
+        "outside_1nm_pA": 5.2860871174364386,
+        "peak_1nm_pA_nm2": 2.892574274138017
+      }
+    },
+    {
+      "name": "ag4",
+      "drives": {
+        "schema": "c12-dual-gap-v1",
+        "current_A": {
+          "C1": -7.274313999360218,
+          "C2": -1.013
+        },
+        "relay_current_A": {
+          "probe_hp1_hexapole": 6.506443378029678,
+          "probe_hp2_hexapole": 12.091032304281416,
+          "probe_hpol_hexapole_x": -11.319741879792824,
+          "probe_hpol_hexapole_y": 30.68539228823113,
+          "probe_tl21_lens": 144.73230334702876,
+          "probe_tl22_lens": -148.97665874795834,
+          "condenser_lens_3/physical-pack-2": -3.9220212370797634,
+          "mini_condenser/physical-pack-3": 138.76216829856244,
+          "objective_lens/physical-pack-4": -11.961435047388687,
+          "objective_lens/physical-pack-5": -11.961435047388687,
+          "adapter_lens": -7.597653739191558,
+          "probe_tl12_lens": -94.97550125466454,
+          "probe_hpc_hexapole_x": -37.108479319506365,
+          "probe_hpc_hexapole_y": 14.984156167017053,
+          "qpolx": 0.01840931737361304,
+          "qpoly": -0.007227336667850306
+        }
+      },
+      "sample": 76584,
+      "sample_pA": 770.2469719046791,
+      "threefold_pm": 16.12113835764608,
+      "order5_to_9_pm": 42.391162284434635,
+      "pilot16": {
+        "pixels": 640,
+        "pitch_nm": 0.0096,
+        "d50_pm": 155.67044944763478,
+        "d95_pm": 808.0164004576026,
+        "fwhm_pm": 51.28157620295415,
+        "outside_1nm_pA": 5.187257164526402
+      },
+      "wave128": {
+        "d50_pm": 155.81872460771436,
+        "d95_pm": 779.8092197020944,
+        "fwhm_pm": 50.95709128978804,
+        "alpha95_mrad": 29.488983254512092,
+        "outside_1nm_pA": 5.28233289800976,
+        "peak_1nm_pA_nm2": 2.9999052637346093
+      }
+    },
+    {
+      "name": "be1",
+      "drives": {
+        "schema": "c12-dual-gap-v1",
+        "current_A": {
+          "C1": -7.274313999360218,
+          "C2": -1.013
+        },
+        "relay_current_A": {
+          "probe_hp1_hexapole": 6.519538457984864,
+          "probe_hp2_hexapole": 12.129116756026852,
+          "probe_hpol_hexapole_x": -11.51018068748594,
+          "probe_hpol_hexapole_y": 31.57444755320619,
+          "probe_tl21_lens": 144.78242565407302,
+          "probe_tl22_lens": -148.95218443027358,
+          "condenser_lens_3/physical-pack-2": -3.922087386431813,
+          "mini_condenser/physical-pack-3": 138.25828455724422,
+          "objective_lens/physical-pack-4": -11.962485659780405,
+          "objective_lens/physical-pack-5": -11.962485659780405,
+          "adapter_lens": -8.378233280501222,
+          "probe_tl12_lens": -94.89597679181342,
+          "probe_hpc_hexapole_x": -37.16129011306134,
+          "probe_hpc_hexapole_y": 14.316701379846384,
+          "qpolx": 0.018623709934529786,
+          "qpoly": -0.007242238764207236
+        }
+      },
+      "sample": 76584,
+      "sample_pA": 770.2469719046791,
+      "threefold_pm": 14.993452296518903,
+      "order5_to_9_pm": 42.1484224242952,
+      "pilot16": {
+        "pixels": 640,
+        "pitch_nm": 0.0096,
+        "d50_pm": 155.95584532223023,
+        "d95_pm": 807.2564971839524,
+        "fwhm_pm": 51.49660872707175,
+        "outside_1nm_pA": 5.175336354965535
+      },
+      "wave128": {
+        "d50_pm": 156.09472838132098,
+        "d95_pm": 779.2023194294277,
+        "fwhm_pm": 51.16569946884253,
+        "alpha95_mrad": 29.5043429835104,
+        "outside_1nm_pA": 5.273890135094594,
+        "peak_1nm_pA_nm2": 3.0700417676310434
+      }
+    },
+    {
+      "name": "be5",
+      "drives": {
+        "schema": "c12-dual-gap-v1",
+        "current_A": {
+          "C1": -7.274313999360218,
+          "C2": -1.013
+        },
+        "relay_current_A": {
+          "probe_hp1_hexapole": 6.5358266995323415,
+          "probe_hp2_hexapole": 12.177383065479981,
+          "probe_hpol_hexapole_x": -11.55428939548192,
+          "probe_hpol_hexapole_y": 32.01924923220983,
+          "probe_tl21_lens": 144.81345427938862,
+          "probe_tl22_lens": -148.98077991807162,
+          "condenser_lens_3/physical-pack-2": -3.9224147605538127,
+          "mini_condenser/physical-pack-3": 137.75748046878945,
+          "objective_lens/physical-pack-4": -11.96254183435414,
+          "objective_lens/physical-pack-5": -11.96254183435414,
+          "adapter_lens": -8.430354083756257,
+          "probe_tl12_lens": -94.8386765874784,
+          "probe_hpc_hexapole_x": -37.00024150998584,
+          "probe_hpc_hexapole_y": 14.128838172027024,
+          "qpolx": 0.01876618948175674,
+          "qpoly": -0.007260735302256569
+        }
+      },
+      "sample": 76584,
+      "sample_pA": 770.2469719046791,
+      "threefold_pm": 15.695344906017247,
+      "order5_to_9_pm": 42.13267619859769,
+      "pilot16": {
+        "pixels": 640,
+        "pitch_nm": 0.0096,
+        "d50_pm": 156.14426234138227,
+        "d95_pm": 807.7826856609253,
+        "fwhm_pm": 51.41771276145075,
+        "outside_1nm_pA": 5.1674976267921
+      },
+      "wave128": {
+        "d50_pm": 156.28435506934207,
+        "d95_pm": 779.930288549222,
+        "fwhm_pm": 51.076576961303665,
+        "alpha95_mrad": 29.551678977545723,
+        "outside_1nm_pA": 5.267902612612695,
+        "peak_1nm_pA_nm2": 3.2296479286071222
+      }
+    },
+    {
+      "name": "ca1",
+      "drives": {
+        "schema": "c12-dual-gap-v1",
+        "current_A": {
+          "C1": -7.274313999360218,
+          "C2": -1.013
+        },
+        "relay_current_A": {
+          "probe_hp1_hexapole": 6.563323256052051,
+          "probe_hp2_hexapole": 12.199161693932664,
+          "probe_hpol_hexapole_x": -11.63220245839674,
+          "probe_hpol_hexapole_y": 31.79036640725668,
+          "probe_tl21_lens": 144.79370657266097,
+          "probe_tl22_lens": -148.94703894507893,
+          "condenser_lens_3/physical-pack-2": -3.920132062237578,
+          "mini_condenser/physical-pack-3": 137.75643015208675,
+          "objective_lens/physical-pack-4": -11.962556285935293,
+          "objective_lens/physical-pack-5": -11.962556285935293,
+          "adapter_lens": -8.254537573986118,
+          "probe_tl12_lens": -94.94117734054915,
+          "probe_hpc_hexapole_x": -37.24871094575483,
+          "probe_hpc_hexapole_y": 14.294350263150736,
+          "qpolx": 0.018749306079787986,
+          "qpoly": -0.007254695406184161
+        }
+      },
+      "sample": 76584,
+      "sample_pA": 770.2469719046791,
+      "threefold_pm": 15.23154923405396,
+      "order5_to_9_pm": 42.02389739150392,
+      "pilot16": {
+        "pixels": 640,
+        "pitch_nm": 0.0096,
+        "d50_pm": 156.4451879137011,
+        "d95_pm": 805.604341181525,
+        "fwhm_pm": 51.6011627027589,
+        "outside_1nm_pA": 5.185862471604081
+      },
+      "wave128": {
+        "d50_pm": 156.59235853665447,
+        "d95_pm": 777.7227766298101,
+        "fwhm_pm": 51.262698687069445,
+        "alpha95_mrad": 29.51546890817871,
+        "outside_1nm_pA": 5.281843418190761,
+        "peak_1nm_pA_nm2": 3.0291812721458036
+      }
+    },
+    {
+      "name": "ca2",
+      "drives": {
+        "schema": "c12-dual-gap-v1",
+        "current_A": {
+          "C1": -7.274313999360218,
+          "C2": -1.013
+        },
+        "relay_current_A": {
+          "probe_hp1_hexapole": 6.525386481271983,
+          "probe_hp2_hexapole": 12.186183914435004,
+          "probe_hpol_hexapole_x": -11.503136188349005,
+          "probe_hpol_hexapole_y": 32.43521218827684,
+          "probe_tl21_lens": 144.80689591898212,
+          "probe_tl22_lens": -148.97414389369234,
+          "condenser_lens_3/physical-pack-2": -3.9220009026506313,
+          "mini_condenser/physical-pack-3": 137.75674350135986,
+          "objective_lens/physical-pack-4": -11.962596632958244,
+          "objective_lens/physical-pack-5": -11.962596632958244,
+          "adapter_lens": -8.490321445879337,
+          "probe_tl12_lens": -94.85479148088632,
+          "probe_hpc_hexapole_x": -36.967229841726194,
+          "probe_hpc_hexapole_y": 13.9736272663841,
+          "qpolx": 0.018834177344539894,
+          "qpoly": -0.007283768336642111
+        }
+      },
+      "sample": 76584,
+      "sample_pA": 770.2469719046791,
+      "threefold_pm": 14.98765795128447,
+      "order5_to_9_pm": 41.9815993509148,
+      "pilot16": {
+        "pixels": 640,
+        "pitch_nm": 0.0096,
+        "d50_pm": 156.53240066091146,
+        "d95_pm": 806.5000688279467,
+        "fwhm_pm": 51.62075821411368,
+        "outside_1nm_pA": 5.170297551801428
+      },
+      "wave128": {
+        "d50_pm": 156.67101343510163,
+        "d95_pm": 778.6939439880567,
+        "fwhm_pm": 51.27369427111924,
+        "alpha95_mrad": 29.546739962941565,
+        "outside_1nm_pA": 5.269110776957154,
+        "peak_1nm_pA_nm2": 3.2317102958395405
+      }
+    },
+    {
+      "name": "ca4",
+      "drives": {
+        "schema": "c12-dual-gap-v1",
+        "current_A": {
+          "C1": -7.274313999360218,
+          "C2": -1.013
+        },
+        "relay_current_A": {
+          "probe_hp1_hexapole": 6.521254904936561,
+          "probe_hp2_hexapole": 12.182246717768757,
+          "probe_hpol_hexapole_x": -11.500781958793647,
+          "probe_hpol_hexapole_y": 32.45250095080949,
+          "probe_tl21_lens": 144.800048360719,
+          "probe_tl22_lens": -148.96831731156917,
+          "condenser_lens_3/physical-pack-2": -3.922951710345833,
+          "mini_condenser/physical-pack-3": 137.75753150185443,
+          "objective_lens/physical-pack-4": -11.962583990542957,
+          "objective_lens/physical-pack-5": -11.962583990542957,
+          "adapter_lens": -8.466260019965423,
+          "probe_tl12_lens": -94.8533365861221,
+          "probe_hpc_hexapole_x": -36.75732153965261,
+          "probe_hpc_hexapole_y": 13.956599892162805,
+          "qpolx": 0.018829793125141832,
+          "qpoly": -0.0072832208269848105
+        }
+      },
+      "sample": 76584,
+      "sample_pA": 770.2469719046791,
+      "threefold_pm": 15.995840767344855,
+      "order5_to_9_pm": 42.026672901921515,
+      "pilot16": {
+        "pixels": 640,
+        "pitch_nm": 0.0096,
+        "d50_pm": 156.62656578151098,
+        "d95_pm": 806.4712115805695,
+        "fwhm_pm": 51.60886889343486,
+        "outside_1nm_pA": 5.162880401816998
+      },
+      "wave128": {
+        "d50_pm": 156.76723422144897,
+        "d95_pm": 778.8448034326099,
+        "fwhm_pm": 51.258507822653414,
+        "alpha95_mrad": 29.59466431639944,
+        "outside_1nm_pA": 5.262285212120854,
+        "peak_1nm_pA_nm2": 3.0824732180633108
+      }
+    },
+    {
+      "name": "w7",
+      "drives": {
+        "schema": "c12-dual-gap-v1",
+        "current_A": {
+          "C1": -7.274313999360218,
+          "C2": -1.013
+        },
+        "relay_current_A": {
+          "probe_hp1_hexapole": 6.5761361961261535,
+          "probe_hp2_hexapole": 12.402837273793885,
+          "probe_hpol_hexapole_x": -10.834216805076686,
+          "probe_hpol_hexapole_y": 32.87716196538215,
+          "probe_tl21_lens": 144.62940098220818,
+          "probe_tl22_lens": -149.0326446363306,
+          "condenser_lens_3/physical-pack-2": -3.913463882653614,
+          "mini_condenser/physical-pack-3": 137.25974967920087,
+          "objective_lens/physical-pack-4": -11.961822103187144,
+          "objective_lens/physical-pack-5": -11.961822103187144,
+          "adapter_lens": -8.126222806550839,
+          "probe_tl12_lens": -95.13692400600036,
+          "probe_hpc_hexapole_x": -37.69805651555692,
+          "probe_hpc_hexapole_y": 15.45214340859378,
+          "qpolx": 0.01902675846555633,
+          "qpoly": -0.007427142920872723
+        }
+      },
+      "sample": 76584,
+      "sample_pA": 770.2469719046791,
+      "threefold_pm": 13.129621439873526,
+      "order5_to_9_pm": 42.231620772674376,
+      "pilot16": {
+        "pixels": 640,
+        "pitch_nm": 0.0096,
+        "d50_pm": 155.91706396200738,
+        "d95_pm": 806.8255765895235,
+        "fwhm_pm": 51.42534970744411,
+        "outside_1nm_pA": 5.180054917938524
+      },
+      "wave128": {
+        "d50_pm": 156.0760998559832,
+        "d95_pm": 778.7490681517608,
+        "fwhm_pm": 51.078119221658184,
+        "alpha95_mrad": 29.493081275572845,
+        "outside_1nm_pA": 5.278314357689839,
+        "peak_1nm_pA_nm2": 3.136758379154978
+      }
+    }
+  ]
+}

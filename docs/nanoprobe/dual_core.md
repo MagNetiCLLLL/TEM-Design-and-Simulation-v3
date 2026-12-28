@@ -6,6 +6,8 @@ The selected w7 setting reduced wave D50 by 0.63 pm, D95 by 0.46 pm and FWHM by 
 
 ## Illumination and projection
 
+This section records the projection at commit `afc04e5`. The [updated projection study](project_b2.md) keeps the w7 incident field and replaces the imaging and diffraction calibrations. Use `--baseline` on the projector trace to reproduce the old calibration.
+
 | Default 100,000 launches, seed 1249 | Previous B | Retuned B |
 | --- | ---: | ---: |
 | C1 current (A) | −7.27443176311454 | −7.274313999360218 |

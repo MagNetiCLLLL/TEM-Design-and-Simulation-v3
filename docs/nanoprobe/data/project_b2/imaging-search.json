@@ -1,0 +1,395 @@
+{
+  "schema": "normal-b-imaging-search-v1",
+  "incident_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+  "incident_landings_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+  "energy_ev": 300000.0,
+  "signed_magnification": -100000.0,
+  "peak_z_mm": {
+    "OL": 1599.1999974999999,
+    "DL": 1864.7404286090991,
+    "IL": 2106.9816993158556,
+    "P1": 2251.1765031792793,
+    "P2": 2376.9719700726127
+  },
+  "minimum_clearance_mm": 8.05,
+  "selected_gap_mm": 8.05,
+  "candidates": [
+    {
+      "gap_mm": 6.05,
+      "currents_a": {
+        "OL": -11.961822103187144,
+        "DL": 8.331493970345255,
+        "IL": 12.99346355809953,
+        "P1": 11.076205782471794,
+        "P2": 12.358627615507777
+      },
+      "images": [
+        {
+          "z_mm": 1711.986317780931,
+          "a": -54.707102355848335
+        },
+        {
+          "z_mm": 2100.931699315853,
+          "a": 81.93824382645855
+        },
+        {
+          "z_mm": 2191.259745668273,
+          "a": -794.8467597915555
+        },
+        {
+          "z_mm": 2370.9219700718204,
+          "a": 1422.9032542649122
+        }
+      ],
+      "clearances_mm": [
+        112.78632028093102,
+        6.050000000002456,
+        59.91675751100638,
+        6.050000000792352
+      ],
+      "validation": {
+        "a_norm": 100000.00223883592,
+        "b_norm_mm": 0.0012373542385239107,
+        "relative_scale_error": 2.238835916656967e-08,
+        "status": "PASS",
+        "canonical_step": 1e-08,
+        "xy_blocks": [
+          [
+            -37553.66060713861,
+            92680.75864369601
+          ],
+          [
+            -92680.75864369601,
+            -37553.66060713861
+          ],
+          [
+            0.0004906285246933924,
+            -0.0011359265655623482
+          ],
+          [
+            0.0011359265655623482,
+            0.0004906285246933924
+          ]
+        ]
+      },
+      "pencils": [
+        {
+          "canonical_mrad": 0.0,
+          "on_axis_angle_mrad": 0.0,
+          "object_scale_x": 100000.00230525316,
+          "object_scale_y": 100000.00230525316,
+          "axis_ray_radius_mm": 0.0,
+          "equivalent_object_radius_nm": 0.0
+        },
+        {
+          "canonical_mrad": 1.0,
+          "on_axis_angle_mrad": 1.0000001666667415,
+          "object_scale_x": 99999.98665895534,
+          "object_scale_y": 99999.98665895534,
+          "axis_ray_radius_mm": 0.00011278030702800804,
+          "equivalent_object_radius_nm": 0.0011278030702800803
+        },
+        {
+          "canonical_mrad": 10.0,
+          "on_axis_angle_mrad": 10.000166674167113,
+          "object_scale_x": 99998.49154243464,
+          "object_scale_y": 99998.49154243464,
+          "axis_ray_radius_mm": 0.11401309110277212,
+          "equivalent_object_radius_nm": 1.1401309110277211
+        },
+        {
+          "canonical_mrad": 30.0,
+          "on_axis_angle_mrad": 30.004501823476936,
+          "object_scale_x": 100006.96443903532,
+          "object_scale_y": 100006.96443903532,
+          "axis_ray_radius_mm": 3.080671888643615,
+          "equivalent_object_radius_nm": 30.80671888643615
+        }
+      ],
+      "object_radius_30mrad_nm": 30.80671888643615
+    },
+    {
+      "gap_mm": 8.05,
+      "currents_a": {
+        "OL": -11.961822103187144,
+        "DL": 8.347756147857455,
+        "IL": 11.285854119104847,
+        "P1": 11.88656003567756,
+        "P2": 10.752510926272684
+      },
+      "images": [
+        {
+          "z_mm": 1711.986317780931,
+          "a": -54.707102355848335
+        },
+        {
+          "z_mm": 2098.9316993158573,
+          "a": 84.5835056481544
+        },
+        {
+          "z_mm": 2200.5503130116276,
+          "a": -782.5811784325923
+        },
+        {
+          "z_mm": 2368.9219700733797,
+          "a": 1660.1877911892357
+        }
+      ],
+      "clearances_mm": [
+        112.78632028093102,
+        8.049999999998363,
+        50.62619016765166,
+        8.049999999233023
+      ],
+      "validation": {
+        "a_norm": 100000.0016735024,
+        "b_norm_mm": 0.0012363015170912576,
+        "relative_scale_error": 1.673502403320981e-08,
+        "status": "PASS",
+        "canonical_step": 1e-08,
+        "xy_blocks": [
+          [
+            13905.251620398163,
+            99028.50252363658
+          ],
+          [
+            -99028.50252363658,
+            13905.251620398163
+          ],
+          [
+            -0.00014400341262750277,
+            -0.0012278861748198724
+          ],
+          [
+            0.0012278861748198724,
+            -0.00014400341262750277
+          ]
+        ]
+      },
+      "pencils": [
+        {
+          "canonical_mrad": 0.0,
+          "on_axis_angle_mrad": 0.0,
+          "object_scale_x": 100000.00175235402,
+          "object_scale_y": 100000.00175235402,
+          "axis_ray_radius_mm": 0.0,
+          "equivalent_object_radius_nm": 0.0
+        },
+        {
+          "canonical_mrad": 1.0,
+          "on_axis_angle_mrad": 1.0000001666667415,
+          "object_scale_x": 99999.98663033254,
+          "object_scale_y": 99999.98663033254,
+          "axis_ray_radius_mm": 0.0001127848080128146,
+          "equivalent_object_radius_nm": 0.001127848080128146
+        },
+        {
+          "canonical_mrad": 10.0,
+          "on_axis_angle_mrad": 10.000166674167113,
+          "object_scale_x": 99998.54772699789,
+          "object_scale_y": 99998.54772699789,
+          "axis_ray_radius_mm": 0.1140165931327904,
+          "equivalent_object_radius_nm": 1.140165931327904
+        },
+        {
+          "canonical_mrad": 30.0,
+          "on_axis_angle_mrad": 30.004501823476936,
+          "object_scale_x": 100010.97608072033,
+          "object_scale_y": 100010.97608072033,
+          "axis_ray_radius_mm": 3.0808109347625137,
+          "equivalent_object_radius_nm": 30.808109347625138
+        }
+      ],
+      "object_radius_30mrad_nm": 30.808109347625138
+    },
+    {
+      "gap_mm": 10.05,
+      "currents_a": {
+        "OL": -11.961822103187144,
+        "DL": 8.363172976958628,
+        "IL": 10.039623281408552,
+        "P1": 13.095158463420386,
+        "P2": 9.577397571461159
+      },
+      "images": [
+        {
+          "z_mm": 1711.986317780931,
+          "a": -54.707102355848335
+        },
+        {
+          "z_mm": 2096.9316993158745,
+          "a": 85.0378320013419
+        },
+        {
+          "z_mm": 2210.670313750297,
+          "a": -753.8536685767883
+        },
+        {
+          "z_mm": 2366.921970083159,
+          "a": 1921.5823953051172
+        }
+      ],
+      "clearances_mm": [
+        112.78632028093102,
+        10.049999999981083,
+        40.50618942898245,
+        10.049999989453681
+      ],
+      "validation": {
+        "a_norm": 100000.00130482271,
+        "b_norm_mm": 0.0012356899044182502,
+        "relative_scale_error": 1.3048227165413095e-08,
+        "status": "PASS",
+        "canonical_step": 1e-08,
+        "xy_blocks": [
+          [
+            42847.98001795397,
+            90355.13748174788
+          ],
+          [
+            -90355.13748174788,
+            42847.98001795397
+          ],
+          [
+            -0.0005039083227509818,
+            -0.0011282756498938887
+          ],
+          [
+            0.0011282756498938887,
+            -0.0005039083227509818
+          ]
+        ]
+      },
+      "pencils": [
+        {
+          "canonical_mrad": 0.0,
+          "on_axis_angle_mrad": 0.0,
+          "object_scale_x": 100000.00141149934,
+          "object_scale_y": 100000.00141149934,
+          "axis_ray_radius_mm": 0.0,
+          "equivalent_object_radius_nm": 0.0
+        },
+        {
+          "canonical_mrad": 1.0,
+          "on_axis_angle_mrad": 1.0000001666667415,
+          "object_scale_x": 99999.98675032334,
+          "object_scale_y": 99999.98675032334,
+          "axis_ray_radius_mm": 0.00011278869645015203,
+          "equivalent_object_radius_nm": 0.0011278869645015204
+        },
+        {
+          "canonical_mrad": 10.0,
+          "on_axis_angle_mrad": 10.000166674167113,
+          "object_scale_x": 99998.60377120803,
+          "object_scale_y": 99998.60377120803,
+          "axis_ray_radius_mm": 0.1140199153291556,
+          "equivalent_object_radius_nm": 1.140199153291556
+        },
+        {
+          "canonical_mrad": 30.0,
+          "on_axis_angle_mrad": 30.004501823476936,
+          "object_scale_x": 100018.84796405176,
+          "object_scale_y": 100018.84796405176,
+          "axis_ray_radius_mm": 3.0809860075516524,
+          "equivalent_object_radius_nm": 30.809860075516525
+        }
+      ],
+      "object_radius_30mrad_nm": 30.809860075516525
+    },
+    {
+      "gap_mm": 12.05,
+      "currents_a": {
+        "OL": -11.961822103187144,
+        "DL": 8.378476306267736,
+        "IL": 9.10341213815895,
+        "P1": 14.77249358502213,
+        "P2": 8.68791496110717
+      },
+      "images": [
+        {
+          "z_mm": 1711.986317780931,
+          "a": -54.707102355848335
+        },
+        {
+          "z_mm": 2094.931699315856,
+          "a": 84.7341794512195
+        },
+        {
+          "z_mm": 2220.1825408691125,
+          "a": -715.2598164473293
+        },
+        {
+          "z_mm": 2364.9219700730782,
+          "a": 2200.8584680761087
+        }
+      ],
+      "clearances_mm": [
+        112.78632028093102,
+        12.049999999999727,
+        30.993962310166808,
+        12.04999999953452
+      ],
+      "validation": {
+        "a_norm": 100000.00104668296,
+        "b_norm_mm": 0.001235311470286389,
+        "relative_scale_error": 1.0466829625244145e-08,
+        "status": "PASS",
+        "canonical_step": 1e-08,
+        "xy_blocks": [
+          [
+            54152.31422864362,
+            84068.58553002325
+          ],
+          [
+            -84068.58553002325,
+            54152.31422864362
+          ],
+          [
+            -0.0006451224441557759,
+            -0.001053475894677993
+          ],
+          [
+            0.001053475894677993,
+            -0.0006451224441557759
+          ]
+        ]
+      },
+      "pencils": [
+        {
+          "canonical_mrad": 0.0,
+          "on_axis_angle_mrad": 0.0,
+          "object_scale_x": 100000.00118794943,
+          "object_scale_y": 100000.00118794943,
+          "axis_ray_radius_mm": 0.0,
+          "equivalent_object_radius_nm": 0.0
+        },
+        {
+          "canonical_mrad": 1.0,
+          "on_axis_angle_mrad": 1.0000001666667415,
+          "object_scale_x": 99999.98696083247,
+          "object_scale_y": 99999.98696083247,
+          "axis_ray_radius_mm": 0.00011279231982376394,
+          "equivalent_object_radius_nm": 0.0011279231982376393
+        },
+        {
+          "canonical_mrad": 10.0,
+          "on_axis_angle_mrad": 10.000166674167113,
+          "object_scale_x": 99998.6598536878,
+          "object_scale_y": 99998.6598536878,
+          "axis_ray_radius_mm": 0.11402320131349017,
+          "equivalent_object_radius_nm": 1.1402320131349017
+        },
+        {
+          "canonical_mrad": 30.0,
+          "on_axis_angle_mrad": 30.004501823476936,
+          "object_scale_x": 100028.10523992928,
+          "object_scale_y": 100028.10523992928,
+          "axis_ray_radius_mm": 3.081176134660104,
+          "equivalent_object_radius_nm": 30.811761346601042
+        }
+      ],
+      "object_radius_30mrad_nm": 30.811761346601042
+    }
+  ],
+  "scope": "One local imaging branch. Distances refer to lens field peaks. The 30 mrad test uses canonical transverse momentum divided by p = 0.030."
+}

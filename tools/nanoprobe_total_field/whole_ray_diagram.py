@@ -1,4 +1,4 @@
-"""Capture the actual Normal B FEM page from tip to fluorescent screen or imaging camera."""
+"""Capture the Normal B FEM page from the emitting tip to the selected receiver."""
 from __future__ import annotations
 
 import argparse
@@ -11,7 +11,17 @@ from temsim.fem.profiles import default_fem_profile, load_profile, validate_acti
 from temsim.gui.joint_fem_page import JointFEMPage
 
 
-def capture(incident, projection, output, *, imaging=False):
+def select_receiver(bar, *, imaging=False, diffraction_camera=False):
+    """Choose the same projector mode and target as in the interactive GUI."""
+    if imaging and diffraction_camera:
+        raise ValueError("Select one camera mode")
+    option = ("imaging" if imaging else "diffraction", "camera" if imaging or diffraction_camera else "flu_screen")
+    mode = bar.mode
+    mode.setCurrentIndex(next(i for i in range(mode.count()) if mode.itemData(i) == option))
+    return option
+
+
+def capture(incident, projection, output, *, imaging=False, diffraction_camera=False):
     """Use the same checks and plotting code as a finished GUI worker."""
     app = QApplication.instance() or QApplication([])
     page = JointFEMPage()
@@ -20,15 +30,13 @@ def capture(incident, projection, output, *, imaging=False):
         page.total_field_manifest = default_fem_profile()
         page.profile = load_profile(page.total_field_manifest)
         validate_active_fem_profile(page.profile)
-        mode = page.projector.mode
-        if imaging:
-            mode.setCurrentIndex(next(i for i in range(mode.count()) if mode.itemData(i) == ("imaging", "camera")))
-        receiver = "camera" if imaging else "flu_screen"
+        mode, receiver = select_receiver(page.projector, imaging=imaging, diffraction_camera=diffraction_camera)
         page.resize(1820, 1120)
         page.show()
         page._show_illumination(incident, *page._preset(), projection=projection)
         page._set_job_controls(True)
         if (page.projection is None or page.projection[0]["geometry"]["detector"] != receiver
+                or page.projection[0]["calibration"]["mode"] != mode
                 or 4 not in page._curves or not page._detail):
             raise ValueError(f"No continuous tip-to-{receiver} paths. Retrace Normal and its projection.")
         for _ in range(3):
@@ -46,11 +54,15 @@ def capture(incident, projection, output, *, imaging=False):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("incident", type=Path, help="Completed default Normal B replay")
-    parser.add_argument("projection", type=Path, help="Matching 50 mm screen or 100000x camera projection")
+    parser.add_argument("projection", type=Path, help="Matching 50 mm diffraction or 100000x imaging projection")
     parser.add_argument("output", type=Path, help="Output PNG")
-    parser.add_argument("--imaging", action="store_true", help="Use the imaging camera and retract the screen")
+    camera = parser.add_mutually_exclusive_group()
+    camera.add_argument("--imaging", action="store_true", help="Image at the camera with the screen retracted")
+    camera.add_argument("--diffraction-camera", action="store_true",
+                        help="Record diffraction at the camera with the screen retracted")
     args = parser.parse_args(argv)
-    capture(args.incident.resolve(), args.projection.resolve(), args.output, imaging=args.imaging)
+    capture(args.incident.resolve(), args.projection.resolve(), args.output,
+            imaging=args.imaging, diffraction_camera=args.diffraction_camera)
 
 
 if __name__ == "__main__":

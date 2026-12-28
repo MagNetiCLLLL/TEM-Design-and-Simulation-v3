@@ -1,6 +1,10 @@
 # Si [110] on the TEM camera
 
-The linear camera now offers an [installed C1/C2 Microprobe example](installed_c12.md)
+For the default **Current Normal B probe**, see [convergent Si imaging at 100,000× and diffraction at 50 mm](project_b2.md). The camera runs a fresh exposure from the matching specimen arrivals.
+
+## Parallel Microprobe examples
+
+The linear camera also offers an [installed C1/C2 Microprobe example](installed_c12.md)
 and can trace a newly adjusted Microprobe trial. The figures and counts below refer to
 **Split C1/C2 · reference**. Select the matching illumination to reproduce those frames.
 

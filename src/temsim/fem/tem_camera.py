@@ -65,8 +65,9 @@ def camera_axes(profile):
     return axes
 
 
-def exposure(profile, mode, *, target=None, illumination=None, cells=16, seed=4721,
-             exposure_ms=10000., objective_um=None, underfocus_nm=None, nonlinear=False, compact=False):
+def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=4721,
+             exposure_ms=None, objective_um=None, underfocus_nm=None, nonlinear=False,
+             compact=False, baseline=False):
     """A single exposure. Electrons are counted after coherent transfer and pixel integration."""
     from temsim.fem.projector import solve_projector, trial_trace
     from temsim.fem.tem_exit import si110_exit
@@ -74,34 +75,49 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=16, seed=47
     imaging = mode == "imaging"
     if mode not in ("imaging","diffraction"):
         raise ValueError("Select TEM imaging or diffraction")
-    if target is None:
-        target = 400000. if imaging else 500.
-    if underfocus_nm is None:
-        underfocus_nm = 70. if imaging else 0.
-    if objective_um is None:
-        objective_um = 30. if imaging else 0.
-    if (not np.isfinite([target,underfocus_nm,objective_um,exposure_ms]).all() or target<=0
-            or exposure_ms<=0 or seed<0 or objective_um<0 or (imaging and not objective_um)
-            or (not imaging and underfocus_nm!=0.) or not 1<=cells<=64):
-        raise ValueError("Check the camera settings, including objective aperture and focus")
-    axes = camera_axes(profile)
     source = Path(illumination) if illumination else bundled_illumination()
     report, rays = trial_trace(source,profile)
-    density = illumination_density(rays,report)
+    plan = report["illumination"]
+    convergent = plan.get("mode") == "nano_probe" and plan.get("geometry") == "split_return"
+    if cells is None:
+        cells = 2 if convergent else 16
+    if exposure_ms is None:
+        exposure_ms = 1. if convergent else 10000.
+    if target is None:
+        target = (100000. if imaging else 50.) if convergent else (400000. if imaging else 500.)
+    if underfocus_nm is None:
+        underfocus_nm = 70. if imaging and not convergent else 0.
+    if objective_um is None:
+        objective_um = (100. if imaging else 280.) if convergent else (30. if imaging else 0.)
+    if (not np.isfinite([target,underfocus_nm,objective_um,exposure_ms]).all() or target<=0
+            or exposure_ms<=0 or seed<0 or objective_um<0 or (imaging and not objective_um)
+            or (not imaging and underfocus_nm!=0.) or type(cells) is not int or not 1<=cells<=64):
+        raise ValueError("Check the camera settings, including objective aperture and focus")
+    axes = camera_axes(profile)
+    if not convergent:
+        density = illumination_density(rays,report)
     print(f"Calibrating TEM {mode} at the camera plane",flush=True)
     tracer, pr = solve_projector(profile,report,mode,"camera",target=target,
-                                 objective_um=objective_um or None,nonlinear=nonlinear,compact=compact)
+                                 objective_um=objective_um or None,nonlinear=nonlinear,compact=compact,
+                                 baseline=baseline)
     if (not np.isclose(tracer.sample_bz_t,float(rays["axial_field_T"]),rtol=1.e-6,atol=1.e-9)
             or not np.isclose(report["sample_z_mm"],tracer.geometry.sample_z_mm,rtol=0,atol=1.e-7)):
         raise ValueError("Illumination and camera objective fields or specimen positions differ")
     print("Propagating the coherent Si [110] exit wave",flush=True)
-    wave, specimen = si110_exit(pr["calibration"]["energy_ev"],cells=cells)
-    current = density["density_pA_nm2"]*specimen["effective_area_nm2"]
-    print("Tracking the angular pupil through OL, DL, IL, P1 and P2",flush=True)
-    radial = sample_projector(tracer,pr,specimen)
+    if convergent:
+        from temsim.fem.normal_camera import project_normal
+        prob, losses, transfer, radial, density, specimen, wave_hash = project_normal(
+            tracer, pr, rays, cells, underfocus_nm, digest(BUNDLED_SI_CIF))
+        current = density["sample_pA"]
+    else:
+        wave, specimen = si110_exit(pr["calibration"]["energy_ev"],cells=cells)
+        wave_hash = hashlib.sha256(wave.tobytes()).hexdigest()
+        current = density["density_pA_nm2"]*specimen["effective_area_nm2"]
+        print("Tracking the angular pupil through OL, DL, IL, P1 and P2",flush=True)
+        radial = sample_projector(tracer,pr,specimen)
+        print("Integrating the projected wave on camera pixels",flush=True)
+        prob, losses, transfer = transfer_wave(wave,specimen,pr,radial,underfocus_nm=underfocus_nm)
     del tracer
-    print("Integrating the projected wave on camera pixels",flush=True)
-    prob, losses, transfer = transfer_wave(wave,specimen,pr,radial,underfocus_nm=underfocus_nm)
     image, events, stats = count_camera(prob,current_pa=current,exposure_ms=exposure_ms,seed=seed,**losses)
     audit = audit_camera(image,events,stats)
     meta = dict(schema=SCHEMA,reference=reference(profile),source_sha256=report["landings_sha256"],
@@ -109,9 +125,9 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=16, seed=47
                 mode=mode,target=target,exposure_ms=exposure_ms,seed=seed,cells=cells,
                 objective_um=objective_um,underfocus_nm=underfocus_nm,current_pa=current,
                 thickness_nm=specimen["thickness_nm"],specimen=specimen,projection=pr,transfer=transfer,
-                exit_wave_sha256=hashlib.sha256(wave.tobytes()).hexdigest(),
+                exit_wave_sha256=wave_hash, baseline=baseline, convergent=convergent,
                 counts=stats["counts"],stats=stats,audit=audit,
-                scope="Simulated integer camera landings. Static elastic Si, coherent finite illumination, "
+                scope="Simulated integer camera landings. Static elastic Si, coherent transfer per source state, "
                       "isoplanatic transfer, ideal pixel response with Poisson dose. No phonons, "
                       "readout, saturation, scintillator blur or measured detector calibration.")
     return image, events, prob, radial, meta
@@ -143,14 +159,20 @@ def load_camera(directory, profile, *, repeat_draw=False):
     with np.load(root/"camera.npz",allow_pickle=False) as raw:
         image = raw["detected"]
         events = {key:raw[key] for key in ("pixel_id","multiplicity","losses")}
+        if bool(meta.get("convergent")) != ("channels" in meta["transfer"]):
+            raise ValueError("Camera illumination and transfer model disagree")
+        if meta.get("convergent"):
+            from temsim.fem.normal_camera import audit_normal
+            with np.load(root/"transfer.npz", allow_pickle=False) as radial:
+                audit_normal(meta, radial, raw["probability"])
         if (image.shape!=(geom["pixels"],)*2 or audit_camera(image,events,meta["stats"])!=meta["audit"]
                 or not np.array_equal(tifffile.imread(root/"camera.tif"),image)):
             raise ValueError("The recorded frame, raw events and exported pixels disagree")
         if repeat_draw:
             p = meta["stats"]["probability"]
-            again, _, _ = count_camera(raw["probability"],current_pa=meta["current_pa"],
+            again, _, stats = count_camera(raw["probability"],current_pa=meta["current_pa"],
                                        exposure_ms=meta["exposure_ms"],seed=meta["seed"],
                                        **{k:p[k] for k in ("unresolved","blocked","missed")})
-            if not np.array_equal(again,image):
+            if not np.array_equal(again,image) or stats["counts"] != meta["counts"]:
                 raise ValueError("The recorded probability and dose cannot reproduce the frame")
     return image, meta

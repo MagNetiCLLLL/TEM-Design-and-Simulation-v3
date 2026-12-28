@@ -15,6 +15,7 @@ from temsim.fem.ray_paths import load_illumination_paths
 from temsim.fem.relay import reference
 from temsim.gui.joint_fem_page import JointFEMPage
 from temsim.gui.projector_controls import _projection_tooltip, load_projection
+from tools.nanoprobe_total_field.whole_ray_diagram import select_receiver
 
 
 class FullDiagramTests(unittest.TestCase):
@@ -102,3 +103,25 @@ class FullDiagramTests(unittest.TestCase):
         result["landings_sha256"] = "seed-B"
         with self.assertRaisesRegex(ValueError, "disagree"):
             load_projection(*args)
+
+    def test_full_diagram_uses_the_selected_receiver_and_default_scale(self):
+        page = JointFEMPage()
+        self.addCleanup(page.close)
+        bar = page.projector
+        with self.assertRaises(ValueError):
+            select_receiver(bar, imaging=True, diffraction_camera=True)
+        for kwargs, mode, detector, target in [
+            ({"diffraction_camera": True}, "diffraction", "camera", 50.),
+            ({"imaging": True}, "imaging", "camera", 100000.),
+            ({}, "diffraction", "flu_screen", 50.),
+        ]:
+            with self.subTest(receiver=detector, mode=mode), patch("temsim.gui.projector_controls.QProcess.start") as start:
+                bar.reset()
+                self.assertEqual(select_receiver(bar, **kwargs), (mode, detector))
+                bar.bind(default_fem_profile(), self.profile, self.result, self.read(), self.folder)
+                args = start.call_args.args[1]
+                self.assertEqual(args[args.index("--mode")+1], mode)
+                self.assertEqual(args[args.index("--detector")+1], detector)
+                self.assertEqual(float(args[args.index("--target")+1]), target)
+                self.assertEqual(args[args.index("--incident")+1], str(self.folder))
+                self.assertNotIn("--reference", args)

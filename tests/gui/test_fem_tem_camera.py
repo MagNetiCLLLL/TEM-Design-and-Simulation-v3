@@ -11,6 +11,7 @@ from PySide6.QtCore import QProcess
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication
 
+from temsim.fem import normal_default
 from temsim.fem.profiles import default_fem_profile, load_profile
 from temsim.fem.relay import reference
 from temsim.gui import fem_tem_camera as camera
@@ -177,6 +178,56 @@ class TEMCameraDialogTests(unittest.TestCase):
         self.assertIsNone(ui.output)
         ui.defaults.click()
         self.assertEqual(ui.output.name, "tem_imaging")
+
+    def test_normal_b_uses_current_landings_and_distinct_camera_controls(self):
+        self.add_installed_example()
+        trial = self.root / "normal"
+        digest = self.write_trial(trial, "normal")
+        path = trial / "result.json"
+        report = json.loads(path.read_text(encoding="utf-8"))
+        plan = report["illumination"]
+        plan.update(mode=normal_default.MODE, geometry=normal_default.DUAL_GAP, foil_diameter_um=100.,
+                    current_A=normal_default.dual_gap_drives(self.profile),
+                    split=dict(schema="split-condenser-v2", return_plate=True, pitch_mm=normal_default.DUAL_PITCH_MM,
+                               section_local_zr_mm=dict(midplate=[]), basis_sha256=["a"*64, "b"*64]))
+        path.write_text(json.dumps(report), encoding="utf-8")
+        ui = self.dialog(trial=trial)
+        self.assertEqual(ui.source.currentText(), "Current Normal B probe")
+        self.assertEqual(ui._settings(), ui._settings(defaults=True))
+        self.assertIn("convergent", ui.note.text())
+        self.assertIsNone(ui.output)
+        self.assertEqual(ui.arguments(), [
+            "--profile", str(self.manifest), "--mode", "imaging", "--target", "100000",
+            "--cells", "2", "--exposure-ms", "1.0", "--seed", "4721",
+            "--underfocus-nm", "0.0", "--objective-um", "100.0", "--illumination", str(trial)])
+        ui.mode.setCurrentIndex(ui.mode.findData("diffraction"))
+        self.assertEqual(ui.arguments(), [
+            "--profile", str(self.manifest), "--mode", "diffraction", "--target", "50.0",
+            "--cells", "2", "--exposure-ms", "1.0", "--seed", "4721",
+            "--objective-um", "280.0", "--illumination", str(trial)])
+        ui._show(self.root / "docs/nanoprobe/data/tem_diffraction", "Calculated")
+        self.assertIsNone(ui.output)
+        ui.length.setValue(75.)
+        ui.source.setCurrentIndex(ui.source.findData("installed"))
+        self.assertEqual(ui.length.value(), 500.)
+        self.assertEqual(ui.magnification.value(), 400000)
+        self.assertEqual(ui.exposure.value(), 10000.)
+        self.assertEqual(ui.diffraction_aperture.value(), 0.)
+        self.assertIn("parallel", ui.note.text())
+        ui.source.setCurrentIndex(ui.source.findData("current"))
+        self.assertEqual(ui.length.value(), 75.)
+        self.assertIsNone(ui.output)
+        ui.defaults.click()
+        self.assertEqual(ui.length.value(), 50.)
+        self.assertEqual(ui._settings(), ui._settings(defaults=True))
+        self.assertEqual(ui.source.currentData(), "current")
+        self.assertEqual(ui.sources["current"].digest, digest)
+        plan["foil_diameter_um"] = 75.
+        path.write_text(json.dumps(report), encoding="utf-8")
+        with patch.object(ui.process, "start") as worker:
+            ui.run.click()
+            worker.assert_not_called()
+        self.assertIn("trial changed", ui.status.text())
 
     def test_compact_example_has_its_own_archive_and_clears_on_setting_changes(self):
         base = self.root / "docs/nanoprobe/data/projector_bh/compact"

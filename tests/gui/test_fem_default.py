@@ -116,10 +116,12 @@ class FEMDefaultTests(unittest.TestCase):
         self.assertIn("Run scan", scan.status.text())
         scan.seed.setValue(scan.seed.value()+1)
         self.assertIsNone(scan.output)
-        with patch.object(TEMCameraDialog, "exec", return_value=False), \
-                patch("temsim.gui.fem_tem_camera._microprobe", return_value=None) as compatible:
+        with patch.object(TEMCameraDialog, "exec", return_value=False) as show, \
+                patch("temsim.gui.fem_tem_camera._camera_source", return_value=None) as compatible:
             page.tem_camera.click()
             compatible.assert_any_call(directory, page.profile)
+            show.assert_not_called()
+            self.assertIn("Retrace the beam", page.status.text())
         with patch.object(page.process, "start") as launch:
             page.retrace.click()
             args = launch.call_args.args[1]

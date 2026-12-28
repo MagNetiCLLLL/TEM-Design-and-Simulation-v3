@@ -319,7 +319,41 @@ def _settings(nodes, field, geometry, mode, target, ol_a, energy_ev):
     return amps
 
 
-def calibrate(field, geometry, mode, *, objective_a=None, energy_ev=300000., target=None):
+def refine_branch(nodes, mode, target, objective_a, drives):
+    """Keep a chosen relay branch while restoring conjugacy on the actual mesh.
+
+    The minimum-norm correction may change the four downstream currents only.
+    Use signed scales so that a solution cannot switch parity during refinement.
+    """
+    if set(drives) != set(_NAMES[1:]) or not all(math.isfinite(v) for v in drives.values()):
+        raise ValueError("Expected four finite projector currents")
+    initial = np.array([drives[key] for key in _NAMES[1:]], float)
+    _, h, u, v, _ = nodes
+
+    def endpoint(x):
+        amps = np.r_[objective_a, x]
+        result = _integrate(h, *_strength(u @ amps, v @ amps), 1., np.empty((0, 4)))
+        return np.asarray(result[:2])
+
+    diff = mode == "diffraction"
+    goal = np.zeros(2)
+    goal[int(diff)] = math.copysign(target, endpoint(initial)[int(diff)])
+    scale = target*np.array([10., 1.] if diff else [1., .02])
+    x = initial.copy()
+    for _ in range(9):
+        err = (endpoint(x)-goal)/scale
+        if np.linalg.norm(err) < 1.e-11:
+            if np.max(abs(x-initial)) > .5:
+                break
+            return np.r_[objective_a, x]
+        step = 1.e-5
+        jac = np.column_stack([(endpoint(x+d)-endpoint(x-d))/(2*step*scale)
+                               for d in np.eye(4)*step])
+        x -= np.linalg.lstsq(jac, err, rcond=1.e-12)[0]
+    raise ValueError("The selected projector branch could not be restored on this mesh")
+
+
+def calibrate(field, geometry, mode, *, objective_a=None, energy_ev=300000., target=None, drives=None):
     """Fit DL, IL, P1 and P2 at a fixed OL. Target is magnification or camera length in mm."""
     if hasattr(field,"bz_t"):
         raise ValueError("A nonlinear field must be solved again at each trial current")
@@ -332,7 +366,8 @@ def calibrate(field, geometry, mode, *, objective_a=None, energy_ev=300000., tar
     if not math.isfinite(ol) or not ol or not math.isfinite(target) or target <= 0.:
         raise ValueError("Need a powered objective and a positive finite projector target")
     nodes = _nodes(field, geometry, energy_ev)
-    amps = _settings(nodes, field, geometry, mode, float(target), ol, energy_ev)
+    amps = (_settings(nodes, field, geometry, mode, float(target), ol, energy_ev)
+            if drives is None else refine_branch(nodes, mode, float(target), ol, drives))
     return validate_setting(field, geometry, mode, target, energy_ev, amps, nodes)
 
 

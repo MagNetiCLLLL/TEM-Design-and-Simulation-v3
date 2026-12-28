@@ -54,13 +54,18 @@ def reflections(frame, meta, radial):
 
 
 def _window(meta):
+    if meta.get("convergent"):
+        if meta["mode"]=="imaging":
+            return int(np.ceil(.50*meta["transfer"]["image_width_nm"]/meta["transfer"]["object_pixel_nm"]))
+        return int(np.ceil(1.15*meta["transfer"]["pupil_mrad"]*.001/
+                           (meta["transfer"]["reciprocal_pixel_nm_inv"]*meta["specimen"]["wavelength_nm"])))
     if meta["mode"]=="imaging":
         return max(8,int(np.ceil(1.16*meta["specimen"]["illumination_radius_nm"]/
                                 meta["transfer"]["object_pixel_nm"])))
     return 380
 
 
-def _panel(ax, frame, meta, half, *, scale=True, labels=False):
+def _panel(ax, frame, meta, half, *, scale=True, labels=False, linear_range=None):
     from matplotlib.colors import LogNorm, Normalize
     from matplotlib import patheffects
     from matplotlib.patches import Circle
@@ -70,7 +75,10 @@ def _panel(ax, frame, meta, half, *, scale=True, labels=False):
     square = frame[mid-half:mid+half,mid-half:mid+half]
     high = max(2,int(frame.max()))
     extent = [-half,half,-half,half]
-    if imaging:
+    if linear_range is not None:
+        pixels = ax.imshow(square, extent=extent, origin="lower", interpolation="nearest",
+                           cmap="gray", norm=Normalize(*linear_range, clip=True))
+    elif imaging and not meta.get("convergent"):
         pixels = ax.imshow(square, extent=extent, origin="lower", interpolation="nearest",
                            cmap="gray",norm=Normalize(0,high))
     else:
@@ -89,7 +97,7 @@ def _panel(ax, frame, meta, half, *, scale=True, labels=False):
         x,y = -.88*half,-.86*half
         ax.plot([x,x+length/step],[y,y],color="white",lw=2.3,solid_capstyle="butt",path_effects=outline)
         ax.text(x,y+.07*half,f"{length:g} {units}",color="white",fontsize=10,path_effects=outline)
-    if labels:
+    if labels and not meta.get("convergent"):
         for row,name in zip(meta["reflections"],("1 −1 1","2 −2 0","0 0 4"),strict=True):
             if not row.get("electrons"):
                 continue
@@ -104,15 +112,29 @@ def _panel(ax, frame, meta, half, *, scale=True, labels=False):
 def _heading(fig,meta):
     imaging = meta["mode"]=="imaging"
     name = "TEM image" if imaging else "Electron diffraction"
+    if meta.get("convergent"):
+        name = "Image plane · convergent probe" if imaging else "Convergent beam diffraction"
     scale = f"{meta['target']:,.0f}×" if imaging else f"{meta['target']:g} mm camera length"
     fig.text(.04,.919,f"Si [110]   /   {name}",size=18,color=INK,weight="bold")
     fig.text(.96,.922,f"{meta['counts']['detected']:,} camera hits",ha="right",
              size=15,color=ACCENT,weight="bold")
     voltage = meta["specimen"]["energy_eV"]/1000
-    model = plot_suffix(meta["projection"]) or " in the illuminated area"
+    model = plot_suffix(meta["projection"])
+    if meta.get("convergent"):
+        model += f"   ·   OL aperture Ø {meta['objective_um']:g} µm"
+    elif not model:
+        model = " in the illuminated area"
     fig.text(.04,.858,f"{voltage:g} kV     ·     {scale}     ·     {meta['thickness_nm']:.3f} nm Si"
              f"     ·     {meta['exposure_ms']/1000:g} s     ·     {meta['current_pa']:.4g} pA{model}",
              size=11,color=NOTE)
+
+
+def _disc_window(frame):
+    """Display range in electrons for native pixels inside the direct disk."""
+    mid = len(frame)//2
+    core = frame[mid-32:mid+32,mid-32:mid+32]
+    low, high = np.percentile(core, [.05, 99.95])
+    return int(low), max(int(low)+1, int(np.ceil(high)))
 
 
 def plot_frame(path,frame,meta):
@@ -127,7 +149,22 @@ def plot_frame(path,frame,meta):
     cb.ax.tick_params(labelsize=9,colors=NOTE)
     cb.outline.set_visible(False)
     fig.text(.036,.045,f"Central {2*half} × {2*half} camera pixels",color=NOTE,fontsize=10)
-    if meta["mode"]=="imaging":
+    if meta.get("convergent"):
+        imaging = meta["mode"]=="imaging"
+        detail = 16 if imaging else 64
+        ax = fig.add_axes([.56,.095,.388,.718])
+        linear_range = None
+        if imaging:
+            scale = f"{1000*meta['transfer']['object_pixel_nm']:.1f} pm / pixel   ·   Log counts"
+        else:
+            # A log display flattens the overlapping disks. Show the unfiltered
+            # central pixels again with an explicitly labelled linear window.
+            linear_range = _disc_window(frame)
+            step = meta["transfer"]["reciprocal_pixel_nm_inv"]
+            scale = f"{step:.3f} nm⁻¹ / px   ·   Linear {linear_range[0]}–{linear_range[1]} e⁻ / px"
+        _panel(ax,frame,meta,detail,linear_range=linear_range)
+        fig.text(.56,.045,f"Central {2*detail} × {2*detail}   ·   {scale}", color=NOTE,fontsize=10)
+    elif meta["mode"]=="imaging":
         detail = max(4,int(.46*half))
         ax = fig.add_axes([.56,.095,.388,.718])
         _panel(ax,frame,meta,detail)
@@ -160,16 +197,22 @@ def plot_pair(path, frames):
                  f"Diffraction    /    {meta['target']:g} mm")
         fig.text(left,.924,label,fontsize=16,color=INK,weight="bold")
         ax = fig.add_axes([left,.121,.431,.7496])
-        _panel(ax,frame,meta,_window(meta),labels=not imaging)
-        fig.text(left,.066,f"{meta['counts']['detected']:,} hits   ·   "
-                 + ("Linear counts" if imaging else "Log display"),fontsize=11,color=NOTE)
-    fig.suptitle("Si [110]" + plot_suffix(frames[0][1]["projection"]),y=.995,fontsize=12,color=ACCENT)
+        if not imaging and meta.get("convergent"):
+            low, high = _disc_window(frame)
+            _panel(ax,frame,meta,64,linear_range=(low,high))
+            display = f"Central 128 × 128   ·   Linear {low}–{high} e⁻ / px"
+        else:
+            _panel(ax,frame,meta,_window(meta),labels=not imaging)
+            display = "Linear counts" if imaging and not meta.get("convergent") else "Log counts"
+        fig.text(left,.066,f"{meta['counts']['detected']:,} hits   ·   "+display,fontsize=11,color=NOTE)
+    title = "Si [110]   ·   Normal B convergent probe" if frames[0][1].get("convergent") else "Si [110]"
+    fig.suptitle(title + plot_suffix(frames[0][1]["projection"]),y=.995,fontsize=12,color=ACCENT)
     fig.savefig(path,dpi=180)
 
 
 def save_camera(directory, image, events, probability, radial, meta):
     """Write exact values in TIFF and the underlying integer records in NPZ."""
-    if meta["mode"]=="diffraction":
+    if meta["mode"]=="diffraction" and not meta.get("convergent"):
         meta["reflections"] = reflections(image,meta,radial)
     np.savez_compressed(directory/"camera.npz",detected=image,probability=probability,**events)
     np.savez_compressed(directory/"transfer.npz",**radial)
@@ -187,10 +230,11 @@ def main(argv=None):
     parser.add_argument("output",type=Path)
     parser.add_argument("--mode",choices=["imaging","diffraction","both"],default="both")
     parser.add_argument("--profile",type=Path,default=default_fem_profile())
-    parser.add_argument("--illumination",type=Path,help="Verified Microprobe illumination directory")
-    parser.add_argument("--exposure-ms",type=float,default=10000.)
+    parser.add_argument("--illumination",type=Path,help="Verified Microprobe or Normal B illumination directory")
+    parser.add_argument("--exposure-ms",type=float,help="1 ms with Normal B or 10000 ms with Microprobe")
     parser.add_argument("--seed",type=int,default=4721)
-    parser.add_argument("--cells",type=int,default=16,help="Si periods along [110]")
+    parser.add_argument("--cells",type=int,help="Si periods along [110], default 2 for Normal B or 16 for Microprobe")
+    parser.add_argument("--baseline",action="store_true",help="Use the earlier projector calibration")
     parser.add_argument("--target",type=float,help="Imaging magnification or camera length in mm")
     add_projector_options(parser)
     parser.add_argument("--underfocus-nm",type=float,help="Image underfocus, positive toward Scherzer focus")
@@ -212,7 +256,7 @@ def main(argv=None):
         save_camera(directory,*exposure(profile,mode,target=args.target,illumination=args.illumination,
                     cells=args.cells,seed=args.seed,exposure_ms=args.exposure_ms,
                     objective_um=args.objective_um,underfocus_nm=args.underfocus_nm,
-                    **optics))
+                    baseline=args.baseline,**optics))
         frame,meta = load_camera(directory,profile,repeat_draw=True)
         print(mode,meta["audit"],flush=True)
         frames.append((frame,meta))

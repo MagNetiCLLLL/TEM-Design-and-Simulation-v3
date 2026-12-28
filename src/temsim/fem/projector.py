@@ -112,9 +112,31 @@ def verify_projector(tracer, solution):
                 canonical_step=size, xy_blocks=blocks.tolist())
 
 
+def normal_projection_drives(profile, report, mode, detector, target, ol, energy):
+    """Use the dedicated settings only on the matching installed Normal B column."""
+    from temsim.fem.normal_default import DUAL_GAP, matches_relay
+    from temsim.paths import project_root
+
+    if (detector not in ("camera", "flu_screen")
+            or (report.get("illumination") or {}).get("geometry") != DUAL_GAP
+            or not matches_relay(report, profile)):
+        return None
+    config = load_profile(project_root()/"configs/physics/normal_projector.json")
+    if config["schema"] != "normal-b-projection-v1":
+        raise ValueError("Unknown Normal B projector settings")
+    if config["voltage_V"] != energy or config["objective_A"] != ol:
+        return None
+    if target is None:
+        target = 50. if mode == "diffraction" else 100000.
+    for entry in config["branches"]:
+        if (entry["mode"], entry["detector"], entry["target"]) == (mode, detector, target):
+            return entry["drives_A"]
+    return None
+
+
 def solve_projector(profile, report, mode, detector, *, target=None, objective_um=None,
                     selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False,
-                    include_profiles=False):
+                    include_profiles=False, baseline=False):
     """Calibrate at the design voltage. Hold OL and all four windings fixed during transport."""
     ol = objective_current(profile, report)
     plan = report.get("illumination") or {}
@@ -139,16 +161,21 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
     if mode == "imaging" and target is None:
         target = imaging_default(report)
     energy = load_profile(input_file(profile, "electrodes"))["request"]["high_tension_v"]
+    drives = None
     if nonlinear:
         from temsim.fem.projector_nonlinear import calibrate_nonlinear
         field, solution = calibrate_nonlinear(profile,field,geometry,mode,objective_a=ol,
             energy_ev=energy,target=target,pitch_mm=pitch_mm,compact=compact)
     else:
-        solution = calibrate(field, geometry, mode, target=target, objective_a=ol, energy_ev=energy)
+        if not (baseline or compact or use_coils):
+            drives = normal_projection_drives(profile, report, mode, detector, target, ol, energy)
+        solution = calibrate(field, geometry, mode, target=target, objective_a=ol, energy_ev=energy, drives=drives)
     tracer = ProjectorTransport(field, geometry, solution.currents_a, subdivide=2 if mode=="imaging" else 1)
     receipt = dict(reference=reference(profile), incident_sha256=report["field_sha256"],
                    field=field.meta, geometry=geometry.summary(), calibration=solution.report(),
                    validation=verify_projector(tracer, solution))
+    if drives is not None:
+        receipt["calibration"]["branch"] = "normal-b-projection-v1"
     if compact and not nonlinear:
         gain = field.meta["coil_a_per_input_a"]
         receipt["calibration"]["coil_currents_a"] = {
@@ -199,7 +226,7 @@ def _specimen(profile, directory):
 
 
 def project_bundle(profile, directory, mode, detector, *, target=None, objective_um=None,
-                   selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False):
+                   selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False, baseline=False):
     """Continue the open-beam diagram. Si scattering is evaluated separately for each dwell."""
     report, ids, end, current, energy = _specimen(profile, directory)
     if (len(ids) != report["sample"] or len(np.unique(ids)) != len(ids) or len(ids) == 0
@@ -210,7 +237,7 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
     tracer, receipt = solve_projector(profile, report, mode, detector, target=target,
                                       objective_um=objective_um, selected_area_um=selected_area_um,
                                       step_mm=step_mm, pitch_mm=pitch_mm, nonlinear=nonlinear, compact=compact,
-                                      include_profiles=True)
+                                      include_profiles=True, baseline=baseline)
     if directory is not None and "illumination" in report:
         # The field identity alone cannot distinguish launches with different seeds or energies.
         receipt["incident_landings_sha256"] = report["landings_sha256"]

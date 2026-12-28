@@ -11,12 +11,15 @@ from scipy import fft
 from scipy.interpolate import CubicSpline
 
 
-def sample_projector(tracer, projection, specimen, *, spacing_mrad=.04):
+def sample_projector(tracer, projection, specimen, *, spacing_mrad=.04, channel_energy_ev=None):
     """Measure the on-axis pupil and the aberration of the calibrated FEM column."""
     cal = projection["calibration"]
-    energy = cal["energy_ev"]
+    # The camera is calibrated only at the design energy. Keep the currents
+    # unchanged and retrace the pupil for each transmitted energy group.
+    energy = cal["energy_ev"] if channel_energy_ev is None else float(channel_energy_ev)
     if (tracer.geometry.detector != "camera" or cal["detector"] != "camera"
             or projection["validation"]["status"] != "PASS" or energy != specimen["energy_eV"]
+            or not np.isfinite(energy) or energy <= 0.
             or tracer.geometry.summary() != projection["geometry"] or not .005 <= spacing_mrad <= .1):
         raise ValueError("A matched, verified TEM camera calibration is required")
 
@@ -69,7 +72,7 @@ def sample_projector(tracer, projection, specimen, *, spacing_mrad=.04):
     field_error = float(np.max(abs(residual)))
     if field_error > .5*projection["geometry"]["pitch_um"]*.001:
         raise ValueError("Field dependence exceeds half a camera pixel. Reduce the angular or spatial field.")
-    return dict(u_rad=u, x_mm=xy[:,0], y_mm=xy[:,1], first_stop=owner,
+    return dict(u_rad=u, x_mm=xy[:,0], y_mm=xy[:,1], first_stop=owner, energy_eV=energy,
                 edge_field_error_mm=field_error, tested_u_rad=angles,
                 stop_index=rays.stop_index, stop_z_mm=rays.stop_z_mm)
 
@@ -191,8 +194,57 @@ def image_pupil(radial, cal, wavelength_nm, underfocus_nm):
             max_tangential_nm=float(np.max(abs(ray_nm.imag))), phase_edge_rad=float(chi[-1]))
 
 
+def wide_image_map(radial, calibration, specimen, underfocus_nm):
+    """Build a band-limited image propagator for a convergent incident wave.
+
+    A 30 mrad ray can move tens of nm in object space. Expand the spatial
+    window before sampling the aberration function. Only the transmitted
+    frequencies need to be stored. The final intensity is sampled above
+    twice the full pupil bandwidth before square pixel integration.
+    """
+    u = radial["u_rad"]
+    pitch = specimen["pitch_nm"]
+    wavelength = specimen["wavelength_nm"]
+    phase, details = image_pupil(radial, calibration, wavelength, underfocus_nm)
+    radius = specimen["illumination_radius_nm"]+details["max_shift_nm"]
+    half_width = max(radius*1.12, radius+5., 12.)
+    width = 2*int(np.ceil(half_width/pitch))
+    du = wavelength/(width*pitch)
+    m = int(np.ceil(u[-1]/du))
+    n = 2*fft.next_fast_len(2*m+2)
+    if n > 12288:
+        raise ValueError("Convergent image exceeds the wave grid. Reduce the objective opening.")
+    index = np.arange(-m, m+1)*du
+    kernel = np.zeros((2*m+1, 2*m+1), np.complex64)
+    for j in range(0, len(index), 128):
+        q = np.hypot(index[None, :], index[j:j+128, None])
+        inside = q <= u[-1]
+        kernel[j:j+128][inside] = np.exp(-1j*phase(q[inside]))
+    details.update(image_pixels=n, image_width_nm=width*pitch,
+                   image_pitch_nm=width*pitch/n, u_step_mrad=du*1000.,
+                   pupil_samples=2*m+1, padding=width/specimen["pixels"])
+    return width, kernel, details
+
+
+def _wide_image(wave, image_map):
+    width, kernel, details = image_map
+    n = details["image_pixels"]
+    m = len(kernel)//2
+    # The zoom transform is unitary in the original padded width. Zero
+    # filling the compact pupil then using a unitary inverse transform
+    # preserves the mass per cell even though the output pitch changes.
+    block = _fourier_patch(wave, width, m)
+    block *= kernel
+    indices = np.arange(-m, m+1) % n
+    array = np.zeros((n, n), np.complex64)
+    array[np.ix_(indices, indices)] = block
+    del block
+    image = fft.ifft2(array, norm="ortho", overwrite_x=True, workers=1)
+    return fft.fftshift(np.abs(image)**2)
+
+
 def transfer_wave(wave, specimen, projection, radial, *, underfocus_nm=0., padding=None,
-                  subdivisions=None):
+                  subdivisions=None, image_map=None):
     """Return per-incident-electron pixel masses, absolute losses and map diagnostics."""
     geometry, cal = projection["geometry"], projection["calibration"]
     u = radial["u_rad"]
@@ -225,24 +277,28 @@ def transfer_wave(wave, specimen, projection, radial, *, underfocus_nm=0., paddi
                   edge_error_pixels=float(radial["edge_field_error_mm"]/sensor_pitch),
                   padding=padding, u_step_mrad=du*1000.)
     if imaging:
-        phase, aberration = image_pupil(radial, cal, wavelength, underfocus_nm)
-        if specimen["illumination_radius_nm"]+aberration["max_shift_nm"] >= width*pitch_nm*.5:
-            raise ValueError("Aberration exceeds wave padding. Reduce the aperture or change focus.")
         if detail["first_stop"] != "objective_aperture":
             raise ValueError("The coherent TEM image requires a resolved objective pupil")
-        pad = (width-n)//2
-        spectrum = fft.fftshift(fft.fft2(fft.ifftshift(np.pad(wave,pad)), norm="ortho", workers=1))
-        axis = (np.arange(width)-width//2)*du
-        radius = np.hypot(axis[:,None],axis[None,:])
-        live = radius <= cutoff
-        spectrum[~live] = 0.
-        spectrum[live] *= np.exp(-1j*phase(radius[live]))
-        del radius,live
-        image = fft.fftshift(fft.ifft2(fft.ifftshift(spectrum),norm="ortho",workers=1))
-        del spectrum
-        power = np.abs(image)**2
-        del image
-        pupil_loss = max(0.,transmitted-float(power.sum()))
+        if image_map is not None:
+            power = _wide_image(wave, image_map)
+            aberration = image_map[2]
+            pitch_nm = aberration["image_pitch_nm"]
+        else:
+            phase, aberration = image_pupil(radial, cal, wavelength, underfocus_nm)
+            if specimen["illumination_radius_nm"]+aberration["max_shift_nm"] >= width*pitch_nm*.5:
+                raise ValueError("Aberration exceeds wave padding. Reduce the aperture or change focus.")
+            pad = (width-n)//2
+            spectrum = fft.fftshift(fft.fft2(fft.ifftshift(np.pad(wave,pad)), norm="ortho", workers=1))
+            axis = (np.arange(width)-width//2)*du
+            radius = np.hypot(axis[:,None],axis[None,:])
+            live = radius <= cutoff
+            spectrum[~live] = 0.
+            spectrum[live] *= np.exp(-1j*phase(radius[live]))
+            del radius,live
+            image = fft.fftshift(fft.ifft2(fft.ifftshift(spectrum),norm="ortho",workers=1))
+            del spectrum
+            power = np.abs(image)**2
+        pupil_loss = max(0.,transmitted-float(power.sum(dtype=float)))
         # The image is sampled in nm before magnification, then rotated into lab axes.
         scale = cal["a"]*1.e-6*np.exp(1j*cal["rotation_rad"])
         prob, clipped, missed = _integrate_pixels(power,pitch_nm,scale,sensor_pitch,side,samples,bore)

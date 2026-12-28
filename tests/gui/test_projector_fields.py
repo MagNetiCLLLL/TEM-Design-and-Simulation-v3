@@ -80,6 +80,16 @@ class ProjectorFieldDialogTests(unittest.TestCase):
         self.assertIsNone(self.bar._field_dialog)
         self.assertFalse(self.bar.fields.isEnabled())
 
+    def test_normal_branch_reports_real_images_separately_from_diffraction_planes(self):
+        self.data["calibration"].update(branch="normal-b-projection-v1", intermediate_planes=dict(
+            images=[dict(z_mm=1712., a=-54.), dict(z_mm=1968., a=75.)],
+            diffraction=[dict(z_mm=1801., b_mm=1.2)]))
+        self.finish()
+        self.assertIn("2 intermediate images", self.bar.info.text())
+        self.assertIn("Normal B", self.bar.info.toolTip())
+        self.assertIn("Image 2", self.bar.info.toolTip())
+        self.assertIn("Diffraction planes", self.bar.info.toolTip())
+
     def test_models_never_share_fields(self):
         self.finish()
         self.bar.fields.click()

@@ -1,0 +1,137 @@
+{
+  "schema": "temsim-normal-b-camera-comparison-v1",
+  "emitted": 100000,
+  "specimen_rays": 76584,
+  "current_pA": 770.2469719046791,
+  "source_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+  "scope": "Simulated counts for one convergent probe position. Radii enclose recorded pixel centres about the camera axis. Pixel sampling bounds real-space resolution. Overlapping diffraction disks preclude isolated reflection integration.",
+  "imaging": {
+    "before": {
+      "branch": "baseline",
+      "counts": {
+        "incident": 4807221,
+        "unresolved": 217,
+        "blocked": 8576,
+        "missed": 0,
+        "detected": 4798428
+      },
+      "projected_images_mm": [
+        1711.9863177794923,
+        2099.1305713036827,
+        2365.001133141363
+      ],
+      "objective_um": 100.0,
+      "pupil_mrad": [
+        36.32838970104059,
+        36.328385342847405,
+        36.32837450501648
+      ],
+      "r50_mm": 1.0889444430272834,
+      "r95_mm": 3.002469650138033,
+      "peak_pixel_hits": 63170,
+      "occupied_pixels": 55092,
+      "expected_hits": 4798828.117198673,
+      "recorded_tiff_sha256": "a6d79b63ab7aa752d7a907662e7bf0f4d866474152466b062c1f1156704582eb",
+      "magnification": 99999.99999998647,
+      "object_pixel_nm": 0.28000000000003794,
+      "nyquist_period_nm": 0.5600000000000759
+    },
+    "after": {
+      "branch": "normal-b-projection-v1",
+      "counts": {
+        "incident": 4807221,
+        "unresolved": 217,
+        "blocked": 8576,
+        "missed": 0,
+        "detected": 4798428
+      },
+      "projected_images_mm": [
+        1711.9863177794923,
+        2098.931699315875,
+        2200.550313010729,
+        2368.9219700665562
+      ],
+      "objective_um": 100.0,
+      "pupil_mrad": [
+        36.32838970104059,
+        36.328385342847405,
+        36.32837450501648
+      ],
+      "r50_mm": 1.0896641684482427,
+      "r95_mm": 3.002469650138033,
+      "peak_pixel_hits": 63631,
+      "occupied_pixels": 55221,
+      "expected_hits": 4798828.258679099,
+      "recorded_tiff_sha256": "f861c7a0ff301d723dc2e3c88056c20c089aab3fb7288a0feb34612e9381385e",
+      "magnification": 100000.00000000806,
+      "object_pixel_nm": 0.27999999999997743,
+      "nyquist_period_nm": 0.5599999999999549
+    }
+  },
+  "exit_wave_sha256": "c233b4f7a05b6106e64fd0cf1e54eb42717569392cd88a37d1f797af385a175f",
+  "seed": 4721,
+  "exposure_ms": 1.0,
+  "incident": 4807221,
+  "thickness_nm": 0.769855772117656,
+  "column_separation_nm": 0.13609255925,
+  "diffraction": {
+    "before": {
+      "branch": "baseline",
+      "counts": {
+        "incident": 4807221,
+        "unresolved": 217,
+        "blocked": 549,
+        "missed": 0,
+        "detected": 4806455
+      },
+      "projected_images_mm": [
+        1711.9863177794923,
+        2123.649449366968,
+        2565.5904036922766
+      ],
+      "objective_um": 280.0,
+      "pupil_mrad": [
+        101.41662703358604,
+        101.41661475577578,
+        101.41658420630598
+      ],
+      "r50_mm": 1.0634472248306448,
+      "r95_mm": 1.494922071547544,
+      "peak_pixel_hits": 700,
+      "occupied_pixels": 19151,
+      "expected_hits": 4806756.3534623105,
+      "recorded_tiff_sha256": "1876280f2998b33feaa9bd82344967b590a97108255ad000c0924781e082e187",
+      "camera_length_mm": 49.99999999998475,
+      "axial_reciprocal_pixel_nm_inv": 0.28444498260069623
+    },
+    "after": {
+      "branch": "normal-b-projection-v1",
+      "counts": {
+        "incident": 4807221,
+        "unresolved": 217,
+        "blocked": 549,
+        "missed": 0,
+        "detected": 4806455
+      },
+      "projected_images_mm": [
+        1711.9863177794923,
+        2125.2568977250826,
+        2340.11526756419
+      ],
+      "objective_um": 280.0,
+      "pupil_mrad": [
+        101.41662703358604,
+        101.41661475577578,
+        101.41658420630598
+      ],
+      "r50_mm": 1.0634472248306448,
+      "r95_mm": 1.4891420348643714,
+      "peak_pixel_hits": 731,
+      "occupied_pixels": 19061,
+      "expected_hits": 4806755.77557441,
+      "recorded_tiff_sha256": "4d51a13544adf36fb297072ebfe72a70729c058e11fe84468b812caf24e45535",
+      "camera_length_mm": 49.99999999998406,
+      "axial_reciprocal_pixel_nm_inv": 0.28444322802103184
+    }
+  }
+}

@@ -267,7 +267,7 @@ class JointFEMPage(QWidget):
         self.si110.clicked.connect(self._si110)
         tools_row.addWidget(self.si110)
         self.tem_camera = QPushButton("Si [110] TEM…")
-        self.tem_camera.setToolTip("Expose the pixelated camera with parallel TEM illumination in imaging or diffraction.")
+        self.tem_camera.setToolTip("Record imaging or diffraction counts from Normal B or a parallel Microprobe beam.")
         self.tem_camera.clicked.connect(self._tem_camera)
         tools_row.addWidget(self.tem_camera)
         tools_row.addStretch()
@@ -707,6 +707,17 @@ class JointFEMPage(QWidget):
             ("diffraction", "camera"), ("diffraction", "flu_screen")) else "imaging"
         dialog = TEMCameraDialog(self.total_field_manifest, self.profile, self.trial_directory, self,
                                  mode=mode, projector_model=self.projector.material.currentData())
+        # Never replace the displayed convergent beam with a bundled parallel
+        # exposure if its on-disk trial has been removed or replaced.
+        result = self.result or {}
+        plan = result.get("illumination", {})
+        if plan.get("geometry") == normal_default.DUAL_GAP and plan.get("mode") == normal_default.MODE:
+            source = dialog.sources.get("current")
+            if (not source or not source.normal or source.digest != result.get("landings_sha256")
+                    or source.field != result.get("field_sha256")):
+                dialog.deleteLater()
+                self._set_status("The Normal B specimen arrivals changed. Retrace the beam before an exposure.")
+                return
         dialog.exec()
         dialog.deleteLater()
 

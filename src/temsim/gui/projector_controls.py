@@ -64,6 +64,8 @@ def _projection_tooltip(data, model):
     else:
         groups = [("Signed currents (A)", cal["currents_a"])]
     lines = []
+    if cal.get("branch") == "normal-b-projection-v1":
+        lines.append("Normal B · optimized projection with the illumination objective held fixed")
     for title, currents in groups:
         lines.append(title)
         lines.extend(f"{key}   {current:+.8g}" for key, current in currents.items())
@@ -275,7 +277,12 @@ class ProjectorBar(QWidget):
                  if mode == "imaging" else
                  f"|B| {measured['b_norm_mm']:.5g} mm · |A| {measured['a_norm']:.3g}")
         turned = f" · {data['turned']:,} turned back" if data.get("turned", 0) else ""
-        self.info.setText(f"Paraxial check passed · {value} · Open beam {data['detector_rays']:,} / "
+        planes = data["calibration"].get("intermediate_planes")
+        images = ""
+        if planes is not None:
+            count = len(planes["images"])
+            images = f" · {count} intermediate image{'s' if count != 1 else ''}"
+        self.info.setText(f"Paraxial check passed · {value}{images} · Open beam {data['detector_rays']:,} / "
                           f"{data['specimen_rays']:,} rays detected · {data['detector_pA']:.5g} pA · "
                           f"{data['blocked']:,} blocked · {data['missed']:,} missed{turned}")
         self.info.setToolTip(_projection_tooltip(data, model))

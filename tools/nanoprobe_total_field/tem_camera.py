@@ -234,7 +234,9 @@ def main(argv=None):
     parser.add_argument("--exposure-ms",type=float,help="1 ms with Normal B or 10000 ms with Microprobe")
     parser.add_argument("--seed",type=int,default=4721)
     parser.add_argument("--cells",type=int,help="Si periods along [110], default 2 for Normal B or 16 for Microprobe")
-    parser.add_argument("--baseline",action="store_true",help="Use the earlier projector calibration")
+    branch = parser.add_mutually_exclusive_group()
+    branch.add_argument("--baseline",action="store_true",help="Use the original paraxial branch search")
+    branch.add_argument("--previous",action="store_true",help="Use the four-image uncorrected Normal B projector")
     parser.add_argument("--target",type=float,help="Imaging magnification or camera length in mm")
     add_projector_options(parser)
     parser.add_argument("--underfocus-nm",type=float,help="Image underfocus, positive toward Scherzer focus")
@@ -256,7 +258,7 @@ def main(argv=None):
         save_camera(directory,*exposure(profile,mode,target=args.target,illumination=args.illumination,
                     cells=args.cells,seed=args.seed,exposure_ms=args.exposure_ms,
                     objective_um=args.objective_um,underfocus_nm=args.underfocus_nm,
-                    baseline=args.baseline,**optics))
+                    baseline=args.baseline,previous=args.previous,**optics))
         frame,meta = load_camera(directory,profile,repeat_draw=True)
         print(mode,meta["audit"],flush=True)
         frames.append((frame,meta))

@@ -8,7 +8,7 @@ from PySide6.QtCore import QProcess
 from PySide6.QtWidgets import QApplication
 
 from temsim.gui.projector_controls import ProjectorBar
-from temsim.gui.projector_fields import LENSES
+from temsim.gui.projector_fields import LENSES, post_field_caption
 
 
 def projection():
@@ -89,6 +89,43 @@ class ProjectorFieldDialogTests(unittest.TestCase):
         self.assertIn("Normal B", self.bar.info.toolTip())
         self.assertIn("Image 2", self.bar.info.toolTip())
         self.assertIn("Diffraction planes", self.bar.info.toolTip())
+
+    def test_post_field_plot_and_correction_presence_follow_the_projection(self):
+        self.data["geometry"].update(detector="flu_screen", sample_z_mm=1600., detector_z_mm=2714.)
+        cal = self.data["calibration"]
+        cal.update(branch="normal-b-projection-v2")
+        p = dict(z_mm=[1600., 1601., 1603., 1606.], before_t=[-2., -1., -.5, 0.],
+                 after_t=[-2., -1.2, -.4, 0.])
+        self.data["field"]["post_objective"] = p
+        self.finish()
+        self.assertIn("Cs corrector off", self.bar.info.text())
+        self.bar.fields.click()
+        view = self.bar._field_dialog
+        self.assertIn("fluorescent screen", view.title.text())
+        view.objective.click()
+        field, delta = view.canvas.figure.axes
+        for name, expected in (("Original", "before_t"), ("Shaped", "after_t")):
+            line = next(curve for curve in field.lines if curve.get_label() == name)
+            np.testing.assert_allclose(line.get_xdata(), [0., 1., 3., 6.])
+            np.testing.assert_allclose(line.get_ydata(), p[expected])
+        np.testing.assert_allclose(delta.lines[-2].get_ydata(), [0., -200., 100., 0.])
+        self.assertTrue(view.table.isHidden())
+        view.objective.click()
+        self.assertFalse(view.table.isHidden())
+        self.bar.reset()
+        self.bar.mode.setCurrentIndex(self.bar.mode.findText("Imaging · camera"))
+        self.data["geometry"].update(detector="camera")
+        cal.update(mode="imaging", target=100000., cs_corrector=dict(z_mm=1625.))
+        self.finish()
+        self.assertIn("equivalent Cs model", self.bar.info.text())
+        self.assertIn("1,625.0000 mm", self.bar.info.toolTip())
+        cal["mode"] = "diffraction"
+        with self.assertRaisesRegex(ValueError, "correction"):
+            post_field_caption(self.data)
+        cal.pop("cs_corrector")
+        p["after_t"][0] = -1.9
+        with self.assertRaisesRegex(ValueError, "specimen handoff"):
+            post_field_caption(self.data)
 
     def test_models_never_share_fields(self):
         self.finish()

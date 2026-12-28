@@ -1,0 +1,62 @@
+{
+  "schema": "normal-b-meridional-check-v1",
+  "voltage_V": 300000.0,
+  "physical_mrad": 30.0,
+  "cartesian": [
+    {
+      "ol_substeps": 2,
+      "object_nm": 0.00034760506007408445,
+      "detector_mm": [
+        -4.2541157798491025e-06,
+        -3.4499206901358144e-05
+      ]
+    },
+    {
+      "ol_substeps": 4,
+      "object_nm": 2.271185521191222e-05,
+      "detector_mm": [
+        -3.0721232193684826e-07,
+        -2.250312036344918e-06
+      ]
+    },
+    {
+      "ol_substeps": 8,
+      "object_nm": 2.4170952196727735e-06,
+      "detector_mm": [
+        -3.4719385681368346e-08,
+        -2.3920296249745347e-07
+      ]
+    },
+    {
+      "ol_substeps": 16,
+      "object_nm": 1.1486381451523432e-06,
+      "detector_mm": [
+        -1.6878934523168425e-08,
+        -1.1361688894857467e-07
+      ]
+    }
+  ],
+  "meridional": [
+    {
+      "radius_at_map_mm": 0.05297530381494559,
+      "kick_urad": 17.103061908281884,
+      "max_step_mm": 0.1,
+      "object_nm": 3.722853260339696e-06,
+      "detector_mm": [
+        5.4802468503453163e-08,
+        3.6822962051707233e-07
+      ]
+    },
+    {
+      "radius_at_map_mm": 0.05297530384194095,
+      "kick_urad": 17.1030619346447,
+      "max_step_mm": 0.05,
+      "object_nm": 9.426858906916481e-07,
+      "detector_mm": [
+        -1.3876860042084848e-08,
+        -9.324161967953713e-08
+      ]
+    }
+  ],
+  "scope": "Same field samples and strengths. Different radial interpolation, state representation and axial integration. No refitting."
+}

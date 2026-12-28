@@ -16,6 +16,7 @@ from temsim.fem.projector_options import MODELS, MODEL_HELP, check_projector_mod
 from temsim.fem.ray_paths import FEMRayPaths
 from temsim.fem.relay import reference
 from temsim.gui.input_policy import WheelSafeComboBox, WheelSafeDoubleSpinBox
+from temsim.gui.projector_fields import post_field_caption
 from temsim.paths import bundled_root
 
 
@@ -66,6 +67,18 @@ def _projection_tooltip(data, model):
     lines = []
     if cal.get("branch") == "normal-b-projection-v1":
         lines.append("Normal B · optimized projection with the illumination objective held fixed")
+    caption = post_field_caption(data)
+    if caption:
+        lines.append("Normal B · " + caption)
+        lines.append("The illumination and OL current stay fixed. The post-field assumes ideal isolation.")
+        lines.append("Select Lens fields → Show OL post-field to compare axial profiles.")
+        if cal["mode"] == "imaging":
+            lines.append(f"Equivalent multipole transfer at {cal['cs_corrector']['z_mm']:,.4f} mm from tip. "
+                         "Individual corrector poles are not resolved.")
+            if "strengths" in cal["cs_corrector"]:
+                lines.append("Radial correction coefficients at design energy")
+                for order, value in zip((3, 5, 7), cal["cs_corrector"]["strengths"]):
+                    lines.append(f"Order {order}   {value:+.8g} mm^−{order}")
     for title, currents in groups:
         lines.append(title)
         lines.extend(f"{key}   {current:+.8g}" for key, current in currents.items())
@@ -85,6 +98,7 @@ def load_projection(folder, profile, result, upstream, mode, detector, target, *
     """Reject a disconnected or stale overlay, even for profiles of identical length."""
     data = load_profile(folder / "projection.json")
     check_projector_model(data, model)
+    post_field_caption(data)
     cal = data["calibration"]
     path = folder / "paths.npz"
     if (data["reference"] != reference(profile) or data["incident_sha256"] != result["field_sha256"]
@@ -98,6 +112,9 @@ def load_projection(folder, profile, result, upstream, mode, detector, target, *
     with np.load(path, allow_pickle=False) as a:
         z, xy, ids, hit = (a[k] for k in ("z_mm", "xy_mm", "source_ids", "hit"))
         source = upstream.groups == 3
+        corrector = cal.get("cs_corrector")
+        if corrector and not np.any(np.isclose(z, corrector["z_mm"], atol=1.e-8, rtol=0.)):
+            raise ValueError("Recorded paths omit the projection Cs corrector")
         if (not np.array_equal(upstream.source_ids[source], ids) or z.ndim != 1 or z.size < 2
                 or xy.shape != (len(ids), len(z), 2) or hit.shape != ids.shape or hit.dtype.kind != "b"
                 or not np.isfinite(xy[hit]).all() or not np.isfinite(z).all()
@@ -229,6 +246,8 @@ class ProjectorBar(QWidget):
             else:
                 self._field_data = data
                 tip = "Compare DL, IL, P1 and P2 at the current calibration."
+                if data["field"].get("post_objective"):
+                    tip += " Select Show OL post-field to inspect the change downstream of the specimen."
         self.fields.setEnabled(self._field_data is not None)
         self.fields.setToolTip(tip)
 
@@ -282,7 +301,9 @@ class ProjectorBar(QWidget):
         if planes is not None:
             count = len(planes["images"])
             images = f" · {count} intermediate image{'s' if count != 1 else ''}"
-        self.info.setText(f"Paraxial check passed · {value}{images} · Open beam {data['detector_rays']:,} / "
+        caption = post_field_caption(data)
+        correction = f" · {caption}" if caption else ""
+        self.info.setText(f"Paraxial check passed · {value}{images}{correction} · Open beam {data['detector_rays']:,} / "
                           f"{data['specimen_rays']:,} rays detected · {data['detector_pA']:.5g} pA · "
                           f"{data['blocked']:,} blocked · {data['missed']:,} missed{turned}")
         self.info.setToolTip(_projection_tooltip(data, model))

@@ -6,13 +6,65 @@ from unittest.mock import patch
 
 import numpy as np
 
-from temsim.fem.normal_camera import audit_normal, source_nodes
+from temsim.fem.normal_camera import _sampling_check, audit_normal, source_nodes
 from temsim.fem.tem_camera import exposure
-from temsim.fem.tem_transfer import _wide_image, wide_image_map
-from tools.nanoprobe_total_field.normal_camera_audit import _summary
+from temsim.fem.tem_transfer import _wide_image, transfer_wave, wide_image_map
+from tools.nanoprobe_total_field.normal_camera_audit import _branch, _energy_error, _pixel_metrics, _summary
 
 
 class NormalCameraTests(unittest.TestCase):
+    def test_previous_is_separate_from_the_original_branch(self):
+        with self.assertRaisesRegex(ValueError, "either"):
+            exposure({}, "imaging", previous=True, baseline=True)
+        report = dict(illumination=dict(mode="nano_probe", geometry="split_return"))
+        wrong = dict(calibration=dict(branch="normal-b-projection-v2"))
+        with patch("temsim.fem.projector.trial_trace", return_value=(report, {})), \
+             patch("temsim.fem.tem_camera.camera_axes", return_value={}), \
+             patch("temsim.fem.projector.solve_projector", return_value=(None, wrong)) as solve:
+            with self.assertRaisesRegex(ValueError, "previous Normal B projection"):
+                exposure({}, "imaging", illumination="trial", previous=True)
+            self.assertTrue(solve.call_args.kwargs["previous"])
+            self.assertFalse(solve.call_args.kwargs["baseline"])
+        for branch in (0, 1, 2):
+            cal = dict(branch=f"normal-b-projection-v{branch}") if branch else {}
+            meta = dict(baseline=branch == 0, projection=dict(calibration=cal))
+            self.assertEqual(_branch(meta), branch)
+            meta["baseline"] = not meta["baseline"]
+            with self.assertRaisesRegex(ValueError, "branch"):
+                _branch(meta)
+
+    def test_centre_and_halo_use_recorded_integers(self):
+        frame = np.zeros((12, 12), np.int64)
+        frame[5:7, 5:7] = 20
+        frame[6, 8] = 12
+        frame[6, 10] = 8
+        channels = [dict(transfer=dict(edge_error_pixels=.003, max_tangential_nm=.002))]
+        meta = dict(mode="imaging", transfer=dict(channels=channels, object_pixel_nm=.28))
+        metrics = _pixel_metrics(frame, meta)
+        self.assertEqual(metrics["centre_2x2_hits"], 80)
+        self.assertEqual(metrics["centre_2x2_fraction"], .8)
+        self.assertEqual(metrics["outside_1nm_hits"], 8)
+        self.assertEqual(metrics["outside_1nm_fraction"], .08)
+
+    def test_energy_residual_uses_signed_nominal_scale(self):
+        cal = dict(rotation_rad=np.pi/2, a=-1.e5, b_mm=-50., target=50.)
+        meta = dict(mode="imaging", projection=dict(calibration=cal), transfer=dict(channels=[]))
+        radial = {}
+        for i, fraction in enumerate([.125, .5, .375]):
+            meta["transfer"]["channels"].append(dict(energy_eV=300000.+i, fraction=fraction))
+            key = f"group_{i}_"
+            angle = np.linspace(0., .05, 20)
+            radial[key+"u_rad"] = angle
+            radial[key+"x_mm"] = angle*0.
+            radial[key+"y_mm"] = -50.*angle
+        result = _energy_error(meta, radial)
+        self.assertAlmostEqual(result["current_weighted_rms"], 500.*np.sin(.03))
+        self.assertAlmostEqual(result["samples"][2]["radial"], 500.*np.sin(.03))
+        meta["mode"] = "diffraction"
+        self.assertAlmostEqual(_energy_error(meta, radial)["current_weighted_rms"], 0.)
+        radial["group_2_y_mm"] -= .001
+        self.assertAlmostEqual(_energy_error(meta, radial)["current_weighted_rms"], np.sqrt(.375))
+
     def test_enclosed_camera_counts_use_actual_pixel_centres(self):
         frame = np.zeros((8, 8), np.int64)
         frame[4, 4], frame[6, 4] = 60, 40
@@ -77,6 +129,28 @@ class NormalCameraTests(unittest.TestCase):
         peak = np.unravel_index(result.argmax(), result.shape)
         np.testing.assert_allclose((np.array(peak)-len(result)//2)*diag["image_pitch_nm"],
                                    [-.24, .38], atol=diag["image_pitch_nm"])
+
+    def test_ideal_focus_sampling_check_preserves_absolute_dose(self):
+        u = np.linspace(0., .012, 61)
+        radial = dict(u_rad=u, x_mm=np.zeros_like(u), y_mm=np.zeros_like(u),
+                      first_stop=0, edge_field_error_mm=0.)
+        cal = dict(mode="imaging", a=-100000., rotation_rad=.1)
+        geometry = dict(detector="camera", active_shape="square", pitch_um=28., pixels=256,
+                        outer_mm=.014*256, detector_z_mm=50.,
+                        stops=[dict(key="objective_aperture", radius_mm=.05, end_mm=10.),
+                               dict(key="camera", radius_mm=10., end_mm=50.)])
+        projection = dict(calibration=cal, geometry=geometry)
+        spec = dict(pixels=128, pitch_nm=.02, wavelength_nm=.002, illumination_radius_nm=1.28,
+                    energy_eV=300000., transmitted_fraction=.98)
+        yy, xx = np.indices((128, 128))
+        wave = np.exp(-.5*(((yy-64)/12)**2+((xx-64)/12)**2)).astype(complex)
+        wave *= np.sqrt(.98)/np.linalg.norm(wave)
+        mapping = wide_image_map(radial, cal, spec, 0.)
+        frame, _, _ = transfer_wave(wave, spec, projection, radial, subdivisions=4, image_map=mapping)
+        check = _sampling_check(wave, spec, projection, radial, 0., mapping, frame, 4)
+        self.assertAlmostEqual(check["doubled_window_nm"], 2.*check["window_nm"])
+        for key in ("nominal", "finer_detector", "wider_with_finer_detector"):
+            self.assertAlmostEqual(check[key]["detected"], .98, delta=1.e-6)
 
     def test_recount_detects_reassigned_channel_current_or_pixel_mass(self):
         values = dict(unresolved=.02, blocked=.18, missed=.1, detected=.7)

@@ -72,9 +72,12 @@ def check_forward_limit(tracer, states, factors, canonical, i, paths, loss, end_
     z0, z1 = z[start], min(faces[face], bad_z+2.)
     checkpoint = np.empty((1, 4))
     _, _, status, _ = _trace(states[i:i+1], factors[i:i+1], canonical, z[:start+1],
-                              tracer.coeff, tracer.dr, tracer.radii, tracer.owners, tracer.obs, 0, checkpoint)
+                              tracer.coeff, tracer.dr, tracer.radii, tracer.owners, tracer.obs, 0, checkpoint,
+                              tracer.cs_index, tracer.excitation)
     if status[0] != -1:
         raise ValueError("Could not retrace to a valid forward state")
+    if start <= tracer.cs_index and z[tracer.cs_index] <= z1:
+        raise ValueError("Cannot classify a turn across a discrete multipole map")
     knots, radii, bz = tracer.field_samples
     # Guard knots isolate this local spline from its endpoint conditions.
     lo = max(0, np.searchsorted(knots, z0)-32)

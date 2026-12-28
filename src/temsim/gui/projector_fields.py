@@ -17,11 +17,43 @@ HEADERS = ("Lens", "Drive\nA", "Peak Bz\nT", "FWHM\nmm", "Gap\nmm", "Upper bore\
            "Lower bore\nradius (mm)", "Coil length\nmm", "Turns")
 
 
+def post_field_caption(data):
+    """Check the projection record before showing its post-field or correction state."""
+    cal = data.get("calibration", {})
+    field = data.get("field", {})
+    if cal.get("branch") != "normal-b-projection-v2":
+        if "post_objective" in field or "cs_corrector" in cal:
+            raise ValueError("Missing post-field calibration identity")
+        return ""
+    geometry = data["geometry"]
+    profile = field["post_objective"]
+    z, old, new = (np.asarray(profile[k], dtype=float) for k in ("z_mm", "before_t", "after_t"))
+    if (z.ndim != 1 or len(z) < 3 or old.shape != z.shape or new.shape != z.shape
+            or not np.isfinite([z, old, new]).all() or not np.all(np.diff(z) > 0)
+            or not math.isclose(z[0], geometry["sample_z_mm"], abs_tol=1.e-7, rel_tol=0.)
+            or not math.isclose(old[0], new[0], abs_tol=1.e-9, rel_tol=0.)
+            or z[-1] >= geometry["detector_z_mm"]):
+        raise ValueError("Invalid post-field profile or specimen handoff")
+    if ("main_A" in profile and profile["main_A"] != cal["currents_a"]["OL"]
+            or "peak_axis_trim_T" in profile and not math.isclose(
+                np.max(np.abs(new-old)), profile["peak_axis_trim_T"], abs_tol=1.e-10)):
+        raise ValueError("Stale OL excitation or trim amplitude")
+    corrector = cal.get("cs_corrector")
+    if cal["mode"] == "imaging":
+        if not corrector or not z[-1] < corrector["z_mm"] < geometry["detector_z_mm"]:
+            raise ValueError("Invalid equivalent Cs corrector plane")
+        return "Shaped OL post-field · equivalent Cs model"
+    if corrector:
+        raise ValueError("Unexpected imaging correction in diffraction mode")
+    return "Shaped OL post-field · Cs corrector off"
+
+
 def check_fields(data):
     """Reject partial or misregistered profiles without invalidating a usable ray overlay."""
     from temsim.fem.projector_profiles import principal_lobe
 
     check_projector_model(data, "linear")
+    post_field_caption(data)
     profiles = data["lens_profiles"]
     if not isinstance(profiles, dict) or profiles.keys() != set(LENSES):
         raise ValueError("Missing installed lens profiles")
@@ -65,19 +97,26 @@ class ProjectorFieldsDialog(QDialog):
         from matplotlib.figure import Figure
 
         self.profiles = data["lens_profiles"]
+        self.post = data["field"].get("post_objective")
+        self.correction = data["calibration"].get("cs_corrector")
         self.setWindowTitle("Installed projector fields · Hard-Edge Lens FEM")
         self.resize(1050, 659)
         layout = QVBoxLayout(self)
         cal = data["calibration"]
         setting = (f"Imaging at {cal['target']:,.0f}×" if cal["mode"] == "imaging"
                    else f"Diffraction at {cal['target']:g} mm")
-        detector = "HAADF" if data["geometry"]["detector"] == "haadf" else "camera"
-        title = QLabel(f"Installed poles   ·   Fixed permeability   ·   {setting}   ·   {detector}")
+        detector = {"haadf": "HAADF", "camera": "camera", "flu_screen": "fluorescent screen"}[
+            data["geometry"]["detector"]]
+        self.title = title = QLabel(f"Installed poles   ·   Fixed permeability   ·   {setting}   ·   {detector}")
         font = title.font()
         font.setBold(True)
         title.setFont(font)
         layout.addWidget(title)
         tools = QHBoxLayout()
+        self.objective = QCheckBox("Show OL post-field")
+        self.objective.setToolTip("Compare shaped and unmodified objective fields downstream of the specimen.")
+        self.objective.setVisible(self.post is not None)
+        tools.addWidget(self.objective)
         self.normalize = QCheckBox("Normalize each peak for display")
         self.normalize.setToolTip("Divide by the magnitude of each lens peak. Currents and FWHM stay fixed.")
         self.full = QCheckBox("Full pole and coil section")
@@ -116,13 +155,15 @@ class ProjectorFieldsDialog(QDialog):
                                   self.table.horizontalHeader().sizeHint().height() + 2*self.table.frameWidth())
         layout.addWidget(self.table)
         footer = QHBoxLayout()
-        footer.addWidget(QLabel("Select a lens row to inspect its section. Widths use the main |Bz| peak."))
+        self.hint = QLabel("Select a lens row to inspect its section. Widths use the main |Bz| peak.")
+        footer.addWidget(self.hint)
         buttons = QDialogButtonBox(QDialogButtonBox.Close)
         buttons.rejected.connect(self.reject)
         footer.addWidget(buttons)
         layout.addLayout(footer)
         self.table.selectRow(0)
         self.table.currentCellChanged.connect(self._draw)
+        self.objective.toggled.connect(self._draw)
         self.normalize.toggled.connect(self._draw)
         self.full.toggled.connect(self._draw)
         self._draw()
@@ -138,14 +179,21 @@ class ProjectorFieldsDialog(QDialog):
                   ("#1666a0", "#b14c00", "#007566", "#7746a7"))
         fig.set_facecolor(bg.name())
         field, pole = fig.subplots(1, 2)
+        post = self.post is not None and self.objective.isChecked()
+        for control in (self.table, self.hint, self.full, self.normalize):
+            control.setVisible(not post)
         for axis in (field, pole):
             axis.set_facecolor(bg.name())
             axis.spines[["top", "right"]].set_visible(False)
             axis.spines[["bottom", "left"]].set_color(ink)
             axis.tick_params(colors=ink, labelsize=9)
-            axis.set_xlabel("Distance from gap centre (mm)", color=ink, fontsize=10)
+            axis.set_xlabel("Distance from specimen (mm)" if post else "Distance from gap centre (mm)",
+                            color=ink, fontsize=10)
             axis.grid(color=ink, alpha=.1)
             axis.axvline(0, color=ink, lw=.8, ls=":", alpha=.5)
+        if post:
+            self._draw_objective(field, pole, ink, colors)
+            return
         selected = max(0, self.table.currentRow())
         relative = self.normalize.isChecked()
         for i, name in enumerate(LENSES):
@@ -189,4 +237,28 @@ class ProjectorFieldsDialog(QDialog):
         self.detail.setText(
             f"{name}   ·   Gap centre {centre:,.2f} mm from tip   ·   Peak at {p['peak_z_mm']:,.2f} mm"
             f"   ·   Coil spans radii {r0:g}–{r1:g} mm (hatched)")
+        self.canvas.draw_idle()
+
+    def _draw_objective(self, field, delta, ink, colors):
+        z, old, new = (np.asarray(self.post[k]) for k in ("z_mm", "before_t", "after_t"))
+        s = z-z[0]
+        change = 1000.*(new-old)
+        peak = np.argmax(np.abs(change))
+        field.set_title("Objective after the specimen", color=ink, fontsize=11, weight="bold")
+        field.set_ylabel("Axial field Bz (T)", color=ink)
+        field.plot(s, old, label="Original", color=colors[0], lw=2.8)
+        field.plot(s, new, label="Shaped", color=colors[2], lw=1.9, ls="--")
+        field.legend(frameon=False, labelcolor=ink, fontsize=9)
+        delta.set_title("Shaped minus original", color=ink, fontsize=11, weight="bold")
+        delta.set_ylabel("Change in Bz (mT)", color=ink)
+        delta.axhline(0, color=ink, lw=.8, alpha=.5)
+        delta.plot(s, change, color=colors[1], lw=2.)
+        delta.plot(s[peak], change[peak], "o", color=colors[1])
+        model = ("Equivalent Cs transfer model at "
+                 f"{self.correction['z_mm']:,.3f} mm from tip, separate from the field plot."
+                 if self.correction else "The imaging Cs corrector is off.")
+        self.detail.setText(
+            f"Post-field shape model   ·   Specimen {z[0]:,.3f} mm from tip   ·   Bz at specimen {new[0]:+.6g} T"
+            f"   ·   Largest change {change[peak]:+.5g} mT at +{s[peak]:.3f} mm\n"
+            f"The model assumes ideal isolation from the illumination field. {model}")
         self.canvas.draw_idle()

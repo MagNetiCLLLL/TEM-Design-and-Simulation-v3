@@ -444,6 +444,17 @@ class JointFEMPage(QWidget):
             receiver = {"flu_screen": "Fluorescent screen", "camera": "Camera", "haadf": "HAADF"}[geometry["detector"]]
             markers.append((geometry["detector_z_mm"], "Screen" if geometry["detector"] == "flu_screen" else receiver))
             self._mark_planes(self.plot, markers)
+            correction = data["calibration"].get("cs_corrector")
+            if correction:
+                z = correction["z_mm"]
+                marker = pg.InfiniteLine(pos=z, angle=90, movable=False, label="Cs model",
+                                         pen=pg.mkPen("#c4a7ff", style=Qt.PenStyle.DashDotLine),
+                                         labelOpts={"position": .78, "color": "#c4a7ff",
+                                                    "fill": pg.mkBrush(5, 8, 22, 185),
+                                                    "anchors": [(.5, 0)]*2})
+                marker.setToolTip(f"Equivalent projection Cs corrector at {z:.4f} mm from tip\n"
+                                  "Thin multipole transfer model")
+                self.plot.addItem(marker, ignoreBounds=True)
             planes = data["calibration"].get("intermediate_planes", {})
             for i, plane in enumerate(planes.get("images", ()), 1):
                 z = plane["z_mm"]

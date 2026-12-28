@@ -24,6 +24,8 @@ docs/nanoprobe/data/dual_core/**/*.json -text
 docs/nanoprobe/data/dual_core/*.json -text
 docs/nanoprobe/data/project_b2/**/*.json -text
 docs/nanoprobe/data/project_b2/*.json -text
+docs/nanoprobe/data/project_b3/**/*.json -text
+docs/nanoprobe/data/project_b3/*.json -text
 docs/nanoprobe/data/normal_gun/*.json -text
 # Preserve exact bytes for records referenced by SHA-256 in the simulation reports.
 docs/nanoprobe/data/**/proposal.json -text

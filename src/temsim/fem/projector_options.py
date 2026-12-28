@@ -9,7 +9,8 @@ MODELS = {
     "compact": "Compact poles · nonlinear B–H design trial",
 }
 LINEAR_HELP = ("Fixed relative permeability at every excitation. No saturation or thermal limits. "
-               "Illumination and OL stay fixed.")
+               "Illumination and OL drive stay fixed. The Normal B defaults model a shaped post-field "
+               "and an equivalent Cs corrector in imaging.")
 SHAPE_HELP = ("For each isolated lens the compact field changes shape while matching the installed "
               "on-axis integral of Bz² at equal input drive. Calibration may adjust the drives.")
 NONLINEAR_HELP = ("Solve DL, IL, P1 and P2 with nonlinear magnetic material curves. "

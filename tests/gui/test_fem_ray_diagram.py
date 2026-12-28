@@ -96,6 +96,13 @@ class FullDiagramTests(unittest.TestCase):
         images = [item for item in page.plot.getPlotItem().items if "Paraxial specimen image " in item.toolTip()]
         self.assertEqual([line.value() for line in images], [1700.])
         self.assertIn("|A| = 55 ×", images[0].toolTip())
+        report["calibration"]["cs_corrector"] = {"z_mm": 1625.}
+        page._overlay((report, rays))
+        correction = [item for item in page.plot.getPlotItem().items if "Equivalent projection" in item.toolTip()]
+        self.assertEqual([line.value() for line in correction], [1625.])
+        del report["calibration"]["cs_corrector"]
+        page._overlay((report, rays))
+        self.assertFalse(any("Equivalent projection" in item.toolTip() for item in page.plot.getPlotItem().items))
         page.arrivals.setChecked(False)
         self.assertTrue(page._detail[0].isVisible())
         page._overlay(None)
@@ -103,6 +110,23 @@ class FullDiagramTests(unittest.TestCase):
         result["landings_sha256"] = "seed-B"
         with self.assertRaisesRegex(ValueError, "disagree"):
             load_projection(*args)
+
+    def test_corrector_must_be_on_a_recorded_trajectory_plane(self):
+        camera = projector_geometry(self.profile, "camera")
+        z = camera.sample_z_mm
+        folder = self.folder / "imaging"
+        data = dict(reference=reference(self.profile), incident_sha256="field", validation=dict(status="PASS"),
+                    calibration=dict(mode="imaging", target=100000., branch="normal-b-projection-v2",
+                                     cs_corrector=dict(z_mm=1625.)),
+                    specimen_rays=1, detector_rays=1, detector_pA=5., geometry=camera.summary(),
+                    field=dict(material_model="linear", compact=False,
+                               post_objective=dict(z_mm=[z, z+1., z+2.], before_t=[-1., -.5, 0.],
+                                                   after_t=[-1., -.45, 0.])))
+        arrays = dict(source_ids=[8], hit=[True], z_mm=[z, 1631., camera.detector_z_mm],
+                      xy_mm=[[[0., 0.], [0., 0.], [.1, 0.]]])
+        save_projection(folder, data, arrays)
+        with self.assertRaisesRegex(ValueError, "omit the projection Cs corrector"):
+            load_projection(folder, self.profile, self.result, self.read(), "imaging", "camera", 100000.)
 
     def test_full_diagram_uses_the_selected_receiver_and_default_scale(self):
         page = JointFEMPage()

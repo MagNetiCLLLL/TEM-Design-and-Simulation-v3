@@ -14,7 +14,9 @@ The [Hard-Edge window survey](nanoprobe/data/window_survey.json) compares the th
 
 ## Nanoprobe Normal
 
-The [Normal B projection study](nanoprobe/project_b2.md) uses the unchanged incident beam for four intermediate images, 100,000× camera imaging, diffraction at 50 mm, paired Si [110] exposures and three full GUI views.
+The [current post-objective study](nanoprobe/project_b3.md) compares the original four-image relay, an isolated round-field trim and an equivalent multipole map. It includes independent integration, mesh and energy tests, full GUI trajectories and new Si [110] camera counts.
+
+The [prior Normal B projection study](nanoprobe/project_b2.md) uses the unchanged incident beam for four intermediate images, 100,000× camera imaging, diffraction at 50 mm, paired Si [110] exposures and three full GUI views.
 
 The [current dual-gap B working point](nanoprobe/dual_core.md) includes complete FEM views to the screen and camera, four independent source scrambles, 128-group wave probes and Si [110] HAADF counts. See the [electron gun](nanoprobe/normal_gun.md) for the exit distribution and the [previous B tune](nanoprobe/dual_halo.md) for the preceding comparison.
 

@@ -37,11 +37,14 @@ def residual(a, b, rotation, hit):
     return np.array([a/1000., abs(b)/LENGTH-1., error.real*1000., error.imag*1000.])
 
 
-def fit(profile, report, detector, start):
+def fit(profile, report, detector, start, *, trimmed=False):
     geometry = projector_geometry(profile, detector)
     field = projector_field(profile, geometry.detector_z_mm)
     energy = load_profile(input_file(profile, "electrodes"))["request"]["high_tension_v"]
     ol = objective_current(profile, report)
+    if trimmed:
+        from temsim.fem.post_objective import apply_trim
+        field = apply_trim(field, ol)
     nodes = _nodes(field, geometry, energy)
 
     def evaluate(x):

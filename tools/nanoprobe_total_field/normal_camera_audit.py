@@ -12,6 +12,57 @@ from temsim.fem.projector import trial_trace
 from temsim.fem.tem_camera import load_camera
 
 
+def _branch(meta):
+    """Identify either generation of prior measurements and reject mixed branch flags."""
+    name = meta["projection"]["calibration"].get("branch")
+    value = {None: 0, "normal-b-projection-v1": 1, "normal-b-projection-v2": 2}.get(name)
+    if (value is None or meta["baseline"] != (value == 0)
+            or (meta.get("previous", False) and value != 1)):
+        raise ValueError("Unexpected projector branch")
+    return value
+
+
+def _pixel_metrics(frame, meta):
+    """Summarize pixel sampling at the camera without subpixel interpolation."""
+    channels = [c["transfer"] for c in meta["transfer"]["channels"]]
+    data = dict(max_field_error_pixels=max(c["edge_error_pixels"] for c in channels))
+    if meta["mode"] == "imaging":
+        y, x = np.nonzero(frame)
+        mid = len(frame)//2
+        step = meta["transfer"]["object_pixel_nm"]
+        outside = np.hypot(y+.5-mid, x+.5-mid)*step > 1.
+        total = int(frame.sum())
+        core = int(frame[mid-1:mid+1, mid-1:mid+1].sum())
+        halo = int(frame[y[outside], x[outside]].sum())
+        data.update(centre_2x2_hits=core, centre_2x2_fraction=core/total,
+                    outside_1nm_hits=halo, outside_1nm_fraction=halo/total,
+                    max_tangential_nm=max(c["max_tangential_nm"] for c in channels))
+    return data
+
+
+def _energy_error(meta, radial):
+    """Interpolate a literal 30 mrad axial pencil on each energy-resolved pupil."""
+    from scipy.interpolate import CubicSpline
+    cal = meta["projection"]["calibration"]
+    imaging = meta["mode"] == "imaging"
+    u = np.sin(.03)
+    series = []
+    for i, channel in enumerate(meta["transfer"]["channels"]):
+        key = f"group_{i}_"
+        angle = radial[key+"u_rad"]
+        if u > angle[-1]:
+            raise ValueError("The camera pupil clips the 30 mrad reference")
+        xy = radial[key+"x_mm"] + 1j*radial[key+"y_mm"]
+        hit = CubicSpline(angle, xy)(u)*np.exp(-1j*cal["rotation_rad"])
+        error = (hit*1.e6/cal["a"] if imaging else
+                 (hit*np.sign(cal["b_mm"])-u*cal["target"])*1000.)
+        series.append(dict(energy_eV=channel["energy_eV"], current_fraction=channel["fraction"],
+                           radial=float(error.real), tangential=float(error.imag), magnitude=float(abs(error))))
+    return dict(physical_angle_mrad=30., metric="object_nm" if imaging else "detector_um",
+                samples=series, current_weighted_rms=float(np.sqrt(sum(
+                    row["current_fraction"]*row["magnitude"]**2 for row in series))))
+
+
 def _summary(frame, meta):
     cal = meta["projection"]["calibration"]
     sensor = meta["projection"]["geometry"]
@@ -51,11 +102,24 @@ def compare(profile, illumination, before, after):
                         "centres about the camera axis. Pixel sampling bounds real-space resolution. "
                         "Overlapping diffraction disks preclude isolated reflection integration.")
     common = None
+    original = None
     for mode, target, planes in (("imaging", 100000., 4), ("diffraction", 50., 3)):
         pair = report[mode] = {}
         for label, root in (("before", before), ("after", after)):
             frame, meta = load_camera(root/mode, profile, repeat_draw=True)
             cal = meta["projection"]["calibration"]
+            branch = _branch(meta)
+            if original is None:
+                original = branch
+                if original == 1:
+                    report["schema"] = "temsim-normal-b-camera-comparison-v2"
+                    report["scope"] += (" The central four pixels span 0.56 nm per side at 100,000x."
+                                        " Pixels outside 1 nm are classified by their centres."
+                                        " The 30 mrad pencil uses the nominal rotation and scale at fixed"
+                                        " currents. Its RMS covers three energy nodes at one angle.")
+            if (original not in (0, 1) or branch != original + int(label == "after")
+                    or (branch > 0 and len(cal["intermediate_planes"]["images"]) != planes)):
+                raise ValueError("Require successive projector calibrations and matched image counts")
             fields = {k: meta[k] for k in ("source_density", "specimen", "seed", "exposure_ms",
                                             "exit_wave_sha256", "current_pa", "underfocus_nm")}
             if common is None:
@@ -65,21 +129,20 @@ def compare(profile, illumination, before, after):
                               thickness_nm=meta["thickness_nm"],
                               column_separation_nm=meta["specimen"]["column_separation_nm"])
             if (not meta["convergent"] or meta["mode"] != mode or meta["target"] != target
-                    or meta["baseline"] != (label == "before") or common != fields
+                    or common != fields or meta["projection"]["incident_sha256"] != trial["field_sha256"]
                     or meta["current_pa"] != current or meta["source_sha256"] != report["source_sha256"]
                     or meta["source_density"]["rays"] != trial["sample"]
                     or meta["counts"]["incident"] != report["incident"]
                     or any(c["transfer"]["pupil_mrad"] <= c["sampled_edge_mrad"]
                            for c in meta["transfer"]["channels"])):
                 raise ValueError("Source, dose, exit wave, pupil or camera target changed")
-            if label == "before":
-                if "branch" in cal:
-                    raise ValueError("Expected the baseline calibration")
-            elif (cal.get("branch") != "normal-b-projection-v1"
-                    or len(cal["intermediate_planes"]["images"]) != planes
-                    or meta["objective_um"] != pair["before"]["objective_um"]):
-                raise ValueError("Unexpected projector branch, image count or aperture")
+            if label == "after" and meta["objective_um"] != pair["before"]["objective_um"]:
+                raise ValueError("Unmatched objective apertures")
             pair[label] = _summary(frame, meta)
+            if original == 1:
+                pair[label].update(_pixel_metrics(frame, meta))
+                with np.load(root/mode/"transfer.npz", allow_pickle=False) as radial:
+                    pair[label]["energy_error"] = _energy_error(meta, radial)
     return report
 
 

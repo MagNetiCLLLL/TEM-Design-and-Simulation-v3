@@ -194,7 +194,7 @@ def image_pupil(radial, cal, wavelength_nm, underfocus_nm):
             max_tangential_nm=float(np.max(abs(ray_nm.imag))), phase_edge_rad=float(chi[-1]))
 
 
-def wide_image_map(radial, calibration, specimen, underfocus_nm):
+def wide_image_map(radial, calibration, specimen, underfocus_nm, *, window_factor=1):
     """Build a band-limited image propagator for a convergent incident wave.
 
     A 30 mrad ray can move tens of nm in object space. Expand the spatial
@@ -208,7 +208,9 @@ def wide_image_map(radial, calibration, specimen, underfocus_nm):
     phase, details = image_pupil(radial, calibration, wavelength, underfocus_nm)
     radius = specimen["illumination_radius_nm"]+details["max_shift_nm"]
     half_width = max(radius*1.12, radius+5., 12.)
-    width = 2*int(np.ceil(half_width/pitch))
+    if window_factor not in (1, 2):
+        raise ValueError("Use the nominal or doubled image window")
+    width = 2*int(np.ceil(half_width/pitch))*window_factor
     du = wavelength/(width*pitch)
     m = int(np.ceil(u[-1]/du))
     n = 2*fft.next_fast_len(2*m+2)

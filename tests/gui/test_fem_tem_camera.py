@@ -222,6 +222,23 @@ class TEMCameraDialogTests(unittest.TestCase):
         self.assertEqual(ui._settings(), ui._settings(defaults=True))
         self.assertEqual(ui.source.currentData(), "current")
         self.assertEqual(ui.sources["current"].digest, digest)
+        target = self.root / "docs/nanoprobe/data/tem_diffraction"
+        frame, meta = self.example(target, self.profile)
+        meta.update(**ui._settings(), source="trial", source_sha256=digest, previous=True,
+                    projection=dict(incident_sha256="normal"))
+        self.read.side_effect = None
+        self.read.return_value = frame, meta
+        ui._show(target, "Calculated")
+        self.assertIsNone(ui.output)
+        self.assertIn("earlier calibration", ui.status.text())
+        meta.update(previous=False)
+        meta["projection"].update(
+            field=dict(post_objective=dict(z_mm=[1., 1.5, 2.], before_t=[2., 1., 0.], after_t=[2., .75, 0.])),
+            geometry=dict(sample_z_mm=1., detector_z_mm=3.),
+            calibration=dict(mode="diffraction", branch="normal-b-projection-v2"))
+        ui._show(target, "Calculated")
+        self.assertEqual(ui.output, target)
+        self.assertIn("Cs corrector off", ui.status.text())
         plan["foil_diameter_um"] = 75.
         path.write_text(json.dumps(report), encoding="utf-8")
         with patch.object(ui.process, "start") as worker:

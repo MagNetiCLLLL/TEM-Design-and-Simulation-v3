@@ -18,6 +18,7 @@ from temsim.branding import application_cache_root
 from temsim.fem.projector_options import check_projector_model
 from temsim.gui.input_policy import WheelSafeComboBox, WheelSafeDoubleSpinBox, WheelSafeSpinBox
 from temsim.gui.projector_controls import ProjectorModelBox
+from temsim.gui.projector_fields import post_field_caption
 from temsim.paths import bundled_root
 
 
@@ -275,6 +276,7 @@ class TEMCameraDialog(QDialog):
         try:
             image, meta = _read_camera(directory, self.profile)
             check_projector_model(meta.get("projection", {}), self.material.currentData())
+            caption = post_field_caption(meta.get("projection", {}))
             if any(meta[key] != value for key, value in self._settings().items()):
                 raise ValueError("Camera settings differ from the displayed controls")
             source = self.sources.get(self.source.currentData())
@@ -284,13 +286,16 @@ class TEMCameraDialog(QDialog):
                            or source.field != meta["projection"]["incident_sha256"]
                            or source != _camera_source(source.directory, self.profile)):
                 raise ValueError("The illumination trial has changed")
+            if source and source.normal and (meta.get("baseline") or meta.get("previous")):
+                raise ValueError("An earlier calibration cannot replace the current camera exposure")
             plot = QPixmap()
             if not plot.loadFromData((directory / "camera.png").read_bytes()):
                 raise ValueError("Cannot read camera plot")
             counts = meta["counts"]
             self.status.setText(
                 f"{label} · {image.shape[1]:,} × {image.shape[0]:,} pixels · "
-                f"{meta['thickness_nm']:.3f} nm Si · {meta['current_pa']:.5g} pA on the illuminated area\n"
+                f"{meta['thickness_nm']:.3f} nm Si · {meta['current_pa']:.5g} pA on the illuminated area"
+                f"{' · ' + caption if caption else ''}\n"
                 f"{counts['detected']:,} camera hits from {counts['incident']:,} incident electrons · "
                 f"{counts['blocked']:,} blocked · {counts['missed']:,} missed · "
                 f"{counts['unresolved']:,} unresolved")

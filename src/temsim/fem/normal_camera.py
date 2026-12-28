@@ -64,13 +64,43 @@ def _waves(pupil, energy, pitch_nm, shifts, potential, repeats):
         yield result, float(cutoff)
 
 
-def project_normal(tracer, projection, rays, cells, underfocus_nm, cif_hash, *, nodes=8):
+def _sampling_check(wave, channel, projection, radial, underfocus_nm, image_map, frame, subdivisions):
+    """Check a single coherent state before applying source weights or drawing counts."""
+    mid = len(frame)//2
+
+    def summary(probability):
+        return dict(detected=float(probability.sum()),
+                    centre_2x2=float(probability[mid-1:mid+1, mid-1:mid+1].sum()),
+                    l1_from_nominal=float(np.abs(probability-frame).sum()),
+                    peak_pixel_error=float(np.abs(probability-frame).max()))
+
+    def integrate(mapping):
+        result, _, _ = transfer_wave(wave, channel, projection, radial, underfocus_nm=underfocus_nm,
+                                    subdivisions=8, image_map=mapping)
+        return result
+
+    finer = integrate(image_map)
+    doubled = wide_image_map(radial, projection["calibration"], channel, underfocus_nm, window_factor=2)
+    wider = integrate(doubled)
+    return dict(scope="Middle energy, first source translation. Absolute pixel probabilities "
+                      "per incident electron before the dose draw. L1 is summed over the full camera.",
+                energy_eV=channel["energy_eV"], window_nm=image_map[2]["image_width_nm"],
+                doubled_window_nm=doubled[2]["image_width_nm"], doubled_pixels=doubled[2]["image_pixels"],
+                nominal_subdivisions=subdivisions, refined_subdivisions=8,
+                nominal=summary(frame), finer_detector=summary(finer), wider_with_finer_detector=summary(wider),
+                l1_wider_vs_finer=float(np.abs(wider-finer).sum()))
+
+
+def project_normal(tracer, projection, rays, cells, underfocus_nm, cif_hash, *, nodes=8, vacuum=False):
     """Incoherent sum of absolute per-incident pixel masses and loss channels."""
     import abtem
     pixels, pitch_nm = 768, .004
     modes, atoms, thickness, axis, _, total, metrics = _scan_source(
         rays, silicon_110_unit, 17, 3, pixels, pitch_nm, register_peak=True)
     imaging = projection["calibration"]["mode"] == "imaging"
+    corrected = projection["calibration"].get("branch") == "normal-b-projection-v2"
+    subdivisions = (4 if corrected else 2) if imaging else 5
+    sampling = None
     period_A = thickness/2.
     half_A = float(axis[-1])*5.
     atoms = atoms[atoms.positions[:, 2] < period_A]
@@ -95,6 +125,10 @@ def project_normal(tracer, projection, rays, cells, underfocus_nm, cif_hash, *, 
         potential = abtem.Potential(
             atoms, gpts=(pixels, pixels), slice_thickness=(period_A/2.,)*2,
             parametrization="lobato", projection="infinite", periodic=False, device="cpu").build(lazy=False)
+        if vacuum:
+            # Keep the same slice distances and antialiasing for a matched blank.
+            potential.array.fill(0.)
+            spec.update(vacuum=True, potential="Zero potential over the matched propagation distance")
         for k, (pupil, info, residual, weights) in enumerate(modes):
             energy = info["energy_eV"]
             mass = info["current_uA"]/total
@@ -120,7 +154,13 @@ def project_normal(tracer, projection, rays, cells, underfocus_nm, cif_hash, *, 
                         print("Image window", image_map[2], flush=True)
                 prob, loss, details = transfer_wave(
                     wave, channel, projection, radial, underfocus_nm=underfocus_nm,
-                    subdivisions=2 if imaging else 5, image_map=image_map)
+                    subdivisions=subdivisions, image_map=image_map)
+                # The compact corrected image can fit inside a 24 nm square.
+                # Check both detector integration and Fourier wrap-around.
+                if (imaging and corrected and not vacuum and k == 1 and j == 0
+                        and image_map[2]["image_pixels"] <= 5900):
+                    sampling = _sampling_check(wave, channel, projection, radial, underfocus_nm,
+                                               image_map, prob, subdivisions)
                 frame += (mass*frac)*prob
                 for key in losses:
                     losses[key] += mass*frac*loss[key]
@@ -141,6 +181,8 @@ def project_normal(tracer, projection, rays, cells, underfocus_nm, cif_hash, *, 
     if not np.isclose(frame.sum()+sum(losses.values()), 1., rtol=0., atol=1.e-9):
         raise ValueError("Normal camera channels do not conserve incident probability")
     transfer = dict(middle, channels=channels, representative_group=1, balance=float(frame.sum()+sum(losses.values())))
+    if sampling is not None:
+        transfer["sampling_check"] = sampling
     return frame, losses, transfer, radial_records, source, spec, digest.hexdigest()
 
 

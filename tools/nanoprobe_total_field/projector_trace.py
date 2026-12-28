@@ -21,7 +21,9 @@ def main(argv=None):
     parser.add_argument("--mode", choices=("imaging", "diffraction"), default="diffraction")
     parser.add_argument("--detector", choices=("camera", "haadf", "flu_screen"), default="camera")
     parser.add_argument("--target", type=float, help="Camera length in mm or imaging magnification")
-    parser.add_argument("--baseline", action="store_true", help="Use the original paraxial branch search")
+    version = parser.add_mutually_exclusive_group()
+    version.add_argument("--baseline", action="store_true", help="Use the original paraxial branch search")
+    version.add_argument("--previous", action="store_true", help="Use the untrimmed Normal B four-image relay")
     add_projector_options(parser)
     beam = parser.add_mutually_exclusive_group()
     beam.add_argument("--tecnai", action="store_true", help="Trace the previous single-gap Normal insert")
@@ -55,7 +57,7 @@ def main(argv=None):
     receipt, arrays = project_bundle(
         profile, incident, args.mode, args.detector, target=args.target,
         objective_um=args.objective_um, selected_area_um=args.selected_area_um,
-        baseline=args.baseline, **optics)
+        baseline=args.baseline, previous=args.previous, **optics)
     save_projection(args.output, receipt, arrays)
     result = receipt["validation"]
     scale = (f"{result['a_norm']:,.6g}x magnification" if args.mode == "imaging"

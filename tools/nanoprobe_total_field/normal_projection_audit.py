@@ -89,7 +89,8 @@ def audit(profile, report, step, pitch, save_curve):
         checks[name] = pair = {}
         for tag in ("before", "after"):
             tracer, receipt = solve_projector(profile, report, mode, detector, target=target,
-                                               step_mm=step, pitch_mm=pitch, baseline=tag=="before")
+                                               step_mm=step, pitch_mm=pitch, baseline=tag=="before",
+                                               previous=tag=="after")
             cal = receipt["calibration"]
             if (cal["currents_a"]["OL"] != ol or cal["target"] != target
                     or (cal.get("branch") == "normal-b-projection-v1") != (tag == "after")):

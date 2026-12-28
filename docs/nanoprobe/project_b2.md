@@ -1,5 +1,7 @@
 # Normal B at 300 kV · imaging and diffraction
 
+This study records the untrimmed four-image branch at commit `0fa565f`. See [post-objective correction](project_b3.md) for the current default. To replay this study on the current version, the following commands explicitly select the previous branch.
+
 [Installed projector drives](../../configs/physics/normal_projector.json) · [Incident beam](dual_core.md) · [Angle and mesh data](data/project_b2/pencils/audit.json) · [Integer camera comparison](data/project_b2/tem/comparison.json)
 
 The 100,000× imaging branch forms a real image in each of the four intervals from OL to P2. The 50 mm diffraction branches reduce the largest position error within the incident cone on the camera and on the fluorescent screen. The improvement in object displacement at 30 mrad in imaging is only **1.69 pm** on the nominal mesh. The fixed objective already produces nearly all of the residual before DL.
@@ -115,14 +117,14 @@ $beam = "$r/gui"
 & $py "$t/projector_image_fit.py" $beam "$r/imaging-search.json" --gap-mm 8.05
 & $py "$t/projector_diffraction_fit.py" $beam "$r/diffraction-search.json"
 & $py "$t/normal_projection_audit.py" $beam "$r/pencils"
-& $py "$t/projector_trace.py" "$r/screen" --incident $beam --detector flu_screen --target 50
-& $py "$t/projector_trace.py" "$r/imaging" --incident $beam --mode imaging --detector camera --target 100000
-& $py "$t/projector_trace.py" "$r/diffraction" --incident $beam --mode diffraction --detector camera --target 50
+& $py "$t/projector_trace.py" "$r/screen" --incident $beam --detector flu_screen --target 50 --previous
+& $py "$t/projector_trace.py" "$r/imaging" --incident $beam --mode imaging --detector camera --target 100000 --previous
+& $py "$t/projector_trace.py" "$r/diffraction" --incident $beam --mode diffraction --detector camera --target 50 --previous
 & $py "$t/whole_ray_diagram.py" $beam "$r/screen" "$r/Ray-Diagram.png"
 & $py "$t/whole_ray_diagram.py" $beam "$r/imaging" "$r/Ray-Diagram-Imaging.png" --imaging
 & $py "$t/whole_ray_diagram.py" $beam "$r/diffraction" "$r/Ray-Diagram-Diffraction.png" --diffraction-camera
 & $py "$t/tem_camera.py" "$r/before" --illumination $beam --baseline
-& $py "$t/tem_camera.py" "$r/after" --illumination $beam
+& $py "$t/tem_camera.py" "$r/after" --illumination $beam --previous
 & $py "$t/normal_camera_audit.py" "$r/comparison.json" --illumination $beam --before "$r/before" --after "$r/after"
 ```
 

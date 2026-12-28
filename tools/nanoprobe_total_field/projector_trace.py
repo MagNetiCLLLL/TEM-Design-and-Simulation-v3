@@ -23,6 +23,7 @@ def main(argv=None):
     parser.add_argument("--target", type=float, help="Camera length in mm or imaging magnification")
     add_projector_options(parser)
     beam = parser.add_mutually_exclusive_group()
+    beam.add_argument("--tecnai", action="store_true", help="Trace the previous single-gap Normal insert")
     beam.add_argument("--incident", type=Path, help="Reuse specimen arrivals from this illumination or replay. "
                       "The installed profile otherwise traces Normal into <output>-illumination.")
     beam.add_argument("--reference", action="store_true",
@@ -30,6 +31,8 @@ def main(argv=None):
     parser.add_argument("--objective-um", type=float, help="Optional objective aperture diameter in micrometres")
     parser.add_argument("--selected-area-um", type=float, help="Optional selected-area aperture diameter in micrometres")
     args = parser.parse_args(argv)
+    if args.tecnai and not normal_default.is_reference_profile(args.profile):
+        parser.error("--tecnai requires the standard Normal profile")
     optics = projector_options(parser, args)
     if args.output.exists():
         parser.error("Choose a new output directory")
@@ -39,13 +42,14 @@ def main(argv=None):
     incident = args.incident
     if incident is None and not args.reference and normal_default.is_reference_profile(args.profile):
         if __package__:
-            from .illumination import run_normal
+            from .illumination import run_normal, run_dual_gap
         else:
-            from illumination import run_normal
+            from illumination import run_normal, run_dual_gap
         incident = illumination_directory(args.output)
         if incident.exists():
             parser.error(f"Choose a new illumination destination or reuse it with --incident {incident}")
-        run_normal(incident, args.profile)
+        launch = run_normal if args.tecnai else run_dual_gap
+        launch(incident, args.profile)
     print(f"Calibrating {args.mode} for {args.detector} and tracing specimen arrivals...", flush=True)
     receipt, arrays = project_bundle(
         profile, incident, args.mode, args.detector, target=args.target,

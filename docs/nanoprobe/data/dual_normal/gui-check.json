@@ -1,0 +1,134 @@
+{
+  "schema": "dual-gap-normal-gui-check-v1",
+  "gui_status": "Retraced \u00b7 Nanoprobe Normal \u00b7 B \u00b7 Dual-gap \u00b7 C1 -7.274667 A \u00b7 C2 -1.01 A + Normal B relay \u00b7 100 \u00b5m C2 \u00b7 angular_quadrature \u00b7 base seed 1249 \u00b7 6 batches \u00b7 100,000 emitted \u00b7 87,662 at gun exit \u00b7 76,566 through C2 \u00b7 76,566 at specimen (769.203 pA weighted) \u00b7 Gun PASS \u00b7 Column PASS (4 crossovers) \u00b7 Column view from gun exit. Green lines mark measured waists.",
+  "probe": "Specimen geometry   RMS radius 0.1526 nm   D50 0.1458 nm   D95 0.6494 nm   \u03b195 29.22 mrad   Effective rays 12340.46 of 76,566\nSi [110] \u00b7 Geometric screen FAIL \u00b7 D95 > 0.136 nm \u00b7 RMS radius > 0.068 nm   \u00b7   Sampling convergence unverified.\nTangent estimates from specimen (+ downstream)   RMS minimum +0.7164 nm   D95 minimum +1.572 nm\nOutput waist relative to virtual DP12 +118.00 mm.",
+  "field_sha256": "ebfc96bf496e6a511f4bd9de9b329b3d67083fcd40b5e69d311ca7530c2c7724",
+  "current_A": {
+    "probe_hp2_hexapole": 11.092245069989382,
+    "probe_hp1_hexapole": 6.327891693795905,
+    "probe_tl22_lens": -148.8182467345316,
+    "probe_tl21_lens": 144.95275713703825,
+    "adapter_lens": -6.533021754759382,
+    "probe_tl12_lens": -94.59148491982477,
+    "probe_hpol_hexapole_x": -12.440379681750683,
+    "probe_hpol_hexapole_y": 20.905781827762805,
+    "condenser_lens_1/physical-pack-0": -7.274667023878649,
+    "condenser_lens_3/physical-pack-2": -3.9466546309321324,
+    "mini_condenser/physical-pack-3": 144.77215459415908,
+    "objective_lens/physical-pack-4": -11.959073378930217,
+    "objective_lens/physical-pack-5": -11.959073378930217,
+    "probe_hpc_hexapole_x": -39.56645652617628,
+    "probe_hpc_hexapole_y": 15.995116169126794,
+    "qpolx": 0.015907718698743058,
+    "qpoly": -0.006531345047534141,
+    "condenser_lens_2/physical-pack-1": -1.01
+  },
+  "emitted": 100000,
+  "gun_exit": 87662,
+  "sample": 76566,
+  "source_sampling": {
+    "method": "angular_quadrature",
+    "runs": [
+      {
+        "emitted": 65536,
+        "seed": 1249
+      },
+      {
+        "emitted": 32768,
+        "seed": 1250
+      },
+      {
+        "emitted": 1024,
+        "seed": 1251
+      },
+      {
+        "emitted": 512,
+        "seed": 1252
+      },
+      {
+        "emitted": 128,
+        "seed": 1253
+      },
+      {
+        "emitted": 32,
+        "seed": 1254
+      }
+    ]
+  },
+  "sample_pA": 769.2027882429192,
+  "gui_landings_sha256": "b6b3f370dd279752f3cbfa64460e3bab8d79f6c07c242bdaddaecaeac8dc215f",
+  "validation_landings_sha256": "7997f0ceb0ff12d43afe28564e5d525503cd5d29a98f3fd6fc0933ee8abd5d8a",
+  "exact_landing_arrays": [
+    "end",
+    "ray_ids",
+    "parent_ids",
+    "energy_eV",
+    "current_uA",
+    "axial_field_T"
+  ],
+  "entrance_max_abs_difference_m_and_slope": [
+    3.6356438286354667e-12,
+    3.631514685319137e-12,
+    6.246719146726226e-11,
+    6.25777776494009e-11
+  ],
+  "geometric_screen": {
+    "schema": "temsim-probe-screen-v1",
+    "mode": "nano_probe",
+    "status": "FAIL",
+    "criteria": {
+      "emitted": {
+        "value": 100000,
+        "minimum": 100000,
+        "maximum": 100000,
+        "status": "PASS"
+      },
+      "d95_nm": {
+        "value": 0.6493540013985899,
+        "minimum": 0.0,
+        "maximum": 0.136,
+        "status": "FAIL"
+      },
+      "rms_radius_nm": {
+        "value": 0.15260158051227532,
+        "minimum": 0.0,
+        "maximum": 0.068,
+        "status": "FAIL"
+      },
+      "alpha95_mrad": {
+        "value": 29.221760056650673,
+        "minimum": 27.0,
+        "maximum": 33.0,
+        "status": "PASS"
+      }
+    },
+    "statistics": {
+      "sample": 76566,
+      "sample_pA": 769.2027882429192,
+      "effective_rays": 12340.461889924896,
+      "effective_source_pairs": 727.1188920115039
+    },
+    "gun_status": "PASS",
+    "column_status": "PASS",
+    "topology_status": "PASS",
+    "conjugacy_status": "UNRESOLVED",
+    "imaging_status": "UNRESOLVED",
+    "scope": "Status covers the emitted population and current-weighted geometric probe at the specimen only. Crossover checks are separate. Conjugacy, physical probe size and imaging resolution require independent verification."
+  },
+  "geometric_probe": {
+    "sample": 76566,
+    "sample_pA": 769.2027882429192,
+    "effective_rays": 12340.461889924896,
+    "effective_source_pairs": 727.1188920115039,
+    "rms_radius_nm": 0.15260158051227532,
+    "d50_nm": 0.1458266129058527,
+    "d95_nm": 0.6493540013985899,
+    "alpha95_mrad": 29.221760056650673,
+    "linear_focus": {
+      "rms_offset_nm": 0.7163821211015637,
+      "rms_radius_nm": 0.15185428494407385,
+      "d95_offset_nm": 1.5721160482323135,
+      "d95_nm": 0.6296016469366376
+    }
+  }
+}

@@ -89,7 +89,7 @@ class IlluminationControlsTests(unittest.TestCase):
             with self.subTest(mode=mode):
                 ui = FEMIlluminationDialog(mode, self.profile, self.path)
                 self.addCleanup(ui.close)
-                self.assertEqual(ui.design.currentData(), "normal_halo" if mode == "nano_probe" else "coupled")
+                self.assertEqual(ui.design.currentData(), "split_return" if mode == "nano_probe" else "coupled")
                 ui.design.setCurrentIndex(ui.design.findData("coupled"))
                 spot, second, gain, aperture = coupled_defaults(mode)
                 args = ui.arguments()
@@ -405,7 +405,7 @@ class IlluminationControlsTests(unittest.TestCase):
         self.assertFalse(dialog.folder.isEnabled())
         self.assertIsNone(dialog.output)
 
-    def test_pairs_use_trial_while_manual_emission_stays_in_reference(self):
+    def test_pairs_use_the_selected_trial(self):
         panel = SingleElectronPanel()
         self.addCleanup(panel.close)
         self.addCleanup(panel.shutdown)
@@ -417,6 +417,39 @@ class IlluminationControlsTests(unittest.TestCase):
             self.assertEqual(args[:2], ["-m", "temsim.fem.symmetry"])
             self.assertEqual(args[-2:], ["--proposal", str(proposal)])
             self.assertFalse(panel.emit_button.isEnabled())
+
+    def test_manual_emission_uses_the_displayed_trial_and_rejects_stale_results(self):
+        import json
+        from temsim.gui.single_electron_panel import SingleElectronTrace
+        panel = SingleElectronPanel()
+        self.addCleanup(panel.close)
+        self.addCleanup(panel.shutdown)
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        proposal = folder / "proposal.json"
+        plan = dict(field_sha256="trial-field", foil_diameter_um=100.)
+        proposal.write_text(json.dumps(plan), encoding="utf-8")
+        panel.set_illumination_trial(proposal)
+        with patch.object(panel.process, "start") as start:
+            panel.emit_button.click()
+            args = start.call_args.args[1]
+            self.assertEqual(args[:2], ["-m", "temsim.fem.single_electron"])
+            self.assertEqual(args[-2:], ["--proposal", str(proposal)])
+        launch = panel._launch
+        info = dict(plan, working_point=self.profile["case"], emission=launch,
+                    initial_energy_ev=launch["energy_ev"], final_energy_ev=3.e5,
+                    electrode_request_sha256=self.profile["electrode_request_sha256"],
+                    outcome="reached_specimen", component="specimen_upper_surface")
+        path = folder / "trajectory.npz"
+        np.savez(path, x_mm=[0.], y_mm=[0.], z_mm=[1500.], metadata_json=json.dumps(info))
+        panel.result = SingleElectronTrace.read(path, launch, self.profile, proposal=proposal)
+        with self.assertRaisesRegex(ValueError, "different FEM fields"):
+            SingleElectronTrace.read(path, launch, self.profile)
+        proposal.write_text(json.dumps(plan | {"foil_diameter_um": 50.}), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "different FEM fields"):
+            SingleElectronTrace.read(path, launch, self.profile, proposal=proposal)
+        panel.set_illumination_trial(None)
+        self.assertTrue(panel._cancelled)
+        self.assertIsNone(panel.result)
 
     def test_count_examples_match_records_and_clear_on_edit(self):
         from temsim.fem.detector_counts import audit_channels

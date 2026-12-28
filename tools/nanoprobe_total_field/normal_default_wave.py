@@ -69,7 +69,7 @@ def solve(directory, output, *, bins=128):
     if output.exists():
         raise FileExistsError(output)
     profile = load_profile(default_fem_profile())
-    report = normal_default.verify(directory, profile)
+    report = normal_default.verify(directory, profile, dual_gap=None)
     with np.load(directory / "landings.npz", allow_pickle=False) as data:
         rays = dict(data)
     geometric = _check_arrivals(rays, report)
@@ -88,6 +88,7 @@ def solve(directory, output, *, bins=128):
                     source_sha256=report["source_sha256"]),
         specimen_z_mm=report["sample_z_mm"], entrance_z_m=float(rays["entrance_z_m"]),
         field_sha256=report["field_sha256"], landings_sha256=report["landings_sha256"],
+        geometry=report["illumination"]["geometry"],
         relay_sha256=nw._sha(normal_default.relay_path()), ray=geometric, wave=wave)
     output.mkdir(parents=True)
     path = output / "wave.npz"

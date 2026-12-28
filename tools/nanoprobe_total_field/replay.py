@@ -68,16 +68,20 @@ def replay_display_paths(destination, manifest):
                 write_fem_ray_paths(destination, tip, trace)
 
 
-def replay(destination, manifest=None, *, legacy_reference=False, count=None, seed=None, gun_cache=None):
+def replay(destination, manifest=None, *, legacy_reference=False, count=None, seed=None, gun_cache=None,
+           tecnai=False):
     manifest = manifest or default_fem_profile()
+    if tecnai and (legacy_reference or not normal_default.is_reference_profile(manifest)):
+        raise ValueError("The Tecnai option belongs to the standard Normal profile")
     if not legacy_reference and normal_default.is_reference_profile(manifest):
         if __package__:
-            from .illumination import run_normal
+            from .illumination import run_normal, run_dual_gap
         else:
-            from illumination import run_normal
+            from illumination import run_normal, run_dual_gap
         limit_worker()
-        return run_normal(destination, manifest, count=normal_default.COUNT if count is None else count,
-                          seed=normal_default.SEED if seed is None else seed, gun_cache=gun_cache)
+        launch = run_normal if tecnai else run_dual_gap
+        return launch(destination, manifest, count=normal_default.COUNT if count is None else count,
+                      seed=normal_default.SEED if seed is None else seed, gun_cache=gun_cache)
     if count is not None or seed is not None or gun_cache is not None:
         raise ValueError("Only the Normal operating point accepts source sampling options")
     from trial import gun, column
@@ -108,6 +112,8 @@ def main(argv=None):
     parser.add_argument("--seed", type=int, help=f"Normal angular scramble (default {normal_default.SEED})")
     parser.add_argument("--gun-cache", type=Path, help="Create or verify an optional Normal gun exit cache")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--tecnai", action="store_true",
+                      help="Trace the previous shared-gap insert. Normal defaults to dual-gap B.")
     mode.add_argument("--legacy-reference", action="store_true",
                       help="Reproduce the original paired-tip archive on the uncorrected field")
     mode.add_argument("--display-only", action="store_true",
@@ -119,7 +125,7 @@ def main(argv=None):
         replay_display_paths(args.destination, args.profile or default_fem_profile())
     else:
         replay(args.destination, args.profile, legacy_reference=args.legacy_reference,
-               count=args.count, seed=args.seed, gun_cache=args.gun_cache)
+               count=args.count, seed=args.seed, gun_cache=args.gun_cache, tecnai=args.tecnai)
 
 
 if __name__ == "__main__":

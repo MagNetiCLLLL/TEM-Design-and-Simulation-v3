@@ -649,6 +649,8 @@ class MainWindow(QMainWindow):
         self.workspace.illumination_bar.sync(self.state, mode, reset_mode=reset_mode)
         trial = self.fem_page.trial_directory if mode else None
         self.workspace.single_electron_rays.emission.set_illumination_trial(trial / "proposal.json" if trial else None)
+        plan = self.fem_page.result.get("illumination") if trial else None
+        self.workspace.magnetic_field.fem_field.set_illumination_trial(plan)
 
     def _apply_ray_illumination(self, mode):
         if self._material_fields_active:
@@ -831,7 +833,7 @@ class MainWindow(QMainWindow):
         register = help_menu.addAction("Instrument mechanics...")
         register.setObjectName("instrumentMechanicsAction")
         register.triggered.connect(self._show_mechanical_register)
-        study = help_menu.addAction("C1/C2 mechanical study...")
+        study = help_menu.addAction("C1/C2 pole pieces and STEP models...")
         study.setObjectName("condenserMechanicalStudyAction")
         study.triggered.connect(self._show_condenser_study)
 
@@ -855,7 +857,7 @@ class MainWindow(QMainWindow):
         from PySide6.QtGui import QDesktopServices
         from temsim.paths import bundled_root
 
-        page = bundled_root() / "docs/mechanical/C1-C2.html"
+        page = bundled_root() / "docs/nanoprobe/data/dual_gap/C1-C2.html"
         if not page.is_file() or not QDesktopServices.openUrl(QUrl.fromLocalFile(str(page))):
             QMessageBox.warning(self, "C1/C2 mechanical study", f"Could not open the local study at {page}.")
 

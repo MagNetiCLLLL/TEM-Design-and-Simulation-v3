@@ -24,7 +24,7 @@ class ProjectorBundleTests(unittest.TestCase):
         self.profile = load_profile(default_fem_profile())
         # The test runner must retain its CPU affinity for subsequent suites.
         self.limit = self.enterContext(patch.object(projector_trace, "limit_worker"))
-        self.run_normal = self.enterContext(patch.object(illumination, "run_normal",
+        self.run_normal = self.enterContext(patch.object(illumination, "run_dual_gap",
                                                         side_effect=AssertionError("Unexpected illumination run")))
         self.enterContext(redirect_stdout(StringIO()))
 

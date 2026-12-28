@@ -1,6 +1,7 @@
 """Build independent C1/C2 mechanical previews, STEP parts and matched magnetic checks.
 
-Run from the repository root with PYTHONPATH=src. The destination must be new.
+Run from the repository root with PYTHONPATH=src. Pass --dual-gap to export
+both active hardware choices. The earlier CAD study requires a new directory.
 No operating point, pole geometry or excitation file is replaced.
 """
 
@@ -16,7 +17,7 @@ from temsim.cad.condenser_view import render_html, render_sheet
 from temsim.cad.section_step import export_step, section_volume_mm3
 from temsim.fem.profiles import default_fem_profile, input_file, load_profile
 from temsim.fem.resources import limit_worker
-from temsim.physics.condenser_geometry_study import Pack, compare, mesh_axes
+from temsim.physics.condenser_geometry_study import DUAL_GAP, Pack, compare, mesh_axes
 
 if __package__:
     from .condenser_geometry_study import study
@@ -54,6 +55,37 @@ def _comparison(sections, model, pitches):
 
 def _iron_volume(solids):
     return fsum(section_volume_mm3(s) for s in solids if s.material == "soft_magnetic") / 1000.
+
+
+def generate_dual_gap(profile, destination):
+    """Publish the two CAD options, with a separate checked STEP per assembly."""
+    files = {"split_return": "C1-C2-B.step", "installed": "C1-C2-tecnai.step"}
+    for name in (*files.values(), "C1-C2-cad.json", "C1-C2.html"):
+        if (destination/name).exists():
+            raise FileExistsError(destination/name)
+    column, model = inputs(profile)
+    cases, _ = build_condenser(column, model)
+    report = dict(schema="temsim-c1-c2-dual-gap-cad-v1", default="split_return",
+                  scope="Local 0 to 300 mm. Nominal fits and perfect magnetic contact. "
+                        "The tecnai name labels a retained engineering reconstruction.",
+                  installed_geometry_sha256=model["geometry_sha256"],
+                  column_sha256=profile["assets"]["column_manifest"]["sha256"],
+                  references=PATENTS, design_mm=asdict(DUAL_GAP), packs_mm=model["packs_mm"],
+                  gaps_local_mm=model["trial_gaps_local_mm"], cases={})
+    destination.mkdir(parents=True, exist_ok=True)
+    for key, filename in files.items():
+        solids = cases[key]
+        if _steel(solids) != model["sections_local_zr_mm"][key]:
+            raise ValueError(f"CAD and FEM steel differ for {key}")
+        record = export_step(solids, destination/filename)
+        report["cases"][key] = dict(filename=filename, parts=[asdict(part) for part in solids],
+                                    iron_volume_cm3=_iron_volume(solids), step=record)
+    with (destination/"C1-C2-cad.json").open("x", encoding="utf-8") as stream:
+        json.dump(report, stream, indent=2, allow_nan=False)
+        stream.write("\n")
+    with (destination/"C1-C2.html").open("x", encoding="utf-8") as stream:
+        stream.write(render_html(cases, dual_gap=True))
+    return report
 
 
 def generate(profile, destination, *, pitches=(1., .75)):
@@ -96,9 +128,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
     parser.add_argument("--profile", type=Path, default=default_fem_profile())
+    parser.add_argument("--dual-gap", action="store_true", help="Export B and the original tecnai insert")
     args = parser.parse_args()
     limit_worker()
-    result = generate(load_profile(args.profile), args.destination)
+    profile = load_profile(args.profile)
+    if args.dual_gap:
+        result = generate_dual_gap(profile, args.destination)
+        for name, row in result["cases"].items():
+            print(name, "validated STEP solids", row["step"]["reimported_solid_count"])
+        return
+    result = generate(profile, args.destination)
     print("Validated STEP solids", result["step"]["reimported_solid_count"])
 
 

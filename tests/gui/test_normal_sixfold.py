@@ -1,4 +1,4 @@
-"""Check the Normal halo default and the previous sixfold relay independently."""
+"""Check dual-gap Normal, the shared-gap halo and the previous sixfold relay independently."""
 import sys
 import unittest
 from unittest.mock import patch
@@ -48,11 +48,52 @@ class NormalSixfoldTests(unittest.TestCase):
         with patch("temsim.fem.profiles.load_profile", side_effect=AssertionError("unexpected archive")):
             ui = FEMIlluminationDialog("nano_probe", self.profile, self.path)
             self.addCleanup(ui.close)
-            self.assertEqual(ui.arguments(), normal_default.options())
+            self.assertEqual(ui.arguments(), normal_default.dual_gap_options())
             self.assertEqual(ui.design.findData("normal_sixfold"), -1)
+
+    def test_dual_gap_manual_overrides_do_not_change_other_presets(self):
+        from temsim.fem.split_condenser import dual_gap_currents
+        ui = self.dialog()
+        self.assertEqual(ui.design.currentData(), normal_default.DUAL_GAP)
+        self.assertEqual(relay_label("nano_probe", ui.arguments()), "Normal B relay")
+        self.assertIn("Normal B relay", ui.note.text())
+        defaults = dual_gap_currents()
+        self.assertAlmostEqual(ui.c1.value(), defaults["C1"])
+        self.assertAlmostEqual(ui.c2.value(), defaults["C2"])
+        self.assertFalse(ui.focus.isEnabled())
+        ui.override.setChecked(True)
+        ui.c1.setValue(-5.5)
+        args = illumination.parse_args(["new", *ui.arguments()])
+        self.assertTrue(args.split_return)
+        self.assertEqual(args.current, [("C1", -5.5)])
+        self.assertFalse(args.split or args.coupled or args.focus_lens)
+        self.assertEqual((args.count, args.aperture_um), (100000, 100.))
+        ui.design.setCurrentIndex(ui.design.findData("installed"))
+        self.assertFalse(ui.override.isChecked())
+        self.assertNotIn("--current", ui.arguments())
+        ui.design.setCurrentIndex(ui.design.findData(normal_default.DESIGN))
+        self.assertEqual(ui.arguments(), normal_default.options())
+        ui.design.setCurrentIndex(ui.design.findData(normal_default.DUAL_GAP))
+        self.assertTrue(ui.override.isChecked())
+        self.assertEqual(ui.c1.value(), -5.5)
+        ui.c2_override.setChecked(True)
+        ui.c2.setValue(1.25)
+        args = illumination.parse_args(["new", *ui.arguments()])
+        self.assertEqual(args.current, [("C1", -5.5), ("C2", 1.25)])
+
+    def test_invalid_B_relay_does_not_disable_the_original_insert(self):
+        config = (dict(C1=-7., C2=-1.), dict(projector_lens_1=1.))
+        with patch("temsim.fem.split_condenser.dual_gap_configuration", return_value=config):
+            ui = self.dialog()
+        self.assertEqual(ui.design.currentData(), "unavailable")
+        self.assertFalse(ui.trace.isEnabled())
+        ui.design.setCurrentIndex(ui.design.findData(normal_default.DESIGN))
+        self.assertEqual(ui.arguments(), normal_default.options())
+        self.assertTrue(ui.trace.isEnabled())
 
     def test_halo_config_uses_launch_settings_and_honors_fixed_currents(self):
         ui = self.dialog()
+        ui.design.setCurrentIndex(ui.design.findData("normal_halo"))
         self.assertEqual(ui.design.currentData(), "normal_halo")
         self.assertEqual(ui.arguments(), normal_default.options())
         ui.design.setCurrentIndex(ui.design.findData("installed"))
@@ -61,7 +102,7 @@ class NormalSixfoldTests(unittest.TestCase):
         ui.aperture.setValue(30.)
         ui.override.setChecked(True)
         ui.design.setCurrentIndex(ui.design.findData("normal_halo"))
-        self.assertEqual(ui.design.currentText(), "Default · Normal halo · 100 µm C2")
+        self.assertEqual(ui.design.currentText(), "tecnai\u6781\u9774 · Normal halo · 100 µm C2")
         for widget in (ui.c1, ui.c2, ui.focus, ui.offset, ui.aperture, ui.angle):
             self.assertFalse(ui.layout().isRowVisible(widget))
         for text in ("higher-order geometric", "sidelobes", "Cc is a diagnostic only",
@@ -99,7 +140,7 @@ class NormalSixfoldTests(unittest.TestCase):
         self.assertEqual(ui.arguments(), normal_default.options(count=16384, seed=67981))
         self.assertEqual(relay_label("nano_probe", options), "Normal sixfold and halo")
 
-    def test_only_the_default_normal_design_uses_the_larger_launch_set(self):
+    def test_both_fixed_normal_presets_use_the_larger_launch_set(self):
         ui = self.dialog()
         self.assertEqual(ui.count.currentText(), "100000")
         for choice in ("normal_sixfold", "normal_focus", "normal_geometry", "installed", "coupled", "split", "relay"):
@@ -135,4 +176,4 @@ class NormalSixfoldTests(unittest.TestCase):
         ui = self.dialog(missing_sixfold=True)
         self.assertGreaterEqual(ui.design.findData("normal_halo"), 0)
         self.assertEqual(ui.design.findData("normal_sixfold"), -1)
-        self.assertEqual(ui.arguments(), normal_default.options())
+        self.assertEqual(ui.arguments(), normal_default.dual_gap_options())

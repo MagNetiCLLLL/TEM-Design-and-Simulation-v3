@@ -1,4 +1,4 @@
-"""Gun emission controls for tracing one electron in the reference FEM fields."""
+"""Gun emission controls for tracing one electron in the displayed FEM fields."""
 
 import json
 import math
@@ -39,7 +39,7 @@ class SingleElectronTrace:
         return f"{self.outcome_text} at Z = {self.z_mm[-1]:.7g} mm  ·  Final kinetic energy {energy:.7g} eV"
 
     @classmethod
-    def read(cls, path, launch, profile):
+    def read(cls, path, launch, profile, *, proposal=None):
         with np.load(path, allow_pickle=False) as data:
             x, y, z = (data[key] for key in ("x_mm", "y_mm", "z_mm"))
             info = json.loads(str(data["metadata_json"].item()))
@@ -48,8 +48,11 @@ class SingleElectronTrace:
             raise ValueError("Invalid single-electron trajectory coordinates")
         if info["emission"] != launch or info["initial_energy_ev"] != launch["energy_ev"]:
             raise ValueError("The trajectory belongs to different gun emission settings")
+        plan = load_profile(proposal) if proposal is not None else None
+        expected_field = profile["solution_sha256"] if plan is None else plan["field_sha256"]
         if (info["working_point"] != profile["case"]
-                or info["field_sha256"] != profile["solution_sha256"]
+                or info["field_sha256"] != expected_field
+                or (plan is not None and info.get("foil_diameter_um") != plan["foil_diameter_um"])
                 or info["electrode_request_sha256"] != profile["electrode_request_sha256"]):
             raise ValueError("The trajectory belongs to different FEM fields")
         if info["outcome"] not in {"intercepted", "reached_specimen"} or not info["component"]:
@@ -161,13 +164,15 @@ class SingleElectronPanel(QWidget):
 
     def set_illumination_trial(self, proposal):
         if self._proposal != proposal:
-            if self._symmetry:
-                self.cancel()
+            self.cancel()
+            if self.result is not None:
+                self.result = None
+                self.result_changed.emit(None)
             self._proposal = proposal
-            self.emit_button.setText("Emit in reference" if proposal else "Emit one electron")
-            self.emit_button.setToolTip("Manual emission uses the original reference currents. "
-                                        "Use Check trial pairs to test the displayed illumination."
-                                        if proposal else "")
+            self.status.setText("Emit one electron with the displayed illumination field and aperture."
+                                if proposal else "Emit one electron in the FEM reference.")
+            self.emit_button.setToolTip("Trace one electron with the displayed illumination field and aperture."
+                                        if proposal else "Trace one electron in the FEM reference.")
             self.symmetry_button.setText("Check trial pairs" if proposal else "Check symmetric pairs")
             self.symmetry_button.setToolTip("Trace eight opposite launch pairs in the last illumination trial."
                                             if proposal else "Trace eight opposite launch pairs in the FEM reference.")
@@ -203,8 +208,11 @@ class SingleElectronPanel(QWidget):
             self.process.start(sys.executable, args)
             return
         self.status.setText("Tracing one electron from the emitting tip…")
-        self.process.start(sys.executable, ["-m", "temsim.fem.single_electron", "--request", str(request),
-                                            "--output", str(work / "trajectory.npz"), "--profile", str(profile_path)])
+        args = ["-m", "temsim.fem.single_electron", "--request", str(request),
+                "--output", str(work / "trajectory.npz"), "--profile", str(profile_path)]
+        if self._proposal:
+            args.extend(["--proposal", str(self._proposal)])
+        self.process.start(sys.executable, args)
 
     def _started(self):
         if self._cancelled:
@@ -274,7 +282,8 @@ class SingleElectronPanel(QWidget):
                 self._show_pairs(report)
                 message = report["summary"]
             else:
-                trace = SingleElectronTrace.read(Path(self._work.name) / "trajectory.npz", self._launch, self._working_profile)
+                trace = SingleElectronTrace.read(Path(self._work.name) / "trajectory.npz", self._launch,
+                                                 self._working_profile, proposal=self._proposal)
                 message = trace.summary
         except (OSError, ValueError, KeyError, TypeError) as exc:
             message = f"Could not read the electron trajectory: {exc}"

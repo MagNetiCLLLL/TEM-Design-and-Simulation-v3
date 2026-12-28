@@ -1,8 +1,8 @@
-"""Compare C1/C2 magnetic sections without changing the installed instrument.
+"""C1/C2 magnetic sections for the retained cartridge and dual-gap inserts.
 
 Lengths in a section are column-local millimetres. The existing linear A-phi
 solver takes metres. Both coils retain their actual copper cross-section and
-turn count. The two alternate sections are numerical design probes only.
+turn count. The dual-gap CAD and the FEM use the same steel contours.
 """
 from __future__ import annotations
 
@@ -42,11 +42,72 @@ def _rectangle(start, stop, inner, outer):
     return [[start, inner], [start, outer], [stop, outer], [stop, inner]]
 
 
+@dataclass(frozen=True)
+class DualGapInsert:
+    """Engineering dimensions in mm for a common sleeve with two pole pairs.
+
+    The two tapered gaps follow US6365898B1, Fig. 2. CN102169790B,
+    Figs. 9–14, illustrates a locating ring between conical poles.
+    Shoulder positions follow the column. Diameters and fits are proposals.
+    """
+
+    bore_radii: tuple[float, float] = (10., 11.)
+    register_radius: float = 42.
+    register_depth: float = 1.50
+    lip_length: float = 1.35
+    radial_play: float = .020
+
+    def spacer(self, start, stop, inner, outer):
+        """Nonmagnetic locating ring. Both shoulders define the axial gap."""
+        fit = self.register_radius + self.radial_play
+        lip = self.lip_length
+        if not (start < stop and inner < self.register_radius < fit < outer
+                and 0 < lip < self.register_depth):
+            raise ValueError("Spacer pilots or axial relief do not fit the cartridge")
+        return [[start, inner], [start, fit], [start-lip, fit], [start-lip, outer],
+                [stop+lip, outer], [stop+lip, fit], [stop, fit], [stop, inner]]
+
+    def steel(self, split, gaps, plate):
+        """Cut the registers and bores. Keep the end plates and outer yoke intact."""
+        (a, b), (c, d) = gaps
+        start, inner = split["carrier1"][0]
+        stop, outer = split["carrier2"][2]
+        seat, depth = self.register_radius, self.register_depth
+        # At the carrier OD the full width of the return plate must be in
+        # magnetic contact with the central land, clear of both spacer lips.
+        if not (start < a-depth and b+depth < plate[0][0] < plate[2][0] < c-depth
+                and d+depth < stop and inner < seat < outer == plate[0][1]):
+            raise ValueError("Radial return plate cannot seat on the middle carrier")
+        result = dict(split, midplate=plate)
+        result["carrier1"] = [[start, inner], [start, outer], [a-depth, outer],
+                              [a-depth, seat], [a, seat], [a, inner]]
+        result["middle"] = [[b, inner], [b, seat], [b+depth, seat], [b+depth, outer],
+                            [c-depth, outer], [c-depth, seat], [c, seat], [c, inner]]
+        result["carrier2"] = [[d, inner], [d, seat], [d+depth, seat],
+                              [d+depth, outer], [stop, outer], [stop, inner]]
+        # Retain the 19 / 22.8 mm taper runs and the original nose OD.
+        # The larger C2 bore provides extra radial relief around the liner.
+        for i, radius in enumerate(self.bore_radii, 1):
+            for side in ("entry", "exit"):
+                key = f"pole{i}_{side}"
+                profile = split[key]
+                bore = min(r for _, r in profile)
+                tip = min(r for _, r in profile if r > bore)
+                if not bore < radius < tip:
+                    raise ValueError("Proposed pole bore must clear the liner and retain the nose")
+                result[key] = [[z, radius if r == bore else r] for z, r in profile]
+        return result
+
+
+DUAL_GAP = DualGapInsert()
+
+
 def variants(installed, packs, gaps):
     """Reassign the inner carrier and pole steel, preserving both external end plates.
 
     The additional radial return plate occupies the free space between the
-    winding packs. The control omits this plate but has identical gap faces.
+    winding packs. Keep the earlier unregistered split study available
+    separately. For a plate-only comparison omit midplate from split_return.
     """
     parts = {k: np.asarray(v, float) for k, v in installed.items()}
     original = {k: v.tolist() for k, v in parts.items()}
@@ -86,8 +147,9 @@ def variants(installed, packs, gaps):
                                              ("exit", gap[1], high-gap[1], 1)):
             zz = face + direction*np.minimum(span, distance)
             split[f"pole{number}_{side}"] = np.column_stack((zz, pole[:, 1])).tolist()
+    plate = _rectangle(left, right, outer, yoke)
     return {"installed": original, "split": split,
-            "split_return": dict(split, midplate=_rectangle(left, right, outer, yoke))}
+            "split_return": DUAL_GAP.steel(split, gaps, plate)}
 
 
 def _axis(edges, pitch, padding, radial):
@@ -105,16 +167,16 @@ def _axis(edges, pitch, padding, radial):
 
 def mesh_axes(sections, packs, pitch_mm, padding_mm):
     """The three sections share mesh lines, including all changed interfaces."""
-    if not (.5 <= pitch_mm <= 5. and 50 <= padding_mm <= 500):
-        raise ValueError("Use 0.5 to 5 mm mesh pitch and 50 to 500 mm exterior padding")
+    if not (.375 <= pitch_mm <= 5. and 50 <= padding_mm <= 500):
+        raise ValueError("Use 0.375 to 5 mm mesh pitch and 50 to 500 mm exterior padding")
     zr = np.vstack([part for section in sections.values() for part in section.values()])
     z = _axis([0., *zr[:, 0], *(v for p in packs for v in (p.start, p.stop))], pitch_mm, padding_mm, False)
     r = _axis([0., *zr[:, 1], *(v for p in packs for v in (p.inner, p.outer))], pitch_mm, padding_mm, True)
     return r, z
 
 
-def solve_pair_maps(axes, section, packs, mu_r):
-    """Solve linear unit fields for both packs in their common magnetic return."""
+def solve_pair_maps(axes, section, packs, mu_r, *, excitations=((1., 0.), (0., 1.))):
+    """Solve each drive vector directly, with both pole systems and windings present."""
     if len(packs) != 2 or not np.isfinite(mu_r) or mu_r < 1:
         raise ValueError("Expected two winding packs and a positive iron permeability")
     paths = [Path(np.asarray(shape)*.001) for shape in section.values()]
@@ -128,7 +190,16 @@ def solve_pair_maps(axes, section, packs, mu_r):
             raise ValueError("Magnetic material intersects a winding pack")
         return np.where(iron, mu_r, 1.)
 
-    return tuple(solve_axisymmetric(*axes, permeability, pack.density) for pack in packs)
+    drives = np.asarray(excitations, dtype=float)
+    if drives.ndim != 2 or drives.shape[1] != 2 or not len(drives) or not np.isfinite(drives).all():
+        raise ValueError("Each excitation must contain two finite currents")
+
+    def solve(a, b):
+        def density(r, z):
+            return a * packs[0].density(r, z) + b * packs[1].density(r, z)
+        return solve_axisymmetric(*axes, permeability, density)
+
+    return tuple(solve(a, b) for a, b in drives)
 
 
 def solve_pair(axes, section, packs, mu_r):

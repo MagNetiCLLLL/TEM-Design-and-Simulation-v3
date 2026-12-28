@@ -137,7 +137,7 @@ def _check_receiver(folder, modes):
 
 
 def measure(illumination, folder):
-    report = normal_default.verify(illumination, load_profile(default_fem_profile()))
+    report = normal_default.verify(illumination, load_profile(default_fem_profile()), dual_gap=None)
     with np.load(illumination/"landings.npz", allow_pickle=False) as archive:
         rays = dict(archive)
     geometry = _geometry(rays, report)

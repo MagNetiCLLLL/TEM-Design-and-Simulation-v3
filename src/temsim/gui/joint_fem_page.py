@@ -9,7 +9,7 @@ from zipfile import BadZipFile
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import QObject, QProcess, QRunnable, Qt, QThreadPool, Signal, Slot, QUrl
+from PySide6.QtCore import QObject, QProcess, QRunnable, QSignalBlocker, Qt, QThreadPool, Signal, Slot, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from temsim.branding import application_cache_root
 from temsim.fem import normal_default
+from temsim.gui.illumination_controls import DUAL_GAP_LABEL, TECNAI_LABEL
 from temsim.gui.projection_angle_controls import ProjectionAngleControls
 from temsim.gui.projector_controls import ProjectorBar
 from temsim.gui.transverse_projection import project_transverse_values, projection_axis_name
@@ -34,6 +35,10 @@ from temsim.paths import bundled_root
 def _trial_excitation(plan):
     lines = ["Trial lens currents (A)"]
     lines.extend(f"{lens}  {current:.7g}" for lens, current in plan["lenses_A"].items())
+    if plan.get("geometry") == normal_default.DUAL_GAP:
+        lines.append("Normal B corrector currents (A)")
+        lines.extend(f"{key}  {value:+.10g}" for key, value in plan["current_A"].items()
+                     if "hexapole" in key or key in ("qpolx", "qpoly"))
     coils = plan.get("objective_field", {}).get("coil_at")
     if coils:
         lines.append("Auxiliary objective coils (A·turns)")
@@ -122,10 +127,10 @@ class _LoadSignals(QObject):
 class _TraceLoad(QRunnable):
     """Read the selected working point and its numerical particle tracks off-thread."""
 
-    def __init__(self, manifest, output=None, *, prepare_normal=False):
+    def __init__(self, manifest, output=None, *, normal_drives=None):
         super().__init__()
         self.manifest, self.output = manifest, output
-        self.prepare_normal = prepare_normal
+        self.normal_drives = normal_drives
         self.cancelled = Event()
         self.signals = _LoadSignals()
 
@@ -142,8 +147,8 @@ class _TraceLoad(QRunnable):
                 return
             self.signals.profile_ready.emit(self.cancelled, profile)
             receipt = validate_active_fem_profile(profile)
-            if self.prepare_normal:
-                normal_default.configured_currents(profile)
+            if self.normal_drives is not None:
+                self.normal_drives(profile)
                 if not self.cancelled.is_set():
                     self.signals.finished.emit(self.cancelled, True, "")
                 return
@@ -221,7 +226,8 @@ class JointFEMPage(QWidget):
         self.working_point.setMinimumContentsLength(12)
         reference = default_fem_profile()
         if normal_default.is_reference_profile(reference):
-            self.working_point.addItem(f"Default  |  Nanoprobe Normal halo · {normal_default.COUNT:,} rays", None)
+            self.working_point.addItem(f"Default  |  {DUAL_GAP_LABEL} · Normal", None)
+            self.working_point.addItem(f"{TECNAI_LABEL} · Normal halo", normal_default.DESIGN)
             self.working_point.addItem("Legacy reference  |  Original currents · 100,000 rays", str(reference))
         else:
             self.working_point.addItem("Nanoprobe Normal", str(reference))
@@ -246,7 +252,8 @@ class JointFEMPage(QWidget):
         )
         tools_row.addWidget(self.open_folder)
         self.edit_geometry = QPushButton("Model Inspector…")
-        self.edit_geometry.setToolTip("Edit instrument geometry, assign magnetic materials and open their B–H sources.")
+        self.edit_geometry.setToolTip("Edit the base instrument. The dual-gap insert is solved separately "
+                                      "when tracing Normal with B selected.")
         self.edit_geometry.clicked.connect(self._edit_geometry)
         tools_row.addWidget(self.edit_geometry)
         self.rebuild = QPushButton("Rebuild fields…")
@@ -365,6 +372,9 @@ class JointFEMPage(QWidget):
             from temsim.fem.illumination import MODE_REPORT
             from temsim.fem.profiles import input_file
             request = load_profile(input_file(self.profile, "electrodes"))["request"]
+            insert = self.result["illumination"].get("split") or {}
+            for i, (a, b) in enumerate(insert.get("gaps_from_tip_mm", ()), 1):
+                markers.append(((a+b)/2, f"C{i} gap"))
             for ring in request["rings"]:
                 if ring["key"] in ("condenser_aperture_2", "condenser_aperture_3"):
                     markers.append((ring["stop_m"]*1000., f"C{ring['key'][-1]} aperture"))
@@ -449,7 +459,7 @@ class JointFEMPage(QWidget):
     def _rebuild(self):
         from datetime import datetime
         from temsim.gui.fem_excitation_dialog import FEMExcitationDialog
-        configured = self.working_point.currentData() is None
+        configured = self.working_point.currentData() in (None, normal_default.DESIGN)
         if (self.profile is None and not configured) or self.process.state() != QProcess.NotRunning:
             return
         try:
@@ -501,7 +511,7 @@ class JointFEMPage(QWidget):
         measured = self.retrace.isEnabled() and self.result is not None
         self.si110.setEnabled(measured)
         self.tem_camera.setEnabled(measured)
-        self.rebuild.setEnabled(ready or (enabled and self.working_point.currentData() is None))
+        self.rebuild.setEnabled(ready or (enabled and self.working_point.currentData() in (None, normal_default.DESIGN)))
         self.edit_geometry.setEnabled(ready)
         self.working_point.setEnabled(enabled)
 
@@ -511,6 +521,14 @@ class JointFEMPage(QWidget):
         else:
             self.start()
 
+    def _preset(self):
+        selected = self.working_point.currentData()
+        if selected is None:
+            return normal_default.MODE, normal_default.dual_gap_options()
+        if selected == normal_default.DESIGN:
+            return normal_default.MODE, normal_default.options()
+        return None
+
     def start(self):
         if self.process.state() != QProcess.NotRunning:
             return
@@ -519,16 +537,17 @@ class JointFEMPage(QWidget):
         self._clear_rays()
         self.illumination_changed.emit()
         selected = self.working_point.currentData()
-        self.total_field_manifest = default_fem_profile() if selected is None else Path(selected)
+        self.total_field_manifest = default_fem_profile() if self._preset() else Path(selected)
         self.profile_changed.emit(self.total_field_manifest)
         self.profile = None
         self.retrace.setText("Retrace particles")
         self._set_job_controls(True)
         if not self.total_field_manifest.is_file():
-            self._set_status(CURRENT_FIELD_STATUS if selected is None else "Saved FEM working point unavailable.")
+            self._set_status(CURRENT_FIELD_STATUS if self._preset() else "Saved FEM working point unavailable.")
             return
-        if selected is None:
-            self._load_trace(prepare_normal=True)
+        if self._preset():
+            drives = normal_default.dual_gap_drives if selected is None else normal_default.configured_currents
+            self._load_trace(normal_drives=drives)
         else:
             self._load_trace(self._replays.get(self.total_field_manifest))
 
@@ -537,9 +556,9 @@ class JointFEMPage(QWidget):
             self._load_token.set()
             self._load_token = None
 
-    def _load_trace(self, output=None, *, prepare_normal=False):
+    def _load_trace(self, output=None, *, normal_drives=None):
         self._cancel_load()
-        job = _TraceLoad(self.total_field_manifest, output, prepare_normal=prepare_normal)
+        job = _TraceLoad(self.total_field_manifest, output, normal_drives=normal_drives)
         self._load_token = job.cancelled
         job.signals.profile_ready.connect(self._profile_ready, Qt.QueuedConnection)
         job.signals.finished.connect(self._trace_loaded, Qt.QueuedConnection)
@@ -549,7 +568,7 @@ class JointFEMPage(QWidget):
         self.tem_camera.setEnabled(False)
         self.rebuild.setEnabled(False)
         self.edit_geometry.setEnabled(False)
-        self._set_status("Checking installed FEM fields and Normal settings…" if prepare_normal
+        self._set_status("Checking installed FEM fields and Normal settings…" if normal_drives is not None
                          else "Loading FEM particle trajectories for the selected working point…")
         QThreadPool.globalInstance().start(job)
 
@@ -565,15 +584,15 @@ class JointFEMPage(QWidget):
         self._load_token = None
         self._set_job_controls(True)
         if payload is None:
-            source = "Normal inputs" if self.working_point.currentData() is None else "FEM trajectories"
+            source = "Normal inputs" if self._preset() else "FEM trajectories"
             message = f"Unable to load {source}: {error}"
             if self.ray_paths is not None:
                 message += " (Showing the previous completed trace.)"
             self._set_status(message)
             return
         try:
-            if self.working_point.currentData() is None:
-                self._trial_options = normal_default.MODE, normal_default.options()
+            if self._preset():
+                self._trial_options = self._preset()
                 self.retrace.setText(f"Retrace {normal_default.COUNT:,} particles")
                 self._run_illumination(*self._trial_options)
                 return
@@ -641,6 +660,7 @@ class JointFEMPage(QWidget):
             self._set_status("Load a current FEM reference and finish its running job first.")
             return
         dialog = FEMIlluminationDialog(mode, self.profile, self.total_field_manifest, self)
+        dialog.select_normal_trial((self.result or {}).get("illumination", {}))
         if dialog.exec():
             self._run_illumination(mode, dialog.arguments())
 
@@ -659,14 +679,30 @@ class JointFEMPage(QWidget):
         from temsim.fem.ray_paths import FEMRayPaths
         from temsim.fem.relay import reference
         from temsim.gui.illumination_controls import MODES, objective_design, relay_label
+        dual = "--split-return" in options
         default = (normal_default.is_reference_profile(self.total_field_manifest)
-                   and mode == normal_default.MODE and options == normal_default.options())
+                   and mode == normal_default.MODE
+                   and options in (normal_default.options(), normal_default.dual_gap_options()))
         if default:
-            report = normal_default.verify(directory, self.profile)
+            report = normal_default.verify(directory, self.profile, dual_gap=dual)
         else:
             report = load_profile(directory / "result.json")
         plan = report["illumination"]
-        if (plan["mode"] != mode or plan["reference"] != reference(self.profile)
+        if dual and not default:
+            from temsim.fem.illumination import read_lenses, set_lenses
+            normal_default.check_dual_gap(plan)
+            overrides = dict(options[i+1].split("=") for i, flag in enumerate(options) if flag == "--current")
+            expected = set_lenses(normal_default.dual_gap_drives(self.profile),
+                                  {name: float(value) for name, value in overrides.items()})
+            if (plan != load_profile(directory / "proposal.json")
+                    or plan["current_A"] != expected or plan["lenses_A"] != read_lenses(expected)
+                    or plan["round_only"] or plan["focus_calibration"] is not None
+                    or plan["seed"] != int(options[options.index("--seed")+1])
+                    or plan["count"] != int(options[options.index("--count")+1])
+                    or plan["foil_diameter_um"] != normal_default.APERTURE_UM):
+                raise ValueError("Dual-gap currents, launch or aperture differ from the requested trial")
+        if ((plan["geometry"] == normal_default.DUAL_GAP) != dual
+                or plan["mode"] != mode or plan["reference"] != reference(self.profile)
                 or plan["field_sha256"] != report["field_sha256"]
                 or report["emitted"] != plan["count"]):
             raise ValueError("Mismatched illumination, source or field")
@@ -680,7 +716,13 @@ class JointFEMPage(QWidget):
         excitation = _trial_excitation(plan)
         column = report[MODE_REPORT[mode]]
         objective = objective_design(plan)
-        design = f"experimental {objective}" if objective else f"{plan['geometry']} geometry"
+        if dual:
+            drives = plan["lenses_A"]
+            design = f"{DUAL_GAP_LABEL} · C1 {drives['C1']:+.8g} A · C2 {drives['C2']:+.8g} A"
+        elif plan["geometry"] == "installed" and not objective:
+            design = TECNAI_LABEL
+        else:
+            design = f"experimental {objective}" if objective else f"{plan['geometry']} geometry"
         if "--relay" in options:
             design += " + " + relay_label(mode, options)
         sampling = report.get("source_sampling", {})
@@ -704,6 +746,11 @@ class JointFEMPage(QWidget):
         self.result, self.ray_paths = report, paths
         self._draw_rays()
         self._trial_options = mode, options
+        if dual or "--tecnai" in options:
+            # Apply mode can change the cartridge independently of the reference
+            # combo. Reflect only a completed trial, without launching it twice.
+            with QSignalBlocker(self.working_point):
+                self.working_point.setCurrentIndex(0 if dual else self.working_point.findData(normal_default.DESIGN))
         self.output = directory
         self.probe_details.setText(details)
         self.open_folder.setEnabled(True)
@@ -744,8 +791,7 @@ class JointFEMPage(QWidget):
             except (KeyError, IndexError, OSError, TypeError, ValueError, BadZipFile) as exc:
                 if self.output is None or self.output == trial[0]:
                     self._clear_rays()
-                    if self.working_point.currentData() is None:
-                        self._trial_options = normal_default.MODE, normal_default.options()
+                    self._trial_options = self._preset()
                     self.illumination_changed.emit()
                     self._set_status(f"Illumination trial failed. {exc}")
                 else:

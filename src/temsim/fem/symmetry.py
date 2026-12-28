@@ -152,8 +152,10 @@ def trial_fields(profile, plan):
     table = load_bore_table(profile, "column")
     study = WindowStudy(profile, table)
     split = None
-    if plan["geometry"] == "split":
+    if plan["geometry"] in ("split", "split_return"):
         spec = plan["split"]
+        if plan["geometry"] == "split_return" and spec.get("return_plate") is not True:
+            raise ValueError("The dual-gap return is missing from the supplied field")
         split = SplitCondenser(profile, table, pitch_mm=spec["pitch_mm"], return_plate=spec["return_plate"])
         if split.summary()["basis_sha256"] != spec["basis_sha256"]:
             raise ValueError("Split field basis changed since population trace")

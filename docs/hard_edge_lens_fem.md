@@ -10,7 +10,11 @@ The decisions behind the model were made on 2026-12-05 and 2026-12-06.
 
 ## Reproduce the default Normal beam
 
-Open **Ray Diagram → Column Rays → Hard-Edge Lens FEM**. Selecting **Nanoprobe Normal · Normal halo** validates the installed fields and starts a fresh trace. The GUI waits for measured arrivals before enabling projection and HAADF. **Retrace 100,000 particles** and **Restore default** both start new calculations. The GUI and command line apply the [configured Normal currents](../configs/physics/fem_normal.json) to the installed linear winding responses. The C2 opening is 100 µm. The simulation includes the full energy spread without a phase plate or energy filter.
+Open **Ray Diagram → Column Rays → Hard-Edge Lens FEM**. The **B · Dual-gap** default validates the installed fields and starts a fresh trace. Select **tecnai** to reproduce the original Normal halo assembly. The GUI waits for measured arrivals before enabling projection and HAADF. **Restore default** returns to B. Both designs retain a 100 µm C2 opening and the full energy spread without a phase plate or energy filter.
+
+The [B cartridge](nanoprobe/dual_gap.md) replaces only the first two winding responses. Each launch solves the linear axisymmetric C1/C2 subassembly. The solver zeros both original drives before inserting the new maps. The [B settings](../configs/physics/dual_gap.json) specify both condenser currents and all 16 downstream winding values. The two objective windings remain in series. [Base Normal settings](../configs/physics/fem_normal.json) retain the apertures and the original tecnai excitation. The full-column inputs and geometry editor still describe the single-gap assembly. The B calculation combines its separately solved insert with that downstream basis.
+
+At the default 100,000 launches, 76,566 rays reach the specimen at 769.203 pA with a geometric α95 of 29.222 mrad. See [the matched wave and Si [110] verification](nanoprobe/dual_normal.md) for the complete measurement and its limitations. B defaults to a 768 × 768 double-precision multislice grid. The probe validation and the detector calculation use different energy group counts.
 
 For a matched CPU run, use a clean Windows x64 checkout with CPython 3.12.10. Run these commands from its root in PowerShell. Use a new checkout if your existing `.venv` must keep a different Python or library version. The normal application installer remains available for general use.
 
@@ -37,7 +41,7 @@ Get-Content "$out/result.json" -Raw | ConvertFrom-Json |
     Select-Object emitted,gun_exit,C2_transmitted,sample,sample_nA,source_sampling
 ```
 
-The default run prints **Normal replay PASS** after checking the field identity, excitation, launch settings, source parents, absolute currents, landing and path consistency, and crossover counts. The verifier regenerates source weights and recomputes specimen metrics from the new arrivals. It does not compare with a saved trace. The table below is a historical example only. The tested Windows environment used Python 3.12.10, NumPy 2.5.5, SciPy 1.18.1 and Numba 0.68.1.
+The default run prints **Normal replay PASS** after checking the field identity, excitation, launch settings, source parents, absolute currents, landing and path consistency, the gun crossover and four column crossovers. The verifier regenerates source weights and recomputes specimen metrics from the new arrivals. Append `--tecnai` to use the original single-gap setting. The table and values below refer to that historical single-gap example only. The tested Windows environment used Python 3.12.10, NumPy 2.5.5, SciPy 1.18.1 and Numba 0.68.1.
 
 | Stage | Weighted trajectories | Current |
 | --- | ---: | ---: |
@@ -113,7 +117,8 @@ Higher multipole orders decay faster (first zero of `J_m`), so `j01` is the cons
 | Source | Working gap | Bore radius `R` |
 | --- | --- | --- |
 | Round lens with `<key>_upper_pole` / `<key>_lower_pole` children | Axial space between the two poles | Larger pole bore |
-| Lenses sharing a soft-magnetic pole-piece cartridge (`magnetic_lens_keys`) | The cartridge's nonmagnetic separator, shared by all its lenses | Widest cartridge pole bore |
+| Single-gap base cartridge (`magnetic_lens_keys`) | Nonmagnetic separator shared by both lenses | Widest cartridge pole bore |
+| B dual-gap insert | One common window encompassing both pole gaps | Entry and exit bore radii at the respective edges |
 | Round lens without pole children | `pole_gap_mm` centred on `optical_reference_local_z_mm` | Lens bore |
 | Multipole or dipole winding | Axial extent of its coils | Its own part's bore, else the widest bore at its centre |
 

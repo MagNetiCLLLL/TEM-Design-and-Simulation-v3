@@ -75,6 +75,7 @@ bdist_wheel = "temsim._build.FreshWheel"
 "share/tem-design-simulation-v3/docs/mechanical/qualification" = ["docs/mechanical/qualification/*.csv", "docs/mechanical/qualification/*.gz", "docs/mechanical/qualification/README.md"]
 "share/tem-design-simulation-v3/docs/nanoprobe" = ["docs/nanoprobe/*.md", "docs/nanoprobe/*.png"]
 "share/tem-design-simulation-v3/docs/nanoprobe/data" = ["docs/nanoprobe/data/*.json", "docs/nanoprobe/data/si110_*.npz"]
+"share/tem-design-simulation-v3/docs/nanoprobe/data/dual_gap" = ["docs/nanoprobe/data/dual_gap/*.html", "docs/nanoprobe/data/dual_gap/*.step", "docs/nanoprobe/data/dual_gap/*.json", "docs/nanoprobe/data/dual_gap/*.png", "docs/nanoprobe/data/dual_gap/*.csv"]
 # Reference designs are opt-in. Active Normal settings ship under configs/physics.
 "share/tem-design-simulation-v3/docs/nanoprobe/data/normal_sixfold" = ["docs/nanoprobe/data/normal_sixfold/relay.json"]
 "share/tem-design-simulation-v3/docs/nanoprobe/data/tem_illumination" = ["docs/nanoprobe/data/tem_illumination/*.*"]

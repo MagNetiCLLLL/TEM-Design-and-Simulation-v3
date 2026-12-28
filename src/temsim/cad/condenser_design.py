@@ -1,7 +1,8 @@
-"""Removable split-gap C1/C2 candidate for the resolved C3 probe-corrector barrel.
+"""C1/C2 pole-piece options for the resolved C3 probe-corrector barrel.
 
-All sections use column-local z and radius in mm. This design is deliberately
-separate from cartridge_solids(), which always represents the installed lens.
+All sections use column-local z and radius in mm. The installed case retains
+the user's tecnai reference, split is the earlier mechanical trial, and
+split_return uses exactly the steel polygons of the dual-gap FEM solve.
 """
 
 from dataclasses import asdict, dataclass
@@ -10,11 +11,14 @@ from math import isclose, isfinite
 from temsim.cad.condenser_cartridge import LEDGER, RESOLVED, validate_cartridge_geometry
 from temsim.cad.geometry import SolidSpec, annulus, revolve
 from temsim.cad.vacuum_tube import PROFILE
+from temsim.physics.condenser_geometry_study import DUAL_GAP
 
 PATENTS = {
     "cartridge": "https://patents.google.com/patent/PL141550B2/en",
     "stack": "https://patents.google.com/patent/US2468403A/en",
     "condenser": "https://patents.google.com/patent/US6365898B1/en",
+    "double_condenser": "https://patents.google.com/patent/DE1614688B2/en",
+    "inner_poles": "https://patents.google.com/patent/CN102169790B/zh",
     "spacers": "https://patents.google.com/patent/US4585942A/en",
     "former": "https://patents.google.com/patent/JP2920390B2/en",
     "insulation": "https://patents.google.com/patent/JP2967966B2/en",
@@ -242,6 +246,50 @@ def _bounds(solid):
     return min(z), max(z), min(r), max(r)
 
 
+def _dual_gap(original, model):
+    """Build the radial return option directly from its solved steel boundaries."""
+    steel = model["sections_local_zr_mm"]["split_return"]
+    retained = ("liner", "winding1", "winding2", "housing1", "housing2",
+                "yoke1", "yoke2", "end1", "end2")
+    parts = [s for s in original if s.key in retained]
+    for key, label in (("carrier1", "Inlet carrier"), ("middle", "Middle carrier"),
+                       ("carrier2", "Outlet carrier")):
+        parts.append(_part(key, label, "soft_magnetic", revolve(steel[key]),
+                           "One registered inner barrel. Its OD and end faces are retained.",
+                           "cartridge", "condenser"))
+    parts.append(_part("midplate", "Radial return plate", "soft_magnetic", revolve(steel["midplate"]),
+                       "Nominal iron contact from the central land to both outer yokes. "
+                       "The FEM assumes zero contact reluctance.", "double_condenser"))
+    box = {s.key: _bounds(s) for s in parts}
+    z0, z1, ri, ro = box["midplate"]
+    joint = box["yoke1"][1]
+    middle = [z for z, r in steel["middle"] if r == ri]
+    if not (steel["midplate"] == annulus(z0, z1, ri, ro)["section_zr_mm"]
+            and ri == box["middle"][3] and ro == box["yoke1"][2] == box["yoke2"][2]
+            and joint == box["yoke2"][0] and len(middle) == 2
+            and min(middle) <= z0 < joint < z1 <= max(middle)
+            and box["winding1"][1] < z0 and z1 < box["winding2"][0]):
+        raise ValueError("The return plate must seat on the central land and both yokes between packs")
+    for i, (a, b) in enumerate(model["trial_gaps_local_mm"], 1):
+        for side, title in (("entry", "upstream"), ("exit", "downstream")):
+            key = f"pole{i}_{side}"
+            pole = _part(key, f"C{i} {title} pole", "soft_magnetic", revolve(steel[key]),
+                         "Tapered nose and a straight bore around the retained vacuum liner.",
+                         "inner_poles", "condenser")
+            low, high, bore, root = _bounds(pole)
+            face_fits = high == a if side == "entry" else low == b
+            if bore <= box["liner"][3] or root != box["middle"][2] or not face_fits:
+                raise ValueError("Pole interferes with the liner or misses the specified gap or seat")
+            parts.append(pole)
+        ring = DUAL_GAP.spacer(a, b, box["middle"][2], box["middle"][3])
+        parts.append(_part(f"spacer{i}", f"C{i} nonmagnetic locating ring", "nonmagnetic_housing",
+                           revolve(ring), "Shoulders locate the gap faces. The lips centre the carriers.",
+                           "inner_poles", "spacers"))
+    if {s.key: s.shape["section_zr_mm"] for s in parts if s.material == "soft_magnetic"} != steel:
+        raise ValueError("Dual-gap CAD and FEM steel must be identical")
+    return tuple(parts)
+
+
 def _audit(solids, design, aperture_start):
     """Bound the nominal stack and an illustrative worst-case radial error chain."""
     box = {s.key: _bounds(s) for s in solids}
@@ -299,13 +347,14 @@ def build_condenser(column, model, design=CartridgeDesign()):
             original.append(_part(f"{key}{i}", f"C{i} {label}", "soft_magnetic",
                                   revolve(fixed[f"{key}{i}"]), "Installed magnetic section."))
     carrier_r = [r for z, r in fixed["carrier1"]]
-    original.append(_part("separator", "Shared gap spacer", "nonmagnetic_housing",
+    original.append(_part("separator", "tecnai shared gap spacer", "nonmagnetic_housing",
                           annulus(90., 110., min(carrier_r), max(carrier_r)),
-                          "Single installed nonmagnetic separator."))
+                          "Original shared gap. The user label does not identify an OEM design."))
     split = model["sections_local_zr_mm"]["split"]
     proposal = (*shared, *_cartridge(split, model["trial_gaps_local_mm"], design),
                 *_seats(split, packs, design))
     report = _audit(proposal, design, parts["condenser_aperture_2"]["local_start_z_mm"])
     report["installed_tube_radial_nominal"] = min(r for key in ("pole1", "pole2")
                                                  for z, r in fixed[key]) - _bounds(shared[0])[3]
-    return {"installed": tuple(original), "split": proposal}, report
+    return {"installed": tuple(original), "split": proposal,
+            "split_return": _dual_gap(original, model)}, report

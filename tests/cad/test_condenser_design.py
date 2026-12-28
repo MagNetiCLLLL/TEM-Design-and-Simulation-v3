@@ -14,7 +14,7 @@ from temsim.cad.condenser_design import CartridgeDesign, build_condenser
 from temsim.cad.mesh import meshes_from_solids
 from temsim.fem.profiles import default_fem_profile, load_profile
 from temsim.paths import bundled_root
-from tools.nanoprobe_total_field.condenser_mechanics import generate, inputs
+from tools.nanoprobe_total_field.condenser_mechanics import generate, generate_dual_gap, inputs
 
 
 class CondenserTests(unittest.TestCase):
@@ -48,6 +48,46 @@ class CondenserTests(unittest.TestCase):
             self.assertAlmostEqual(margins[name], target, msg=name)
         for solids in cases.values():
             self.assertEqual(len(meshes_from_solids(solids, 32)), len(solids))
+
+    def test_dual_gap_steel_matches_the_solve_and_retains_original_envelope(self):
+        cases, _ = build_condenser(self.column, self.model)
+        original = {part.key: part for part in cases["installed"]}
+        dual = {part.key: part for part in cases["split_return"]}
+        for key in ("housing1", "housing2", "yoke1", "yoke2", "end1", "end2",
+                    "winding1", "winding2", "liner"):
+            self.assertEqual(original[key], dual[key])
+        for name in ("installed", "split_return"):
+            steel = {s.key: s.shape["section_zr_mm"] for s in cases[name] if s.material == "soft_magnetic"}
+            self.assertEqual(steel, self.model["sections_local_zr_mm"][name])
+        for i, (a, b) in enumerate(self.model["trial_gaps_local_mm"], 1):
+            ring = dual[f"spacer{i}"]
+            self.assertEqual(ring.material, "nonmagnetic_housing")
+            points = ring.shape["section_zr_mm"]
+            self.assertEqual([z for z, r in points if r == 30.], [a, b])
+            self.assertEqual([z for z, r in points if r == 45.375], [a-1.35, b+1.35])
+            self.assertEqual({r for z, r in points}, {30., 42.02, 45.375})
+        for index, axis, value in ((0, 1, 45.5), (1, 1, 80.9), (0, 0, 94.)):
+            altered = deepcopy(self.model)
+            altered["sections_local_zr_mm"]["split_return"]["midplate"][index][axis] = value
+            with self.subTest(index=index, axis=axis), self.assertRaisesRegex(ValueError, "return plate"):
+                build_condenser(self.column, altered)
+
+    def test_active_cad_exports_and_reloads_both_assemblies(self):
+        with TemporaryDirectory() as tmp:
+            dest = Path(tmp)
+            receipt = generate_dual_gap(self.profile, dest)
+            self.assertEqual(receipt["default"], "split_return")
+            html = (dest/"C1-C2.html").read_text(encoding="utf-8")
+            for mode, count in (("split_return", 19), ("installed", 14)):
+                case = receipt["cases"][mode]
+                self.assertIn(case["filename"], html)
+                step = case["step"]
+                self.assertEqual(step["reimported_solid_count"], count)
+                self.assertEqual(step["interference_pairs_checked"], count*(count-1)//2)
+                self.assertTrue(step["verified"])
+                self.assertEqual(step["sha256"], sha256((dest/case["filename"]).read_bytes()).hexdigest())
+            with self.assertRaises(FileExistsError):
+                generate_dual_gap(self.profile, dest)
 
     def test_rejects_binds_and_missing_seats(self):
         for params in (dict(pole_bore_diameter=19.6), dict(pilot_radial_play=.009),
@@ -101,8 +141,14 @@ class CondenserTests(unittest.TestCase):
             self.assertAlmostEqual(b-a, 150., delta=.5)
             self.assertLess(candidate["transfer"][0]["condition_number"],
                             installed["transfer"][0]["condition_number"])
+        active = bundled_root() / "docs/nanoprobe/data/dual_gap"
+        receipt = json.loads((active / "C1-C2-cad.json").read_text(encoding="utf-8"))
+        for name, row in receipt["cases"].items():
+            self.assertEqual(row["step"]["sha256"], sha256((active / row["filename"]).read_bytes()).hexdigest())
+            steel = {p["key"]: p["shape"]["section_zr_mm"] for p in row["parts"] if p["material"] == "soft_magnetic"}
+            self.assertEqual(steel, self.model["sections_local_zr_mm"][name])
         with TemporaryDirectory() as tmp, patch.dict("os.environ", {"TEMSIM_V3_ROOT": tmp}), \
                 patch("PySide6.QtGui.QDesktopServices.openUrl", return_value=True) as launch:
             MainWindow._show_condenser_study(None)
             launch.assert_called_once()
-            self.assertEqual(Path(launch.call_args.args[0].toLocalFile()), root / "C1-C2.html")
+            self.assertEqual(Path(launch.call_args.args[0].toLocalFile()), active / "C1-C2.html")

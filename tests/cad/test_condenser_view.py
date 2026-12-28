@@ -29,3 +29,14 @@ class CondenserViewTests(unittest.TestCase):
                      (replace(self.tube, shape=annulus(0, float("nan"), 1, 2)),)):
             with self.subTest(case=case), self.assertRaises(ValueError):
                 render_html({"installed": (self.tube,), "split": case})
+
+    def test_active_view_selects_b_and_preserves_original_tecnai_label(self):
+        from html import unescape
+        html = render_html({"installed": (self.tube,), "split_return": (self.tube,)}, dual_gap=True)
+        payload, script = re.findall(r"<script[^>]*>(.*?)</script>", html, flags=re.S)
+        self.assertEqual(set(json.loads(payload)), {"installed", "split_return"})
+        self.assertIn("tecnai\u6781\u9774", unescape(html))
+        self.assertIn('const alternative="split_return"', script)
+        self.assertIn("show(alternative)", script)
+        self.assertNotIn("{{", html)
+        self.assertNotIn('href="C1-C2.step"', html)

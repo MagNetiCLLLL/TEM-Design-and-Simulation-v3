@@ -275,10 +275,11 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         ("magnetic", "electric", "vectors", "Lorentz", "force", "stigmator",
          "hexapole", "deflector", "Wien", "section", "validity", "shared circuit"),
         """
-        <p>Open <b>Magnetic field → FEM pole-piece field</b> to inspect the saved
-        Nanoprobe Normal magnetostatic solution. The X–Z section at Y = 0 shows
-        magnetic flux density in tesla, including the field inside the pole pieces
-        and across their gaps. It opens independently of a particle calculation.</p>
+        <p>Open <b>Magnetic field → FEM pole-piece field</b> after a Normal trace.
+        Select the traced C1/C2 currents or a +1 A test of either winding. The
+        section shows the unwindowed axisymmetric field, with both poles and
+        the return path present. The curve below shows axial Bz. The complete
+        base instrument is available separately for reference.</p>
         <p>Open <b>Ray Diagram → Single electron</b>. Set the transverse position on the gun tip, the initial
         kinetic energy and the launch direction relative to the local surface normal.
         Choose <b>Emit one electron</b> to trace it through the three-dimensional

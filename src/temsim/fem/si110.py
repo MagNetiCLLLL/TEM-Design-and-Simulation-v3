@@ -43,14 +43,14 @@ def _average(raster, margin, residual_nm, weights, step_nm):
 
 
 def _exit_patterns(pupil, energy, potential, pitch_nm, offsets_nm, *,
-                   minimum_outer_mrad=None, scan_indices=None):
+                   minimum_outer_mrad=None, scan_indices=None, dtype=np.complex64):
     """Yield absolutely normalized, centred diffraction bins before the projection optics."""
     import abtem
     from abtem.core.axes import UnknownAxis
 
     # TEMsim stores [y,x], abTEM [x,y]. Unit reciprocal norm per incident electron.
     n = len(pupil)
-    spectrum = fft.ifftshift(pupil.T / np.linalg.norm(pupil)).astype(np.complex64)
+    spectrum = fft.ifftshift(pupil.T / np.linalg.norm(pupil)).astype(dtype)
     q = fft.fftfreq(n, pitch_nm)
     xx, yy = np.meshgrid(offsets_nm, offsets_nm)
     if scan_indices is not None:
@@ -60,7 +60,7 @@ def _exit_patterns(pupil, energy, potential, pitch_nm, offsets_nm, *,
         block = slice(start, start + 8)
 
         def ramp(axis):
-            return np.exp(-2j*np.pi*axis.ravel()[block, None]*q).astype(np.complex64)
+            return np.exp(-2j*np.pi*axis.ravel()[block, None]*q).astype(dtype)
 
         array = fft.ifft2(spectrum*ramp(xx)[:, :, None]*ramp(yy)[:, None, :])
         wave = abtem.Waves(fft.fftshift(array, axes=(-2, -1)), energy=energy,
@@ -153,18 +153,24 @@ def _scan_source(rays, specimen_builder, samples, bins, pixels, pitch_nm, *, reg
     return modes, atoms, thickness, axis, step, total, metrics
 
 
-def _mode_grids(modes, atoms, thickness, samples, pixels, pitch_nm, step, *, shift_extent_nm=0.):
+def _mode_grids(modes, atoms, thickness, samples, pixels, pitch_nm, step, *, shift_extent_nm=0.,
+                double_precision=False):
     import abtem
-    with abtem.config.set({"fft": "numpy", "device": "cpu", "diagnostics.progress_bar": False}):
+    settings = {"fft": "numpy", "device": "cpu", "diagnostics.progress_bar": False}
+    if double_precision:
+        settings["precision"] = "float64"
+    margins = [int(np.ceil(np.max(abs(r))/step))+2 for _, _, r, _ in modes]
+    width = 2*((samples//2 + max(margins))*step + shift_extent_nm + .4)
+    if width >= pixels*pitch_nm:
+        raise ValueError(f"Source shifts approach the specimen edge. Use more than {width/pitch_nm:.2f} pixels.")
+    with abtem.config.set(settings):
         potential = abtem.Potential(
             atoms, gpts=(pixels, pixels), slice_thickness=(thickness/4.,)*4,
             parametrization="lobato", projection="infinite", periodic=False, device="cpu").build(lazy=False)
         for idx, (pupil, info, residual, weights) in enumerate(modes):
-            margin = int(np.ceil(np.max(abs(residual))/step)) + 2
+            margin = margins[idx]
             extent = samples//2 + margin
             shifts = step*np.arange(-extent, extent + 1)
-            if shifts[-1] + shift_extent_nm + .4 >= pixels*pitch_nm*.5:
-                raise ValueError("Source shifts approach the specimen edge. Enlarge the wave grid.")
             print(f"Multislice mode {idx+1}/{len(modes)}, {len(shifts)} x {len(shifts)} points", flush=True)
             yield pupil, info, residual, weights, potential, shifts, margin
 

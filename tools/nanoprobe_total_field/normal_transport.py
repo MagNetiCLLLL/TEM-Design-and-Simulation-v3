@@ -378,7 +378,8 @@ def _topology(grid, after, paths, weights, late, first):
     return normal, waists
 
 
-def validate(relay, output, gun_cache, count, seed, *, azimuths=1, prefix=None, cuda=False, shifted_relay=None):
+def validate(relay, output, gun_cache, count, seed, *, azimuths=1, prefix=None, cuda=False, shifted_relay=None,
+             dual_gap=False):
     """Trace a single scramble from the tip to the specimen plane."""
     relay, output, gun_cache = Path(relay), Path(output), Path(gun_cache)
     if output.exists():
@@ -386,8 +387,14 @@ def validate(relay, output, gun_cache, count, seed, *, azimuths=1, prefix=None, 
     p = load_profile(default_fem_profile())
     if (p["c1_aperture_um"], p["c2_aperture_um"], p["c3_aperture_um"]) != (1000., 100., 4000.):
         raise ValueError("Use the installed Normal aperture stack")
-    recipe = load_profile(relay)
-    updates = trial_currents(p, recipe)
+    if dual_gap:
+        from temsim.fem.normal_default import DUAL_PITCH_MM, dual_gap_drives
+        from temsim.fem.split_condenser import SplitCondenser
+        if shifted_relay is not None:
+            raise ValueError("The paired objective adjustment requires the installed pole piece")
+        updates = dual_gap_drives(p, relay)
+    else:
+        updates = trial_currents(p, load_profile(relay))
     source = []
 
     def gun(phase, weights, ef, bf, stops, exit_m):
@@ -395,8 +402,14 @@ def validate(relay, output, gun_cache, count, seed, *, azimuths=1, prefix=None, 
         return cached_gun(gun_cache, p, _gun, phase, weights, ef, bf, stops, exit_m,
                           step=GUN_STEP_SCALE, record=True, seed=seed)
 
+    from temsim.physics.fem_source_sampling import angular_budgets
+    sizes = angular_budgets(count)
     mesh, table, exits, entering, _, weights, parents, _ = prepare_launches(
-        p, [count], 1, seed, gun_trace=gun)
+        p, sizes, 1, seed, gun_trace=gun)
+    offset = 0
+    for size in sizes:
+        weights[offset:offset+size] *= size/count
+        offset += size
     if (mesh["gun_crossovers"]["status"] != "PASS"
             or mesh["gun_crossovers"]["intervals"]["tip_to_gun_exit"]["median_crossings"] != 1):
         raise ValueError("Gun crossing failed")
@@ -407,9 +420,10 @@ def validate(relay, output, gun_cache, count, seed, *, azimuths=1, prefix=None, 
         raise ValueError("The gun stop or the C2 foil differs from the original opening")
     study = WindowStudy(p, table)
     settings = study.currents | updates
-    trial = compose_field(study, settings, None, round_only=False)
+    split = SplitCondenser(p, table, pitch_mm=DUAL_PITCH_MM, return_plate=True) if dual_gap else None
+    trial = compose_field(study, settings, split, round_only=False)
     lens = read_lenses(settings)
-    if lens["C1"] != -10. or lens["C2"] != 0.:
+    if not dual_gap and (lens["C1"] != -10. or lens["C2"] != 0.):
         raise ValueError("Both condenser drives must be fixed")
     grid = _Grid(mesh, trial, exits)
     foil = foil_intervals(grid.z, c2)
@@ -506,9 +520,10 @@ def validate(relay, output, gun_cache, count, seed, *, azimuths=1, prefix=None, 
                         field_sha=trial["field_sha"])
     np.savez_compressed(output/"landings.npz", **spec)
     plan = dict(schema="fem-illumination-v1", mode="nano_probe", reference=reference(p), seed=seed,
-                count=count*azimuths, current_A=settings, lenses_A=lens, geometry="installed",
+                count=count*azimuths, current_A=settings, lenses_A=lens,
+                geometry="split_return" if dual_gap else "installed",
                 focus_calibration=None, round_only=False, field_sha256=str(trial["field_sha"]),
-                foil_diameter_um=100., c1_diameter_um=1000., split=None)
+                foil_diameter_um=100., c1_diameter_um=1000., split=split.summary() if dual_gap else None)
     sampling = dict(method="normal-rotated-angular-quadrature-v1", seed=seed, base_count=count, count=count*azimuths,
                     azimuths=azimuths, base_gun_exit=len(entering), base_c2_survivors=int(live.sum()),
                     ray_id="base ID + k * base_count, rotation k * pi / azimuths, weight / azimuths",
@@ -546,6 +561,7 @@ def main():
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--azimuths", type=int, default=1)
     parser.add_argument("--prefix", type=Path)
+    parser.add_argument("--dual-gap", action="store_true", help="Use a B drive JSON and the matched split-return FEM basis")
     parser.add_argument("--shifted-relay", type=Path, help="Also trace a series-objective-only adjustment")
     parser.add_argument("--cuda", action="store_true", help="Optional FP64 CuPy relay with CPU verification")
     args = parser.parse_args()

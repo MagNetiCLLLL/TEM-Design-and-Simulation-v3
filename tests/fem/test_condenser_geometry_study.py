@@ -33,7 +33,18 @@ class GeometryStudyTests(unittest.TestCase):
         split = self.sections["split"]
         with_return = self.sections["split_return"].copy()
         plate = with_return.pop("midplate")
-        self.assertEqual(with_return, split)
+        self.assertEqual(with_return.keys(), split.keys())
+        for name in ("yoke1", "yoke2", "end1", "end2"):
+            self.assertEqual(with_return[name], self.sections["installed"][name])
+        for name in ("carrier1", "middle", "carrier2"):
+            self.assertNotEqual(with_return[name], split[name])
+            self.assertEqual({r for z, r in with_return[name]}, {30., 42., 45.375})
+        for i, bore in enumerate((10., 11.), 1):
+            for side in ("entry", "exit"):
+                key = f"pole{i}_{side}"
+                self.assertEqual(with_return[key][1:-1], split[key][1:-1])
+                self.assertEqual(min(r for z, r in with_return[key]), bore)
+        self.assertEqual(plate, [[97.5, 45.375], [97.5, 81.], [102.5, 81.], [102.5, 45.375]])
         self.assertLess(self.packs[0].stop, min(z for z, _ in plate))
         self.assertGreater(self.packs[1].start, max(z for z, _ in plate))
         self.assertEqual(min(r for section in split.values() for _, r in section), 9.6)

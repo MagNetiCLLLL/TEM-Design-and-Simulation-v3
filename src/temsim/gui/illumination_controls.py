@@ -20,6 +20,10 @@ from temsim.operating_modes import condenser_mode_key
 MODES = {"nano_probe": "Nanoprobe Normal", "nano_probe_large_angle": "Nanoprobe Large",
          "micro_probe": "Microprobe"}
 
+DUAL_GAP_LABEL = "B · Dual-gap"
+TECNAI_LABEL = "tecnai\u6781\u9774"
+
+
 _FIXED_NORMAL = {
     "normal_geometry": ("Higher-order geometry", "higher-order Normal relay"),
     "normal_focus": ("C50 and objective focus", "Normal C50 and objective focus"),
@@ -100,6 +104,8 @@ def _normal_relay(key):
 def relay_label(mode, options):
     """Describe a completed relay trace from its original worker arguments."""
     if mode == "nano_probe" and "--relay" in options:
+        if "--split-return" in options:
+            return "Normal B relay"
         relay = options[options.index("--relay")+1]
         for key, (_, label) in _FIXED_NORMAL.items():
             if relay == str(_normal_relay(key)):
@@ -360,7 +366,7 @@ class BeamReport(QDialog):
 class FEMIlluminationDialog(QDialog):
     def __init__(self, mode, profile, manifest, parent=None):
         from temsim.fem.coupled_condenser import coupled_defaults
-        from temsim.fem.illumination import packs, split_defaults
+        from temsim.fem.illumination import packs, read_lenses, split_defaults
         from temsim.fem.profiles import load_profile
         from temsim.paths import bundled_root
         super().__init__(parent)
@@ -374,8 +380,8 @@ class FEMIlluminationDialog(QDialog):
         self.setMinimumWidth(425)
         layout = QFormLayout(self)
         self.design = QComboBox()
-        self.design.addItem("Installed geometry and currents", "installed")
-        self.design.addItem("Installed · coordinated C1/C2", "coupled")
+        self.design.addItem(f"{TECNAI_LABEL} · Original currents", "installed")
+        self.design.addItem(f"{TECNAI_LABEL} · Coordinated C1/C2", "coupled")
         if mode == "nano_probe_large_angle":
             for key, (_, _, _, label) in _FIXED_LARGE.items():
                 prefix = "Experimental" if key in _OBJECTIVE_DESIGNS else "Installed"
@@ -390,6 +396,8 @@ class FEMIlluminationDialog(QDialog):
                     self._fixed_c2[key] = "preset"
         self.relay = None
         self.normal_relays = {}
+        self._drive_sets = {}
+        self._drive_set = None
         self.normal_default = mode == normal_default.MODE and normal_default.is_reference_profile(manifest)
         if mode == "nano_probe_large_angle":
             self._load_relay(profile, manifest)
@@ -400,13 +408,20 @@ class FEMIlluminationDialog(QDialog):
                 pass  # Keep the default unavailable until the user chooses another design.
             else:
                 self.normal_relays[normal_default.DESIGN] = normal_default.relay_path()
-                self.design.addItem("Default · Normal halo · 100 µm C2", normal_default.DESIGN)
-        self.design.addItem("Experimental split C1/C2 with return", "split")
+                self.design.addItem(f"{TECNAI_LABEL} · Normal halo · 100 µm C2", normal_default.DESIGN)
+                try:
+                    values = read_lenses(normal_default.dual_gap_drives(profile))
+                except (OSError, ValueError, KeyError, TypeError):
+                    pass  # The original cartridge remains selectable with a missing B config.
+                else:
+                    self._drive_sets[normal_default.DUAL_GAP] = [(False, values[k]) for k in ("C1", "C2")]
+                    self.design.addItem(f"Default · {DUAL_GAP_LABEL} · 100 µm C2", normal_default.DUAL_GAP)
+        self.design.addItem("Two-gap · Automatic zoom trial", "split")
         if self.normal_default:
-            if normal_default.DESIGN in self.normal_relays:
-                self.design.setCurrentIndex(self.design.findData(normal_default.DESIGN))
+            if normal_default.DUAL_GAP in self._drive_sets:
+                self.design.setCurrentIndex(self.design.findData(normal_default.DUAL_GAP))
             else:
-                self.design.addItem(f"Default unavailable · {_FIXED_NORMAL[normal_default.DESIGN][0]}", "unavailable")
+                self.design.addItem(f"Default unavailable · {DUAL_GAP_LABEL}", "unavailable")
                 self.design.setCurrentIndex(self.design.findData("unavailable"))
         elif mode != "nano_probe":
             self.design.setCurrentIndex(self.design.findData("coupled"))
@@ -438,7 +453,7 @@ class FEMIlluminationDialog(QDialog):
 
         def drive(lens):
             check, value = QCheckBox(f"Set {lens} current"), QDoubleSpinBox()
-            value.setDecimals(7)
+            value.setDecimals(10)
             value.setRange(-1.e6, 1.e6)
             value.setSingleStep(.1)
             value.setValue(profile["current_A"][packs(profile["current_A"], lens)[0]])
@@ -449,6 +464,8 @@ class FEMIlluminationDialog(QDialog):
 
         self.override, self.c1 = drive("C1")
         self.c2_override, self.c2 = drive("C2")
+        self._controls = ((self.override, self.c1), (self.c2_override, self.c2))
+        self._drive_sets["installed"] = [(False, spin.value()) for _, spin in self._controls]
         self.spot = QDoubleSpinBox()
         self.spot.setDecimals(3)
         self.spot.setSingleStep(.1)
@@ -513,6 +530,9 @@ class FEMIlluminationDialog(QDialog):
         self.c2_override.toggled.connect(self._update)
         self.focus.currentIndexChanged.connect(self._update)
         self._defaults()
+        if self.design.currentData() == normal_default.DUAL_GAP:
+            width = max(600, self.minimumSizeHint().width())
+            self.resize(width, layout.heightForWidth(width))
 
     def _load_relay(self, profile, manifest):
         from temsim.fem.profiles import load_profile
@@ -553,11 +573,42 @@ class FEMIlluminationDialog(QDialog):
         # Preserve a deliberately matched launch set when comparing Normal designs.
         self._count_edited = True
 
+    def select_normal_trial(self, plan):
+        """Restore the active insert and signed overrides when opening Apply mode again."""
+        if not self.normal_default or plan.get("mode") != normal_default.MODE:
+            return
+        if plan.get("geometry") == normal_default.DUAL_GAP and normal_default.DUAL_GAP in self._drive_sets:
+            self.design.setCurrentIndex(self.design.findData(normal_default.DUAL_GAP))
+            for name, (check, spin), (_, default) in zip(("C1", "C2"), self._controls,
+                                                          self._drive_sets[normal_default.DUAL_GAP]):
+                current = plan["lenses_A"][name]
+                spin.setValue(current)
+                check.setChecked(current != default)
+        elif plan.get("geometry") == "installed" and normal_default.DESIGN in self.normal_relays:
+            self.design.setCurrentIndex(self.design.findData(normal_default.DESIGN))
+        else:
+            return
+        if str(plan.get("count")) != self.count.currentText():
+            self.count.setCurrentText(str(plan["count"]))
+        self.seed.setValue(plan["seed"])
+
     def _defaults(self):
         choice = self.design.currentData()
+        if choice in ("installed", "relay", normal_default.DUAL_GAP):
+            key = normal_default.DUAL_GAP if choice == normal_default.DUAL_GAP else "installed"
+            if self._drive_set != key:
+                if self._drive_set:
+                    self._drive_sets[self._drive_set] = [(check.isChecked(), spin.value())
+                                                         for check, spin in self._controls]
+                for (check, spin), (checked, value) in zip(self._controls, self._drive_sets[key]):
+                    with QSignalBlocker(check):
+                        check.setChecked(checked)
+                    spin.setValue(value)
+                self._drive_set = key
         if self.normal_default and not self._count_edited:
             with QSignalBlocker(self.count):
-                self.count.setCurrentText(str(normal_default.COUNT) if choice == normal_default.DESIGN else "4096")
+                preset = choice in (normal_default.DESIGN, normal_default.DUAL_GAP)
+                self.count.setCurrentText(str(normal_default.COUNT) if preset else "4096")
         if choice in _FIXED_LARGE:
             if self._count_before_fixed is None:
                 self._count_before_fixed = self.count.currentText()
@@ -596,11 +647,12 @@ class FEMIlluminationDialog(QDialog):
         choice = self.design.currentData()
         self.trace.setEnabled(choice != "unavailable")
         coupled, split = choice == "coupled", choice == "split"
-        fixed = choice in _FIXED_LARGE or choice in self.normal_relays
+        dual = choice == normal_default.DUAL_GAP
+        fixed = dual or choice in _FIXED_LARGE or choice in self.normal_relays
         probe = self.mode != "micro_probe" and not fixed
         self.layout().setRowVisible(self.aperture, not fixed)
-        direct = choice in ("installed", "relay")
-        for check, value in ((self.override, self.c1), (self.c2_override, self.c2)):
+        direct = dual or choice in ("installed", "relay")
+        for check, value in self._controls:
             check.setEnabled(direct)
             value.setEnabled(direct and check.isChecked())
             self.layout().setRowVisible(value, direct)
@@ -615,8 +667,12 @@ class FEMIlluminationDialog(QDialog):
         self.zoom.setEnabled(split and probe)
         self.angle.setEnabled(self.zoom.isEnabled() and self.zoom.isChecked())
         if choice == "unavailable":
-            note = ("The default Normal relay is missing or incompatible with this FEM reference. "
-                    "Restore the matching relay file or explicitly choose another design.")
+            note = ("The default dual-gap settings or Normal relay are missing or incompatible with this FEM "
+                    "reference. Restore the configuration or explicitly choose another design.")
+        elif dual:
+            note = ("Adjust C1 and C2 independently with the Normal B relay and correctors fixed. "
+                    "Check α95 near 30 mrad and 4 column crossovers at 100 µm C2. "
+                    "Includes magnetic coupling and full energy spread. No saturation, heating or automatic refocusing.")
         elif choice in self.normal_relays:
             note = ("Original C1, C2 and objective geometry. Fixed currents, 100 µm C2, full energy spread, "
                     "no phase plate. Check α95 near 30 mrad and 4 column crossovers. "
@@ -679,6 +735,12 @@ class FEMIlluminationDialog(QDialog):
         choice = self.design.currentData()
         if choice == "unavailable":
             raise ValueError("Default Normal relay unavailable")
+        if choice == normal_default.DUAL_GAP:
+            args = normal_default.dual_gap_options(count=int(self.count.currentText()), seed=self.seed.value())
+            for name, (check, value) in zip(("C1", "C2"), self._controls):
+                if check.isChecked():
+                    args.extend(["--current", f"{name}={value.value()}"])
+            return args
         if choice == normal_default.DESIGN:
             return normal_default.options(count=int(self.count.currentText()), seed=self.seed.value())
         if choice in self.normal_relays:

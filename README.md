@@ -2,7 +2,9 @@
 
 A PySide6 workbench for TEM and STEM instrument design, electron optics and specimen simulations. Start with [the documentation index](docs/README.md) for the FEM model and Nanoprobe studies.
 
-**Hard-Edge Lens FEM starts a fresh 100,000-electron Nanoprobe Normal trace.** The GUI and backend use the same [winding currents and apertures](configs/physics/fem_normal.json), angular sampling and absolute tip currents. Projection and HAADF become available when that trace completes. Use [the Windows CPU verification script](tools/verify-normal.ps1) for a clean trace and detector recount. See [how to reproduce the default](docs/hard_edge_lens_fem.md#reproduce-the-default-normal-beam) and the [geometric, wave and Si [110] checks](docs/nanoprobe/normal_halo.md).
+**Hard-Edge Lens FEM starts a fresh 100,000-electron Nanoprobe Normal trace with the B dual-gap cartridge.** The GUI and backend share [the two condenser drives and the B relay](configs/physics/dual_gap.json), [aperture settings](configs/physics/fem_normal.json), source sampling and absolute tip currents. [Normal B verification](docs/nanoprobe/dual_normal.md) covers the 128-group wave calculation and the separate Si [110] detector scan. Both projection and HAADF use the latest specimen arrivals.
+
+Select **tecnai** or add `--tecnai` to replay the original single-gap assembly. See the [two sections, native fields and independent drive checks](docs/nanoprobe/dual_gap.md) and the [previous single-gap measurements](docs/nanoprobe/normal_halo.md). Follow the [CPU setup](docs/hard_edge_lens_fem.md#reproduce-the-default-normal-beam) and run [verify-normal.ps1](tools/verify-normal.ps1) for a clean trace and detector recount.
 
 Use [coordinated C1/C2 control](docs/nanoprobe/installed_c12.md) to adjust the original shared-gap assembly. In **Hard-Edge Lens FEM → Apply mode…**, choose **Installed · coordinated C1/C2**. The beam report shows the fitted currents and weighted waist positions.
 
@@ -40,7 +42,7 @@ The [Normal halo refinement](docs/nanoprobe/normal_halo.md) uses the vacuum prob
 
 For the **300 kV Si [110] design**, see the [optical plan, controls and reproduction commands](docs/nanoprobe/hybrid_probe.md). Choose the **Legacy reference** in Hard-Edge Lens FEM and open **Diffraction probe…** in the ray diagram to inspect the separate energy-filtered C2 phase-plate trial.
 
-Open **Help → Instrument mechanics** for the [full mechanical register](docs/mechanical/instrument/README.md), covering variants, shared components, dimensions, assigned materials, assembly checks and two fit studies. Open **Help → C1/C2 mechanical study** for the separate [condenser comparison](docs/references/cad-round-lenses.md).
+Open **Help → Instrument mechanics** for the [full mechanical register](docs/mechanical/instrument/README.md), covering variants, shared components, dimensions, assigned materials, assembly checks and two fit studies. Open **Help → C1/C2 pole pieces and STEP models** for [both condenser sections and verified STEP assemblies](docs/references/cad-round-lenses.md).
 
 ## Run from a Windows checkout
 

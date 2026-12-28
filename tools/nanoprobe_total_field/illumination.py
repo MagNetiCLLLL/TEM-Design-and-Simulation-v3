@@ -106,8 +106,11 @@ def run(args, *, flat_output=False):
                  count=args.count, seed=args.seed, diameter=200., profile=profile)
         return
     # Reject missing settings or an incompatible basis before any expensive gun transport.
-    selected = normal_default.load_relay(profile, args.relay) if args.relay else None
-    if selected is not None:
+    selected = None
+    if args.split_return:
+        dual_drives = normal_default.dual_gap_drives(profile)
+    elif args.relay:
+        selected = normal_default.load_relay(profile, args.relay)
         trial_currents(profile, selected)
     request = load_profile(input_file(profile, "electrodes"))["request"]
     foil, = (r for r in request["rings"] if r["key"] == "condenser_aperture_2")
@@ -123,7 +126,7 @@ def run(args, *, flat_output=False):
     study = WindowStudy(profile, table)
     nominal = study.currents
     split = None
-    if args.split:
+    if args.split or args.split_return:
         from temsim.fem.split_condenser import SplitCondenser
         split = SplitCondenser(profile, table, pitch_mm=args.pitch_mm, return_plate=True)
     for mode in args.mode:
@@ -131,7 +134,7 @@ def run(args, *, flat_output=False):
         if not flat_output:
             dest.mkdir()
         settings = nominal.copy()
-        spot, aperture, angle = split_defaults(mode) if split and not args.manual else (590., None, None)
+        spot, aperture, angle = split_defaults(mode) if args.split and not args.manual else (590., None, None)
         if args.coupled:
             aperture = coupled_defaults(mode)[3]
         mesh["radius"] = original_stops.copy()
@@ -139,17 +142,20 @@ def run(args, *, flat_output=False):
         relay, focus_lens = args.relay, args.focus_lens
         if args.coupled and mode != "micro_probe":
             relay = relay or bundled_root() / "docs/nanoprobe/data/relay_screen_trial.json"
-        if split and not args.manual and mode != "micro_probe":
+        if args.split and not args.manual and mode != "micro_probe":
             relay = relay or bundled_root() / "docs/nanoprobe/data/relay_screen_trial.json"
             focus_lens = focus_lens or "C3"
         recipe = selected if args.relay else (load_profile(relay) if relay else None)
-        if relay:
+        if recipe is not None:
             settings.update(trial_currents(profile, recipe))
         model = None
         coupled = None
         correction = None
         round_only = (split is not None or args.coupled) and mode == "micro_probe"
-        if split or args.coupled:
+        if args.split_return:
+            # Manual trims below start from the complete B operating point.
+            settings.update(dual_drives)
+        elif args.split or args.coupled:
             model = Condenser(study, table, split, source, energy_ev=request["high_tension_v"],
                               foil_mm=500*(foil["start_m"]+foil["stop_m"]), radius_mm=diameter*.0005,
                               surface_mm=profile["specimen_upper_surface_z_mm"])
@@ -192,8 +198,9 @@ def run(args, *, flat_output=False):
             settings = set_lenses(settings, {focus_lens: focus["current_A"]})
             trial = compose_field(study, settings, split, round_only=round_only)
         excitation = read_lenses(settings)
+        geometry = normal_default.DUAL_GAP if args.split_return else ("split" if split else "installed")
         plan = dict(schema="fem-illumination-v1", mode=mode, reference=reference(profile),
-                    geometry="split" if split else "installed", seed=args.seed, count=args.count,
+                    geometry=geometry, seed=args.seed, count=args.count,
                     split=split.summary() if split else None, current_A=settings, lenses_A=excitation,
                     focus_calibration=focus, round_only=round_only, field_sha256=str(trial["field_sha"]),
                     effective_source_mm=source, foil_diameter_um=diameter,
@@ -208,8 +215,8 @@ def run(args, *, flat_output=False):
             continue
         # Record the unmodified pre-C3 drift for the wave calculation without
         # selecting the experimental Large Angle trajectory integrator.
-        mesh["capture_normal_entrance"] = (mode == normal_default.MODE and recipe is not None
-                                            and recipe.get("normal_geometry") == NORMAL_GEOMETRY)
+        mesh["capture_normal_entrance"] = mode == normal_default.MODE and (
+            args.split_return or (recipe is not None and recipe.get("normal_geometry") == NORMAL_GEOMETRY))
         report = trace(profile, mesh, trial, rays, foil, dest)
         if mode == normal_default.MODE:
             from temsim.fem.probe_screen import screen
@@ -224,10 +231,11 @@ def run(args, *, flat_output=False):
         if (mode == normal_default.MODE and normal_default.is_reference_profile(args.profile)
                 and relay and relay.resolve() == normal_default.relay_path().resolve()
                 and not (args.current or args.split or args.coupled or focus_lens)
+                and (not args.split_return or args.pitch_mm == normal_default.DUAL_PITCH_MM)
                 and (args.count, args.seed, diameter) ==
                 (normal_default.COUNT, normal_default.SEED, normal_default.APERTURE_UM)):
-            normal_default.verify(dest, profile)
-            print("Normal replay PASS: source IDs, weights, specimen coordinates and four crossovers", flush=True)
+            normal_default.verify(dest, profile, dual_gap=args.split_return)
+            print("Normal replay PASS: source IDs, weights, specimen coordinates and field identity", flush=True)
         print(f"Tip {report['emitted']} -> gun {report['gun_exit']} -> C2 {report['C2_transmitted']} "
               f"-> specimen {report['sample']}, {report['sample_nA']*1000:.9f} pA", flush=True)
         if flat_output:
@@ -251,9 +259,14 @@ def parse_args(argv=None):
     parser.add_argument("--count", type=int)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--gun-cache", type=Path)
-    parser.add_argument("--split", action="store_true", help="Use the experimental two-gap FEM section")
+    section = parser.add_mutually_exclusive_group()
+    section.add_argument("--split-return", action="store_true",
+                         help="Normal with dual-gap C1/C2, the central return and B relay and corrector currents")
+    section.add_argument("--tecnai", action="store_true",
+                         help="Normal with the original single-gap C1/C2 cartridge and its calibrated relay")
+    section.add_argument("--split", action="store_true", help="Use the experimental two-gap zoom solver")
     parser.add_argument("--manual", action="store_true", help="Disable automatic split zoom, insert, relay and refocus")
-    parser.add_argument("--pitch-mm", type=float, default=1.)
+    parser.add_argument("--pitch-mm", type=float)
     parser.add_argument("--aperture-um", type=float, help="C2 insert diameter, bounded by the electrode opening")
     parser.add_argument("--coupled", action="store_true", help="Jointly drive the two installed C1/C2 windings")
     parser.add_argument("--baseline-large-angle", action="store_true",
@@ -296,12 +309,22 @@ def parse_args(argv=None):
         args.seed = seed
     if args.reference and (args.relay or args.split or args.coupled or folder):
         parser.error("--reference is for installed excitation without a relay or automatic design")
-    if (args.mode == [normal_default.MODE] and normal_default.is_reference_profile(args.profile)
-            and not (args.reference or args.relay or args.split or args.coupled or args.manual
-                     or args.current or args.focus_lens or folder)):
+    canonical = args.mode == [normal_default.MODE] and normal_default.is_reference_profile(args.profile)
+    if args.split_return or args.tecnai:
+        if (not canonical or args.reference or args.manual or args.coupled or folder or args.focus_lens
+                or (args.relay and args.relay.resolve() != normal_default.relay_path().resolve())):
+            parser.error("Select the Normal FEM reference and its fixed relay for --split-return or --tecnai")
+    elif canonical and not (args.reference or args.relay or args.split or args.coupled or args.manual
+                            or args.current or args.focus_lens or folder):
+        args.split_return = True
+    if args.split_return or args.tecnai:
         args.relay = normal_default.relay_path()
         if args.aperture_um is None:
             args.aperture_um = normal_default.APERTURE_UM
+    if args.pitch_mm is None:
+        args.pitch_mm = normal_default.DUAL_PITCH_MM if args.split_return else 1.
+    if (args.split_return or args.split) and not .5 <= args.pitch_mm <= 2.:
+        parser.error("Choose a C1/C2 mesh pitch between 0.5 and 2 mm")
     if args.count is None:
         use_normal = (args.mode == [normal_default.MODE] and args.relay is not None
                       and args.relay.resolve() == normal_default.relay_path().resolve())
@@ -331,12 +354,20 @@ def parse_args(argv=None):
 
 
 def run_normal(output, profile, *, count=normal_default.COUNT, seed=normal_default.SEED, gun_cache=None):
-    """Run exactly the GUI launch, with its four files directly under output."""
-    argv = [str(output), "--profile", str(profile), *normal_default.options(count, seed)]
+    """Explicit original Normal launch with the shared-gap cartridge."""
+    return _run_flat(output, profile, normal_default.options(count, seed), gun_cache)
+
+
+def run_dual_gap(output, profile, *, count=normal_default.COUNT, seed=normal_default.SEED, gun_cache=None):
+    """Run exactly the GUI dual-gap launch, with its four files directly under output."""
+    return _run_flat(output, profile, normal_default.dual_gap_options(count, seed), gun_cache)
+
+
+def _run_flat(output, profile, options, gun_cache):
+    argv = [str(output), "--profile", str(profile), *options]
     if gun_cache is not None:
         argv += ["--gun-cache", str(gun_cache)]
-    args = parse_args(argv)
-    return run(args, flat_output=True)
+    return run(parse_args(argv), flat_output=True)
 
 
 def main(argv=None):

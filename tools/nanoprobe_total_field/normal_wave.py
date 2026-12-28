@@ -27,6 +27,7 @@ else:
     from outer_audit import describe
 
 SEEDS = (67981, 86179, 62191)
+DUAL_SEEDS = (29041, 36960)
 BASE_COUNT = 131072
 AZIMUTHS = 16
 MATCH = ("entrance", "energy_eV", "current_uA", "ray_ids", "parent_ids")
@@ -132,27 +133,40 @@ def _check_rays(rays, report):
             raise ValueError("Incomplete or reweighted entrance rotations")
 
 
-def pool(folder, relay, *, unrotated=False):
+def pool(folder, relay, *, unrotated=False, dual_gap=False):
     """All scrambles represent the full source, so average their incident currents."""
     profile = load_profile(default_fem_profile())
-    settings = trial_currents(profile, load_profile(relay))
+    if dual_gap:
+        from temsim.fem.normal_default import check_dual_gap, dual_gap_drives
+        settings = dual_gap_drives(profile, relay)
+    else:
+        settings = trial_currents(profile, load_profile(relay))
+    seeds = DUAL_SEEDS if dual_gap else SEEDS
     chunks = {k: [] for k in (*MATCH, "end")}
     rows, runs = [], []
     size = BASE_COUNT*(1 if unrotated else AZIMUTHS)
-    for j, seed in enumerate(SEEDS):
+    for j, seed in enumerate(seeds):
         directory = folder / str(seed)
         result = load_profile(directory/"result.json")
         plan = result["illumination"]
         source = result["source_sampling"]
         fields = plan["current_A"]
+        if dual_gap:
+            check_dual_gap(plan)
+            if (fields != settings or plan["seed"] != seed or plan["count"] != BASE_COUNT*AZIMUTHS
+                    or source["symmetry"]["azimuths"] != AZIMUTHS
+                    or len(source["symmetry"]["direct_checks"]) != 3):
+                raise ValueError("Dual-gap drives or sampling do not match the requested trace")
+        elif (plan["geometry"] != "installed" or plan["split"] is not None
+              or plan["lenses_A"]["C1"] != -10. or plan["lenses_A"]["C2"] != 0.):
+            raise ValueError("Expected the installed Normal condenser")
         if (result["schema"] != "temsim-normal-transport-v1"
                 or source["seed"] != seed or source["base_count"] != BASE_COUNT
                 or source["azimuths"] != AZIMUTHS or source["count"] != BASE_COUNT*AZIMUTHS
                 or result["emitted"] != source["count"] or result["relay_sha256"] != _sha(relay)
                 or plan["reference"] != reference(profile) or plan["mode"] != "nano_probe"
-                or plan["geometry"] != "installed" or plan["split"] is not None or plan["round_only"]
+                or plan["round_only"]
                 or plan["c1_diameter_um"] != 1000. or plan["foil_diameter_um"] != 100.
-                or plan["lenses_A"]["C1"] != -10. or plan["lenses_A"]["C2"] != 0.
                 or fields != {k: settings.get(k, profile["current_A"].get(k, 0.)) for k in fields}
                 or not settings.keys() <= fields.keys()
                 or plan["field_sha256"] != result["field_sha256"]
@@ -173,7 +187,7 @@ def pool(folder, relay, *, unrotated=False):
         for k in chunks:
             a = rays[k][:count].copy()
             if k == "current_uA":
-                a *= (AZIMUTHS if unrotated else 1.)/len(SEEDS)
+                a *= (AZIMUTHS if unrotated else 1.)/len(seeds)
             if k == "ray_ids":
                 a += size*j
             chunks[k].append(a)
@@ -187,8 +201,8 @@ def pool(folder, relay, *, unrotated=False):
     geom = geometric_spot(pooled["end"], pooled["current_uA"], pooled["parent_ids"])
     if not unrotated and geom["sample"] <= 2000000:
         raise ValueError("The main study requires over two million specimen arrivals")
-    source = dict(runs=runs, count=len(SEEDS)*size, sample=geom["sample"], sample_pA=geom["sample_pA"],
-                  base_count=len(SEEDS)*BASE_COUNT, azimuths=size//BASE_COUNT,
+    source = dict(runs=runs, count=len(seeds)*size, sample=geom["sample"], sample_pA=geom["sample_pA"],
+                  base_count=len(seeds)*BASE_COUNT, azimuths=size//BASE_COUNT,
                   base_arrivals=sum(r["base_arrivals"] for r in runs),
                   distinct_parents=len(np.unique(pooled["parent_ids"])),
                   matched_sha256={key:_array_digest(pooled[key]) for key in MATCH})
@@ -228,7 +242,7 @@ def solve(root, side, *, alternate=False):
     return evaluate(output, rays, row, side, alternate=alternate)
 
 
-def evaluate(output, rays, row, side, *, alternate=False):
+def evaluate(output, rays, row, side, *, alternate=False, audit_modes=None):
     """Measure a verified population at its specified physical observation plane."""
     if output.exists():
         raise FileExistsError(output)
@@ -237,6 +251,8 @@ def evaluate(output, rays, row, side, *, alternate=False):
     print("Mean-energy orders", row["aberrations"]["order_rms_nm"], flush=True)
     wave, axis, image = measure(rays, pixels=1280 if alternate else 1536,
                                 pitch=.006 if alternate else .004, higher_order=alternate)
+    if audit_modes is not None:
+        audit_modes(rays, wave, 128)
     row["wave"] = wave
     print("Wave", side, wave["d50_nm"], wave["d95_nm"], wave["alpha95_mrad"], wave["warnings"], flush=True)
     output.mkdir(parents=True)

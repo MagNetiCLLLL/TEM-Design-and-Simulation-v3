@@ -14,17 +14,33 @@ def _part(solid):
     return dict(key=solid.key, name=solid.region, material=solid.material, note=solid.note, points=points)
 
 
-def render_html(cases):
+def render_html(cases, *, dual_gap=False):
     """Return one self-contained page. The source solids use local (z, r) in mm."""
     data = {}
-    for name in ("installed", "split"):
+    design = "split_return" if dual_gap else "split"
+    for name in ("installed", design):
         parts = [_part(solid) for solid in cases[name]]
         if not parts or len({part["key"] for part in parts}) != len(parts):
             raise ValueError(f"Expected a nonempty {name} assembly with unique part keys")
         data[name] = parts
     # Avoid closing the script element if a CAD label contains HTML.
     encoded = json.dumps(data, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c")
-    return _PAGE.replace("{{CASES}}", encoded)
+    if dual_gap:
+        base = "tecnai&#x6781;&#x9774; · one gap"
+        option = "B · Dual-gap"
+        links = ('<a href="C1-C2-B.step" download>Download B STEP</a>'
+                 '<a href="C1-C2-tecnai.step" download>Download tecnai STEP</a>'
+                 '<a href="C1-C2-cad.json" download>CAD verification</a>')
+        note = ("B uses the same steel sections as the linear FEM. The tecnai label identifies "
+                "the original model. Both designs are engineering reconstructions.")
+    else:
+        base, option = "Installed · one gap", "Candidate · two gaps"
+        links = ('<a href="C1-C2.step" download>Download candidate STEP</a>'
+                 '<a href="C1-C2.json" download>Download verification data</a>')
+        note = "This mechanical concept does not establish manufacturing tolerances or optical performance."
+    return (_PAGE.replace("{{BASE}}", base).replace("{{DESIGN}}", design)
+            .replace("{{OPTION}}", option).replace("{{LINKS}}", links)
+            .replace("{{NOTE}}", note).replace("{{CASES}}", encoded))
 
 
 def render_sheet(cases, margins, path):
@@ -153,7 +169,7 @@ section{grid-row:1 / 3}#list{max-height:310px}}
 <header><div><p class="tag">TEM &nbsp; / &nbsp; C1 + C2 &nbsp; / &nbsp; Mechanical study</p>
 <h1>Condenser cartridge</h1></div>
 <div class="switch" role="group" aria-label="Assembly">
-<button id="installed">Installed · one gap</button><button id="split">Candidate · two gaps</button>
+<button id="installed">{{BASE}}</button><button id="{{DESIGN}}">{{OPTION}}</button>
 </div></header>
 <div class="workspace"><div class="sheet">
 <div class="bar"><div><h2>Longitudinal section</h2><small>Beam direction → &nbsp; · &nbsp; Local coordinates in mm</small></div>
@@ -179,9 +195,9 @@ section{grid-row:1 / 3}#list{max-height:310px}}
 <div class="row"><h2>Parts</h2><small id="count"></small></div>
 <div id="list" role="group" aria-label="Select an assembly part"></div>
 </aside></div>
-<footer><p><a href="C1-C2.step" download>Download candidate STEP</a><a href="C1-C2.json" download>Download verification data</a></p>
+<footer><p>{{LINKS}}</p>
 Equal axial and radial scales. Gap dimensions refer to pole faces. Colours indicate material groups.
-This mechanical concept does not establish manufacturing tolerances or optical performance.</footer>
+{{NOTE}}</footer>
 <noscript>Enable JavaScript to view the two sections in this standalone file.</noscript>
 </main>
 <script id="cases" type="application/json">{{CASES}}</script>
@@ -197,7 +213,11 @@ function faceGaps(assembly,keys){
   const stations=parts.map(p=>p.points.map(([z])=>z));
   return stations.slice(1).map((zs,i)=>[Math.max(...stations[i]),Math.min(...zs)]);
 }
-const gaps={installed:faceGaps(data.installed,["pole1","pole2"]),split:faceGaps(data.split,["core1","core2","core3"])};
+const alternative="{{DESIGN}}";
+const gaps={installed:faceGaps(data.installed,["pole1","pole2"]),
+  [alternative]:alternative==="split_return" ?
+    [1,2].flatMap(i=>faceGaps(data[alternative],["pole"+i+"_entry","pole"+i+"_exit"])) :
+    faceGaps(data[alternative],["core1","core2","core3"])};
 const fmt=v=>String(+v.toFixed(5));
 let mode, rows, selected, side=-1, scale=1, dx=0, dy=0, drag;
 function swatch(colour){
@@ -253,8 +273,8 @@ function show(next){
     el("list").append(button); p.button=button;
   });
   const previous=rows.findIndex(p=>p.key===key);
-  const spacer=rows.findIndex(p=>p.key==="separator" || p.key==="spacer1");
-  select(previous>=0?previous:Math.max(0,spacer),true);
+  const focus=rows.findIndex(p=>p.key==="separator" || p.key===(mode==="split_return"?"midplate":"spacer1"));
+  select(previous>=0?previous:Math.max(0,focus),true);
   draw();
 }
 function draw(){
@@ -326,6 +346,6 @@ el("fit").onclick=()=>{
   dx=150-(a+b)*scale/2; dy=-side*(c+d)*scale/2; draw();
 };
 el("larger").onclick=()=>zoom(2); el("smaller").onclick=()=>zoom(.5); el("reset").onclick=()=>zoom(0);
-el("installed").onclick=()=>show("installed"); el("split").onclick=()=>show("split");
-show("split");
+el("installed").onclick=()=>show("installed"); el(alternative).onclick=()=>show(alternative);
+show(alternative);
 </script></body></html>"""

@@ -1,0 +1,1718 @@
+{
+  "schema": "temsim-c1-c2-dual-gap-cad-v1",
+  "default": "split_return",
+  "scope": "Local 0 to 300 mm. Nominal fits and perfect magnetic contact. The tecnai name labels a retained engineering reconstruction.",
+  "installed_geometry_sha256": "9c27ed33c4743e76f28d2710d2702b7c924a9ef274a259db6efffb01b6fac880",
+  "column_sha256": "b759f51cabc5ae6db43e22c2c7a0ac835c78942e4e969fbfeaa92f08fe3c0bc9",
+  "references": {
+    "cartridge": "https://patents.google.com/patent/PL141550B2/en",
+    "stack": "https://patents.google.com/patent/US2468403A/en",
+    "condenser": "https://patents.google.com/patent/US6365898B1/en",
+    "double_condenser": "https://patents.google.com/patent/DE1614688B2/en",
+    "inner_poles": "https://patents.google.com/patent/CN102169790B/zh",
+    "spacers": "https://patents.google.com/patent/US4585942A/en",
+    "former": "https://patents.google.com/patent/JP2920390B2/en",
+    "insulation": "https://patents.google.com/patent/JP2967966B2/en"
+  },
+  "design_mm": {
+    "bore_radii": [
+      10.0,
+      11.0
+    ],
+    "register_radius": 42.0,
+    "register_depth": 1.5,
+    "lip_length": 1.35,
+    "radial_play": 0.02
+  },
+  "packs_mm": [
+    {
+      "start": 5.0,
+      "stop": 95.0,
+      "inner": 48.0,
+      "outer": 78.0,
+      "turns": 300
+    },
+    {
+      "start": 119.00000000000011,
+      "stop": 281.0,
+      "inner": 48.0,
+      "outer": 78.0,
+      "turns": 540
+    }
+  ],
+  "gaps_local_mm": [
+    [
+      40.0,
+      60.0
+    ],
+    [
+      190.0,
+      210.0
+    ]
+  ],
+  "cases": {
+    "split_return": {
+      "filename": "C1-C2-B.step",
+      "parts": [
+        {
+          "key": "liner",
+          "region": "Vacuum liner",
+          "material": "vacuum_tube",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                0.0,
+                2.88
+              ],
+              [
+                0.0,
+                9.6
+              ],
+              [
+                300.0,
+                9.6
+              ],
+              [
+                300.0,
+                2.88
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Local segment of the continuous tube. No change to the beam aperture.",
+          "parameters": {}
+        },
+        {
+          "key": "housing1",
+          "region": "C1 outer shell",
+          "material": "nonmagnetic_housing",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                0,
+                87.0
+              ],
+              [
+                0,
+                90.0
+              ],
+              [
+                100,
+                90.0
+              ],
+              [
+                100,
+                87.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Installed housing envelope.",
+          "parameters": {}
+        },
+        {
+          "key": "winding1",
+          "region": "C1 winding pack",
+          "material": "copper_winding",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                5.0,
+                48.0
+              ],
+              [
+                5.0,
+                78.0
+              ],
+              [
+                95.0,
+                78.0
+              ],
+              [
+                95.0,
+                48.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Unchanged 300-turn insulated pack represented by its envelope.",
+          "parameters": {}
+        },
+        {
+          "key": "yoke1",
+          "region": "C1 outer yoke",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                0.0,
+                81.0
+              ],
+              [
+                0.0,
+                85.0
+              ],
+              [
+                100.0,
+                85.0
+              ],
+              [
+                100.0,
+                81.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Retained cylindrical return path.",
+          "parameters": {}
+        },
+        {
+          "key": "housing2",
+          "region": "C2 outer shell",
+          "material": "nonmagnetic_housing",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                100,
+                87.0
+              ],
+              [
+                100,
+                90.0
+              ],
+              [
+                300,
+                90.0
+              ],
+              [
+                300,
+                87.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Installed housing envelope.",
+          "parameters": {}
+        },
+        {
+          "key": "winding2",
+          "region": "C2 winding pack",
+          "material": "copper_winding",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                119.0,
+                48.0
+              ],
+              [
+                119.0,
+                78.0
+              ],
+              [
+                281.0,
+                78.0
+              ],
+              [
+                281.0,
+                48.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Unchanged 540-turn insulated pack represented by its envelope.",
+          "parameters": {}
+        },
+        {
+          "key": "yoke2",
+          "region": "C2 outer yoke",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                100.0,
+                81.0
+              ],
+              [
+                100.0,
+                85.0
+              ],
+              [
+                300.0,
+                85.0
+              ],
+              [
+                300.0,
+                81.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Retained cylindrical return path.",
+          "parameters": {}
+        },
+        {
+          "key": "end1",
+          "region": "C1 end plate",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                0.0,
+                45.375
+              ],
+              [
+                0.0,
+                81.0
+              ],
+              [
+                5.0,
+                81.0
+              ],
+              [
+                5.0,
+                45.375
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Installed magnetic section.",
+          "parameters": {}
+        },
+        {
+          "key": "end2",
+          "region": "C2 end plate",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                295.0,
+                45.375
+              ],
+              [
+                295.0,
+                81.0
+              ],
+              [
+                300.0,
+                81.0
+              ],
+              [
+                300.0,
+                45.375
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Installed magnetic section.",
+          "parameters": {}
+        },
+        {
+          "key": "carrier1",
+          "region": "Inlet carrier",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                0.0,
+                30.0
+              ],
+              [
+                0.0,
+                45.375
+              ],
+              [
+                38.5,
+                45.375
+              ],
+              [
+                38.5,
+                42.0
+              ],
+              [
+                40.0,
+                42.0
+              ],
+              [
+                40.0,
+                30.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md",
+            "https://patents.google.com/patent/PL141550B2/en",
+            "https://patents.google.com/patent/US6365898B1/en"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "One registered inner barrel. Its OD and end faces are retained.",
+          "parameters": {}
+        },
+        {
+          "key": "middle",
+          "region": "Middle carrier",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                60.0,
+                30.0
+              ],
+              [
+                60.0,
+                42.0
+              ],
+              [
+                61.5,
+                42.0
+              ],
+              [
+                61.5,
+                45.375
+              ],
+              [
+                188.5,
+                45.375
+              ],
+              [
+                188.5,
+                42.0
+              ],
+              [
+                190.0,
+                42.0
+              ],
+              [
+                190.0,
+                30.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md",
+            "https://patents.google.com/patent/PL141550B2/en",
+            "https://patents.google.com/patent/US6365898B1/en"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "One registered inner barrel. Its OD and end faces are retained.",
+          "parameters": {}
+        },
+        {
+          "key": "carrier2",
+          "region": "Outlet carrier",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                210.0,
+                30.0
+              ],
+              [
+                210.0,
+                42.0
+              ],
+              [
+                211.5,
+                42.0
+              ],
+              [
+                211.5,
+                45.375
+              ],
+              [
+                300.0,
+                45.375
+              ],
+              [
+                300.0,
+                30.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md",
+            "https://patents.google.com/patent/PL141550B2/en",
+            "https://patents.google.com/patent/US6365898B1/en"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "One registered inner barrel. Its OD and end faces are retained.",
+          "parameters": {}
+        },
+        {
+          "key": "midplate",
+          "region": "Radial return plate",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                97.5,
+                45.375
+              ],
+              [
+                97.5,
+                81.0
+              ],
+              [
+                102.5,
+                81.0
+              ],
+              [
+                102.5,
+                45.375
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md",
+            "https://patents.google.com/patent/DE1614688B2/en"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Nominal iron contact from the central land to both outer yokes. The FEM assumes zero contact reluctance.",
+          "parameters": {}
+        },
+        {
+          "key": "pole1_entry",
+          "region": "C1 upstream pole",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                0.0,
+                10.0
+              ],
+              [
+                0.0,
+                30.0
+              ],
+              [
+                21.0,
+                30.0
+              ],
+              [
+                40.0,
+                20.0
+              ],
+              [
+                40.0,
+                10.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md",
+            "https://patents.google.com/patent/CN102169790B/zh",
+            "https://patents.google.com/patent/US6365898B1/en"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Tapered nose and a straight bore around the retained vacuum liner.",
+          "parameters": {}
+        },
+        {
+          "key": "pole1_exit",
+          "region": "C1 downstream pole",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                100.0,
+                10.0
+              ],
+              [
+                100.0,
+                30.0
+              ],
+              [
+                79.0,
+                30.0
+              ],
+              [
+                60.0,
+                20.0
+              ],
+              [
+                60.0,
+                10.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md",
+            "https://patents.google.com/patent/CN102169790B/zh",
+            "https://patents.google.com/patent/US6365898B1/en"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Tapered nose and a straight bore around the retained vacuum liner.",
+          "parameters": {}
+        },
+        {
+          "key": "spacer1",
+          "region": "C1 nonmagnetic locating ring",
+          "material": "nonmagnetic_housing",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                40.0,
+                30.0
+              ],
+              [
+                40.0,
+                42.02
+              ],
+              [
+                38.65,
+                42.02
+              ],
+              [
+                38.65,
+                45.375
+              ],
+              [
+                61.35,
+                45.375
+              ],
+              [
+                61.35,
+                42.02
+              ],
+              [
+                60.0,
+                42.02
+              ],
+              [
+                60.0,
+                30.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md",
+            "https://patents.google.com/patent/CN102169790B/zh",
+            "https://patents.google.com/patent/US4585942A/en"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Shoulders locate the gap faces. The lips centre the carriers.",
+          "parameters": {}
+        },
+        {
+          "key": "pole2_entry",
+          "region": "C2 upstream pole",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                130.0,
+                11.0
+              ],
+              [
+                130.0,
+                30.0
+              ],
+              [
+                167.2,
+                30.0
+              ],
+              [
+                190.0,
+                20.0
+              ],
+              [
+                190.0,
+                11.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md",
+            "https://patents.google.com/patent/CN102169790B/zh",
+            "https://patents.google.com/patent/US6365898B1/en"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Tapered nose and a straight bore around the retained vacuum liner.",
+          "parameters": {}
+        },
+        {
+          "key": "pole2_exit",
+          "region": "C2 downstream pole",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                270.0,
+                11.0
+              ],
+              [
+                270.0,
+                30.0
+              ],
+              [
+                232.8,
+                30.0
+              ],
+              [
+                210.0,
+                20.0
+              ],
+              [
+                210.0,
+                11.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md",
+            "https://patents.google.com/patent/CN102169790B/zh",
+            "https://patents.google.com/patent/US6365898B1/en"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Tapered nose and a straight bore around the retained vacuum liner.",
+          "parameters": {}
+        },
+        {
+          "key": "spacer2",
+          "region": "C2 nonmagnetic locating ring",
+          "material": "nonmagnetic_housing",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                190.0,
+                30.0
+              ],
+              [
+                190.0,
+                42.02
+              ],
+              [
+                188.65,
+                42.02
+              ],
+              [
+                188.65,
+                45.375
+              ],
+              [
+                211.35,
+                45.375
+              ],
+              [
+                211.35,
+                42.02
+              ],
+              [
+                210.0,
+                42.02
+              ],
+              [
+                210.0,
+                30.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md",
+            "https://patents.google.com/patent/CN102169790B/zh",
+            "https://patents.google.com/patent/US4585942A/en"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Shoulders locate the gap faces. The lips centre the carriers.",
+          "parameters": {}
+        }
+      ],
+      "iron_volume_cm3": 2203.7032353957316,
+      "step": {
+        "verified": true,
+        "solid_count": 19,
+        "reimported_solid_count": 19,
+        "interference_pairs_checked": 171,
+        "occ_intersections": 4,
+        "parts": [
+          {
+            "label": "S001_liner_Vacuum_liner",
+            "key": "liner",
+            "region": "Vacuum liner",
+            "material": "vacuum_tube",
+            "analytic_volume_mm3": 79041.46585467004,
+            "centroid_mm": [
+              -1.2427075678489931e-15,
+              1.6169262558119697e-17,
+              149.99999999999997
+            ],
+            "occ_volume_mm3": 79041.46585467005,
+            "reimported_volume_mm3": 79041.46585466914
+          },
+          {
+            "label": "S002_housing1_C1_outer_shell",
+            "key": "housing1",
+            "region": "C1 outer shell",
+            "material": "nonmagnetic_housing",
+            "analytic_volume_mm3": 166818.569905618,
+            "centroid_mm": [
+              4.912905476442506e-13,
+              -7.001053848393296e-15,
+              50.000000000000014
+            ],
+            "occ_volume_mm3": 166818.56990561867,
+            "reimported_volume_mm3": 166818.5699056182
+          },
+          {
+            "label": "S003_winding1_C1_winding_pack",
+            "key": "winding1",
+            "region": "C1 winding pack",
+            "material": "copper_winding",
+            "analytic_volume_mm3": 1068769.8207512475,
+            "centroid_mm": [
+              -4.3569838731077e-16,
+              -3.0430110061523676e-15,
+              50.00000000000003
+            ],
+            "occ_volume_mm3": 1068769.8207512475,
+            "reimported_volume_mm3": 1068769.8207512419
+          },
+          {
+            "label": "S004_yoke1_C1_outer_yoke",
+            "key": "yoke1",
+            "region": "C1 outer yoke",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 208601.75219836226,
+            "centroid_mm": [
+              4.464596125395294e-14,
+              -7.57489920855381e-14,
+              49.999999999999964
+            ],
+            "occ_volume_mm3": 208601.7521983625,
+            "reimported_volume_mm3": 208601.75219836226
+          },
+          {
+            "label": "S005_housing2_C2_outer_shell",
+            "key": "housing2",
+            "region": "C2 outer shell",
+            "material": "nonmagnetic_housing",
+            "analytic_volume_mm3": 333637.139811236,
+            "centroid_mm": [
+              4.912905476442506e-13,
+              -7.001053848393296e-15,
+              200.00000000000006
+            ],
+            "occ_volume_mm3": 333637.13981123734,
+            "reimported_volume_mm3": 333637.1398112364
+          },
+          {
+            "label": "S006_winding2_C2_winding_pack",
+            "key": "winding2",
+            "region": "C2 winding pack",
+            "material": "copper_winding",
+            "analytic_volume_mm3": 1923785.6773522457,
+            "centroid_mm": [
+              1.3555060938557286e-14,
+              -3.9986072095632734e-15,
+              199.99999999999997
+            ],
+            "occ_volume_mm3": 1923785.677352246,
+            "reimported_volume_mm3": 1923785.6773522361
+          },
+          {
+            "label": "S007_yoke2_C2_outer_yoke",
+            "key": "yoke2",
+            "region": "C2 outer yoke",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 417203.5043967245,
+            "centroid_mm": [
+              4.464596125395294e-14,
+              -7.57489920855381e-14,
+              199.99999999999986
+            ],
+            "occ_volume_mm3": 417203.504396725,
+            "reimported_volume_mm3": 417203.5043967245
+          },
+          {
+            "label": "S008_end1_C1_end_plate",
+            "key": "end1",
+            "region": "C1 end plate",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 70718.96869078866,
+            "centroid_mm": [
+              -4.115420656653968e-15,
+              -9.52943760616541e-16,
+              2.5
+            ],
+            "occ_volume_mm3": 70718.9686907887,
+            "reimported_volume_mm3": 70718.96869078826
+          },
+          {
+            "label": "S009_end2_C2_end_plate",
+            "key": "end2",
+            "region": "C2 end plate",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 70718.96869078866,
+            "centroid_mm": [
+              -4.115420656653968e-15,
+              -9.52943760616541e-16,
+              297.5
+            ],
+            "occ_volume_mm3": 70718.9686907887,
+            "reimported_volume_mm3": 70718.96869078826
+          },
+          {
+            "label": "S010_carrier1_Inlet_carrier",
+            "key": "carrier1",
+            "region": "Inlet carrier",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 144240.8516208946,
+            "centroid_mm": [
+              2.4212694361977335e-15,
+              -2.4378180421412657e-15,
+              19.814542434864897
+            ],
+            "occ_volume_mm3": 144240.85162089462,
+            "reimported_volume_mm3": 144240.85162089457
+          },
+          {
+            "label": "S011_middle_Middle_carrier",
+            "key": "middle",
+            "region": "Middle carrier",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 470519.81693249336,
+            "centroid_mm": [
+              -1.484511184917475e-14,
+              -5.8923325528141575e-15,
+              125.00000000000006
+            ],
+            "occ_volume_mm3": 470519.81693249324,
+            "reimported_volume_mm3": 470519.81693249405
+          },
+          {
+            "label": "S012_carrier2_Outlet_carrier",
+            "key": "carrier2",
+            "region": "Outlet carrier",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 326278.9653115988,
+            "centroid_mm": [
+              7.13593790612627e-15,
+              -1.4198838271007179e-15,
+              255.18846308516274
+            ],
+            "occ_volume_mm3": 326278.96531159885,
+            "reimported_volume_mm3": 326278.96531159873
+          },
+          {
+            "label": "S013_midplate_Radial_return_plate",
+            "key": "midplate",
+            "region": "Radial return plate",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 70718.96869078866,
+            "centroid_mm": [
+              -4.115420656653968e-15,
+              -9.52943760616541e-16,
+              100.0
+            ],
+            "occ_volume_mm3": 70718.9686907887,
+            "reimported_volume_mm3": 70718.96869078826
+          },
+          {
+            "label": "S014_pole1_entry_C1_upstream_pole",
+            "key": "pole1_entry",
+            "region": "C1 upstream pole",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 84613.56213668508,
+            "centroid_mm": [
+              -5.589378735266314e-16,
+              -4.687696233394096e-16,
+              17.466274752475243
+            ],
+            "occ_volume_mm3": 84613.5621366851,
+            "reimported_volume_mm3": 84613.56213668485
+          },
+          {
+            "label": "S015_pole1_exit_C1_downstream_pole",
+            "key": "pole1_exit",
+            "region": "C1 downstream pole",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 84613.56213668508,
+            "centroid_mm": [
+              -4.729474314456113e-16,
+              -4.680615788070456e-16,
+              82.53372524752473
+            ],
+            "occ_volume_mm3": 84613.5621366851,
+            "reimported_volume_mm3": 84613.56213668658
+          },
+          {
+            "label": "S016_spacer1_C1_nonmagnetic_locating_ring",
+            "key": "spacer1",
+            "region": "C1 nonmagnetic locating ring",
+            "material": "nonmagnetic_housing",
+            "analytic_volume_mm3": 75302.34261608866,
+            "centroid_mm": [
+              2.3189581714698637e-14,
+              -5.342644318899403e-15,
+              50.00000000000001
+            ],
+            "occ_volume_mm3": 75302.34261608869,
+            "reimported_volume_mm3": 75302.34261608869
+          },
+          {
+            "label": "S017_pole2_entry_C2_upstream_pole",
+            "key": "pole2_entry",
+            "region": "C2 upstream pole",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 127737.15729496098,
+            "centroid_mm": [
+              1.4809700010149805e-15,
+              -2.2353430435789106e-16,
+              156.6859813084112
+            ],
+            "occ_volume_mm3": 127737.15729496097,
+            "reimported_volume_mm3": 127737.15729496842
+          },
+          {
+            "label": "S018_pole2_exit_C2_downstream_pole",
+            "key": "pole2_exit",
+            "region": "C2 downstream pole",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 127737.15729496098,
+            "centroid_mm": [
+              1.8227323089415142e-15,
+              -2.490333572481741e-17,
+              243.31401869158879
+            ],
+            "occ_volume_mm3": 127737.157294961,
+            "reimported_volume_mm3": 127737.15729497117
+          },
+          {
+            "label": "S019_spacer2_C2_nonmagnetic_locating_ring",
+            "key": "spacer2",
+            "region": "C2 nonmagnetic locating ring",
+            "material": "nonmagnetic_housing",
+            "analytic_volume_mm3": 75302.34261608866,
+            "centroid_mm": [
+              3.2851907429156404e-14,
+              -3.912634931155435e-15,
+              200.0
+            ],
+            "occ_volume_mm3": 75302.34261608869,
+            "reimported_volume_mm3": 75302.34261608869
+          }
+        ],
+        "analytic_volume_mm3": 5926360.594302926,
+        "occ_volume_mm3": 5926360.594302929,
+        "reimported_volume_mm3": 5926360.594302929,
+        "sha256": "0dcd6623bbe8654524612d16e2eaa11bf84d6999e5a24436691d6c974244786c"
+      }
+    },
+    "installed": {
+      "filename": "C1-C2-tecnai.step",
+      "parts": [
+        {
+          "key": "liner",
+          "region": "Vacuum liner",
+          "material": "vacuum_tube",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                0.0,
+                2.88
+              ],
+              [
+                0.0,
+                9.6
+              ],
+              [
+                300.0,
+                9.6
+              ],
+              [
+                300.0,
+                2.88
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Local segment of the continuous tube. No change to the beam aperture.",
+          "parameters": {}
+        },
+        {
+          "key": "housing1",
+          "region": "C1 outer shell",
+          "material": "nonmagnetic_housing",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                0,
+                87.0
+              ],
+              [
+                0,
+                90.0
+              ],
+              [
+                100,
+                90.0
+              ],
+              [
+                100,
+                87.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Installed housing envelope.",
+          "parameters": {}
+        },
+        {
+          "key": "winding1",
+          "region": "C1 winding pack",
+          "material": "copper_winding",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                5.0,
+                48.0
+              ],
+              [
+                5.0,
+                78.0
+              ],
+              [
+                95.0,
+                78.0
+              ],
+              [
+                95.0,
+                48.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Unchanged 300-turn insulated pack represented by its envelope.",
+          "parameters": {}
+        },
+        {
+          "key": "yoke1",
+          "region": "C1 outer yoke",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                0.0,
+                81.0
+              ],
+              [
+                0.0,
+                85.0
+              ],
+              [
+                100.0,
+                85.0
+              ],
+              [
+                100.0,
+                81.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Retained cylindrical return path.",
+          "parameters": {}
+        },
+        {
+          "key": "housing2",
+          "region": "C2 outer shell",
+          "material": "nonmagnetic_housing",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                100,
+                87.0
+              ],
+              [
+                100,
+                90.0
+              ],
+              [
+                300,
+                90.0
+              ],
+              [
+                300,
+                87.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Installed housing envelope.",
+          "parameters": {}
+        },
+        {
+          "key": "winding2",
+          "region": "C2 winding pack",
+          "material": "copper_winding",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                119.0,
+                48.0
+              ],
+              [
+                119.0,
+                78.0
+              ],
+              [
+                281.0,
+                78.0
+              ],
+              [
+                281.0,
+                48.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Unchanged 540-turn insulated pack represented by its envelope.",
+          "parameters": {}
+        },
+        {
+          "key": "yoke2",
+          "region": "C2 outer yoke",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                100.0,
+                81.0
+              ],
+              [
+                100.0,
+                85.0
+              ],
+              [
+                300.0,
+                85.0
+              ],
+              [
+                300.0,
+                81.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Retained cylindrical return path.",
+          "parameters": {}
+        },
+        {
+          "key": "end1",
+          "region": "C1 end plate",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                0.0,
+                45.375
+              ],
+              [
+                0.0,
+                81.0
+              ],
+              [
+                5.0,
+                81.0
+              ],
+              [
+                5.0,
+                45.375
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Installed magnetic section.",
+          "parameters": {}
+        },
+        {
+          "key": "pole1",
+          "region": "C1 pole",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                40.0,
+                9.6
+              ],
+              [
+                40.0,
+                30.0
+              ],
+              [
+                71.0,
+                30.0
+              ],
+              [
+                90.0,
+                20.0
+              ],
+              [
+                90.0,
+                9.6
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Installed magnetic section.",
+          "parameters": {}
+        },
+        {
+          "key": "carrier1",
+          "region": "C1 carrier",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                0.0,
+                30.0
+              ],
+              [
+                0.0,
+                45.375
+              ],
+              [
+                90.0,
+                45.375
+              ],
+              [
+                90.0,
+                30.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Installed magnetic section.",
+          "parameters": {}
+        },
+        {
+          "key": "end2",
+          "region": "C2 end plate",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                295.0,
+                45.375
+              ],
+              [
+                295.0,
+                81.0
+              ],
+              [
+                300.0,
+                81.0
+              ],
+              [
+                300.0,
+                45.375
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Installed magnetic section.",
+          "parameters": {}
+        },
+        {
+          "key": "pole2",
+          "region": "C2 pole",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                170.0,
+                9.6
+              ],
+              [
+                170.0,
+                30.0
+              ],
+              [
+                132.8,
+                30.0
+              ],
+              [
+                110.0,
+                20.0
+              ],
+              [
+                110.0,
+                9.6
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Installed magnetic section.",
+          "parameters": {}
+        },
+        {
+          "key": "carrier2",
+          "region": "C2 carrier",
+          "material": "soft_magnetic",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                110.0,
+                30.0
+              ],
+              [
+                110.0,
+                45.375
+              ],
+              [
+                300.0,
+                45.375
+              ],
+              [
+                300.0,
+                30.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Installed magnetic section.",
+          "parameters": {}
+        },
+        {
+          "key": "separator",
+          "region": "tecnai shared gap spacer",
+          "material": "nonmagnetic_housing",
+          "shape": {
+            "kind": "revolve",
+            "section_zr_mm": [
+              [
+                90.0,
+                30.0
+              ],
+              [
+                90.0,
+                45.375
+              ],
+              [
+                110.0,
+                45.375
+              ],
+              [
+                110.0,
+                30.0
+              ]
+            ]
+          },
+          "evidence": [
+            "docs/references/cad-round-lenses.md"
+          ],
+          "status": "engineering_reconstruction_not_oem",
+          "note": "Original shared gap. The user label does not identify an OEM design.",
+          "parameters": {}
+        }
+      ],
+      "iron_volume_cm3": 2030.8078075529509,
+      "step": {
+        "verified": true,
+        "solid_count": 14,
+        "reimported_solid_count": 14,
+        "interference_pairs_checked": 91,
+        "occ_intersections": 0,
+        "parts": [
+          {
+            "label": "S001_liner_Vacuum_liner",
+            "key": "liner",
+            "region": "Vacuum liner",
+            "material": "vacuum_tube",
+            "analytic_volume_mm3": 79041.46585467004,
+            "centroid_mm": [
+              -1.2427075678489931e-15,
+              1.6169262558119697e-17,
+              149.99999999999997
+            ],
+            "occ_volume_mm3": 79041.46585467005,
+            "reimported_volume_mm3": 79041.46585466914
+          },
+          {
+            "label": "S002_housing1_C1_outer_shell",
+            "key": "housing1",
+            "region": "C1 outer shell",
+            "material": "nonmagnetic_housing",
+            "analytic_volume_mm3": 166818.569905618,
+            "centroid_mm": [
+              4.912905476442506e-13,
+              -7.001053848393296e-15,
+              50.000000000000014
+            ],
+            "occ_volume_mm3": 166818.56990561867,
+            "reimported_volume_mm3": 166818.5699056182
+          },
+          {
+            "label": "S003_winding1_C1_winding_pack",
+            "key": "winding1",
+            "region": "C1 winding pack",
+            "material": "copper_winding",
+            "analytic_volume_mm3": 1068769.8207512475,
+            "centroid_mm": [
+              -4.3569838731077e-16,
+              -3.0430110061523676e-15,
+              50.00000000000003
+            ],
+            "occ_volume_mm3": 1068769.8207512475,
+            "reimported_volume_mm3": 1068769.8207512419
+          },
+          {
+            "label": "S004_yoke1_C1_outer_yoke",
+            "key": "yoke1",
+            "region": "C1 outer yoke",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 208601.75219836226,
+            "centroid_mm": [
+              4.464596125395294e-14,
+              -7.57489920855381e-14,
+              49.999999999999964
+            ],
+            "occ_volume_mm3": 208601.7521983625,
+            "reimported_volume_mm3": 208601.75219836226
+          },
+          {
+            "label": "S005_housing2_C2_outer_shell",
+            "key": "housing2",
+            "region": "C2 outer shell",
+            "material": "nonmagnetic_housing",
+            "analytic_volume_mm3": 333637.139811236,
+            "centroid_mm": [
+              4.912905476442506e-13,
+              -7.001053848393296e-15,
+              200.00000000000006
+            ],
+            "occ_volume_mm3": 333637.13981123734,
+            "reimported_volume_mm3": 333637.1398112364
+          },
+          {
+            "label": "S006_winding2_C2_winding_pack",
+            "key": "winding2",
+            "region": "C2 winding pack",
+            "material": "copper_winding",
+            "analytic_volume_mm3": 1923785.6773522457,
+            "centroid_mm": [
+              1.3555060938557286e-14,
+              -3.9986072095632734e-15,
+              199.99999999999997
+            ],
+            "occ_volume_mm3": 1923785.677352246,
+            "reimported_volume_mm3": 1923785.6773522361
+          },
+          {
+            "label": "S007_yoke2_C2_outer_yoke",
+            "key": "yoke2",
+            "region": "C2 outer yoke",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 417203.5043967245,
+            "centroid_mm": [
+              4.464596125395294e-14,
+              -7.57489920855381e-14,
+              199.99999999999986
+            ],
+            "occ_volume_mm3": 417203.504396725,
+            "reimported_volume_mm3": 417203.5043967245
+          },
+          {
+            "label": "S008_end1_C1_end_plate",
+            "key": "end1",
+            "region": "C1 end plate",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 70718.96869078866,
+            "centroid_mm": [
+              -4.115420656653968e-15,
+              -9.52943760616541e-16,
+              2.5
+            ],
+            "occ_volume_mm3": 70718.9686907887,
+            "reimported_volume_mm3": 70718.96869078826
+          },
+          {
+            "label": "S009_pole1_C1_pole",
+            "key": "pole1",
+            "region": "C1 pole",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 110977.80768561063,
+            "centroid_mm": [
+              -2.4258041976052886e-15,
+              -5.383968635264728e-16,
+              62.35105118139955
+            ],
+            "occ_volume_mm3": 110977.80768561065,
+            "reimported_volume_mm3": 110977.8076856099
+          },
+          {
+            "label": "S010_carrier1_C1_carrier",
+            "key": "carrier1",
+            "region": "C1 carrier",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 327668.6046432675,
+            "centroid_mm": [
+              -6.395107017244356e-15,
+              -1.3070764886472704e-15,
+              45.0
+            ],
+            "occ_volume_mm3": 327668.6046432675,
+            "reimported_volume_mm3": 327668.60464326607
+          },
+          {
+            "label": "S011_end2_C2_end_plate",
+            "key": "end2",
+            "region": "C2 end plate",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 70718.96869078866,
+            "centroid_mm": [
+              -4.115420656653968e-15,
+              -9.52943760616541e-16,
+              297.5
+            ],
+            "occ_volume_mm3": 70718.9686907887,
+            "reimported_volume_mm3": 70718.96869078826
+          },
+          {
+            "label": "S012_pole2_C2_pole",
+            "key": "pole2",
+            "region": "C2 pole",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 133173.36922273273,
+            "centroid_mm": [
+              1.8302801941391258e-15,
+              -7.689120401344523e-16,
+              143.17873858232053
+            ],
+            "occ_volume_mm3": 133173.36922273276,
+            "reimported_volume_mm3": 133173.36922274312
+          },
+          {
+            "label": "S013_carrier2_C2_carrier",
+            "key": "carrier2",
+            "region": "C2 carrier",
+            "material": "soft_magnetic",
+            "analytic_volume_mm3": 691744.8320246759,
+            "centroid_mm": [
+              -8.078029916519188e-15,
+              -1.9156389188239814e-15,
+              205.00000000000003
+            ],
+            "occ_volume_mm3": 691744.8320246758,
+            "reimported_volume_mm3": 691744.8320246728
+          },
+          {
+            "label": "S014_separator_tecnai_shared_gap_spacer",
+            "key": "separator",
+            "region": "tecnai shared gap spacer",
+            "material": "nonmagnetic_housing",
+            "analytic_volume_mm3": 72815.24547628168,
+            "centroid_mm": [
+              -6.79480120582213e-15,
+              -2.3461159489369625e-15,
+              100.00000000000001
+            ],
+            "occ_volume_mm3": 72815.24547628165,
+            "reimported_volume_mm3": 72815.24547628133
+          }
+        ],
+        "analytic_volume_mm3": 5675675.72670425,
+        "occ_volume_mm3": 5675675.726704253,
+        "reimported_volume_mm3": 5675675.726704238,
+        "sha256": "d54869cd90a8bed86e1342cedff00622dff913b2bb02aba025f03eee2508f4af"
+      }
+    }
+  }
+}

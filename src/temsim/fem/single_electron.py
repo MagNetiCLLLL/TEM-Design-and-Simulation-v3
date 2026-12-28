@@ -271,9 +271,15 @@ def trace_electrons(emissions, *, profile=None, field=None, progress=None, stage
     return results
 
 
-def trace_electron(emission, *, profile=None):
-    """Trace one launch in the selected FEM working point."""
-    return trace_electrons([emission], profile=profile)[0]
+def trace_electron(emission, *, profile=None, proposal=None):
+    """Trace one launch in the reference or the selected population's reconstructed field."""
+    illumination = None
+    if proposal is not None:
+        from temsim.fem.symmetry import trial_fields
+        if profile is None:
+            profile = load_profile(default_fem_profile())
+        illumination = trial_fields(profile, load_profile(proposal))
+    return trace_electrons([emission], profile=profile, illumination=illumination)[0]
 
 
 def main():
@@ -283,11 +289,13 @@ def main():
     parser.add_argument("--request", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--profile", type=Path, default=None)
+    parser.add_argument("--proposal", type=Path, help="Reuse the illumination field and aperture from proposal.json")
     args = parser.parse_args()
     try:
         emission = Emission(**json.loads(args.request.read_text(encoding="utf-8")))
         set_num_threads(1)
-        xyz, metadata = trace_electron(emission, profile=load_profile(args.profile) if args.profile else None)
+        profile = load_profile(args.profile) if args.profile else None
+        xyz, metadata = trace_electron(emission, profile=profile, proposal=args.proposal)
         with NamedTemporaryFile(dir=args.output.parent, suffix=".npz", delete=False) as stream:
             temporary = Path(stream.name)
         try:

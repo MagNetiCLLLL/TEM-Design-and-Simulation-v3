@@ -1,14 +1,33 @@
 # C1/C2 condenser mechanics and round-lens evidence
 
-**Recommendation.** Retain the installed lens as the working reference. Take the Ø20 mm, two-gap cartridge with the relieved middle core forward to a full-column design study. It separates the two field peaks, gives the liner an assembly clearance and uses slightly less soft magnetic material than the installed model. It still needs mechanical and magnetic qualification.
+## B and the original tecnai insert
+
+[Interactive sections](../nanoprobe/data/dual_gap/C1-C2.html) · [B STEP](../nanoprobe/data/dual_gap/C1-C2-B.step) · [tecnai STEP](../nanoprobe/data/dual_gap/C1-C2-tecnai.step) · [Geometry and STEP verification](../nanoprobe/data/dual_gap/C1-C2-cad.json)
+
+Open **Help → C1/C2 pole pieces and STEP models**. Choose either section, select a part and press **Fit part**. The viewer compares mechanical designs independently of the FEM controls. The name tecnai identifies the original model by request. Both assemblies are engineering reconstructions.
+
+Both designs use the same 300 mm barrel, Ø60 / 90.75 mm carrier envelope, Ø19.2 mm vacuum liner, windings, outer yokes, housings and end plates. Local z starts at the gun exit. The tecnai insert has one 90–110 mm gap. B has separate C1 and C2 face pairs at 40–60 and 190–210 mm. The Ø20 and Ø22 mm bores give 0.4 and 1.4 mm radial clearance around the liner. Each pair retains its own taper length, 19 mm for C1 and 22.8 mm for C2. Two nonmagnetic rings position the three carrier sections in a single stack. Each lip extends 1.35 mm into a 1.50 mm shoulder recess with 0.02 mm radial play.
+
+The new 5 mm radial return plate occupies z = 97.5–102.5 mm between winding packs. It connects the central land at r = 45.375 mm to both outer yokes at r = 81 mm. The static linear FEM assumes perfect magnetic contact. The gap dimensions, bore diameters and return plate are design choices for this envelope. [DE1614688B2, Fig. 1](https://patents.google.com/patent/DE1614688B2/en) documents distinct condenser magnetic circuits, [CN102169790B, Figs. 9–14](https://patents.google.com/patent/CN102169790B/zh) shows opposed tapered poles and a locating ring, and [US6365898B1, Fig. 2](https://patents.google.com/patent/US6365898B1/en) shows an SEM condenser with two tapered gaps in one cartridge.
+
+OpenCASCADE reimported 19 B solids and 14 original solids. The checks cover 171 B pairs and 91 original pairs, with no positive-volume interference. The two designs retain the same outer hardware. The steel polygons used in each export match the corresponding FEM inputs. These checks cover nominal geometry and allow direct contact between adjoining parts.
+
+To regenerate both STEP files and check their steel sections against the FEM inputs, use a fresh output folder from the repository root.
+
+```powershell
+$env:PYTHONPATH = "src"
+.\.venv\Scripts\python.exe tools/nanoprobe_total_field/condenser_mechanics.py tmp/c12-export --dual-gap
+```
+
+## Earlier mechanical study without the return plate
+
+The material below documents the earlier Ø20 mm relieved middle core and winding support trial. Its dimensions, tolerances and results refer only to that trial.
 
 [Interactive section](../mechanical/C1-C2.html) · [Candidate STEP](../mechanical/C1-C2.step) · [Geometry, fit assumptions and numerical results](../mechanical/C1-C2.json)
 
 ![Installed and proposed condenser sections with enlarged views of a spacer register and the outlet stop](../mechanical/C1-C2.png)
 
-In the workbench, **Help → C1/C2 mechanical study** opens the saved comparison in the default browser. Toggle the assembly, select a part, then use **Fit part** to inspect a seat. The browser reads a snapshot of the two designs. It does not apply the candidate to the instrument. The installed thin-lens, ideal-coil and hard-edge FEM models keep their original geometry and excitations.
-
-## What the patents establish
+### What the patents establish
 
 The following publications provide precedents for individual features. The condenser examples include SEMs. The objective example has a different optical function and magnetic return path. All dimensions, fit allocations and current tests below come from this project. None is a manufacturer specification.
 
@@ -23,7 +42,7 @@ The following publications provide precedents for individual features. The conde
 
 The [round-lens CAD module](../../src/temsim/cad/round_lenses.py) also lists [WO2021170762A1](https://patents.google.com/patent/WO2021170762A1/en) for the objective and [US4306149A](https://patents.google.com/patent/US4306149A/en) for the mini-condenser. Those references supply no dimensions for this cartridge. The [operating manual review](../nanoprobe/nanoprobe_optical_review.md) addresses optical operation. It supplies no machining tolerances.
 
-## Assembly and interfaces
+### Assembly and interfaces
 
 Axial positions use local **z** in millimetres, increasing along the beam from the gun exit, 450 mm from the tip. Radii use **r**. The two use the same scale in each view. The [column manifest](../../configs/instruments/column/C3_ProbeCorrector.toml) and the active field geometry define the baseline. The generator checks the winding envelopes and turn counts, liner profile and resolved soft magnetic carrier before building the trial.
 
@@ -40,7 +59,7 @@ The three cores carry the pole faces directly. The two nonmagnetic rings have se
 
 Two Ø60 mm reliefs enter from the accessible ends at z = 0–9 and 244.8–300. Each leaves 12 mm behind its adjacent taper root. The middle core has an external waist from z = 85 to 161.2 with 45° transitions and 6 mm lands beyond the taper roots. The minimum outside radius is 40 mm between z = 90.375 and 155.825. The resulting annulus has area 1,500π mm² compared with 864π mm² at a spacer seating face. This checks a gross section area only. It cannot exclude local magnetic saturation or stress concentrations.
 
-## Clearance budget
+### Clearance budget
 
 The allowances below are illustrative radial bounds for a cold, coaxial assembly. They are intended to compare designs. They do not specify drawing tolerances.
 
@@ -58,7 +77,7 @@ The allowances below are illustrative radial bounds for a cold, coaxial assembly
 
 The smaller bore gives a marginally better local condition number but would consume almost the entire fit allowance. The larger bore buys 0.150 mm of additional radial margin. Tilt, straightness, runout between features, temperature gradients, gravity deflection and assembly loads are excluded. Those could consume the remaining clearance.
 
-## What was verified
+### What was verified
 
 The STEP exporter created **23 named solids** and read all 23 back. It compared every solid's volume against an independent integral of the revolved section, checked centroids and rejected loose faces. Of 253 part pairs, exact axial and radial bounds ruled out positive-volume overlap in 245. OpenCASCADE intersections on the other eight found no positive overlap. Face contact is intentional at the shoulders and winding seats. The test covers the nominal geometry and does not establish assembly access under all tolerances.
 
@@ -78,13 +97,13 @@ Calculations use the isolated linear axisymmetric model, relative permeability 1
 
 The table uses a maximum internal pitch of 0.75 mm. At 1 mm the candidate gives 9.861 and the shared gap 40,688 at (−10, 0) A. The candidate changes by about 0.21% between meshes. All relative linear system residuals are below 3 × 10⁻¹¹. Sharp corners, tapered edges and actual contact reluctance deserve separate refinement. Linear solver residuals measure numerical solution error for the discretised system only.
 
-## Remaining qualification
+### Remaining qualification
 
 1. Define retention, winding leads, alignment inspection, joint contact pressure, axial shim selection and a complete axial tolerance chain. Check assembly order, tool clearances and accessible edge radii.
 2. Specify insulation, cooling, vacuum boundaries and material grades. Evaluate thermal growth, deflection, contact stresses, transient eddy currents and fastening features outside the axisymmetric approximation.
 3. Verify nonlinear magnetic behaviour for both polarities and real joints, including the middle section. Rebuild the complete field and optimise currents for the new geometry before comparing beam transmission, specimen convergence, RMS and D95. Existing probe figures apply only to the installed geometry.
 
-## Reproduction
+### Reproduction
 
 Run the [generator](../../tools/nanoprobe_total_field/condenser_mechanics.py) from the project root. The destination must be new. It uses the main Python environment with Gmsh, runs on CPU and leaves the operating files untouched.
 

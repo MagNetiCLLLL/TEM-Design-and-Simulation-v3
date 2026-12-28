@@ -2,22 +2,43 @@
 from copy import deepcopy
 import hashlib
 import json
+from pathlib import Path
 
 import numpy as np
 from scipy.interpolate import CubicSpline
 
 from temsim.fem.window_study import WindowStudy, _number
 from temsim.fem.condenser_study import study
+from temsim.paths import project_root
 from temsim.physics.condenser_geometry_study import Pack, mesh_axes, solve_pair_maps
-from temsim.physics.hard_edge_lens import window_mask, window_support
+from temsim.physics.hard_edge_lens import decay_length_mm, window_mask, window_support
+
+
+def dual_gap_configuration(path=None):
+    """Return signed C1/C2 drives and optional absolute downstream winding currents."""
+    path = project_root() / "configs/physics/dual_gap.json" if path is None else Path(path)
+    config = json.loads(path.read_text(encoding="utf-8"))
+    if (not isinstance(config, dict) or config.get("schema") != "c12-dual-gap-v1"
+            or config.keys() - {"schema", "current_A", "relay_current_A"}
+            or not isinstance(config.get("relay_current_A", {}), dict)
+            or not isinstance(config.get("current_A"), dict) or set(config["current_A"]) != {"C1", "C2"}):
+        raise ValueError("Invalid dual-gap condenser drive configuration")
+    pair = {name: _number(value) for name, value in config["current_A"].items()}
+    relay = {key: _number(value) for key, value in config.get("relay_current_A", {}).items()}
+    return pair, relay
+
+
+def dual_gap_currents():
+    """Signed B drives at the standard 0.5 mm mesh, independent of the Tecnai preset."""
+    return dual_gap_configuration()[0]
 
 
 class SplitCondenser:
     """Keep both gaps in each 1 A solve so mutual magnetic coupling survives."""
 
-    def __init__(self, profile, table, *, pitch_mm=1., return_plate=True):
-        if not isinstance(return_plate, bool) or not .25 <= _number(pitch_mm) <= 2.:
-            raise ValueError("Choose a boolean return flag and a mesh pitch between 0.25 and 2 mm")
+    def __init__(self, profile, table, *, pitch_mm=1., return_plate=True, retain_native=False):
+        if not isinstance(return_plate, bool) or not .5 <= _number(pitch_mm) <= 2.:
+            raise ValueError("Choose a boolean return flag and a mesh pitch between 0.5 and 2 mm")
         verified = WindowStudy(profile, table)
         data = study(profile, meshes=())
         sections = data["sections_local_zr_mm"]
@@ -25,13 +46,19 @@ class SplitCondenser:
         axes = mesh_axes(sections, packs, pitch_mm, 170.)
         section = sections["split_return" if return_plate else "split"]
         maps = solve_pair_maps(axes, section, packs, data["relative_permeability"])
+        if retain_native:
+            self.native_maps = maps
         self.z = table["z_m"].copy()
         self.r = table["radii_m"].copy()
         self.shape = table["polar_field_T"].shape
         origin = data["exit_mm"]
         edge = profile["refinement"]["hard_edge"]
-        bounds = np.asarray(data["window_mm"]) + origin
         gaps = np.array(data["trial_gaps_local_mm"]) + origin
+        # Only the outer edges are tapered. Both responses span the FULL
+        # cartridge, including each other's gap and the shared return.
+        radii = [min(r for _, r in section[k]) for k in ("pole1_entry", "pole2_exit")]
+        lengths = [decay_length_mm(r, edge["residual_fraction"]) for r in radii]
+        bounds = np.array([gaps[0, 0] - lengths[0], gaps[-1, 1] + lengths[1]])
         window = dict(source="split C1/C2", gap_from_tip_mm=[gaps[0, 0], gaps[-1, 1]],
                       window_from_tip_mm=bounds.tolist())
         mask = window_mask(self.z, [window], edge["shield_planes_from_tip_mm"], edge["edge_smoothing_mm"])
@@ -70,7 +97,8 @@ class SplitCondenser:
             field[..., 2] = bz[..., None]
             self.units.append(field)
             peaks.append(float(1000*self.z[lo+np.argmax(abs(bz[:, 0]))]))
-        self.meta = dict(schema="split-condenser-v1",
+        self.meta = dict(schema="split-condenser-v2", gaps_from_tip_mm=gaps.tolist(),
+                         bore_radii_mm=radii,
                          scope="Isolated linear C1/C2 design with installed downstream magnetic responses",
                          return_plate=return_plate, pitch_mm=pitch_mm, section_local_zr_mm=section,
                          packs_mm=data["packs_mm"], relative_permeability=data["relative_permeability"],

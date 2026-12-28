@@ -51,7 +51,7 @@ class FEMDefaultTests(unittest.TestCase):
         page = self.page
         page.start()
         self.finish_load()
-        self.assertIn("Normal halo", page.working_point.currentText())
+        self.assertIn("B · Dual-gap", page.working_point.currentText())
         self.assertIsNone(page.trial_directory)
         self.assertIsNone(page.result)
         self.assertIsNone(page.ray_paths)
@@ -60,21 +60,27 @@ class FEMDefaultTests(unittest.TestCase):
         self.assertFalse(page.tem_camera.isEnabled())
         self.launch.assert_called_once()
         args = self.launch.call_args.args[1]
-        self.assertEqual(args[3:], ["--profile", str(default_fem_profile()), *normal_default.options()])
+        self.assertEqual(args[3:], ["--profile", str(default_fem_profile()), *normal_default.dual_gap_options()])
         directory = page._trial[0]
         self.assertTrue(directory.is_relative_to(self.cache))
-        make_trace(directory, page.profile)
+        make_trace(directory, page.profile, dual_gap=True)
         page._finished(0, QProcess.NormalExit)
         self.assertEqual(page.trial_directory, directory, page.status.text())
         self.assertEqual(page.projector.inputs[-1], directory)
         self.proposal.assert_called_with(directory / "proposal.json")
         result = page.result
         self.assertEqual(result["emitted"], 100_000)
-        for item in ("Retraced", "Normal halo", "100 µm C2", "angular_quadrature", "seed 1249",
+        drives = result["illumination"]["lenses_A"]
+        for item in ("Retraced", "B · Dual-gap", f"C1 {drives['C1']:+.8g} A", f"C2 {drives['C2']:+.8g} A",
+                     "Normal B relay", "100 µm C2", "angular_quadrature", "seed 1249",
                      "100,000 emitted", f"{result['gun_exit']:,} at gun exit",
                      f"{result['C2_transmitted']:,} through C2", f"{result['sample']:,} at specimen",
                      f"{result['sample_nA'] * 1000:.6g} pA weighted", "4 crossovers"):
             self.assertIn(item, page.status.text())
+        self.assertNotIn("Normal halo", page.status.text())
+        for key in ("qpolx", "probe_hp2_hexapole"):
+            value = result["illumination"]["current_A"][key]
+            self.assertIn(f"{key}  {value:+.10g}", page.status.toolTip())
         runs = result["source_sampling"]["runs"]
         self.assertIn(f"{len(runs)} batches", page.status.text())
         for row in runs:
@@ -94,6 +100,15 @@ class FEMDefaultTests(unittest.TestCase):
         scan = Si110Dialog(page.total_field_manifest, page.profile, page.trial_directory)
         self.addCleanup(scan.close)
         self.assertEqual(scan.arguments(), ["--illumination", str(directory)])
+        self.assertEqual(scan.pixels.currentText(), "Auto · 768 × 768")
+        scan.pixels.setCurrentIndex(scan.pixels.findData(1024))
+        self.assertEqual(scan.arguments(), ["--illumination", str(directory), "--pixels", "1024"])
+        scan.pixels.setCurrentIndex(0)
+        scan.variant.setCurrentIndex(scan.variant.findData("installed"))
+        self.assertEqual(scan.pixels.currentText(), "Auto · 512 × 512")
+        self.assertEqual(scan.arguments(), ["--variant", "installed"])
+        scan.variant.setCurrentIndex(scan.variant.findData("illumination"))
+        self.assertEqual(scan.pixels.currentText(), "Auto · 768 × 768")
         self.assertIn("Reusing", scan.note.text())
         self.assertIn("vacuum probe peak", scan.note.text())
         self.assertNotIn("4,096", scan.note.text())
@@ -109,13 +124,57 @@ class FEMDefaultTests(unittest.TestCase):
             page.retrace.click()
             args = launch.call_args.args[1]
             self.assertTrue(args[1].endswith("illumination.py"))
-            self.assertEqual(args[3:], ["--profile", str(default_fem_profile()), *normal_default.options()])
+            self.assertEqual(args[3:], ["--profile", str(default_fem_profile()), *normal_default.dual_gap_options()])
             self.assertNotEqual(page._trial[0], directory)
             with patch.object(normal_default, "verify", side_effect=ValueError("wrong current")) as verify:
                 page._finished(0, QProcess.NormalExit)
             verify.assert_called_once()
             self.assertIn("wrong current", page.status.text())
             self.assertEqual(page.trial_directory, directory)
+
+    def test_named_tecnai_cartridge_runs_a_new_trace_and_restores_dual_gap(self):
+        page = self.page
+        page.working_point.setCurrentIndex(page.working_point.findData(normal_default.DESIGN))
+        self.finish_load()
+        self.assertIn("tecnai\u6781\u9774", page.working_point.currentText())
+        self.assertIsNone(page.result)
+        self.assertEqual(page._trial[2], normal_default.options())
+        directory = page._trial[0]
+        make_trace(directory, page.profile)
+        page._finished(0, QProcess.NormalExit)
+        self.assertEqual(page.result["illumination"]["geometry"], "installed")
+        self.assertIn("tecnai\u6781\u9774", page.status.text())
+        scan = Si110Dialog(page.total_field_manifest, page.profile, directory)
+        self.addCleanup(scan.close)
+        self.assertEqual(scan.pixels.currentText(), "Auto · 512 × 512")
+        self.assertEqual(scan.arguments(), ["--illumination", str(directory)])
+        page.restore.click()
+        self.finish_load()
+        self.assertIsNone(page.result)
+        self.assertNotEqual(directory, page._trial[0])
+        self.assertEqual(page._trial[2], normal_default.dual_gap_options())
+        make_trace(page._trial[0], page.profile)
+        page._finished(0, QProcess.NormalExit)
+        self.assertIsNone(page.result)
+        self.assertIn("Dual-gap", page.status.text())
+
+    def test_apply_mode_updates_the_reference_only_after_success(self):
+        page = self.page
+        page.start()
+        self.finish_load()
+        folder = page._trial[0]
+        make_trace(folder, page.profile, dual_gap=True)
+        page._finished(0, QProcess.NormalExit)
+        page._run_illumination(normal_default.MODE, normal_default.options())
+        page._finished(1, QProcess.CrashExit)
+        self.assertIn("B · Dual-gap", page.working_point.currentText())
+        self.assertEqual(page.trial_directory, folder)
+        page._run_illumination(normal_default.MODE, normal_default.options())
+        make_trace(page._trial[0], page.profile)
+        page._finished(0, QProcess.NormalExit)
+        self.assertEqual(page.working_point.currentData(), normal_default.DESIGN)
+        self.assertEqual(self.launch.call_count, 3)
+        self.assertIsNone(page._trial)
 
     def test_legacy_replay_cannot_override_the_default_and_failed_launch_allows_retry(self):
         page = self.page
@@ -137,14 +196,14 @@ class FEMDefaultTests(unittest.TestCase):
         self.finish_load()
         self.assertEqual(mode.currentData(), normal_default.MODE)
         self.assertIsNone(page.trial_directory)
-        self.assertEqual(page._trial_options, (normal_default.MODE, normal_default.options()))
+        self.assertEqual(page._trial_options, (normal_default.MODE, normal_default.dual_gap_options()))
         first = page._trial[0]
         page._finished(1, QProcess.CrashExit)
         self.assertIn("failed", page.status.text())
         self.assertTrue(page.retrace.isEnabled())
         page.retrace.click()
         self.assertNotEqual(page._trial[0], first)
-        self.assertEqual(page._trial[1:], (normal_default.MODE, normal_default.options()))
+        self.assertEqual(page._trial[1:], (normal_default.MODE, normal_default.dual_gap_options()))
         self.assertIsNone(page.result)
         self.assertIsNone(page.trial_directory)
         self.assertIsNone(page.projector.inputs)
@@ -207,6 +266,18 @@ class FEMDefaultTests(unittest.TestCase):
                 page.rebuild.click()
             self.assertEqual(show.call_count, 1)
             self.assertIn("invalid excitation", page.status.text())
+
+    def test_invalid_B_settings_stop_before_launch_and_leave_tecnai_available(self):
+        page = self.page
+        with patch.object(normal_default, "dual_gap_drives", side_effect=ValueError("bad B relay")):
+            page.start()
+            self.finish_load()
+            self.launch.assert_not_called()
+            self.assertIn("bad B relay", page.status.text())
+            page.working_point.setCurrentIndex(page.working_point.findData(normal_default.DESIGN))
+            self.finish_load()
+            self.launch.assert_called_once()
+            self.assertEqual(page._trial[2], normal_default.options())
 
     def test_bad_inputs_never_launch_or_show_archived_trajectories(self):
         with patch.object(normal_default, "settings", side_effect=ValueError("bad settings")):

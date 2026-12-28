@@ -15,6 +15,9 @@ COPYRIGHT -text
 *.png binary
 docs/mechanical/*.step binary
 docs/mechanical/instrument/*.step binary
+docs/nanoprobe/data/dual_gap/*.step binary
+docs/nanoprobe/data/dual_normal/**/*.json -text
+docs/nanoprobe/data/dual_normal/*.json -text
 # Preserve exact bytes for records referenced by SHA-256 in the simulation reports.
 docs/nanoprobe/data/**/proposal.json -text
 docs/nanoprobe/data/**/result.json -text

@@ -37,8 +37,13 @@ class Si110Dialog(QDialog):
         header = QHBoxLayout()
         layout.addLayout(header)
         self.variant = WheelSafeComboBox()
+        self._trial_pixels = None
         if trial and (trial / "landings.npz").is_file():
             self.variant.addItem("Current illumination trial · reuse arrivals", "illumination")
+            try:
+                self._trial_pixels = normal_default.haadf_pixels(load_profile(trial / "result.json"))
+            except (OSError, ValueError):
+                pass  # The worker validates the complete trial before using any arrivals.
         if manifest.with_name("plate-design.json").is_file():
             if profile["c2_aperture_um"] >= 60:
                 self.variant.addItem("Relay · 60 µm C2 · full bandwidth", "neither")
@@ -88,10 +93,19 @@ class Si110Dialog(QDialog):
         self.material = ProjectorModelBox(projector_model)
         self.material.currentIndexChanged.connect(self._reset)
         model.addWidget(QLabel("Projector"))
-        model.addWidget(self.material)
+        model.addWidget(self.material, 1)
+        self.pixels = WheelSafeComboBox()
+        self.pixels.setAccessibleName("Si [110] wave grid")
+        self.pixels.setToolTip("Square multislice grid at 4 pm pitch. The scan still has 17 × 17 positions.")
+        self.pixels.addItem("Auto", None)
+        for size in sorted({512, normal_default.DUAL_GAP_HAADF_PIXELS, 1024, 1536}):
+            self.pixels.addItem(f"{size} × {size}", size)
+        self.pixels.currentIndexChanged.connect(self._reset)
+        model.addWidget(QLabel("Wave grid"))
+        model.addWidget(self.pixels)
         self.note = QLabel()
         self.note.setWordWrap(True)
-        model.addWidget(self.note, 1)
+        layout.addWidget(self.note)
         self.picture = QLabel()
         self.picture.setAlignment(Qt.AlignCenter)
         self.picture.setMinimumHeight(310)
@@ -124,10 +138,13 @@ class Si110Dialog(QDialog):
         if model != "linear":
             self.status.setText(self.material.notice())
         variant = self.variant.currentData()
+        auto = self._trial_pixels if variant == "illumination" else normal_default.haadf_pixels({})
+        self.pixels.setItemText(0, f"Auto · {auto} × {auto}" if auto else "Auto")
+        self._grid_size = self.pixels.currentData() or auto
         source = ("Reusing the saved specimen arrivals." if variant in ("illumination", "archived")
                   else "New traces use 4,096 launches.")
         if variant == "illumination":
-            source += " Normal uses the vacuum probe peak as the scan origin before scattering."
+            source += " Fixed Normal presets use the vacuum probe peak as the scan origin before scattering."
         self.note.setText("17 × 17 static Si · elastic multislice · Poisson arrivals · ideal HAADF. "
                           "The projector is calibrated in diffraction mode at the annulus. "
                           f"{source} Broad probes may exceed the wave grid.")
@@ -150,10 +167,11 @@ class Si110Dialog(QDialog):
             aperture = next((2000*s["radius_mm"] for s in projection["geometry"]["stops"]
                              if s["key"] == "objective_aperture"), 0.)
             if (hashlib.sha256(png.read_bytes()).hexdigest() != meta["plot_sha256"]
+                    or (self._grid_size is not None and self._grid_size != meta["pixels"])
                     or self.length.value() != projection["calibration"]["target"]
                     or self.dwell.value() != meta["dwell_us"] or self.seed.value() != meta["shot_seed"]
                     or abs(self.objective.value()-aperture)>1.e-7):
-                raise ValueError("Plot or detector settings differ from the stored counts")
+                raise ValueError("Plot, wave grid or detector settings differ from the stored counts")
             if (meta["reference"] != reference(self.profile)
                     or meta["variant"] != ("both" if selected == "archived" else selected)):
                 raise ValueError("The scan belongs to another FEM design")
@@ -203,8 +221,11 @@ class Si110Dialog(QDialog):
             self.status.setText(f"Could not display this scan. {exc}")
 
     def _detector_args(self):
-        return [arg for _, widget, flag, default in self.parameters if widget.value() != default
-                for arg in (flag, str(widget.value()))] + self.material.arguments()
+        args = [arg for _, widget, flag, default in self.parameters if widget.value() != default
+                for arg in (flag, str(widget.value()))]
+        if self.pixels.currentData() is not None:
+            args += ["--pixels", str(self.pixels.currentData())]
+        return args + self.material.arguments()
 
     def arguments(self):
         variant = self.variant.currentData()
@@ -226,6 +247,7 @@ class Si110Dialog(QDialog):
         self.run.setEnabled(False)
         self.variant.setEnabled(False)
         self.material.setEnabled(False)
+        self.pixels.setEnabled(False)
         for _, field, _, _ in self.parameters:
             field.setEnabled(False)
         self.close_button.setText("Cancel and close")
@@ -251,6 +273,7 @@ class Si110Dialog(QDialog):
         self.run.setEnabled(True)
         self.variant.setEnabled(True)
         self.material.setEnabled(True)
+        self.pixels.setEnabled(True)
         for _, field, _, _ in self.parameters:
             field.setEnabled(True)
         self.close_button.setText("Close")

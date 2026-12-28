@@ -217,6 +217,7 @@ def main(argv=None):
     parser.add_argument("output", type=Path)
     parser.add_argument("--profile", type=Path, default=default_fem_profile())
     variants = parser.add_mutually_exclusive_group()
+    variants.add_argument("--tecnai", action="store_true", help="Select the previous single-gap Normal insert")
     variants.add_argument("--legacy-reference", action="store_true",
                           help="Use the original excitation and paired archive unless --angular is given")
     variants.add_argument("--relay", type=Path)
@@ -226,6 +227,8 @@ def main(argv=None):
     parser.add_argument("--seed", type=int)
     parser.add_argument("--gun-cache", type=Path, help="Create or verify a gun exit .npz for this launch")
     args = parser.parse_args(argv)
+    if args.tecnai and not normal_default.is_reference_profile(args.profile):
+        parser.error("--tecnai requires the standard Normal profile")
     if args.output.exists():
         raise FileExistsError(args.output)
     limit_worker()
@@ -235,15 +238,20 @@ def main(argv=None):
     if (not args.legacy_reference and not args.column_trial and normal_default.is_reference_profile(args.profile)
             and (args.relay is None or args.relay.resolve() == normal_default.relay_path().resolve())):
         if __package__:
-            from .illumination import run_normal
+            from .illumination import run_normal, run_dual_gap
         else:
-            from illumination import run_normal
+            from illumination import run_normal, run_dual_gap
+        launch = run_normal if args.tecnai or args.relay else run_dual_gap
         trial = normal_default.load_relay(profile, normal_default.relay_path())
         with TemporaryDirectory(prefix="temsim-normal-") as folder:
-            data = run_normal(Path(folder), args.profile,
+            data = launch(Path(folder), args.profile,
                               count=normal_default.COUNT if args.count is None else args.count,
                               seed=normal_default.SEED if args.seed is None else args.seed,
                               gun_cache=args.gun_cache)
+            # The B relay may override the installed Normal corrector and lens drives.
+            if launch is run_dual_gap:
+                drives = data["illumination"]["current_A"]
+                trial["current_A"] = {key: drives[key] for key in trial["current_A"]}
             # This entry point exports a single statistics file, without the landing archive.
             data.pop("landings_sha256", None)
     else:

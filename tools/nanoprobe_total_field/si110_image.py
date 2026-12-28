@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -107,8 +108,13 @@ def main(argv=None):
     parser.add_argument("--seed", type=int)
     parser.add_argument("--count", type=int)
     parser.add_argument("--samples", type=int, default=17)
-    parser.add_argument("--pixels", type=int, default=512)
+    parser.add_argument("--pixels", type=int,
+                        help=f"Even grid size. Defaults to {normal_default.DUAL_GAP_HAADF_PIXELS} for the "
+                             "dual-gap condenser and 512 for other columns.")
     parser.add_argument("--bins", type=int, default=3)
+    parser.add_argument("--multislice", choices=("cpu-fp32", "cpu-fp64", "cuda-fp64"),
+                        help="Dual-gap scans default to cpu-fp64. Other columns keep cpu-fp32. "
+                             "Both FP64 paths check each mode against native CPU abTEM.")
     parser.add_argument("--dwell-us", type=float, default=1000.)
     parser.add_argument("--shot-seed", type=int, default=4721)
     parser.add_argument("--register-peak", action=argparse.BooleanOptionalAction,
@@ -122,6 +128,7 @@ def main(argv=None):
     parser.add_argument("--trace", type=Path, help="Reuse a matching hybrid_probe output directory")
     parser.add_argument("--archived", action="store_true", help="Use verified run711 arrivals from 100,000 launches")
     parser.add_argument("--illumination", type=Path, help="Use the actual arrivals from a completed illumination trial")
+    parser.add_argument("--tecnai", action="store_true", help="Trace the previous single-gap Normal insert")
     parser.add_argument("--variant", choices=["both", "slit", "plate", "neither", "installed"])
     args = parser.parse_args(argv)
     optics = projector_options(parser, args)
@@ -134,6 +141,8 @@ def main(argv=None):
         parser.error("Saved arrivals already specify their source sampling")
     normal = (not (args.illumination or args.variant or args.trace or args.archived)
               and normal_default.is_reference_profile(args.profile))
+    if args.tecnai and not normal:
+        parser.error("--tecnai requires a fresh standard Normal trace")
     if normal:
         args.illumination = args.output / "illumination"
     if args.count is None:
@@ -142,6 +151,7 @@ def main(argv=None):
     args.variant = "illumination" if args.illumination else (args.variant or "both")
     if args.aperture_um is not None and (args.variant != "neither" or args.trace):
         parser.error("A C2 insert requires a fresh --variant neither trace")
+    devices = os.getenv("CUDA_VISIBLE_DEVICES")
     limit_worker()
     profile = load_profile(args.profile)
     validate_active_fem_profile(profile)
@@ -150,10 +160,11 @@ def main(argv=None):
     if args.illumination:
         if normal:
             if __package__:
-                from .illumination import run_normal
+                from .illumination import run_normal, run_dual_gap
             else:
-                from illumination import run_normal
-            run_normal(args.illumination, args.profile, count=args.count, seed=args.seed, gun_cache=args.gun_cache)
+                from illumination import run_normal, run_dual_gap
+            launch = run_normal if args.tecnai else run_dual_gap
+            launch(args.illumination, args.profile, count=args.count, seed=args.seed, gun_cache=args.gun_cache)
         report, rays = trial_trace(args.illumination, profile)
     elif args.trace or args.archived:
         if args.archived:
@@ -200,8 +211,17 @@ def main(argv=None):
     if not np.isclose(tracer.sample_bz_t, float(rays["axial_field_T"]), rtol=1.e-6, atol=1.e-9):
         raise ValueError("The specimen objective field differs across the handoff")
     register = normal_default.matches_relay(report, profile) if args.register_peak is None else args.register_peak
-    modes = exit_modes(rays, _si110, samples=args.samples, bins=args.bins, pixels=args.pixels,
-                       register_peak=register)
+    dual_gap = (report.get("illumination") or {}).get("geometry") == normal_default.DUAL_GAP
+    multislice = args.multislice or ("cpu-fp64" if dual_gap else "cpu-fp32")
+    if multislice == "cuda-fp64":
+        # Only the explicitly selected multislice backend uses a GPU.
+        if devices is None:
+            os.environ.pop("CUDA_VISIBLE_DEVICES", None)
+        else:
+            os.environ["CUDA_VISIBLE_DEVICES"] = devices
+    pixels = normal_default.haadf_pixels(report, args.pixels)
+    modes = exit_modes(rays, _si110, samples=args.samples, bins=args.bins, pixels=pixels,
+                       register_peak=register, multislice=multislice)
     axis, arrays, meta = scan_detector(tracer, projection, modes, dwell_us=args.dwell_us,
                                        seed=args.shot_seed, event_folder=out/"channels")
     save_scan(out, axis, arrays, meta, report, tracer)

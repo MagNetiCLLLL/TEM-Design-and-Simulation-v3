@@ -52,19 +52,30 @@ def _used_offsets(mix):
 
 
 def exit_modes(rays, specimen_builder, *, samples=17, bins=3, pixels=512, pitch_nm=.004,
-               register_peak=False):
+               register_peak=False, multislice="cpu-fp32"):
     """Yield a positive probability table [scan y, scan x, outgoing momentum radius].
 
     Optionally reference the incident scan to its combined vacuum peak.
     The default preserves the historical geometric-centroid reference.
     """
     import abtem
+    if multislice not in ("cpu-fp32", "cpu-fp64", "cuda-fp64"):
+        raise ValueError("Unknown Si [110] multislice backend")
+    fp64 = multislice != "cpu-fp32"
+    xp = np
+    if multislice == "cuda-fp64":
+        import cupy as xp
     modes, atoms, thickness, axis, step, total, metrics = _scan_source(
         rays, specimen_builder, samples, bins, pixels, pitch_nm, register_peak=register_peak)
     shift_extent = np.max(np.abs(metrics["scan_registration"]["applied_shift_xy_nm"])) if register_peak else 0.
+    if fp64:
+        checks = []
+        metrics = dict(metrics, multislice=dict(backend=multislice, library=xp.__name__,
+                                               version=xp.__version__, cpu_checks=checks))
     squared, labels = radius_groups(pixels)
     for pupil, info, residual, weights, potential, shifts, margin in _mode_grids(
-            modes, atoms, thickness, samples, pixels, pitch_nm, step, shift_extent_nm=shift_extent):
+            modes, atoms, thickness, samples, pixels, pitch_nm, step, shift_extent_nm=shift_extent,
+            double_precision=fp64):
         mix = translation_matrix(samples, margin, residual, weights, step)
         # Empty columns are padding only. No small-weight threshold is used.
         used = _used_offsets(mix)
@@ -74,8 +85,14 @@ def exit_modes(rays, specimen_builder, *, samples=17, bins=3, pixels=512, pitch_
         # Keep the tiny out-of-band tail in the missing-flux budget.
         raster = None
         offset = 0
-        for pattern, cutoff in _exit_patterns(pupil, info["energy_eV"], potential, pitch_nm, shifts,
-                                              scan_indices=used):
+        if fp64:
+            from .si110_fp64 import fp64_patterns
+            patterns = fp64_patterns(pupil, info["energy_eV"], potential, pitch_nm, shifts, used,
+                                     xp=xp, checks=checks)
+        else:
+            patterns = _exit_patterns(pupil, info["energy_eV"], potential, pitch_nm, shifts,
+                                      scan_indices=used)
+        for pattern, cutoff in patterns:
             ax, ay = pattern.angular_sampling
             if not pattern.fftshift or not np.isclose(ax, ay) or pattern.shape[-2:] != (pixels, pixels):
                 raise ValueError("Need centred square diffraction samples on a common angular grid")

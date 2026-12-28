@@ -29,6 +29,7 @@ class NormalDefaultWaveTests(unittest.TestCase):
             end=np.column_stack((positions, slopes)), axial_field_T=np.array(0.))
         geom = worker.nw.geometric_spot(self.rays["end"], self.rays["current_uA"], self.rays["parent_ids"])
         self.report = dict(sample=len(z), emitted=len(z), geometric_probe=geom, sample_z_mm=1600.,
+                           illumination={"geometry": worker.normal_default.DUAL_GAP},
                            field_sha256="test-field", source_sha256="test-source", source_sampling={"test": True})
 
     def test_missing_entrance_and_mismatched_specimen_geometry_are_rejected(self):
@@ -58,6 +59,7 @@ class NormalDefaultWaveTests(unittest.TestCase):
             with redirect_stdout(StringIO()):
                 row = worker.solve(directory, output, bins=16)
             self.assertEqual(row, worker.load_profile(output/"report.json"))
+            self.assertEqual(row["geometry"], worker.normal_default.DUAL_GAP)
             self.assertEqual(row["wave_sha256"], worker.nw._sha(output/"wave.npz"))
             with np.load(output/"wave.npz") as data:
                 self.assertEqual(int(data["modes"]), 16)

@@ -45,9 +45,9 @@ class FEMExcitationDialog(QDialog):
         form.addRow("Gun lens voltage (kV, from tip)", self.gun_lens)
         layout.addLayout(form)
         if profile is None:
-            scope = QLabel("Starting from the configured Normal halo currents. Rebuilding creates a separate "
-                           "instrument and traces its paired source. To repeat the default sampling and "
-                           "current measurement, cancel and use Retrace.")
+            scope = QLabel("Rebuild uses the original shared-gap instrument and configured Normal halo currents. "
+                           "It creates a separate instrument and traces its paired source. To solve the dual-gap "
+                           "insert with the default sampling, cancel and use Retrace with B selected.")
         else:
             scope = QLabel("Particle tracking stops at the specimen. Currents in downstream lenses enter the "
                            "field solve, but fields confined beyond the specimen cannot affect the displayed probe.")

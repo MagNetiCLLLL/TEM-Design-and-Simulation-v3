@@ -13,6 +13,9 @@ from .relay import NORMAL_GEOMETRY, SCHEMA, reference, trial_currents
 
 MODE = "nano_probe"
 DESIGN = "normal_halo"
+DUAL_GAP = "split_return"
+DUAL_PITCH_MM = .5
+DUAL_GAP_HAADF_PIXELS = 768
 COUNT = 100_000
 SEED = 1249
 APERTURE_UM = 100.
@@ -72,6 +75,14 @@ def _configured_trial(profile, data):
                 current_A={k: v for k, v in drives.items() if k not in _FIXED and not k.startswith(_AUXILIARY)})
 
 
+def haadf_pixels(report, requested=None):
+    """At fixed pitch the wider B grid retains the outer specimen arrivals."""
+    if requested is not None:
+        return requested
+    plan = report.get("illumination") or {}
+    return DUAL_GAP_HAADF_PIXELS if plan.get("geometry") == DUAL_GAP else 512
+
+
 def check_scan_source(illumination, folder, meta):
     """Require the scan to use the same arrivals even when C3 data are stored separately."""
     report = load_profile(illumination / "result.json")
@@ -96,8 +107,15 @@ def is_reference_profile(path) -> bool:
 
 
 def options(count=COUNT, seed=SEED) -> list[str]:
+    """Explicitly replay the original, shared-gap Normal operating point."""
     return ["--mode", MODE, "--count", str(count), "--seed", str(seed),
-            "--aperture-um", str(APERTURE_UM), "--relay", str(relay_path())]
+            "--aperture-um", str(APERTURE_UM), "--relay", str(relay_path()), "--tecnai"]
+
+
+def dual_gap_options(count=COUNT, seed=SEED) -> list[str]:
+    """Use the same launches with the dual-gap insert and its own Normal relay."""
+    return ["--mode", MODE, "--count", str(count), "--seed", str(seed),
+            "--aperture-um", str(APERTURE_UM), "--relay", str(relay_path()), "--split-return"]
 
 
 def configured_currents(profile):
@@ -106,15 +124,56 @@ def configured_currents(profile):
     return trial_currents(profile, trial) | {k: data["current_A"][k] for k in _FIXED}
 
 
+def dual_gap_drives(profile, path=None):
+    """Resolve all 18 illumination windings for the B insert on the installed FEM basis."""
+    from .illumination import set_lenses
+    from .split_condenser import dual_gap_configuration
+
+    pair, overrides = dual_gap_configuration(path)
+    currents = configured_currents(profile)
+    allowed = currents.keys() - set(_FIXED)
+    if not overrides.keys() <= allowed:
+        raise ValueError(f"Invalid dual-gap relay windings: {sorted(overrides.keys() - allowed)}")
+    # Even when the new value equals a default, a series circuit must be specified as a unit.
+    objective = {key for key in allowed if key.startswith("objective_lens/")}
+    if overrides.keys() & objective and not objective <= overrides.keys():
+        raise ValueError("Provide both series windings of the objective lens in the B relay")
+    validate_objective_currents(overrides)
+    return set_lenses(currents | overrides, pair)
+
+
+def dual_gap_settings(profile, path=None):
+    """Include the fixed scan and projector windings for full instrument readout."""
+    return dict(schema="fem-dual-gap-settings-v1", current_A=profile["current_A"] | dual_gap_drives(profile, path),
+                **{key: profile[key] for key in APERTURE_ELECTRODES})
+
+
+def check_dual_gap(plan):
+    """Reject a missing return, wrong mesh or incomplete pair of unit responses."""
+    spec = plan.get("split")
+    if (plan.get("geometry") != DUAL_GAP or not isinstance(spec, dict)
+            or spec.get("schema") != "split-condenser-v2"
+            or spec.get("return_plate") is not True or spec.get("pitch_mm") != DUAL_PITCH_MM
+            or not isinstance(spec.get("section_local_zr_mm"), dict)
+            or "midplate" not in spec["section_local_zr_mm"]
+            or not isinstance(spec.get("basis_sha256"), list) or len(spec["basis_sha256"]) != 2
+            or not all(isinstance(h, str) and len(h) == 64 for h in spec["basis_sha256"])
+            or spec["basis_sha256"][0] == spec["basis_sha256"][1]):
+        raise ValueError("Dual-gap Normal requires both FEM unit fields and the central magnetic return")
+
+
 def matches_relay(report, profile):
-    """Recognize the installed Normal drives independently of the output path and seed."""
+    """Recognize either fixed Normal drive set independently of the output path and seed."""
     plan = report.get("illumination", {})
-    if (plan.get("mode") != MODE or plan.get("geometry") != "installed"
+    if (plan.get("mode") != MODE or plan.get("geometry") not in ("installed", DUAL_GAP)
             or plan.get("foil_diameter_um") != APERTURE_UM or plan.get("round_only")
             or plan.get("reference") != reference(profile)):
         return False
     try:
-        return plan.get("current_A") == configured_currents(profile)
+        if plan["geometry"] == DUAL_GAP:
+            check_dual_gap(plan)
+            return plan.get("current_A") == dual_gap_drives(profile)
+        return plan.get("split") is None and plan.get("current_A") == configured_currents(profile)
     except (KeyError, OSError, ValueError):
         # An explicitly selected alternative may have different hardware or no Normal settings.
         return False
@@ -140,7 +199,7 @@ def launch_records(profile):
     return np.concatenate(weights), np.concatenate(parents)
 
 
-def verify(directory, profile):
+def verify(directory, profile, *, dual_gap=False):
     """Validate one trace against its own source, field, trajectories and measurements."""
     from temsim.physics.fem_source_sampling import angular_budgets, landing_metrics
     from .illumination import read_lenses
@@ -149,11 +208,17 @@ def verify(directory, profile):
     directory = Path(directory)
     plan = load_profile(directory / "proposal.json")
     report = load_profile(directory / "result.json")
-    currents = configured_currents(profile)
-    expected = dict(schema="fem-illumination-v1", mode=MODE, geometry="installed",
+    if dual_gap is None:  # Derived measurements follow their verified parent illumination.
+        dual_gap = plan.get("geometry") == DUAL_GAP
+    if dual_gap:
+        check_dual_gap(plan)
+    currents = dual_gap_drives(profile) if dual_gap else configured_currents(profile)
+    expected = dict(schema="fem-illumination-v1", mode=MODE, geometry=DUAL_GAP if dual_gap else "installed",
                     reference=reference(profile), count=COUNT, seed=SEED, foil_diameter_um=APERTURE_UM,
                     current_A=currents, lenses_A=read_lenses(currents), round_only=False,
-                    split=None, focus_calibration=None)
+                    focus_calibration=None)
+    if not dual_gap:
+        expected["split"] = None
     if (any(plan.get(key) != value for key, value in expected.items())
             or report.get("illumination") != plan or not plan.get("field_sha256")
             or report.get("field_sha256") != plan["field_sha256"]):
@@ -208,7 +273,10 @@ def verify(directory, profile):
                 or not np.isin(reached, ids).all()):
             raise ValueError("Default Normal display paths belong to a different trace")
     column = report["relative_crossovers"]
-    if (report["gun_crossovers"]["status"] != "PASS" or column["status"] != "PASS"
+    if report["gun_crossovers"]["status"] != "PASS":
+        raise ValueError("Default Normal gun crossover check failed")
+    # Both calibrated Normal presets require four post-gun crossovers.
+    if (column["status"] != "PASS"
             or sum(len(row["waist_z_mm"]) for row in column["intervals"].values()) != 4):
         raise ValueError("Default Normal crossover check failed")
     return report

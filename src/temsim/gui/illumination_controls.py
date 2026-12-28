@@ -362,7 +362,6 @@ class FEMIlluminationDialog(QDialog):
         from temsim.fem.coupled_condenser import coupled_defaults
         from temsim.fem.illumination import packs, split_defaults
         from temsim.fem.profiles import load_profile
-        from temsim.fem.relay import NORMAL_GEOMETRY, trial_currents
         from temsim.paths import bundled_root
         super().__init__(parent)
         self.mode = mode
@@ -390,36 +389,18 @@ class FEMIlluminationDialog(QDialog):
                     # The worker validates the selected archive before launching any rays.
                     self._fixed_c2[key] = "preset"
         self.relay = None
-        if mode != "micro_probe":
-            for candidate in (bundled_root() / "docs/nanoprobe/data/relay_screen_trial.json",
-                              manifest.with_name("relay-trial.json")):
-                try:
-                    trial_currents(profile, load_profile(candidate))
-                except (OSError, ValueError, KeyError, TypeError):
-                    continue
-                self.relay = candidate
-                break
-            if self.relay:
-                self.design.addItem("Reference geometry with relay trial", "relay")
         self.normal_relays = {}
         self.normal_default = mode == normal_default.MODE and normal_default.is_reference_profile(manifest)
-        if mode == "nano_probe":
-            for key, (label, _) in _FIXED_NORMAL.items():
-                candidate = _normal_relay(key)
-                try:
-                    trial = load_profile(candidate)
-                    trial_currents(profile, trial)
-                except (OSError, ValueError, KeyError, TypeError):
-                    continue
-                if trial.get("normal_geometry") == NORMAL_GEOMETRY:
-                    self.normal_relays[key] = candidate
-                    prefix = "Experimental"
-                    if self.normal_default:
-                        if key == normal_default.DESIGN:
-                            prefix = "Default"
-                        elif key == "normal_sixfold":
-                            prefix = "Previous"
-                    self.design.addItem(f"{prefix} · {label} · 100 µm C2", key)
+        if mode == "nano_probe_large_angle":
+            self._load_relay(profile, manifest)
+        if self.normal_default:
+            try:
+                normal_default.configured_currents(profile)
+            except (OSError, ValueError, KeyError, TypeError):
+                pass  # Keep the default unavailable until the user chooses another design.
+            else:
+                self.normal_relays[normal_default.DESIGN] = normal_default.relay_path()
+                self.design.addItem("Default · Normal halo · 100 µm C2", normal_default.DESIGN)
         self.design.addItem("Experimental split C1/C2 with return", "split")
         if self.normal_default:
             if normal_default.DESIGN in self.normal_relays:
@@ -430,6 +411,11 @@ class FEMIlluminationDialog(QDialog):
         elif mode != "nano_probe":
             self.design.setCurrentIndex(self.design.findData("coupled"))
         layout.addRow("Optical design", self.design)
+        if mode == normal_default.MODE:
+            self.references = QPushButton("Load reference designs…")
+            self.references.setAutoDefault(False)
+            self.references.clicked.connect(lambda: self._load_references(profile, manifest))
+            layout.addRow(self.references)
         self.count = QComboBox()
         self.count.addItems(["1024", "4096", "16384"])
         if mode == "nano_probe_large_angle":
@@ -527,6 +513,41 @@ class FEMIlluminationDialog(QDialog):
         self.c2_override.toggled.connect(self._update)
         self.focus.currentIndexChanged.connect(self._update)
         self._defaults()
+
+    def _load_relay(self, profile, manifest):
+        from temsim.fem.profiles import load_profile
+        from temsim.fem.relay import trial_currents
+        from temsim.paths import bundled_root
+        for candidate in (bundled_root() / "docs/nanoprobe/data/relay_screen_trial.json",
+                          manifest.with_name("relay-trial.json")):
+            try:
+                trial_currents(profile, load_profile(candidate))
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+            self.relay = candidate
+            self.design.addItem("Reference geometry with relay trial", "relay")
+            break
+
+    def _load_references(self, profile, manifest):
+        from temsim.fem.profiles import load_profile
+        from temsim.fem.relay import NORMAL_GEOMETRY, trial_currents
+        self.references.setEnabled(False)
+        before = self.design.count()
+        self._load_relay(profile, manifest)
+        for key, (label, _) in _FIXED_NORMAL.items():
+            if key == normal_default.DESIGN:
+                continue
+            candidate = _normal_relay(key)
+            try:
+                trial = load_profile(candidate)
+                trial_currents(profile, trial)
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+            if trial.get("normal_geometry") == NORMAL_GEOMETRY:
+                self.normal_relays[key] = candidate
+                prefix = "Previous" if self.normal_default and key == "normal_sixfold" else "Experimental"
+                self.design.addItem(f"{prefix} · {label} · 100 µm C2", key)
+        self.references.setText(f"{self.design.count()-before} compatible reference designs loaded")
 
     def _remember_count_edit(self):
         # Preserve a deliberately matched launch set when comparing Normal designs.

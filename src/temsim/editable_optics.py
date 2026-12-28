@@ -90,6 +90,32 @@ def discard_imported_fem_currents(state):
                 row.pop(key, None)
 
 
+def _switch_steering(state, previous):
+    """Leave the first method's preselection edits live. Restore private commands on later switches."""
+    target = state.simulation_mode
+    if previous == target:
+        return
+    profiles = state.simulation_mode_profiles
+    saved = profiles.get(target, {}).get("steering")
+    if previous is None and saved is None:
+        return
+
+    from temsim.editable_steering import exchange_commands
+    from temsim.optics.ac_deflector import create_ac_deflector
+    from temsim.optics.descan_deflector import create_descan_deflector
+    from temsim.optics.electron_gun import create_electron_gun
+    from temsim.physics.scan_calibration import held, restore_held
+
+    outgoing = exchange_commands(state, saved or {}, ac=create_ac_deflector(),
+                                 descan=create_descan_deflector(), gun_factory=create_electron_gun)
+    if previous is not None:
+        profiles[previous]["steering"] = outgoing
+    if saved is not None:
+        del profiles[target]["steering"]
+    if held(state):
+        restore_held(state)
+
+
 def select_optics_mode(state, mode):
     """Enter the normal thin-plane or vacuum-coil executor and keep private edits."""
     from temsim.simulation_modes import switch_mode
@@ -97,6 +123,10 @@ def select_optics_mode(state, mode):
 
     if mode not in ("thin", "coil"):
         raise ValueError("Expected 'thin' or 'coil'")
+    previous = state.simulation_mode if (
+        state.simulation_mode == "ideal_thin" or
+        (state.simulation_mode == "unified" and state.round_lens_field_model == "copper_coil")
+    ) else None
     if mode == "thin":
         # Resolve these before switching, including currently disabled lenses.
         defaults = {lens.key: _initial_plane(lens, _lens(state, lens.key)[1]) for lens in state.lenses
@@ -106,6 +136,7 @@ def select_optics_mode(state, mode):
             set_gaussian_geometry_coupling(state, "fixed_calibration")
             set_round_lens_field_model(state, "gaussian")
         switch_mode(state, "ideal_thin")
+        _switch_steering(state, previous)
         state.thin_lens_planes.update(defaults)
         from temsim.editable_auxiliary import initialize_thin_stations
         initialize_thin_stations(state)
@@ -117,6 +148,7 @@ def select_optics_mode(state, mode):
         switch_mode(state, "unified")
         set_gaussian_geometry_coupling(state, "fixed_calibration")
         set_round_lens_field_model(state, "copper_coil")
+        _switch_steering(state, previous)
         discard_imported_fem_currents(state)
     _reset_caches(state)
 
@@ -200,10 +232,10 @@ def lens_controls(state, lens_key):
     rows = [_winding_controls(part) for part in windings]
     count = sum(row["turns"] for row in rows)
     ampere_turns = math.fsum(c.ampere_turns for c in provider.potential.coils)
-    current = state.ideal_coil_inputs.get(lens_key, {}).get("current_a")
-    if current is None:
-        current = ampere_turns / count
     edits = state.ideal_coil_inputs.get(lens_key, {})
+    # A reverse group changes total NI without changing the series drive.
+    operating = provider.potential.provenance.get("winding_current_definition", {})
+    current = edits.get("current_a", operating.get("current_a", ampere_turns / count))
     source = edits.get("current_source", "Installed winding")
     if edits.get("pack_currents_a"):
         source += " (axial pack currents in A: "+", ".join(map(str,edits["pack_currents_a"]))+")"

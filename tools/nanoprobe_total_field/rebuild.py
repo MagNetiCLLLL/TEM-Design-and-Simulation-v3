@@ -9,7 +9,8 @@ import subprocess
 import sys
 
 from native_paths import ROOT
-from temsim.fem.profiles import (APERTURE_ELECTRODES, default_fem_profile, fem_aperture_openings, fem_gun_lens_voltage_kv,
+from temsim.fem import normal_default
+from temsim.fem.profiles import (APERTURE_ELECTRODES, fem_aperture_openings, fem_gun_lens_voltage_kv,
                                  input_file, load_profile, validate_objective_currents)
 
 
@@ -17,14 +18,24 @@ def prepare_drives(point, settings):
     if isinstance(settings, dict) and "schema" in settings:
         from temsim.fem.relay import trial_currents
         settings = {"current_A": trial_currents(point, settings)}
-    if point.get("format") != "nanoprobe-total-field-v1":
-        raise ValueError("Choose a native total-field working point.")
     if not isinstance(settings, dict) or set(settings) - {"current_A", "gun_lens_voltage_kv", *APERTURE_ELECTRODES}:
         raise ValueError("Use winding currents, the gun-lens voltage and C1/C2/C3 aperture diameters in rebuild settings.")
-    excitation = load_profile(input_file(point, "excitation"))
-    drives = excitation["static_currents_A"]
-    if drives != point["current_A"] or excitation["source_count"] != 100000:
-        raise ValueError("The base winding/source receipt differs from the working point.")
+    if point.get("format") == "fem-rebuild-inputs-v1":
+        config = normal_default.settings()
+        drives = config["current_A"]
+        recipe = load_profile(input_file(point, "geometry_recipe"))["recipe"]
+        if drives.keys() != recipe["sources"].keys():
+            raise ValueError("The configured currents must cover all installed windings.")
+        excitation = dict(mode="Nanoprobe Normal", source_count=normal_default.COUNT, static_currents_A=drives)
+        electrode = normal_default.aperture_request(config)
+    elif point.get("format") == "nanoprobe-total-field-v1":
+        excitation = load_profile(input_file(point, "excitation"))
+        drives = excitation["static_currents_A"]
+        if drives != point["current_A"] or excitation["source_count"] != 100000:
+            raise ValueError("The base winding/source receipt differs from the working point.")
+        electrode = load_profile(input_file(point, "electrodes"))["request"]
+    else:
+        raise ValueError("Choose a native total-field working point or the installed rebuild inputs.")
     overrides = settings.get("current_A", {})
     if not isinstance(overrides, dict) or not set(overrides) <= drives.keys():
         raise ValueError("The current settings include an unknown winding channel.")
@@ -35,7 +46,6 @@ def prepare_drives(point, settings):
             raise ValueError(f"The native zero-scan model requires zero saddle-coil current for {key}.")
         drives[key] = float(current)
     validate_objective_currents(drives)
-    electrode = load_profile(input_file(point, "electrodes"))["request"]
     openings = fem_aperture_openings(electrode, settings)
     for key, value in openings.items():
         excitation[key.replace("_um", "_diameter_um")] = value
@@ -85,7 +95,8 @@ def rebuild(destination, manifest, settings, prepare_only=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
-    parser.add_argument("--profile", type=Path, default=default_fem_profile())
+    parser.add_argument("--profile", type=Path, default=normal_default.rebuild_manifest(),
+                        help="Explicit working point to edit. Defaults to the current config and physical inputs.")
     parser.add_argument("--settings", type=Path, help="JSON signed winding currents and C1/C2/C3 aperture diameters.")
     parser.add_argument("--prepare-only", action="store_true", help="Check geometry, excitation, source and electrode grid without solving.")
     args = parser.parse_args()

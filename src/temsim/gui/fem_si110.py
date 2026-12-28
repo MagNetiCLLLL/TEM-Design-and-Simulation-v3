@@ -126,17 +126,12 @@ class Si110Dialog(QDialog):
         variant = self.variant.currentData()
         source = ("Reusing the saved specimen arrivals." if variant in ("illumination", "archived")
                   else "New traces use 4,096 launches.")
-        default_scan = variant == "illumination" and self.trial == normal_default.preview_dir()
-        if default_scan:
-            source += " The vacuum probe peak defines the scan origin before scattering."
+        if variant == "illumination":
+            source += " Normal uses the vacuum probe peak as the scan origin before scattering."
         self.note.setText("17 × 17 static Si · elastic multislice · Poisson arrivals · ideal HAADF. "
                           "The projector is calibrated in diffraction mode at the annulus. "
                           f"{source} Broad probes may exceed the wave grid.")
-        if default_scan and model == "linear" and not self._detector_args():
-            example = normal_default.scan_dir()
-            if (example / "si110.npz").is_file():
-                self._show(example / "si110.npz", example / "si110.png", "Saved Normal scan")
-        elif variant in ("archived", "neither") and self._detector_args() == self.material.arguments():
+        if variant in ("archived", "neither") and self._detector_args() == self.material.arguments():
             data = bundled_root() / "docs/nanoprobe/data"
             if model != "linear":
                 data = data / "projector_bh" / model

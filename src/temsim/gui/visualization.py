@@ -58,7 +58,7 @@ from temsim.gui.ray_datum_markers import (
 )
 from temsim.gui.ray_curve_item import RayCurveItem
 from temsim.gui.ray_calculation_extent import RayCalculationExtentBar
-from temsim.gui.ray_extent_data import completed_ray_extent
+from temsim.physics.ray_extent_data import completed_ray_extent
 from temsim.gui.accelerator_gap_overlay import AcceleratorGapOverlay
 from temsim.gui.transport_adjustment_readout import TransportAdjustmentReadout
 from temsim.gui.selected_plane_readout import SelectedPlaneReadout

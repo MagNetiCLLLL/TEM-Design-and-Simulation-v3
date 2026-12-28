@@ -8,7 +8,6 @@ from unittest.mock import patch
 
 from temsim.fem import projector
 from temsim.fem.projector_options import check_projector_model, plot_suffix
-from temsim.fem.tem_camera import bundled_illumination
 from tools.nanoprobe_total_field import projector_trace, si110_image, tem_camera
 
 
@@ -16,11 +15,16 @@ class ProjectorWorkerOptionTests(unittest.TestCase):
     def test_each_worker_requests_the_selected_model_without_fallback(self):
         # Stop at the projector and let its failure propagate. No multislice or
         # trajectory results should be saved under a different material model.
+        def parallel_beam(directory, profile):
+            return {"illumination": {"mode": "micro_probe"}}, {"end": [[0.] * 4] * 16, "current_uA": [1.e-9] * 16}
+
+        self.enterContext(patch.object(projector, "trial_trace", parallel_beam))
+        self.enterContext(patch.object(si110_image, "trial_trace", parallel_beam))
         workers = (
-            (projector_trace, projector_trace, "project_bundle", []),
-            (si110_image, si110_image, "solve_projector", ["--illumination", str(bundled_illumination())]),
-            (tem_camera, projector, "solve_projector", ["--mode", "diffraction"]),
-            (tem_camera, projector, "solve_projector", ["--mode", "imaging"]),
+            (projector_trace, projector_trace, "project_bundle", ["--reference"]),
+            (si110_image, si110_image, "solve_projector", ["--illumination", "trial"]),
+            (tem_camera, projector, "solve_projector", ["--mode", "diffraction", "--illumination", "trial"]),
+            (tem_camera, projector, "solve_projector", ["--mode", "imaging", "--illumination", "trial"]),
         )
         for worker, module, name, args in workers:
             for enabled, compact in ((False, False), (False, True), (True, False), (True, True)):

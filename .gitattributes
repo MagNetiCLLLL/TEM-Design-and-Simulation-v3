@@ -1,5 +1,8 @@
 configs/operating_modes/** -text
 configs/physics/*.json -text
+configs/physics/fem_inputs/*.json -text
+# The specimen checksum is computed from the exact working-tree bytes.
+configs/specimens/Si.cif -text
 configs/materials/** -text
 configs/instruments/** -text
 licenses/** -text

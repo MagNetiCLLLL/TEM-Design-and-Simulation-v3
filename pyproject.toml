@@ -75,23 +75,8 @@ bdist_wheel = "temsim._build.FreshWheel"
 "share/tem-design-simulation-v3/docs/mechanical/qualification" = ["docs/mechanical/qualification/*.csv", "docs/mechanical/qualification/*.gz", "docs/mechanical/qualification/README.md"]
 "share/tem-design-simulation-v3/docs/nanoprobe" = ["docs/nanoprobe/*.md", "docs/nanoprobe/*.png"]
 "share/tem-design-simulation-v3/docs/nanoprobe/data" = ["docs/nanoprobe/data/*.json", "docs/nanoprobe/data/si110_*.npz"]
-# Keep the previous relay selectable. Bundle only the active trace and its counted HAADF preview.
+# Reference designs are opt-in. Active Normal settings ship under configs/physics.
 "share/tem-design-simulation-v3/docs/nanoprobe/data/normal_sixfold" = ["docs/nanoprobe/data/normal_sixfold/relay.json"]
-"share/tem-design-simulation-v3/docs/nanoprobe/data/normal_halo" = ["docs/nanoprobe/data/normal_halo/relay.json"]
-"share/tem-design-simulation-v3/docs/nanoprobe/data/normal_halo/default_100k" = [
-    "docs/nanoprobe/data/normal_halo/default_100k/result.json",
-    "docs/nanoprobe/data/normal_halo/default_100k/paths.npz",
-    "docs/nanoprobe/data/normal_halo/default_100k/landings.npz",
-    "docs/nanoprobe/data/normal_halo/default_100k/proposal.json",
-]
-"share/tem-design-simulation-v3/docs/nanoprobe/data/normal_halo/check_100k/haadf" = [
-    "docs/nanoprobe/data/normal_halo/check_100k/haadf/*.npz",
-    "docs/nanoprobe/data/normal_halo/check_100k/haadf/*.png",
-    "docs/nanoprobe/data/normal_halo/check_100k/haadf/*.json",
-]
-"share/tem-design-simulation-v3/docs/nanoprobe/data/normal_halo/check_100k/haadf/channels" = [
-    "docs/nanoprobe/data/normal_halo/check_100k/haadf/channels/*.npz",
-]
 "share/tem-design-simulation-v3/docs/nanoprobe/data/tem_illumination" = ["docs/nanoprobe/data/tem_illumination/*.*"]
 "share/tem-design-simulation-v3/docs/nanoprobe/data/tem_imaging" = ["docs/nanoprobe/data/tem_imaging/*.*"]
 "share/tem-design-simulation-v3/docs/nanoprobe/data/tem_diffraction" = ["docs/nanoprobe/data/tem_diffraction/*.*"]
@@ -122,6 +107,7 @@ bdist_wheel = "temsim._build.FreshWheel"
 "share/tem-design-simulation-v3/configs/operating_modes/nanoprobe_total_field" = ["configs/operating_modes/nanoprobe_total_field/*.json", "configs/operating_modes/nanoprobe_total_field/pole-piece-*.npz", "configs/operating_modes/nanoprobe_total_field/pole-piece-field.sol", "configs/operating_modes/nanoprobe_total_field/objective-lens-scan-rays-*.npz"]
 "share/tem-design-simulation-v3/configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439" = ["configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/*.csv", "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/*.gz", "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/*.json", "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/*.npz", "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/*.png", "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/*.sol"]
 "share/tem-design-simulation-v3/configs/physics" = ["configs/physics/*.json", "configs/physics/*.toml"]
+"share/tem-design-simulation-v3/configs/physics/fem_inputs" = ["configs/physics/fem_inputs/*.json", "configs/physics/fem_inputs/*.npz"]
 "share/tem-design-simulation-v3/configs/physics/eds" = ["configs/physics/eds/*.json"]
 "share/tem-design-simulation-v3/configs/sources" = ["configs/sources/*.npz", "configs/sources/*.toml"]
 "share/tem-design-simulation-v3/configs/specimen_supports" = ["configs/specimen_supports/*.toml"]

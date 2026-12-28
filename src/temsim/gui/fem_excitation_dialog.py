@@ -15,13 +15,22 @@ from temsim.fem.profiles import (default_fem_profile, fem_aperture_openings, fem
 
 
 class FEMExcitationDialog(QDialog):
-    def __init__(self, profile, parent=None, *, profile_path=None, normal_currents=None):
+    def __init__(self, profile, parent=None, *, profile_path=None):
         super().__init__(parent)
         self.setWindowTitle("FEM excitation and apertures")
         self.resize(680, 620)
         self.settings = None
         layout = QVBoxLayout(self)
-        self.electrodes = load_profile(input_file(profile, "electrodes"))["request"]
+        if profile is None:
+            from temsim.fem import normal_default
+            config = normal_default.settings()
+            self.electrodes = normal_default.aperture_request(config)
+            currents = config["current_A"]
+            excitation = {}
+        else:
+            self.electrodes = load_profile(input_file(profile, "electrodes"))["request"]
+            currents = profile["current_A"]
+            excitation = load_profile(input_file(profile, "excitation"))
         self.openings = {}
         form = QFormLayout()
         for key, diameter in fem_aperture_openings(self.electrodes).items():
@@ -29,19 +38,14 @@ class FEMExcitationDialog(QDialog):
             self.openings[key] = edit
             form.addRow(f"{key[:2].upper()} aperture diameter (µm)", edit)
         self.aperture = self.openings["c1_aperture_um"]
-        excitation = load_profile(input_file(profile, "excitation"))
         self.gun_lens = QLineEdit(repr(fem_gun_lens_voltage_kv(excitation=excitation)))
         self._initial_electrodes = {edit: edit.text() for edit in (*self.openings.values(), self.gun_lens)}
         self.gun_lens.setToolTip("Gun-lens voltage relative to the tip. Thin-lens and ideal-coil "
                                  "settings are independent of this FEM working point.")
         form.addRow("Gun lens voltage (kV, from tip)", self.gun_lens)
         layout.addLayout(form)
-        currents = profile["current_A"]
-        if normal_currents is not None:
-            if not normal_currents.keys() <= currents.keys():
-                raise ValueError("Unknown winding in the Normal excitation")
-            currents = currents | normal_currents
-            scope = QLabel("Starting from the verified Normal halo currents. Rebuilding creates a separate "
+        if profile is None:
+            scope = QLabel("Starting from the configured Normal halo currents. Rebuilding creates a separate "
                            "instrument and traces its paired source. To repeat the default sampling and "
                            "current measurement, cancel and use Retrace.")
         else:
@@ -76,7 +80,7 @@ class FEMExcitationDialog(QDialog):
         self.trial_button.setToolTip("No relay-trial.json was found beside this working point.")
         self.trial_button.setAutoDefault(False)
         self.trial_button.setEnabled(False)
-        if normal_currents is not None:
+        if profile is None:
             self.trial_button.setToolTip("Select the legacy reference before loading a different relay trial.")
         elif trial_path.is_file():
             try:

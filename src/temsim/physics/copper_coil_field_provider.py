@@ -115,7 +115,7 @@ class CopperCoilFieldProvider:
 
 def resolve_copper_coil_provider(state, key, native, binding, registration):
     """Use the same normalized material intervals as the magnetic geometry."""
-    from temsim.physics.lens_field_provider import _runtime_excitation
+    from temsim.physics.lens_field_provider import _runtime_lens_state
     parts = json.loads(binding.canonical_geometry_json)["lens_assembly"]["parts"]
     owner = next((part for part in parts if part["key"] == key), None)
     if owner is None:
@@ -126,15 +126,11 @@ def resolve_copper_coil_provider(state, key, native, binding, registration):
         validate_interval_turn_counts,
     )
     owner_metadata = state._resolved_assembly.part(key).data
-    explicit_current = (OWNER_CURRENT_FIELD in owner["data"]
-                        or "current_a" in getattr(state,"ideal_coil_inputs",{}).get(key,{}))
-    reference = owner_metadata.get("air_core_reference_ampere_turns")
-    if not explicit_current and (isinstance(reference, bool) or not isinstance(reference, (int, float)) or not math.isfinite(reference) or reference <= 0):
-        raise ValueError(f"{key}: Ideal prescribed-current coils require explicit positive air_core_reference_ampere_turns or defined turns and current")
-    enabled, percent, polarity = _runtime_excitation(native)
-    if not math.isfinite(percent) or not 0 <= percent <= 100 or polarity not in (-1, 1):
-        raise ValueError(f"{key}: Ideal-current coil excitation must be 0..100 percent with polarity +/-1")
-    total = None if explicit_current else reference*percent*.01*polarity if enabled else 0.
+    # The winding's own reference current (or NI for an older assembly)
+    # is the positive standby drive. Gaussian percentages and polarity are
+    # unrelated to this electrical circuit, even before its first edit.
+    enabled = bool(getattr(_runtime_lens_state(native), "enabled", True))
+    polarity = 1
     windings = [part for part in parts if part["data"].get("mechanical_profile") == "magnetic_excitation_coil"
                 and part["data"].get("field_source_key") == key]
     if not windings:
@@ -144,21 +140,28 @@ def resolve_copper_coil_provider(state, key, native, binding, registration):
     if "current_a" in edits:
         prescribed = _finite(edits["current_a"], "Signed series current (A)")
         owner["data"][OWNER_CURRENT_FIELD] = abs(prescribed)
-        explicit_current = True
-        percent = 100.0
         polarity = -1 if prescribed < 0 else 1
     from temsim.ideal_coil_segments import FIELD, normalize_recipe, bind_segments
-    raw_segments = None if edits else getattr(state, "lens_field_map_descriptors", {}).get(key, {}).get(FIELD)
+    # A signed series-current edit still drives the installed current groups.
+    # Replaced winding layouts and individually driven packs have their own distribution.
+    raw_segments = None if edits.get("windings") or edits.get("pack_currents_a") else (
+        getattr(state, "lens_field_map_descriptors", {}).get(key, {}).get(FIELD))
     segment_recipe = normalize_recipe(raw_segments) if raw_segments is not None else None
     if segment_recipe is not None:
         unknown = set(segment_recipe["windings"])-{part["key"] for part in windings}
         if unknown:
             raise ValueError(f"{key}: Internal currents refer to absent winding(s): "+", ".join(sorted(unknown)))
-    operating = (round_coil_operating_point(owner, windings, percent=percent,
-                 polarity=polarity, enabled=enabled) if explicit_current else None)
-    if operating is not None:
+    if OWNER_CURRENT_FIELD in owner["data"]:
+        operating = round_coil_operating_point(owner, windings, polarity=polarity, enabled=enabled)
         reference = operating["reference_ampere_turns"]
         total = operating["ampere_turns"]
+    else:
+        operating = None
+        reference = owner_metadata.get("air_core_reference_ampere_turns")
+        if (isinstance(reference, bool) or not isinstance(reference, (int, float))
+                or not math.isfinite(reference) or reference <= 0):
+            raise ValueError(f"{key}: Ideal prescribed-current coils require explicit positive air_core_reference_ampere_turns or defined turns and current")
+        total = reference if enabled else 0.
     fractions, coils, segment_records = [], [], []
     pack_currents = {}
     if "pack_currents_a" in edits:
@@ -257,7 +260,7 @@ def resolve_copper_coil_provider(state, key, native, binding, registration):
         raise ValueError(f"{key}: Winding ampere-turn fractions must sum to one")
     provenance = dict(geometry_fingerprint=binding.geometry_fingerprint,
         reference_ampere_turns_at_100_percent=reference, enabled=enabled,
-        excitation_percent=percent, polarity=polarity,
+        excitation_percent=100., polarity=polarity,
         reference_status=owner_metadata.get("air_core_reference_status", "unspecified"),
         reference_source=owner_metadata.get("air_core_reference_source", ""),
         reference_source_urls=owner_metadata.get("air_core_reference_source_urls", ()),

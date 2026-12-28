@@ -112,7 +112,7 @@ def multipole_field_coefficients(potential, positions_m, order):
 
 def _bindings(state, *, require_current, component_keys=None):
     from temsim.multipole_winding import (
-        multipole_winding_definition,multipole_winding_owner_key,runtime_basis_delta_rad,
+        installed_orientation_rad,multipole_winding_definition,multipole_winding_owner_key,runtime_basis_delta_rad,
     )
     components=_components(state)
     parts=tuple(getattr(getattr(state,'_resolved_assembly',None),'parts',()))
@@ -139,8 +139,12 @@ def _bindings(state, *, require_current, component_keys=None):
             continue
         seen.add(owner)
         offset=float(record.center_z_mm)-float(part['local_center_z_mm'])
-        angular_delta=runtime_basis_delta_rad(part,component)
-        definition={**definition,'runtime_basis_delta_rad':angular_delta}
+        # In the coil executor only installed geometry sets the winding
+        # azimuth. A legacy optical preset also writes component.orientation_rad.
+        # Detached matrix calibration still uses the native command frame.
+        orientation = installed_orientation_rad(part) if require_current else float(getattr(component,'orientation_rad',0.))
+        angular_delta=runtime_basis_delta_rad(part,orientation)
+        definition={**definition,'runtime_basis_delta_rad':angular_delta,'orientation_rad':orientation}
         coils=[]
         for entry in definition['coils']:
             coil=dict(entry)
@@ -150,25 +154,6 @@ def _bindings(state, *, require_current, component_keys=None):
             coils.append(coil)
         result.append((part,component,definition,tuple(coils),electrical))
     return tuple(result)
-
-
-def _native_commands(component, definition, electrical):
-    order=definition['order'];count=definition['electrical_channel_count']
-    normal=float(getattr(component,f'strength_m{order}'))
-    skew=float(getattr(component,f'skew_strength_m{order}',0.))
-    angle=float(getattr(component,'orientation_rad',0.)) if order==3 else 0.
-    reference=electrical.get('reference_orientation_rad') or 0.
-    if not np.isfinite((normal,skew,angle,reference)).all():
-        raise ValueError(f'{component.key}: native multipole controls must be finite')
-    if count==1:
-        if skew!=0.:
-            raise ValueError(f'{component.key}: six primary coils have one current basis; a skew drive is not configured')
-        return np.array([normal])
-    # A dual electrical winding can rotate through current mixing. M remains
-    # fixed; only the declared native operating command changes coordinates.
-    phase=order*(angle-reference)
-    cosine,sine=math.cos(phase),math.sin(phase)
-    return np.array([normal*cosine-skew*sine,normal*sine+skew*cosine])
 
 
 def capture_multipole_coil_fields(state, *, component_keys=None, include_hexapole=True):
@@ -183,18 +168,19 @@ def capture_multipole_coil_fields(state, *, component_keys=None, include_hexapol
     for part,component,definition,coils,electrical in _bindings(state,require_current=True,component_keys=component_keys):
         if not component.enabled or (definition['order']==3 and not include_hexapole):
             continue
-        command=_native_commands(component,definition,electrical)
-        currents=np.asarray(electrical['matrix_a_per_unit'])@command+electrical['current_bias_a']
+        # Standby currents are the installed signed biases, zero when omitted.
+        # capture_transverse_coil_fields applies explicit station edits in A.
+        currents=electrical['current_bias_a']
         physical=tuple(currents) if len(currents)==2 else (float(currents[0]),0.)
         potential=TransverseCoilPotential(component.key,coils,definition['turn_count_per_coil'],physical,
             lens_pose_registration(state,component.key),provenance=dict(
                 source_model='ideal_multipole_current_coil',material_host=part['key'],component_key=component.key,
                 multipole_order=definition['order'],electrical=electrical,
-                command_unit=f'm^-{definition["order"]}',homogenized_pack=True,
+                command_unit='A',homogenized_pack=True,
                 magnetic_materials=False,capture_implementation_sha256=_implementation_identity(),
                 capture_schema=SCHEMA,
                 runtime_basis_delta_rad=definition['runtime_basis_delta_rad'],
-                native_installation_orientation_rad=float(getattr(component,'orientation_rad',0.)),
+                native_installation_orientation_rad=definition['orientation_rad'],
                 clear_bore_radius_m=float(getattr(component,'mechanical_clear_bore_diameter_mm'))*.0005))
         from temsim.ideal_transverse_segments import apply_to_potential
         potential=apply_to_potential(state,potential)

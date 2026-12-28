@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from copy import deepcopy
-import math
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout, QLineEdit, QPlainTextEdit, QVBoxLayout
@@ -70,7 +69,7 @@ class MultipoleWindingConfigurationDialog(QDialog):
             edit=QLineEdit(_roundtrip_text(bias[index] if len(bias)==self.channel_count else None))
             edit.setObjectName(f'multipoleCurrentBias{index}')
             edit.setEnabled(MATRIX_FIELD in part)
-            self.current_bias.append(edit);bias_form.addRow(f'{label} additional current (A)',edit)
+            self.current_bias.append(edit);bias_form.addRow(f'{label} standby current (A)',edit)
         layout.addLayout(bias_form)
         self.reference=QPlainTextEdit();self.reference.setReadOnly(True)
         self.reference.setObjectName('multipoleCurrentCalibrationReference');self.reference.setMaximumHeight(165)
@@ -107,27 +106,12 @@ class MultipoleWindingConfigurationDialog(QDialog):
         orientation=self.part.get('ideal_multipole_calibration_reference_orientation_rad')
         if orientation is not None:
             lines.append(f'Saved native orientation: {float(orientation):.10g} rad (read-only reference)')
-        source={**self.owner,**self.runtime_values}
-        fields=[f'strength_m{self.order}']
-        if self.channel_count==2:fields.append(f'skew_strength_m{self.order}')
-        if self.channel_count==1 and float(source.get(f'skew_strength_m{self.order}',0.))!=0.:
-            lines.append('Current readback unavailable: nonzero main-HP skew drive has no second physical winding basis.')
-        elif fields[0] in source:
-            commands=[float(source.get(field,0.)) for field in fields]
-            if self.channel_count==2 and fields[1] not in source:
-                lines.append('The scalar native owner supplies zero skew command; the orthogonal winding remains independently biasable.')
-            if self.order==3 and self.channel_count==2:
-                reference=float(self.part.get('ideal_multipole_calibration_reference_orientation_rad',0.))
-                angle=float(source.get('orientation_rad',reference))
-                phase=3*(angle-reference)
-                normal,skew=commands
-                commands=[normal*math.cos(phase)-skew*math.sin(phase),
-                          normal*math.sin(phase)+skew*math.cos(phase)]
-            if all(math.isfinite(value) for value in commands):
-                currents=[sum(value*u for value,u in zip(row,commands))+b
-                    for row,b in zip(data['matrix_a_per_unit'],bias)]
-                lines.append('Current readback (A): '+', '.join(f'{value:.10g}' for value in currents))
-        lines.append('Biases add amperes to saved native-command currents. Reference energy never rescales actual currents.')
+        lines.append('Draft standby currents (A) ' + ', '.join(f'{value:.10g}' for value in bias))
+        row = self.runtime_values.get('ideal_coil_input')
+        if row is not None:
+            currents = (row['x'], row['y'])[:self.channel_count]
+            lines.append('Model Inspector overrides (A) ' + ', '.join(f'{value:.10g}' for value in currents))
+        lines.append('The ideal coil uses its standby currents until an explicit current override is applied.')
         return '\n'.join(lines)
 
     def _refresh(self):

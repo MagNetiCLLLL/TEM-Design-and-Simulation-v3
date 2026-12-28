@@ -59,6 +59,11 @@ def assembly_render_values(state):
             values[plane.key] = {"inserted": plane.inserted}
     values.update(energy_filter_render_values(state))
     values.update(nanopulser_render_values(state))
+    if getattr(state, "round_lens_field_model", None) == "copper_coil":
+        from temsim.multipole_winding import installed_orientation_rad, is_primary_multipole
+        for part in getattr(getattr(state, "_resolved_assembly", None), "parts", ()):
+            if is_primary_multipole(part.data):
+                values[part.key] = {"orientation_rad": installed_orientation_rad(part.data)}
     if getattr(gun, "type_key", None) == "cold_feg":
         from temsim.tip_emission_view import emission_view_values
         emitter = gun.emitter
@@ -131,6 +136,8 @@ def _runtime_dependencies(parts, runtime_values):
         if row.get("mechanical_profile") == "electrostatic_parallel_plates":
             dependencies.append((part.key, "azimuth_deg", _document_value(
                 values.get(part.key, {}).get("azimuth_deg", 0.))))
+        if "multipole_winding_geometry_status" in row:
+            dependencies.append((part.key, "orientation_rad", values.get(part.key, {}).get("orientation_rad")))
         if row.get("tip_particle_model"):
             dependencies.append((part.key, _document_value(values.get(part.key, {}).get("tip_surface_model", "saved"))))
         if (supports_energy_filter_part(row) and row.get("mechanical_profile") == "xo_energy_slit_assembly"

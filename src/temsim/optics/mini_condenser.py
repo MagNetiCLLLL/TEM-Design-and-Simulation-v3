@@ -8,9 +8,6 @@ from typing import ClassVar
 
 from temsim import module_manifest
 from temsim.component_keys import MINI_CONDENSER, require_current_lens_key
-from temsim.operating_modes import (
-    load_mini_condenser_default_excitation_percent,
-)
 from temsim.optics.condenser_lens import AxialFieldTerm
 from temsim.optics.round_lens import (
     RoundLensComponent,
@@ -48,12 +45,17 @@ class MiniCondenserDefinition:
     standalone_geometry: MiniCondenserGeometry
     reference_peak_field_t: float
     field_scale_half_width_mm: float
-    default_excitation_percent: float
     maximum_excitation_percent: float
     colour: str
     kind: str = "round_lens"
     shape_profile: str = "magnetic_lens_yoke"
     interaction_kind: str = "axial_magnetic_field"
+
+    @property
+    def default_excitation_percent(self):
+        """Resolve editor settings only when requested, never for mechanical layout imports."""
+        from temsim.operating_modes import load_mini_condenser_default_excitation_percent
+        return load_mini_condenser_default_excitation_percent()
 
     def geometry_for(self, installation):
         if installation == "integrated":
@@ -322,7 +324,6 @@ MINI_CONDENSER_DEFINITION = MiniCondenserDefinition(
     ),
     reference_peak_field_t=0.45,
     field_scale_half_width_mm=8.0,
-    default_excitation_percent=load_mini_condenser_default_excitation_percent(),
     maximum_excitation_percent=100.0,
     colour="#0097a7",
 )

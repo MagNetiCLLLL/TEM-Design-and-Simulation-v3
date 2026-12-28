@@ -230,7 +230,7 @@ def main(argv=None):
         raise FileExistsError(args.output)
     limit_worker()
     profile = load_profile(args.profile)
-    trial = load_profile(args.relay) if args.relay else None
+    trial = normal_default.load_relay(profile, args.relay) if args.relay else None
     column = load_profile(args.column_trial) if args.column_trial else None
     if (not args.legacy_reference and not args.column_trial and normal_default.is_reference_profile(args.profile)
             and (args.relay is None or args.relay.resolve() == normal_default.relay_path().resolve())):
@@ -238,7 +238,7 @@ def main(argv=None):
             from .illumination import run_normal
         else:
             from illumination import run_normal
-        trial = load_profile(normal_default.relay_path())
+        trial = normal_default.load_relay(profile, normal_default.relay_path())
         with TemporaryDirectory(prefix="temsim-normal-") as folder:
             data = run_normal(Path(folder), args.profile,
                               count=normal_default.COUNT if args.count is None else args.count,

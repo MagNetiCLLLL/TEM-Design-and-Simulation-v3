@@ -211,6 +211,9 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
                                       objective_um=objective_um, selected_area_um=selected_area_um,
                                       step_mm=step_mm, pitch_mm=pitch_mm, nonlinear=nonlinear, compact=compact,
                                       include_profiles=True)
+    if directory is not None and "illumination" in report:
+        # The field identity alone cannot distinguish launches with different seeds or energies.
+        receipt["incident_landings_sha256"] = report["landings_sha256"]
     if energy is None:
         energy = np.full(len(ids), receipt["calibration"]["energy_ev"])
         receipt["energy_source"] = "Design energy (legacy landing file has no energy column)"

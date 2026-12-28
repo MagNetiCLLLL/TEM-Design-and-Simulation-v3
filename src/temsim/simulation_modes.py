@@ -3,7 +3,8 @@
 The historical ``ideal`` key retains parameterised finite fields. The separate
 ``ideal_thin`` key selects the new thin-element particle approximation. Labels
 never reinterpret saved mode keys. Mode shelves
-store model settings and round-lens excitations, never resolved geometry.
+store model settings, round-lens excitations and inactive steering commands,
+never resolved geometry.
 """
 
 from copy import deepcopy
@@ -102,8 +103,14 @@ def normalise_profiles(profiles):
     output = {}
     for key, row in profiles.items():
         validate_mode(key)
-        if not isinstance(row, dict) or set(row) - {*MODEL_SETTINGS, "lens_excitation"}:
+        if not isinstance(row, dict) or set(row) - {*MODEL_SETTINGS, "lens_excitation", "steering"}:
             raise ValueError("Simulation mode profile contains unsupported settings")
+        if "steering" in row:
+            from temsim.editable_steering import validate_steering
+            if key not in ("ideal_thin", "unified"):
+                raise ValueError("Steering profiles require Thin Lens or Ideal Coil")
+            from temsim.physics.scan_calibration import validate_record
+            validate_steering(row["steering"], validate_calibration=validate_record)
         row = deepcopy(row)
         from temsim.round_lens_models import validate_round_lens_selection
         validate_round_lens_selection(row.get("round_lens_field_model", "gaussian"),

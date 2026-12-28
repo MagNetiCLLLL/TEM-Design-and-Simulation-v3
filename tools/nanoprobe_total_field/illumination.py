@@ -105,6 +105,10 @@ def run(args, *, flat_output=False):
         validate(proposal, args.output / "nano_probe_large_angle", args.gun_cache or args.output / "gun.npz",
                  count=args.count, seed=args.seed, diameter=200., profile=profile)
         return
+    # Reject missing settings or an incompatible basis before any expensive gun transport.
+    selected = normal_default.load_relay(profile, args.relay) if args.relay else None
+    if selected is not None:
+        trial_currents(profile, selected)
     request = load_profile(input_file(profile, "electrodes"))["request"]
     foil, = (r for r in request["rings"] if r["key"] == "condenser_aperture_2")
     if flat_output and len(args.mode) != 1:
@@ -138,7 +142,7 @@ def run(args, *, flat_output=False):
         if split and not args.manual and mode != "micro_probe":
             relay = relay or bundled_root() / "docs/nanoprobe/data/relay_screen_trial.json"
             focus_lens = focus_lens or "C3"
-        recipe = load_profile(relay) if relay else None
+        recipe = selected if args.relay else (load_profile(relay) if relay else None)
         if relay:
             settings.update(trial_currents(profile, recipe))
         model = None

@@ -154,6 +154,13 @@ class AcDeflectorComponent:
     EXPECTED_KEY: ClassVar[str] = AC_DEFLECTOR
 
     def __post_init__(self):
+        self.reset_drive_calibration()
+        object.__setattr__(self, "_geometry_ready", True)
+        self._sync_mechanical_length()
+
+    def reset_drive_calibration(self):
+        """Drop the previous optical model's calculated foil response."""
+        vars(self).pop("_pure_shift_angle_target", None)
         object.__setattr__(
             self,
             "_pure_shift_lower_ratio_matrix",
@@ -176,8 +183,6 @@ class AcDeflectorComponent:
             "lower_coil_gain",
             -float(self.upper_coil_gain),
         )
-        object.__setattr__(self, "_geometry_ready", True)
-        self._sync_mechanical_length()
 
     def __setattr__(self, name, value):
         ready = self.__dict__.get("_geometry_ready", False)

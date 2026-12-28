@@ -1,0 +1,27 @@
+{
+  "format": "fem-rebuild-inputs-v1",
+  "assets": {
+    "geometry_recipe": {
+      "path": "configs/physics/fem_inputs/magnetic-input.json",
+      "sha256": "514f2617ec5af15b1049ed756413c4cbeb0d8246f57d6736f7effc5f96253c49"
+    },
+    "original_source": {
+      "path": "configs/physics/fem_inputs/tip-source.npz",
+      "sha256": "75bae507a39691501d12d7d26aa06e1e0713630d54fd7527201d7c42b190d23d"
+    },
+    "source_profile": {
+      "path": "configs/physics/fem_inputs/tip-source.json",
+      "sha256": "0d64e3c30a1416ee6f92cb714f9358b581760296277dfc0da841217d730adf7b"
+    }
+  },
+  "constitutive_curves": {
+    "armco_pure_iron": {
+      "sha256": "6dfa647959a0a2827169e10b8d476d9098459e1d7b159223728d7bcb4772b568",
+      "datasheet_sha256": "b3306c48e295f80ad1c63e93854d495338682906665850121159a7e4e4c8a0e9"
+    },
+    "permenorm_5000_h2": {
+      "sha256": "a97aa875a59b054f8c5ad53826000e12ea69f28b64a50ad8e994e8f8db31bdb0",
+      "datasheet_sha256": "624088da74c002bdaf6c15cdd51d4c034d25d8ca9a07b8e7d3cb38a0a6e8a605"
+    }
+  }
+}

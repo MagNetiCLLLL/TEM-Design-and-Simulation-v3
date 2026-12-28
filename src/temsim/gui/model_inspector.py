@@ -281,7 +281,7 @@ class ModelInspectorPage(QWidget):
         self.refine_poles.setEnabled(model != "copper_coil")
         self.analytic_field_button.setEnabled(model != "copper_coil")
         self.current_segments_button.setEnabled(shared and model == "copper_coil")
-        self.round_lens_model.setToolTip("Ideal prescribed-current coils require shared Finite-Field Optics; current lens drives are retained.")
+        self.round_lens_model.setToolTip("Ideal coils use installed winding currents or their own signed current overrides.")
         self.gaussian_geometry_coupling.setToolTip("Optional engineering scaling of Gaussian a by actual/reference current-bearing coil length. Fixed calibration is the historical default.")
 
     def _change_round_option(self, widget, setter, parameter):
@@ -352,31 +352,23 @@ class ModelInspectorPage(QWidget):
             return
         if getattr(self._state, "round_lens_field_model", "gaussian") == "copper_coil":
             try:
-                lens = next(item for item in self._state.lenses if item.key == self.lens.currentData())
-                part = self._state._resolved_assembly.part(lens.key)
-                from temsim.coil_reference_metadata import round_coil_operating_point
-                windings = [{"key": item.key, "data": item.data}
-                            for item in self._state._resolved_assembly.parts
-                            if item.data.get("mechanical_profile") == "magnetic_excitation_coil"
-                            and item.data.get("field_source_key") == lens.key]
-                operating = round_coil_operating_point({"key": part.key, "data": part.data}, windings,
-                    percent=lens.percent, polarity=getattr(lens, "polarity", 1), enabled=lens.enabled)
-                reference_ni, actual_ni = operating["reference_ampere_turns"], operating["ampere_turns"]
-                current = operating["current_a"]
-                if current is None:
-                    counts = [item["data"].get("winding_turn_count") for item in windings]
-                    known = counts and all(isinstance(n, int) and not isinstance(n, bool) and n > 0 for n in counts)
-                    turn_note = f"N {sum(counts)} fixed turns | " if known else ""
-                    self.current_summary.setText(f"Air-core NI {actual_ni:.6g} A-turn | reference {reference_ni:.6g} at 100% | {turn_note}prescribed current unavailable; legacy NI active")
+                from math import fsum
+                from temsim.editable_optics import _lens
+                from temsim.physics.lens_field_provider import resolve_runtime_lens_field_provider
+                key = self.lens.currentData()
+                _, native = _lens(self._state, key)
+                source = resolve_runtime_lens_field_provider(self._state, key, native).potential
+                ni = fsum(coil.ampere_turns for coil in source.coils)
+                row = source.provenance.get("winding_current_definition")
+                text = f"Air-core NI {ni:.6g} A-turn"
+                if row is None:
+                    text += " | Legacy NI reference, conductor current unavailable"
                 else:
-                    from temsim.ideal_coil_segments import FIELD, normalize_recipe
-                    recipe = self._state.lens_field_map_descriptors.get(lens.key, {}).get(FIELD)
-                    if recipe is not None:
-                        recipe = normalize_recipe(recipe)
-                        count = sum(len(cells) for cells in recipe["windings"].values())
-                        self.current_summary.setText(f"N {operating['total_turn_count']} fixed turns | master I {current:.6g} A | {count} internal signed current groups | winding geometry unchanged")
-                    else:
-                        self.current_summary.setText(f"Air-core NI {actual_ni:.6g} A-turn | N {operating['total_turn_count']} turns | I {current:.6g} A | reference I {operating['reference_current_a']:.6g} A at 100% | original envelope homogenized")
+                    text += f" | N {row['total_turn_count']} turns | Master I {row['current_a']:.6g} A"
+                    groups = row.get("internal_current_distribution")
+                    if groups:
+                        text += f" | {len(groups['cells'])} internal signed current groups"
+                self.current_summary.setText(text)
             except (AttributeError, KeyError, StopIteration, TypeError, ValueError):
                 self.current_summary.setText("Air-core reference ampere-turns require a valid physical lens definition")
             return

@@ -50,7 +50,11 @@ def base_request_and_axes(opening_edits=None):
     # Inserted metal foils are in contact with the grounded column liner.
     # Only their exposed annulus inside the liner needs an additional constraint.
     point = read(BASE_PROFILE)
-    installed = read(input_file(point, "electrodes"))["request"]
+    if point.get("format") == "fem-rebuild-inputs-v1":
+        from temsim.fem import normal_default
+        installed = normal_default.aperture_request(normal_default.settings())
+    else:
+        installed = read(input_file(point, "electrodes"))["request"]
     openings = fem_aperture_openings(installed, opening_edits)
     foils = []
     for key, lo, hi, ri in (

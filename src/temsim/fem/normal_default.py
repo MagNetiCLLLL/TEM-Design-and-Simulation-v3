@@ -1,37 +1,75 @@
-"""The installed Hard-Edge FEM operating point shared by the GUI and replay tools.
-
-The immutable field profile describes the installed hardware and tip. The
-Normal relay supplies the excitations. Only the preview is a saved trace.
-"""
+"""Active Hard-Edge FEM Normal settings and checks on newly traced rays."""
 from __future__ import annotations
 
 import hashlib
+import math
 from pathlib import Path
 
 import numpy as np
 
-from temsim.paths import bundled_root
-from .profiles import load_profile
-from .relay import reference, trial_currents
+from temsim.paths import project_root
+from .profiles import APERTURE_ELECTRODES, default_fem_profile, load_profile, validate_objective_currents
+from .relay import NORMAL_GEOMETRY, SCHEMA, reference, trial_currents
 
 MODE = "nano_probe"
 DESIGN = "normal_halo"
 COUNT = 100_000
 SEED = 1249
 APERTURE_UM = 100.
-_BASE_SOLUTION = "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519"
+_FIXED = ("condenser_lens_1/physical-pack-0", "condenser_lens_2/physical-pack-1")
+_AUXILIARY = ("ac/", "entrance", "diffraction_lens/", "intermediate_lens/", "projector_lens_")
 
 
 def relay_path() -> Path:
-    return bundled_root() / "docs/nanoprobe/data" / DESIGN / "relay.json"
+    return project_root() / "configs/physics/fem_normal.json"
 
 
-def preview_dir() -> Path:
-    return relay_path().parent / "default_100k"
+def settings():
+    """Read all drives independently of any solved fields or previous run."""
+    data = load_profile(relay_path())
+    if (not isinstance(data, dict) or data.get("schema") != "fem-normal-settings-v1"
+            or set(data) != {"schema", "current_A", *APERTURE_ELECTRODES}
+            or [data[k] for k in APERTURE_ELECTRODES] != [1000., APERTURE_UM, 4000.]):
+        raise ValueError("Invalid Normal settings or aperture geometry")
+    drives = data["current_A"]
+    if (not isinstance(drives, dict) or len(drives) != 30
+            or any(type(v) not in (int, float) or not math.isfinite(v)
+                   or (k.startswith(("ac/", "entrance")) and v) for k, v in drives.items())):
+        raise ValueError("Normal needs all 30 finite winding currents and zero scan")
+    validate_objective_currents(drives)
+    return data
 
 
-def scan_dir() -> Path:
-    return relay_path().parent / "check_100k" / "haadf"
+def rebuild_manifest():
+    return project_root() / "configs/physics/fem_rebuild_inputs.json"
+
+
+def aperture_request(config):
+    """Derive physical foil limits from the liner geometry, without a solved electrode file."""
+    seed = load_profile(project_root() / "configs/physics/gun_electrode_seed.json")["request"]
+    rings = []
+    for (key, electrode), z in zip(APERTURE_ELECTRODES.items(), (.445, .765, 1.010), strict=True):
+        wall, = (w for w in seed["grounded_liner"] if w["start_m"] <= z <= w["stop_m"])
+        rings.append(dict(key=electrode, inner_m=config[key] / 2e6, outer_m=wall["inner_m"]))
+    return dict(rings=rings)
+
+
+def load_relay(profile, path):
+    """Only the installed config is bound at run time. Imported trials retain their own identity."""
+    if Path(path).resolve() != relay_path().resolve():
+        return load_profile(path)
+    return _configured_trial(profile, settings())
+
+
+def _configured_trial(profile, data):
+    drives = data["current_A"]
+    if (drives.keys() != profile["current_A"].keys()
+            or any(drives[k] != profile["current_A"][k] for k in drives
+                   if k in _FIXED or k.startswith(_AUXILIARY))
+            or any(data[k] != profile[k] for k in APERTURE_ELECTRODES)):
+        raise ValueError("The configured winding layout or fixed inputs differ from the FEM basis. Rebuild fields.")
+    return dict(schema=SCHEMA, normal_geometry=NORMAL_GEOMETRY, reference=reference(profile),
+                current_A={k: v for k, v in drives.items() if k not in _FIXED and not k.startswith(_AUXILIARY)})
 
 
 def check_scan_source(illumination, folder, meta):
@@ -54,14 +92,7 @@ def check_scan_source(illumination, folder, meta):
 
 def is_reference_profile(path) -> bool:
     """Never apply the installed relay implicitly to a user-built instrument."""
-    installed = bundled_root() / "configs/operating_modes/hard_edge_fem/nanoprobe/working-point.json"
-    if path is None or Path(path).resolve() != installed.resolve():
-        return False
-    try:
-        return load_profile(installed).get("solution_sha256") == _BASE_SOLUTION
-    except (OSError, ValueError, AttributeError):
-        # The profile loader reports damaged or missing instrument files.
-        return False
+    return path is not None and Path(path).resolve() == default_fem_profile().resolve()
 
 
 def options(count=COUNT, seed=SEED) -> list[str]:
@@ -69,24 +100,48 @@ def options(count=COUNT, seed=SEED) -> list[str]:
             "--aperture-um", str(APERTURE_UM), "--relay", str(relay_path())]
 
 
-def _currents(profile):
-    currents = trial_currents(profile, load_profile(relay_path()))
-    for key in ("condenser_lens_1/physical-pack-0", "condenser_lens_2/physical-pack-1"):
-        currents[key] = profile["current_A"][key]
-    return currents
+def configured_currents(profile):
+    data = settings()
+    trial = _configured_trial(profile, data)
+    return trial_currents(profile, trial) | {k: data["current_A"][k] for k in _FIXED}
 
 
 def matches_relay(report, profile):
     """Recognize the installed Normal drives independently of the output path and seed."""
     plan = report.get("illumination", {})
-    return (plan.get("mode") == MODE and plan.get("geometry") == "installed"
-            and plan.get("foil_diameter_um") == APERTURE_UM and not plan.get("round_only")
-            and profile.get("solution_sha256") == _BASE_SOLUTION
-            and plan.get("reference") == reference(profile) and plan.get("current_A") == _currents(profile))
+    if (plan.get("mode") != MODE or plan.get("geometry") != "installed"
+            or plan.get("foil_diameter_um") != APERTURE_UM or plan.get("round_only")
+            or plan.get("reference") != reference(profile)):
+        return False
+    try:
+        return plan.get("current_A") == configured_currents(profile)
+    except (KeyError, OSError, ValueError):
+        # An explicitly selected alternative may have different hardware or no Normal settings.
+        return False
+
+
+def launch_records(profile):
+    """Recreate source IDs and absolute ray weights without loading a previous transport."""
+    from temsim.physics.fem_source_sampling import angular_budgets, angular_quadrature
+    from .profiles import input_file, paired_tip_population
+
+    cap = load_profile(input_file(profile, "electrodes"))["request"]["cathode_geometry"]
+    source = load_profile(input_file(profile, "source_profile"))
+    with np.load(input_file(profile, "original_source"), allow_pickle=False) as archive:
+        phase, current, digest = paired_tip_population(
+            archive["phase"], archive["weight_uA"], sampling=source.get("source_sampling"))
+    if digest != profile["source_phase_current_sha256"] or len(current) != profile["source_count"]:
+        raise ValueError("Normal emission does not match the installed source")
+    weights, parents = [], []
+    for i, n in enumerate(angular_budgets(COUNT)):
+        _, amps, pairs, _ = angular_quadrature(phase, current, cap["apex_radius_nm"], n, SEED+i)
+        weights.append(amps * (n / COUNT))
+        parents.append(pairs)
+    return np.concatenate(weights), np.concatenate(parents)
 
 
 def verify(directory, profile):
-    """Check the default preview or a new default trace before showing its data."""
+    """Validate one trace against its own source, field, trajectories and measurements."""
     from temsim.physics.fem_source_sampling import angular_budgets, landing_metrics
     from .illumination import read_lenses
     from .probe_screen import screen
@@ -94,7 +149,7 @@ def verify(directory, profile):
     directory = Path(directory)
     plan = load_profile(directory / "proposal.json")
     report = load_profile(directory / "result.json")
-    currents = _currents(profile)
+    currents = configured_currents(profile)
     expected = dict(schema="fem-illumination-v1", mode=MODE, geometry="installed",
                     reference=reference(profile), count=COUNT, seed=SEED, foil_diameter_um=APERTURE_UM,
                     current_A=currents, lenses_A=read_lenses(currents), round_only=False,
@@ -130,6 +185,11 @@ def verify(directory, profile):
                 or not np.isclose(weights.sum() * 1e6, report["geometric_probe"]["sample_pA"],
                                   atol=0, rtol=1e-12)):
             raise ValueError("Invalid Normal specimen arrivals or absolute current")
+        launch_uA, pairs = launch_records(profile)
+        if (not np.array_equal(parents, pairs[ids])
+                or not np.allclose(weights, launch_uA[ids], rtol=1e-12, atol=0)
+                or not np.isclose(launch_uA.sum() * 1000, report["emitted_nA"], rtol=1e-12, atol=0)):
+            raise ValueError("Normal source parents or current_uA differ from the emitted rays")
         entrance = data.get("entrance")
         if (entrance is None or entrance.shape != (n, 4) or not np.isfinite(entrance).all()
                 or float(data.get("entrance_z_m", 0.)) != .860 or energy.shape != (n,)
@@ -151,27 +211,4 @@ def verify(directory, profile):
     if (report["gun_crossovers"]["status"] != "PASS" or column["status"] != "PASS"
             or sum(len(row["waist_z_mm"]) for row in column["intervals"].values()) != 4):
         raise ValueError("Default Normal crossover check failed")
-    if directory.resolve() != preview_dir().resolve():
-        _compare_preview(report, path)
     return report
-
-
-def _compare_preview(report, path):
-    """Compare physics, allowing round-off and different NPZ compression libraries."""
-    saved = load_profile(preview_dir() / "result.json")
-    for key in ("field_sha256", "gun_exit", "C2_transmitted", "sample", "source_sampling"):
-        if report[key] != saved[key]:
-            raise ValueError(f"Normal replay differs from the packaged run at {key}")
-    for key in ("emitted_nA", "gun_exit_nA", "C2_transmitted_nA", "sample_nA"):
-        if not np.isclose(report[key], saved[key], rtol=1e-10, atol=0):
-            raise ValueError(f"Normal replay current differs from the packaged run at {key}")
-    with np.load(preview_dir() / "landings.npz") as expected, np.load(path) as actual:
-        for key in ("ray_ids", "parent_ids"):
-            if not np.array_equal(actual[key], expected[key]):
-                raise ValueError(f"Normal replay source mismatch at {key}")
-        # Positions in m, slopes in radians. Compare each landing before projection.
-        for key, atol in (("current_uA", 0.), ("energy_eV", 1e-6), ("entrance", [1e-11, 1e-11, 1e-9, 1e-9]),
-                          ("end", [1e-13, 1e-13, 1e-9, 1e-9])):
-            if (actual[key].shape != expected[key].shape
-                    or not np.allclose(actual[key], expected[key], rtol=1e-10, atol=atol)):
-                raise ValueError(f"Normal replay differs from the packaged landings at {key}")

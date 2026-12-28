@@ -13,9 +13,9 @@ import math
 from typing import Callable
 
 from temsim.cpu_resources import NumericalJobCancelled, numerical_job
-from temsim.gui.ray_extent_data import completed_ray_extent
 from temsim.optics.direct_alignment import diffraction_transfer
 from temsim.physics.first_order import TransverseTransfer
+from temsim.physics.ray_extent_data import completed_ray_extent
 from temsim.physics.scan_geometry import classify_sample_plane_transfer
 
 

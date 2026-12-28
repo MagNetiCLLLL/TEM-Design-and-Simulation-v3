@@ -505,6 +505,8 @@ def apply_profile_values(state, values: dict) -> None:
     model_settings = normalise_profiles({selected_mode: raw_settings})[selected_mode]
     if "lens_excitation" in model_settings:
         raise ValueError("Active lens excitation belongs only in profile devices, not simulation_model.settings")
+    if "steering" in model_settings:
+        raise ValueError("Active steering belongs only in profile devices, not simulation_model.settings")
     targets = runtime_targets(state)
     # A profile can retain temporarily uninstalled B-COR hardware. Prepare
     # detached typed components and commit them only after all fields validate.

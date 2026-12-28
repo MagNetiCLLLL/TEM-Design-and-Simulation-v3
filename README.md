@@ -2,7 +2,7 @@
 
 A PySide6 workbench for TEM and STEM instrument design, electron optics and specimen simulations. Start with [the documentation index](docs/README.md) for the FEM model and Nanoprobe studies.
 
-**Hard-Edge Lens FEM opens in Nanoprobe Normal · Normal halo.** The GUI preview and backend use the same 100 µm C2 aperture, angular sampling and absolute tip currents. Select **Retrace 100,000 particles** to recalculate from the emitter. See [how to reproduce the default](docs/hard_edge_lens_fem.md#reproduce-the-default-normal-beam) and the [geometric, wave and Si [110] checks](docs/nanoprobe/normal_halo.md).
+**Hard-Edge Lens FEM starts a fresh 100,000-electron Nanoprobe Normal trace.** The GUI and backend use the same [winding currents and apertures](configs/physics/fem_normal.json), angular sampling and absolute tip currents. Projection and HAADF become available when that trace completes. Use [the Windows CPU verification script](tools/verify-normal.ps1) for a clean trace and detector recount. See [how to reproduce the default](docs/hard_edge_lens_fem.md#reproduce-the-default-normal-beam) and the [geometric, wave and Si [110] checks](docs/nanoprobe/normal_halo.md).
 
 Use [coordinated C1/C2 control](docs/nanoprobe/installed_c12.md) to adjust the original shared-gap assembly. In **Hard-Edge Lens FEM → Apply mode…**, choose **Installed · coordinated C1/C2**. The beam report shows the fitted currents and weighted waist positions.
 
@@ -32,11 +32,11 @@ In **Ray Diagram → Column Rays**, select a calculation method and illumination
 
 The FEM **Projector** selector traces the open beam through DL, IL, P1 and P2 to the selected receiver. Switch between **Diffraction · camera**, **Imaging · camera** and **Diffraction · HAADF** to recalibrate. **Si [110] HAADF…** shows integer HAADF counts and **Scattered paths** shows the corresponding transport and landing radii. See [mode calibration, detector counts and checks](docs/nanoprobe/projector_validation.md).
 
-For [full-bandwidth Nanoprobe Normal](docs/nanoprobe/normal_geometry.md), choose **Hard-Edge Lens FEM → Nanoprobe Normal → Apply mode… → Experimental · Higher-order geometry · 100 µm C2**. This uses the original C1, C2 and objective geometry, the full C2 opening and four column crossovers. The separate 128-channel wave comparison uses the same transmitted rays for the relay reference and the revised excitation.
+For [full-bandwidth Nanoprobe Normal](docs/nanoprobe/normal_geometry.md), choose **Hard-Edge Lens FEM → Nanoprobe Normal → Apply mode… → Load reference designs… → Experimental · Higher-order geometry · 100 µm C2**. This uses the original C1, C2 and objective geometry, the full C2 opening and four column crossovers. The separate 128-channel wave comparison uses the same transmitted rays for the relay reference and the revised excitation.
 
 The follow-up [Normal objective focus study](docs/nanoprobe/normal_focus.md) adds **Experimental · C50 and objective focus · 100 µm C2** in the same menu. It compares the new setting with the prior correction and checks which aberrations change when the objective moves the focus 40 nm. The report includes both ±100 nm scans.
 
-The [Normal halo refinement](docs/nanoprobe/normal_halo.md) uses the vacuum probe peak as the Si [110] scan origin. Select **Previous · Sixfold and halo · 100 µm C2** to compare with the [preceding correction](docs/nanoprobe/normal_sixfold.md). The paired wave study measures C50, sixfold displacement and intensity, and the peak and integrated current beyond 1 nm. A separate comparison isolates the last 1.35 µA adjustment of the objective.
+The [Normal halo refinement](docs/nanoprobe/normal_halo.md) uses the vacuum probe peak as the Si [110] scan origin. Select **Load reference designs… → Previous · Sixfold and halo · 100 µm C2** to compare with the [preceding correction](docs/nanoprobe/normal_sixfold.md). The paired wave study measures C50, sixfold displacement and intensity, and the peak and integrated current beyond 1 nm. A separate comparison isolates the last 1.35 µA adjustment of the objective.
 
 For the **300 kV Si [110] design**, see the [optical plan, controls and reproduction commands](docs/nanoprobe/hybrid_probe.md). Choose the **Legacy reference** in Hard-Edge Lens FEM and open **Diffraction probe…** in the ray diagram to inspect the separate energy-filtered C2 phase-plate trial.
 
@@ -56,6 +56,30 @@ $env:QT_QPA_PLATFORM = 'offscreen'
 ```
 
 The offscreen setting is for headless testing. Remove it with `Remove-Item Env:QT_QPA_PLATFORM` before starting an interactive session in the same shell.
+
+## How the three methods run
+
+The audit at `38208f4` counted **1,114 Python modules** across `src/temsim` (881), tools (116), tests (116) and the entry point (1). The isolation changes add one runtime module and three test modules.
+
+```mermaid
+flowchart TD
+    UI[MainWindow] --> Editor[simulation_pipeline.calculate]
+    Editor --> Run[physics.simulation.run]
+    Run --> Plan[core.build_propagation_plan]
+    Plan --> Thin[Thin lens]
+    Plan --> Coil[Ideal coil]
+    ThinInputs[Thin planes and steering] --> Thin
+    CoilInputs[Coil currents and steering] --> Coil
+    UI --> Page[JointFEMPage]
+    Page --> Worker[illumination.py]
+    CLI[replay.py] --> Worker
+    FEMInputs[Normal config and validated FEM fields] --> Worker
+    Worker --> Rays[New specimen arrivals]
+    Rays --> Projector[Projector]
+    Rays --> Scan[HAADF]
+```
+
+The methods share mechanical definitions. Each keeps its own lens drives, deflector commands and gun voltage. Ideal coils start from installed winding currents and multipole biases. These electrical defaults have no implied imaging calibration.
 
 ## Where to make a change
 
@@ -82,7 +106,7 @@ The three optical methods share physical geometry. Thin-lens settings, ideal-coi
 | [configs/operating_modes](configs/operating_modes/) | Mode-specific references, presets and saved cases |
 | [configs/operating_modes/hard_edge_fem](configs/operating_modes/hard_edge_fem/) | Active Normal profile, separate relay trial and matched C1 control. The two cases share verified assets |
 | [configs/physics](configs/physics/) | Numerical and physical settings |
-| [tools/nanoprobe_total_field](tools/nanoprobe_total_field/) | Standalone meshing, solving, replay, sampling and verification commands |
+| [tools/nanoprobe_total_field](tools/nanoprobe_total_field/) | FEM runtime workers for the GUI and CLI, plus meshing, sampling and research tools |
 | [docs/nanoprobe](docs/nanoprobe/) | Study notes and their [numerical records](docs/nanoprobe/data/) |
 | `tmp/` | Local scratch calculations. Give each new run its own destination |
 

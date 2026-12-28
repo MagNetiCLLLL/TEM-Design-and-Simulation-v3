@@ -77,6 +77,13 @@ def electrical_channel_count(part):
     return 1 if is_primary_multipole(part) else 2
 
 
+def installed_orientation_rad(part):
+    """Physical azimuth used by the ideal-coil source and its CAD view."""
+    from temsim.multipole_current import REFERENCE_ORIENTATION_FIELD
+    return _finite(part.get('orientation_rad', part.get(REFERENCE_ORIENTATION_FIELD, 0.)),
+                   'Installed multipole orientation')
+
+
 def runtime_basis_delta_rad(part,runtime):
     """Transient primary HP mechanical azimuth relative to its saved reference.
 

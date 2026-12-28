@@ -9,19 +9,9 @@ from temsim.fem.projector_options import add_projector_options, projector_option
 from temsim.fem.resources import limit_worker
 
 
-def incident_directory(manifest, profile, directory, *, use_reference=False):
-    """Choose the same incident beam for projection and the combined ray diagram."""
-    if use_reference:
-        if directory is not None:
-            raise ValueError("Select a reference beam or an illumination directory")
-        return None
-    if directory is None:
-        if not normal_default.is_reference_profile(manifest):
-            return None
-        directory = normal_default.preview_dir()
-    if directory.resolve() == normal_default.preview_dir().resolve():
-        normal_default.verify(directory, profile)
-    return directory
+def illumination_directory(output):
+    """Store a fresh Normal trace beside its projection for later comparison."""
+    return output.with_name(output.name + "-illumination")
 
 
 def main(argv=None):
@@ -33,7 +23,8 @@ def main(argv=None):
     parser.add_argument("--target", type=float, help="Camera length in mm or imaging magnification")
     add_projector_options(parser)
     beam = parser.add_mutually_exclusive_group()
-    beam.add_argument("--incident", type=Path, help="Illumination or replay directory with specimen arrivals")
+    beam.add_argument("--incident", type=Path, help="Reuse specimen arrivals from this illumination or replay. "
+                      "The installed profile otherwise traces Normal into <output>-illumination.")
     beam.add_argument("--reference", action="store_true",
                       help="Use the profile's archived arrivals instead of optimized Normal illumination")
     parser.add_argument("--objective-um", type=float, help="Optional objective aperture diameter in micrometres")
@@ -45,7 +36,16 @@ def main(argv=None):
     limit_worker()
     profile = load_profile(args.profile)
     validate_active_fem_profile(profile)
-    incident = incident_directory(args.profile, profile, args.incident, use_reference=args.reference)
+    incident = args.incident
+    if incident is None and not args.reference and normal_default.is_reference_profile(args.profile):
+        if __package__:
+            from .illumination import run_normal
+        else:
+            from illumination import run_normal
+        incident = illumination_directory(args.output)
+        if incident.exists():
+            parser.error(f"Choose a new illumination destination or reuse it with --incident {incident}")
+        run_normal(incident, args.profile)
     print(f"Calibrating {args.mode} for {args.detector} and tracing specimen arrivals...", flush=True)
     receipt, arrays = project_bundle(
         profile, incident, args.mode, args.detector, target=args.target,

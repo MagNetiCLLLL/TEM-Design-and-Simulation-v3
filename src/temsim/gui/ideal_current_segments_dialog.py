@@ -39,8 +39,8 @@ class IdealCurrentSegmentsDialog(QDialog):
         if self.master is None:
             raise ValueError("Define the prescribed master current before editing current groups")
         lens = next(lens for lens in state.lenses if lens.key == owner_key)
-        self.polarity = getattr(lens, "polarity", 1)
-        self.scale = lens.percent*.01*getattr(lens, "polarity", 1) if lens.enabled else 0.
+        edits = state.ideal_coil_inputs.get(owner_key, {})
+        self.active_current = edits.get("current_a", self.master) if lens.enabled else 0.
         self.counts = {}
         for part in self.parts:
             counts = part.data.get(INTERVAL_TURNS_FIELD)
@@ -85,7 +85,7 @@ class IdealCurrentSegmentsDialog(QDialog):
         self.table = QTableWidget(0, 8)
         self.table.setObjectName("idealCurrentSegmentsTable")
         self.table.setHorizontalHeaderLabels(("Physical winding", "Interval", "Radial fraction",
-            "Axial fraction", "Turns", "Current ratio", "At 100% (A)", "Active current (A)"))
+            "Axial fraction", "Turns", "Current ratio", "Standby (A)", "Active current (A)"))
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.itemChanged.connect(self._update_currents)
@@ -150,8 +150,8 @@ class IdealCurrentSegmentsDialog(QDialog):
             self.table.blockSignals(True)
             for row, (key, _) in enumerate(self._rows):
                 ratio = float(self.table.item(row, 5).text())
-                value = self.master*ratio*self.polarity
-                active = self.master*ratio*self.scale
+                value = self.master*ratio
+                active = self.active_current*ratio
                 if not math.isfinite(value) or not math.isfinite(active):
                     raise ValueError("Segment current exceeds the finite numerical range")
                 self.table.item(row, 6).setText(format(value, ".10g"))

@@ -9,7 +9,6 @@ from matplotlib.colors import PowerNorm
 from matplotlib.figure import Figure
 from matplotlib.ticker import PercentFormatter
 
-from temsim.fem import normal_default
 from temsim.fem.detector_counts import load_scan
 
 if __package__:
@@ -84,6 +83,6 @@ def draw(folder, illumination):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    parser.add_argument("--illumination", type=Path, default=normal_default.preview_dir())
+    parser.add_argument("--illumination", type=Path, required=True)
     args = parser.parse_args()
     draw(args.folder, args.illumination)

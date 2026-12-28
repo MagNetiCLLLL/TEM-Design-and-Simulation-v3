@@ -154,6 +154,12 @@ class DescanDeflectorComponent(SharedDeflectorChannel):
     )
 
     def __post_init__(self):
+        self.reset_drive_calibration()
+        object.__setattr__(self, "_position_coupling_ready", True)
+
+    def reset_drive_calibration(self):
+        """Drop the previous optical model's calculated foil response."""
+        vars(self).pop("_calibrated_constraint", None)
         object.__setattr__(
             self,
             "_image_plane_lower_ratio_matrix",
@@ -173,7 +179,7 @@ class DescanDeflectorComponent(SharedDeflectorChannel):
         )
         object.__setattr__(self, "_scan_scale_residual", 0.0)
         object.__setattr__(self, "_scan_scale_calibrated", False)
-        object.__setattr__(self, "_position_coupling_ready", True)
+        self._sync_image_plane_gain()
 
     def __setattr__(self, name, value):
         if name in {

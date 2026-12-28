@@ -1,10 +1,16 @@
 """Geometric, vacuum-wave and detector evidence remain separate."""
+import hashlib
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
-from temsim.fem import normal_default
-from temsim.fem.profiles import load_profile
+from temsim.fem.profiles import default_fem_profile, load_profile
+from tests.fem.test_normal_default import make_trace
+from tools.nanoprobe_total_field import normal_default_check as checks
 from tools.nanoprobe_total_field.normal_default_check import _check_origin, _line, _peaks_2d, measure
 
 
@@ -39,26 +45,41 @@ class NormalCheckTests(unittest.TestCase):
         self.assertAlmostEqual(line["midpoint_dip_relative_to_weaker_column"], .75)
         self.assertAlmostEqual(line["midpoint_dip_relative_to_weaker_sampled_peak"], 1.-10/90)
 
-    def test_archived_channels_and_wave_currents_match_the_measured_arrivals(self):
-        directory = normal_default.preview_dir()
-        check = directory.parent/"check_100k"
-        result = measure(directory, check)
-        saved = load_profile(check/"analysis.json")
-        self.assertEqual(result["haadf"], saved["haadf"])
-        self.assertEqual(result["unregistered"], saved["unregistered"])
-        self.assertIsNone(result["unregistered"]["scan_registration"])
-        self.assertEqual(result["haadf"]["line"]["peak_indices"], [4, 12])
-        self.assertTrue(result["haadf"]["line"]["nominal_columns_both_local_maxima"])
-        self.assertEqual([p["index_xy"] for p in result["haadf"]["peaks_2d"]], [[4, 8], [12, 8]])
-        self.assertEqual(result["waves"], saved["waves"])
-        self.assertEqual(result["geometric_screen"], saved["geometric_screen"])
-        source = load_profile(directory/"result.json")
-        self.assertEqual(sum(r["arrivals"] for r in result["geometry"]["batches"]), source["sample"])
-        self.assertAlmostEqual(sum(r["contribution_pA"] for r in result["geometry"]["batches"]),
-                               source["sample_nA"]*1e3)
-        self.assertEqual(result["haadf"]["audit"]["status"], "PASS")
-        self.assertEqual(result["haadf"]["audit"]["pixels"], 17**2)
-        self.assertEqual(result["haadf"]["wave"]["modes"], 3)
-        self.assertEqual(set(result["waves"]), {"16", "128"})
-        for key in ("tangent_r2", "energy_slope_incremental_r2"):
-            self.assertAlmostEqual(result["geometry"][key], saved["geometry"][key], places=8)
+    def test_new_wave_and_scan_must_match_the_measured_arrivals(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        directory = folder / "illumination"
+        source = make_trace(directory, load_profile(default_fem_profile()))
+        for bins in (16, 128):
+            output = folder / f"wave{bins}"
+            output.mkdir()
+            data = output / "wave.npz"
+            np.savez(data, intensity_uA=[source["sample_nA"] / 1000])
+            wave = dict(source["geometric_probe"], modes=bins, rays=source["sample"],
+                        min_effective_rays_per_channel=1, groups_under_100_effective_rays=bins, warnings=[])
+            row = dict(field_sha256=source["field_sha256"], landings_sha256=source["landings_sha256"],
+                       wave_sha256=hashlib.sha256(data.read_bytes()).hexdigest(), wave=wave)
+            (output / "report.json").write_text(json.dumps(row), encoding="utf-8")
+        scan = folder / "haadf"
+        scan.mkdir()
+        (scan / "landings.npz").write_bytes((directory / "landings.npz").read_bytes())
+        x = np.arange(-8, 9) * .017
+        counts = np.ones((17, 17), int)
+        counts[8, [4, 12]] = 100
+        origin = dict(method="vacuum-peak-v1", pitch_nm=.004, peak_before_xy_nm=[.01, -.01],
+                      applied_shift_xy_nm=[-.01, .01], peak_after_xy_nm=[0., 0.])
+        meta = dict(source, arrivals=source["sample"], sample_pA=source["sample_nA"]*1000,
+                    scan_registration=origin, wave=dict(wave, peak_xy_nm=[0., 0.]),
+                    dwell_us=1000, shot_seed=4721, detector_mrad=[50., 200.])
+        with (patch.object(checks, "audit_channels", return_value={"status": "PASS"}),
+              patch.object(checks, "load_scan", return_value=(x, x, {"detected": counts}, meta))):
+            result = measure(directory, folder)
+            self.assertEqual(result["haadf"]["line"]["peak_indices"], [4, 12])
+            self.assertEqual([p["index_xy"] for p in result["haadf"]["peaks_2d"]], [[4, 8], [12, 8]])
+            self.assertEqual(set(result["waves"]), {"16", "128"})
+            self.assertEqual(result["geometric_screen"], source["geometric_screen"])
+            batches = result["geometry"]["batches"]
+            self.assertEqual(sum(r["arrivals"] for r in batches), source["sample"])
+            self.assertAlmostEqual(sum(r["contribution_pA"] for r in batches), source["sample_nA"]*1e3)
+            meta["sample_pA"] *= .9
+            with self.assertRaisesRegex(ValueError, "different source records"):
+                measure(directory, folder)

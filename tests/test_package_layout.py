@@ -1,6 +1,8 @@
 """Integration checks for the installed package, worker paths and computation identities."""
 
 import json
+import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -13,12 +15,15 @@ from temsim.paths import PACKAGE_ROOT
 
 
 class PackageLayoutTests(unittest.TestCase):
-    def test_wheel_ships_both_normal_relays_and_only_the_active_preview(self):
+    def test_wheel_ships_normal_inputs_without_archived_normal_results(self):
         root = Path(__file__).resolve().parents[1]
         with (root / "pyproject.toml").open("rb") as stream:
             data_files = tomllib.load(stream)["tool"]["setuptools"]["data-files"]
         normal = Path("docs/nanoprobe/data/normal_halo")
-        previous = normal.with_name("normal_sixfold")
+        inputs = {Path("configs/physics") / name for name in ("fem_normal.json", "fem_rebuild_inputs.json")}
+        manifest = json.loads((root / "configs/physics/fem_rebuild_inputs.json").read_text(encoding="utf-8"))
+        inputs.update(Path(row["path"]) for row in manifest["assets"].values())
+        self.assertTrue(all(path.is_relative_to("configs/physics") for path in inputs))
         share = Path("share/tem-design-simulation-v3")
         shipped = {
             (src.relative_to(root), Path(dest) / src.name)
@@ -26,15 +31,30 @@ class PackageLayoutTests(unittest.TestCase):
             for pattern in patterns
             for src in root.glob(pattern)
             if any(src.is_relative_to(root / item) or Path(dest).is_relative_to(share / item)
-                   for item in (normal, previous))
+                   for item in (normal, *inputs))
         }
-        runtime = ("relay.json", "default_100k/proposal.json", "default_100k/result.json",
-                   "default_100k/paths.npz", "default_100k/landings.npz")
-        runtime += tuple("check_100k/haadf/" + name for name in (
-            "si110.npz", "si110.png", "si110.json", "haadf_paths.png", "audit.json", "landings.npz",
-            "particles.json", "channels/mode-1.npz", "channels/mode-2.npz", "channels/mode-3.npz"))
-        expected = {normal / name for name in runtime} | {previous / "relay.json"}
-        self.assertEqual(shipped, {(path, share / path) for path in expected})
+        self.assertEqual(shipped, {(path, share / path) for path in inputs})
+
+    def test_default_rebuild_requires_only_physical_inputs(self):
+        root = PACKAGE_ROOT.parents[1]
+        worker = root / "tools/nanoprobe_total_field/rebuild.py"
+        with TemporaryDirectory() as tmp:
+            instrument = Path(tmp)
+            for name in ("physics", "instruments", "materials", "sources", "subassemblies",
+                         "environments", "detectors", "specimens", "specimen_supports"):
+                shutil.copytree(root / "configs" / name, instrument / "configs" / name)
+            env = dict(os.environ, TEMSIM_V3_ROOT=tmp, PYTHONPATH=str(root / "src"))
+            work = instrument / "solve"
+            run = subprocess.run([sys.executable, str(worker), str(work), "--prepare-only"],
+                                 env=env, cwd=tmp, capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertIn("Electrode grid", run.stdout)
+            settings = json.loads((instrument / "configs/physics/fem_normal.json").read_text(encoding="utf-8"))
+            excitation = json.loads((work / "excitation.json").read_text(encoding="utf-8"))
+            self.assertEqual(excitation["static_currents_A"], settings["current_A"])
+            self.assertEqual(excitation["c2_aperture_diameter_um"], settings["c2_aperture_um"])
+            for name in ("working-point.json", "result.json", "landings.npz"):
+                self.assertFalse((work / name).exists())
 
     def test_fem_imports_share_the_same_implementations(self):
         from temsim import fem_lens_scan, fem_relay, joint_fem, single_electron

@@ -23,11 +23,11 @@ from scipy.interpolate import CubicHermiteSpline, CubicSpline
 from scipy.optimize import minimize_scalar
 
 from temsim.cpu_resources import NumericalJobCancelled, numerical_job
-from temsim.gui.ray_extent_data import completed_ray_extent
 from temsim.optics.direct_alignment import (canonical_transfers,
     _active_column_electric_field, _column_reference_momentum)
 from temsim.physics.core import fields, E
 from temsim.physics.first_order import linear_map_properties
+from temsim.physics.ray_extent_data import completed_ray_extent
 from temsim.physics.scan_geometry import IMAGE_CONJUGACY_TOLERANCE_M_PER_RAD
 from temsim.physics.selected_plane import _observer_state
 

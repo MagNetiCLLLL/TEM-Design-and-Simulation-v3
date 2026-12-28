@@ -38,15 +38,14 @@ def initialize_thin_stations(state):
         else:
             continue
         rows[key] = dict(owner=key, z_mm=float(component.z_mm), order=order, x=0., y=0.)
-    # The scan/wobble command remains live. Do not bake the current raster
-    # phase into the sheet or carry a static alignment into a new method.
-    for component, events, _, dynamic, _ in column_deflector_drives(state):
-        for i, (z, dx, dy) in enumerate(events):
+    # The active method owns its alignment and raster. An unedited sheet
+    # adds nothing, even if a command was set before the plane was created.
+    for component, events, *_ in column_deflector_drives(state):
+        for i, (z, _, _) in enumerate(events):
             key = f"{component.key}:{i}"
             if key not in rows:
                 rows[key] = dict(owner=component.key, z_mm=float(z), order=1, x=0., y=0.,
-                                 reference_dx_rad=0. if dynamic else dx,
-                                 reference_dy_rad=0. if dynamic else dy)
+                                 reference_dx_rad=0., reference_dy_rad=0.)
 
 
 def _dipole_at_command(state, row, event):

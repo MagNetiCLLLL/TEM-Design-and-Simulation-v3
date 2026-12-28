@@ -79,8 +79,8 @@ def current_total_profile():
 
 
 def default_fem_profile():
-    """Use the current Nanoprobe working point, or the original rebuild seed."""
-    return _installed_fem_profile("nanoprobe", current_total_profile())
+    """Missing installed fields require a rebuild, never an older working point."""
+    return project_root() / "configs/operating_modes/hard_edge_fem/nanoprobe/working-point.json"
 
 
 def default_c1_fem_profile():

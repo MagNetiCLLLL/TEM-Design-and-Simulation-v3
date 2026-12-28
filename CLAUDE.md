@@ -25,6 +25,8 @@
 | `tools/nanoprobe_total_field/` | FEM meshing, solving, replay and checking scripts |
 | `tests/` | FEM and optics subpackages, plus package and worker integration tests |
 
+The method audit at `38208f4` counted **1,114 Python modules** (881 in `src/temsim`, 116 tools, 116 tests and `main.py`). Count source files in these four locations when updating the diagram. Build scripts, dependencies and generated copies are outside that scope.
+
 ## Environment and commands
 
 Use the project interpreter `.venv/Scripts/python.exe` (Python 3.12). `temsim` resolves to `src/` from it. The STEP CAD worker uses a separate environment in `environment/cad/`.
@@ -49,7 +51,7 @@ The GUI exposes three calculation methods. Each is a separately excited instrume
 | --- | --- | --- |
 | Thin lens | `simulation_mode = "ideal_thin"` | `state.thin_lens_planes` |
 | Ideal coil | `"unified"` + `round_lens_field_model = "copper_coil"` | `state.ideal_coil_inputs` |
-| Hard-Edge Lens FEM (GUI key `hard_edge_lens_fem`) | Separate executor: `tools/nanoprobe_total_field/replay.py`, `physics/joint_fem_column.py` | Saved working point (`working-point.json`, `excitation.json`, `.sol`) |
+| Hard-Edge Lens FEM (GUI key `hard_edge_lens_fem`) | GUI worker `illumination.py` and CLI `replay.py` in `tools/nanoprobe_total_field/` | `configs/physics/fem_normal.json` and `nanoprobe_total_field.toml` |
 
 Thin-lens working points live in `configs/operating_modes/catalog.toml` under `thin_lens_working_points` and are applied by `thin_working_points.py` (on first thin entry and when a preset is applied in thin mode). In thin mode the objective acts as its pre-field, one plane above the specimen (`specimen_offset_mm`), and the probe-corrector hexapoles are zero because thin-lens Cs is zero.
 
@@ -66,11 +68,10 @@ The three methods must stay fully isolated. One method must never read, initiali
 Physical geometry is shared: coils, pole pieces, yokes and other parts live in the column manifest, and a change to them applies to every method. The manifest may also hold parameters that only one method reads. Excitations are not shared: each method keeps its own, adjusts them independently and saves its own defaults (for example, without pole pieces the ideal-coil method may need a much larger excitation to focus than FEM does). Method-only physics parameters, such as FEM permeability, stay in that method's own config.
 
 - When changing any of these code paths, confirm the isolation still holds and say how it was checked.
-- Known couplings to check and remove (from the analysis, not yet verified by a run):
-  - `_initialize_coil_currents` copies FEM working-point currents into the ideal-coil store.
-  - Thin-lens planes are converted from `percent` / `strength_m3` on first entry (`initialize_thin_stations`).
-  - `simulation_mode_overrides` are keyed by simulation mode, so the `unified` override also loads in ideal-coil mode.
-  - `direct_alignment_panel` loads the operating-mode catalog without the active simulation mode.
+- Ideal-coil providers use installed winding currents and signed multipole biases. Presets, Gaussian excitation percentages and FEM operating points cannot set those currents. Explicit edits in amperes take precedence.
+- Keep active deflector commands and gun voltage on the live components. On a method switch, `editable_steering.py` stores inactive commands under the corresponding method profile. Commands entered before the first method selection belong to that method.
+- Validate installed field inputs before starting a fresh Normal trace. Never show archived rays, detector counts or probe summaries as current results. Only explicit reference selections may open a historical design. Rebuild from `configs/physics/fem_rebuild_inputs.json` unless the user chooses another profile.
+- Smoke tests cover `test_ideal_coil_defaults`, `test_steering_isolation`, `test_simulation_method_guards`, `test_fem_default` and `test_normal_default`. Run full discovery for changes to mode transitions or serialized state.
 
 ## Probe evaluation criteria
 

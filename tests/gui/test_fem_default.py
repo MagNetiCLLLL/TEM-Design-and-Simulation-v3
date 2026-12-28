@@ -1,4 +1,6 @@
 """The initial FEM view, retrace and downstream tools must describe the same population."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -7,7 +9,7 @@ from PySide6.QtCore import QProcess, QThreadPool
 from PySide6.QtWidgets import QApplication, QLabel
 
 from temsim.fem import normal_default
-from temsim.fem.detector_counts import load_scan
+from tests.fem.test_normal_default import make_trace
 from temsim.fem.probe_screen import screen
 from temsim.fem.profiles import default_c1_fem_profile, default_fem_profile
 from temsim.gui.fem_excitation_dialog import FEMExcitationDialog
@@ -35,7 +37,9 @@ class FEMDefaultTests(unittest.TestCase):
         window = SimpleNamespace(_material_fields_active=True, state=None,
                                  fem_page=self.page, workspace=self.workspace)
         self.page.illumination_changed.connect(lambda: MainWindow._sync_illumination(window, reset_mode=True))
-        self.preview = normal_default.preview_dir()
+        self.cache = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch("temsim.gui.joint_fem_page.application_cache_root", return_value=self.cache))
+        self.launch = self.enterContext(patch.object(self.page.process, "start"))
         self.proposal = self.workspace.single_electron_rays.emission.set_illumination_trial
 
     def finish_load(self):
@@ -43,17 +47,30 @@ class FEMDefaultTests(unittest.TestCase):
         self.app.processEvents()
         self.assertIsNone(self.page._load_token)
 
-    def test_preview_binds_the_measured_population_and_retraces_the_same_options(self):
+    def test_fresh_trace_binds_the_measured_population_and_retraces_the_same_options(self):
         page = self.page
         page.start()
         self.finish_load()
         self.assertIn("Normal halo", page.working_point.currentText())
-        self.assertEqual(page.trial_directory, self.preview, page.status.text())
-        self.assertEqual(page.projector.inputs[-1], self.preview)
-        self.proposal.assert_called_with(self.preview / "proposal.json")
+        self.assertIsNone(page.trial_directory)
+        self.assertIsNone(page.result)
+        self.assertIsNone(page.ray_paths)
+        self.assertIsNone(page.projector.inputs)
+        self.assertFalse(page.si110.isEnabled())
+        self.assertFalse(page.tem_camera.isEnabled())
+        self.launch.assert_called_once()
+        args = self.launch.call_args.args[1]
+        self.assertEqual(args[3:], ["--profile", str(default_fem_profile()), *normal_default.options()])
+        directory = page._trial[0]
+        self.assertTrue(directory.is_relative_to(self.cache))
+        make_trace(directory, page.profile)
+        page._finished(0, QProcess.NormalExit)
+        self.assertEqual(page.trial_directory, directory, page.status.text())
+        self.assertEqual(page.projector.inputs[-1], directory)
+        self.proposal.assert_called_with(directory / "proposal.json")
         result = page.result
         self.assertEqual(result["emitted"], 100_000)
-        for item in ("Default preview", "Normal halo", "100 µm C2", "angular_quadrature", "seed 1249",
+        for item in ("Retraced", "Normal halo", "100 µm C2", "angular_quadrature", "seed 1249",
                      "100,000 emitted", f"{result['gun_exit']:,} at gun exit",
                      f"{result['C2_transmitted']:,} through C2", f"{result['sample']:,} at specimen",
                      f"{result['sample_nA'] * 1000:.6g} pA weighted", "4 crossovers"):
@@ -71,42 +88,36 @@ class FEMDefaultTests(unittest.TestCase):
         with patch("temsim.gui.projector_controls.QProcess.start") as launch:
             page.projector.mode.setCurrentIndex(0)
             args = launch.call_args.args[1]
-            self.assertEqual(args[args.index("--incident")+1], str(self.preview))
+            self.assertEqual(args[args.index("--incident")+1], str(directory))
             self.assertNotIn("--reference", args)
             page.projector.mode.setCurrentIndex(3)
         scan = Si110Dialog(page.total_field_manifest, page.profile, page.trial_directory)
         self.addCleanup(scan.close)
-        self.assertEqual(scan.arguments(), ["--illumination", str(self.preview)])
+        self.assertEqual(scan.arguments(), ["--illumination", str(directory)])
         self.assertIn("Reusing", scan.note.text())
         self.assertIn("vacuum probe peak", scan.note.text())
         self.assertNotIn("4,096", scan.note.text())
-        self.assertEqual(scan.output, normal_default.scan_dir(), scan.status.text())
-        self.assertIn("Saved Normal scan", scan.status.text())
-        _, _, _, meta = load_scan(scan.output / "si110.npz")
-        dx, dy = meta["scan_registration"]["applied_shift_xy_nm"]
-        self.assertIn(f"Vacuum peak correction (x, y) = ({dx*1000:+.2f}, {dy*1000:+.2f}) pm", scan.status.text())
-        self.assertIn(f"{meta['counts']['detected']:,} hits", scan.status.text())
+        self.assertIsNone(scan.output)
+        self.assertIn("Run scan", scan.status.text())
         scan.seed.setValue(scan.seed.value()+1)
         self.assertIsNone(scan.output)
-        scan.seed.setValue(4721)
-        self.assertEqual(scan.output, normal_default.scan_dir())
         with patch.object(TEMCameraDialog, "exec", return_value=False), \
                 patch("temsim.gui.fem_tem_camera._microprobe", return_value=None) as compatible:
             page.tem_camera.click()
-            compatible.assert_any_call(self.preview, page.profile)
+            compatible.assert_any_call(directory, page.profile)
         with patch.object(page.process, "start") as launch:
             page.retrace.click()
             args = launch.call_args.args[1]
             self.assertTrue(args[1].endswith("illumination.py"))
             self.assertEqual(args[3:], ["--profile", str(default_fem_profile()), *normal_default.options()])
-            self.assertNotEqual(page._trial[0], self.preview)
+            self.assertNotEqual(page._trial[0], directory)
             with patch.object(normal_default, "verify", side_effect=ValueError("wrong current")) as verify:
                 page._finished(0, QProcess.NormalExit)
             verify.assert_called_once()
             self.assertIn("wrong current", page.status.text())
-            self.assertEqual(page.trial_directory, self.preview)
+            self.assertEqual(page.trial_directory, directory)
 
-    def test_legacy_replay_cannot_override_the_default_and_invalid_preview_fails_closed(self):
+    def test_legacy_replay_cannot_override_the_default_and_failed_launch_allows_retry(self):
         page = self.page
         page.working_point.setCurrentIndex(page.working_point.findData(str(default_fem_profile())))
         self.finish_load()
@@ -119,18 +130,21 @@ class FEMDefaultTests(unittest.TestCase):
             self.assertTrue(args[0].endswith("replay.py"))
             self.assertIn("--legacy-reference", args)
             page._finished(1, QProcess.CrashExit)
-        page._replays[default_fem_profile()] = self.preview / "unrelated-replay"
+        page._replays[default_fem_profile()] = self.cache / "unrelated-replay"
         mode = self.workspace.illumination_bar.mode
         mode.setCurrentIndex(mode.findData("micro_probe"))
         page.restore.click()
         self.finish_load()
         self.assertEqual(mode.currentData(), normal_default.MODE)
-        self.assertEqual(page.trial_directory, self.preview)
+        self.assertIsNone(page.trial_directory)
         self.assertEqual(page._trial_options, (normal_default.MODE, normal_default.options()))
-        with patch.object(normal_default, "verify", side_effect=ValueError("invalid preview")):
-            page.start()
-            self.finish_load()
-        self.assertIn("invalid preview", page.status.text())
+        first = page._trial[0]
+        page._finished(1, QProcess.CrashExit)
+        self.assertIn("failed", page.status.text())
+        self.assertTrue(page.retrace.isEnabled())
+        page.retrace.click()
+        self.assertNotEqual(page._trial[0], first)
+        self.assertEqual(page._trial[1:], (normal_default.MODE, normal_default.options()))
         self.assertIsNone(page.result)
         self.assertIsNone(page.trial_directory)
         self.assertIsNone(page.projector.inputs)
@@ -171,13 +185,13 @@ class FEMDefaultTests(unittest.TestCase):
                 self.assertIn(label, details)
             self.assertNotIn("Wave optics", details)
 
-    def test_rebuild_starts_with_verified_currents_and_keeps_the_original_profile(self):
+    def test_rebuild_can_start_from_config_even_without_a_solved_field(self):
         page = self.page
-        page.start()
-        self.finish_load()
-        original = page.profile["current_A"].copy()
-        selected = page.result["illumination"]["current_A"]
-        self.assertEqual(len(selected), 18)
+        with patch.object(Path, "is_file", return_value=False):
+            page.start()
+        self.assertIsNone(page.profile)
+        self.assertIsNone(page.result)
+        self.assertTrue(page.rebuild.isEnabled())
         with patch.object(FEMExcitationDialog, "exec", return_value=False) as show:
             page.rebuild.click()
             dialog = page.findChild(FEMExcitationDialog)
@@ -186,10 +200,20 @@ class FEMDefaultTests(unittest.TestCase):
             self.assertTrue(any("Normal halo" in label.text() and "Retrace" in label.text()
                                 for label in dialog.findChildren(QLabel)))
             dialog.accept()
-            self.assertEqual(dialog.settings["current_A"], original | selected)
-            self.assertEqual(page.profile["current_A"], original)
+            self.assertEqual(dialog.settings["current_A"], normal_default.settings()["current_A"])
+            self.assertEqual(dialog.settings["c2_aperture_um"], 100.)
             self.assertIsNone(page._rebuild_destination)
-            with patch.object(normal_default, "verify", side_effect=ValueError("invalid excitation")):
+            with patch.object(normal_default, "settings", side_effect=ValueError("invalid excitation")):
                 page.rebuild.click()
             self.assertEqual(show.call_count, 1)
             self.assertIn("invalid excitation", page.status.text())
+
+    def test_bad_inputs_never_launch_or_show_archived_trajectories(self):
+        with patch.object(normal_default, "settings", side_effect=ValueError("bad settings")):
+            self.page.start()
+            self.finish_load()
+        self.launch.assert_not_called()
+        self.assertIn("bad settings", self.page.status.text())
+        self.assertIsNone(self.page.ray_paths)
+        self.assertFalse(self.page.retrace.isEnabled())
+        self.assertTrue(self.page.rebuild.isEnabled())

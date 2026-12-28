@@ -199,6 +199,7 @@ class IlluminationControlsTests(unittest.TestCase):
         self.assertEqual(ui.arguments()[-4:], pair)
         ui.design.setCurrentIndex(ui.design.findData("coupled"))
         self.assertNotIn("--current", ui.arguments())
+        ui.references.click()
         ui.design.setCurrentIndex(ui.design.findData("relay"))
         args = ui.arguments()
         self.assertEqual(args[args.index("--current"):args.index("--relay")], pair)

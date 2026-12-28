@@ -11,10 +11,10 @@ from unittest.mock import patch
 
 import numpy as np
 
-from temsim.fem import normal_default
 from temsim.fem.profiles import default_c1_fem_profile, default_fem_profile, input_file, load_profile
+from temsim.fem.ray_paths import representative_indices
 from temsim.fem.relay import reference
-from tools.nanoprobe_total_field import plot_projector, projector_trace
+from tools.nanoprobe_total_field import illumination, plot_projector, projector_trace
 
 
 class ProjectorBundleTests(unittest.TestCase):
@@ -24,6 +24,8 @@ class ProjectorBundleTests(unittest.TestCase):
         self.profile = load_profile(default_fem_profile())
         # The test runner must retain its CPU affinity for subsequent suites.
         self.limit = self.enterContext(patch.object(projector_trace, "limit_worker"))
+        self.run_normal = self.enterContext(patch.object(illumination, "run_normal",
+                                                        side_effect=AssertionError("Unexpected illumination run")))
         self.enterContext(redirect_stdout(StringIO()))
 
     def project(self, *options):
@@ -43,10 +45,13 @@ class ProjectorBundleTests(unittest.TestCase):
         return report, arrays
 
     def test_default_camera_continues_weighted_normal_beam(self):
+        self.run_normal.side_effect = self.fresh_trial
         report, paths = self.project()
-        directory = normal_default.preview_dir()
+        directory = self.root / "projection-illumination"
+        self.run_normal.assert_called_once_with(directory, default_fem_profile())
         source = load_profile(directory / "result.json")
         self.assertEqual(report["incident_sha256"], source["field_sha256"])
+        self.assertEqual(report["incident_landings_sha256"], source["landings_sha256"])
         self.assertEqual(report["specimen_rays"], source["sample"])
         self.assertEqual(report["energy_source"], "Individual specimen arrival energies")
         with np.load(directory / "landings.npz", allow_pickle=False) as data:
@@ -64,7 +69,7 @@ class ProjectorBundleTests(unittest.TestCase):
                                report["sample_pA"])
 
     def test_plot_uses_the_same_default_and_respects_custom_profiles(self):
-        for options, expected in (([], normal_default.preview_dir()), (["--reference"], None),
+        for options, expected in ((["--reference"], None),
                                   (["--profile", str(default_c1_fem_profile())], None),
                                   (["--illumination", str(self.root)], self.root)):
             with self.subTest(options=options), patch.object(plot_projector, "_incident",
@@ -72,6 +77,41 @@ class ProjectorBundleTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "stop before plot"):
                     plot_projector.main([str(self.root), str(self.output), *options])
                 self.assertEqual(read.call_args.args[1], expected)
+        self.run_normal.assert_not_called()
+
+    def test_custom_profile_keeps_its_own_beam(self):
+        manifest = default_c1_fem_profile()
+        with patch.object(projector_trace, "project_bundle", side_effect=RuntimeError("stop before trace")) as project:
+            with self.assertRaisesRegex(RuntimeError, "stop before trace"):
+                projector_trace.main([str(self.output), "--profile", str(manifest)])
+        self.assertIsNone(project.call_args.args[1])
+        self.run_normal.assert_not_called()
+
+    def test_default_never_reuses_a_partial_output_or_falls_back_to_an_archive(self):
+        folder = self.root / "projection-illumination"
+        folder.mkdir()
+        with self.assertRaises(SystemExit), redirect_stderr(StringIO()):
+            projector_trace.main([str(self.output)])
+        with self.assertRaisesRegex(ValueError, "--illumination"), patch.object(plot_projector, "_incident") as read:
+            plot_projector.draw(self.root, self.output)
+        read.assert_not_called()
+        self.run_normal.assert_not_called()
+        self.assertFalse(self.output.exists())
+
+    def test_plot_matches_both_projections_to_local_arrivals(self):
+        self.run_normal.side_effect = self.fresh_trial
+        for mode in ("imaging", "diffraction"):
+            projector_trace.main([str(self.root / (mode + "-camera")), "--mode", mode])
+        self.assertEqual(self.run_normal.call_count, 2)
+        image = self.root / "rays.png"
+        plot_projector.draw(self.root, image)
+        self.assertGreater(image.stat().st_size, 0)
+        # A different energy spread leaves the field, IDs, weights and displayed handoff unchanged.
+        self.trial(self.root / "imaging-camera-illumination", energy_offset=10.)
+        with self.assertRaisesRegex(ValueError, "specimen arrivals"):
+            plot_projector.draw(self.root, self.output)
+        self.assertFalse(self.output.exists())
+        self.assertEqual(self.run_normal.call_count, 2)
 
     def test_reference_and_explicit_arrivals_are_mutually_exclusive(self):
         for worker, args in ((projector_trace, ["--incident"]), (plot_projector, ["plot.png", "--illumination"])):
@@ -100,22 +140,33 @@ class ProjectorBundleTests(unittest.TestCase):
         self.assertEqual(report["detector_rays"], len(ids))
         self.assertAlmostEqual(report["detector_pA"], pA)
 
-    def trial(self):
+    def fresh_trial(self, directory, manifest):
+        self.assertEqual(manifest, default_fem_profile())
+        self.trial(directory)
+        return load_profile(directory / "result.json")
+
+    def trial(self, directory=None, *, energy_offset=0.):
+        directory = directory or self.root
+        directory.mkdir(exist_ok=True)
         # More arrivals than display paths. Per triplet, the central beam misses
         # through the HAADF hole, the second ray hits, and the third clips.
         ids = 201 + 2 * np.arange(66)
         current = np.arange(1, len(ids)+1)**2 * 1.e-9
         end = np.zeros((len(ids), 4))
         end[:, 2] = np.tile([0., .05, .15], len(ids)//3)
-        path = self.root / "landings.npz"
-        np.savez(path, end=end, energy_eV=np.linspace(300000., 300001., len(ids)),
-                 ray_ids=ids, current_uA=current)
+        path = directory / "landings.npz"
+        np.savez_compressed(path, end=end, energy_eV=np.linspace(300000., 300001., len(ids)) + energy_offset,
+                            ray_ids=ids, current_uA=current)
+        selected = representative_indices(np.arange(len(ids)), 64)
+        np.savez_compressed(directory / "paths.npz", field_sha="trial", source_ids=ids[selected],
+                            groups=np.full(len(selected), 3), xy_mm=np.zeros((len(selected), 2, 2)),
+                            z_mm=[0., self.profile["specimen_upper_surface_z_mm"]])
         plan = dict(reference=reference(self.profile), field_sha256="trial",
                     current_A=self.profile["current_A"], geometry="installed",
                     mode="nano_probe", foil_diameter_um=60.)
         result = dict(sample=len(ids), sample_nA=current.sum()*1000., field_sha256="trial",
                       illumination=plan, landings_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
-        (self.root / "result.json").write_text(json.dumps(result), encoding="utf-8")
+        (directory / "result.json").write_text(json.dumps(result), encoding="utf-8")
         return ids, current
 
     def test_trial_haadf_scores_all_rays_with_their_own_currents(self):

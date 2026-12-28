@@ -35,6 +35,8 @@ class NormalGeometryTests(unittest.TestCase):
 
         with patch("temsim.fem.profiles.load_profile", side_effect=load) as read:
             ui = FEMIlluminationDialog(mode, profile or self.profile, self.path)
+            if mode == "nano_probe":
+                ui.references.click()
         self.addCleanup(ui.close)
         if mode != "nano_probe":
             self.assertFalse(any(call.args[0] == self.relay for call in read.call_args_list))

@@ -9,35 +9,38 @@ import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 
+from temsim.fem import normal_default
 from temsim.fem.profiles import default_fem_profile, input_file, load_profile
+from temsim.fem.projector import trial_trace
 from temsim.fem.projector_options import plot_suffix
 from temsim.fem.ray_paths import FEMRayPaths, load_fem_ray_paths
 from temsim.fem.relay import reference
 from temsim.module_manifest import read_document
 
 if __package__:
-    from .projector_trace import incident_directory
+    from .projector_trace import illumination_directory
 else:
-    from projector_trace import incident_directory
+    from projector_trace import illumination_directory
 
 
 def _incident(profile, directory):
     if directory is None:
         return load_fem_ray_paths(profile), load_profile(input_file(profile, "result"))
-    report = load_profile(directory / "result.json")
-    if report["illumination"]["reference"] != reference(profile):
-        raise ValueError("Trial belongs to another FEM instrument")
+    report, _ = trial_trace(directory, profile)
     with np.load(directory / "paths.npz", allow_pickle=False) as archive:
         if str(archive["field_sha"]) != report["field_sha256"]:
             raise ValueError("Incident field and ray history disagree")
         return FEMRayPaths(*(archive[k] for k in ("z_mm", "xy_mm", "source_ids", "groups"))), report
 
 
-def _load(folder, mode, profile, incident, z_sample, tip_xy):
+def _load(folder, mode, profile, incident, z_sample, tip_xy, *, require_landings=False):
     root = folder / (mode+"-camera")
     path = root / "paths.npz"
     record = load_profile(root / "projection.json")
     calibration = record["calibration"]
+    if require_landings or "incident_landings_sha256" in record:
+        if not incident.get("landings_sha256") or record.get("incident_landings_sha256") != incident["landings_sha256"]:
+            raise ValueError(f"{mode} projection does not match the specimen arrivals")
     if (record["reference"] != reference(profile) or record["incident_sha256"] != incident["field_sha256"]
             or calibration["mode"] != mode or calibration["detector"] != "camera"
             or record["path_sha256"] != sha256(path.read_bytes()).hexdigest()):
@@ -86,14 +89,21 @@ def _rays(ax, z, x, labels, limit, colour, units):
 def draw(folder, output, *, illumination=None, manifest=None, use_reference=False):
     manifest = manifest or default_fem_profile()
     profile = load_profile(manifest)
-    directory = incident_directory(manifest, profile, illumination, use_reference=use_reference)
-    rays, report = _incident(profile, directory)
+    if use_reference and illumination is not None:
+        raise ValueError("Select a reference beam or an illumination directory")
+    local = illumination is None and not use_reference and normal_default.is_reference_profile(manifest)
+    if local:
+        candidates = (illumination_directory(folder / (mode + "-camera")) for mode in ("imaging", "diffraction"))
+        illumination = next((path for path in candidates if path.is_dir()), None)
+        if illumination is None:
+            raise ValueError("No illumination beside the camera projections. Supply their source with --illumination.")
+    rays, report = _incident(profile, illumination)
     use = rays.groups == 3
     ids, upstream = rays.source_ids[use], rays.xy_mm[use]
     tip_xy = dict(zip(ids, upstream[:, -1], strict=True))
     if not len(ids) or len(tip_xy) != len(ids):
         raise ValueError("Need unique specimen arrivals for this diagram")
-    rows = [_load(folder, mode, profile, report, rays.z_mm[-1], tip_xy)
+    rows = [_load(folder, mode, profile, report, rays.z_mm[-1], tip_xy, require_landings=local)
             for mode in ("diffraction", "imaging")]
     if set(rows[0][1]["all_ids"]) != set(rows[1][1]["all_ids"]):
         raise ValueError("The two camera settings must share one launch population")
@@ -165,7 +175,8 @@ def main(argv=None):
     parser.add_argument("folder", type=Path, help="Contains diffraction-camera and imaging-camera")
     parser.add_argument("output", type=Path)
     beam = parser.add_mutually_exclusive_group()
-    beam.add_argument("--illumination", type=Path, help="Use this incident illumination directory")
+    beam.add_argument("--illumination", type=Path, help="Use this illumination instead of the matching "
+                      "imaging-camera-illumination or diffraction-camera-illumination directory")
     beam.add_argument("--reference", action="store_true",
                       help="Use the profile's archived arrivals instead of optimized Normal illumination")
     parser.add_argument("--profile", type=Path, default=default_fem_profile())

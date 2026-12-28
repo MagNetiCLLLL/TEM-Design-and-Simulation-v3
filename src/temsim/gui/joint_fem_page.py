@@ -122,10 +122,10 @@ class _LoadSignals(QObject):
 class _TraceLoad(QRunnable):
     """Read the selected working point and its numerical particle tracks off-thread."""
 
-    def __init__(self, manifest, output=None, *, normal_preview=False):
+    def __init__(self, manifest, output=None, *, prepare_normal=False):
         super().__init__()
         self.manifest, self.output = manifest, output
-        self.normal_preview = normal_preview
+        self.prepare_normal = prepare_normal
         self.cancelled = Event()
         self.signals = _LoadSignals()
 
@@ -142,11 +142,10 @@ class _TraceLoad(QRunnable):
                 return
             self.signals.profile_ready.emit(self.cancelled, profile)
             receipt = validate_active_fem_profile(profile)
-            if self.normal_preview:
-                directory = normal_default.preview_dir()
-                report = normal_default.verify(directory, profile)
+            if self.prepare_normal:
+                normal_default.configured_currents(profile)
                 if not self.cancelled.is_set():
-                    self.signals.finished.emit(self.cancelled, (directory, report), "")
+                    self.signals.finished.emit(self.cancelled, True, "")
                 return
             shared_gap = any(w["source"].split("/")[0] in ("condenser_lens_1", "condenser_lens_2")
                              and w["basis"] == "shared cartridge separator"
@@ -450,17 +449,14 @@ class JointFEMPage(QWidget):
     def _rebuild(self):
         from datetime import datetime
         from temsim.gui.fem_excitation_dialog import FEMExcitationDialog
-        if self.profile is None or self.process.state() != QProcess.NotRunning:
+        configured = self.working_point.currentData() is None
+        if (self.profile is None and not configured) or self.process.state() != QProcess.NotRunning:
             return
         try:
-            settings = {}
-            if (self._trial_options == (normal_default.MODE, normal_default.options())
-                    and normal_default.is_reference_profile(self.total_field_manifest)):
-                report = normal_default.verify(self.output, self.profile)
-                if report["illumination"] != self.result["illumination"]:
-                    raise ValueError("The saved Normal excitation differs from the displayed trace.")
-                settings["normal_currents"] = report["illumination"]["current_A"]
-            dialog = FEMExcitationDialog(self.profile, self, profile_path=self.total_field_manifest, **settings)
+            if configured:
+                dialog = FEMExcitationDialog(None, self, profile_path=self.total_field_manifest)
+            else:
+                dialog = FEMExcitationDialog(self.profile, self, profile_path=self.total_field_manifest)
             if not dialog.exec():
                 return
             root = application_cache_root("fem_rebuilds")
@@ -476,8 +472,10 @@ class JointFEMPage(QWidget):
         self._rebuild_log = ""
         self._set_job_controls(False)
         self._set_status("Solving the installed instrument fields, then tracing the paired source…")
-        self.process.start(sys.executable, [str(bundled_root() / "tools/nanoprobe_total_field/rebuild.py"),
-                           str(destination), "--profile", str(self.total_field_manifest), "--settings", str(settings_file)])
+        args = [str(bundled_root() / "tools/nanoprobe_total_field/rebuild.py"), str(destination)]
+        if not configured:
+            args.extend(["--profile", str(self.total_field_manifest)])
+        self.process.start(sys.executable, [*args, "--settings", str(settings_file)])
 
     def _read_rebuild_output(self):
         if self._rebuild_destination is not None or self._trial is not None:
@@ -496,13 +494,14 @@ class JointFEMPage(QWidget):
         self.restore.setVisible(self._trial_options is not None or
                                 (canonical and self.working_point.currentData() is not None))
         self.restore.setEnabled(enabled)
-        self.retrace.setEnabled(ready and self.result is not None
+        self.retrace.setEnabled(ready and (self.result is not None or self._trial_options is not None)
                                 and self.total_field_manifest not in self._outdated_profiles)
         self.view_probe.setEnabled(self.retrace.isEnabled() and not self._trial_options
                                    and self.total_field_manifest.with_name("probe.npz").is_file())
-        self.si110.setEnabled(self.retrace.isEnabled())
-        self.tem_camera.setEnabled(self.retrace.isEnabled())
-        self.rebuild.setEnabled(ready)
+        measured = self.retrace.isEnabled() and self.result is not None
+        self.si110.setEnabled(measured)
+        self.tem_camera.setEnabled(measured)
+        self.rebuild.setEnabled(ready or (enabled and self.working_point.currentData() is None))
         self.edit_geometry.setEnabled(ready)
         self.working_point.setEnabled(enabled)
 
@@ -529,7 +528,7 @@ class JointFEMPage(QWidget):
             self._set_status(CURRENT_FIELD_STATUS if selected is None else "Saved FEM working point unavailable.")
             return
         if selected is None:
-            self._load_trace(normal_preview=True)
+            self._load_trace(prepare_normal=True)
         else:
             self._load_trace(self._replays.get(self.total_field_manifest))
 
@@ -538,9 +537,9 @@ class JointFEMPage(QWidget):
             self._load_token.set()
             self._load_token = None
 
-    def _load_trace(self, output=None, *, normal_preview=False):
+    def _load_trace(self, output=None, *, prepare_normal=False):
         self._cancel_load()
-        job = _TraceLoad(self.total_field_manifest, output, normal_preview=normal_preview)
+        job = _TraceLoad(self.total_field_manifest, output, prepare_normal=prepare_normal)
         self._load_token = job.cancelled
         job.signals.profile_ready.connect(self._profile_ready, Qt.QueuedConnection)
         job.signals.finished.connect(self._trace_loaded, Qt.QueuedConnection)
@@ -550,7 +549,8 @@ class JointFEMPage(QWidget):
         self.tem_camera.setEnabled(False)
         self.rebuild.setEnabled(False)
         self.edit_geometry.setEnabled(False)
-        self._set_status("Loading FEM particle trajectories for the selected working point…")
+        self._set_status("Checking installed FEM fields and Normal settings…" if prepare_normal
+                         else "Loading FEM particle trajectories for the selected working point…")
         QThreadPool.globalInstance().start(job)
 
     @Slot(object, object)
@@ -565,17 +565,17 @@ class JointFEMPage(QWidget):
         self._load_token = None
         self._set_job_controls(True)
         if payload is None:
-            source = "default Normal preview" if self.working_point.currentData() is None else "FEM trajectories"
-            message = f"Unable to display {source}: {error}"
+            source = "Normal inputs" if self.working_point.currentData() is None else "FEM trajectories"
+            message = f"Unable to load {source}: {error}"
             if self.ray_paths is not None:
                 message += " (Showing the previous completed trace.)"
             self._set_status(message)
             return
         try:
             if self.working_point.currentData() is None:
-                directory, report = payload
-                self._show_illumination(directory, normal_default.MODE, normal_default.options(), preview=report)
-                self._set_job_controls(True)
+                self._trial_options = normal_default.MODE, normal_default.options()
+                self.retrace.setText(f"Retrace {normal_default.COUNT:,} particles")
+                self._run_illumination(*self._trial_options)
                 return
             output, result, tracks, is_replay, probe_details = payload
             self._clear_rays()
@@ -612,7 +612,7 @@ class JointFEMPage(QWidget):
 
     @property
     def trial_directory(self):
-        if self._trial_options and self.total_field_manifest not in self._outdated_profiles:
+        if self._trial_options and self.output and self.total_field_manifest not in self._outdated_profiles:
             return self.output
         return None
 
@@ -654,16 +654,14 @@ class JointFEMPage(QWidget):
         self.process.start(sys.executable, ["-u", str(script), str(root), "--profile",
                                             str(self.total_field_manifest), *options])
 
-    def _show_illumination(self, directory, mode, options, *, preview=None):
+    def _show_illumination(self, directory, mode, options):
         from temsim.fem.illumination import MODE_REPORT
         from temsim.fem.ray_paths import FEMRayPaths
         from temsim.fem.relay import reference
         from temsim.gui.illumination_controls import MODES, objective_design, relay_label
         default = (normal_default.is_reference_profile(self.total_field_manifest)
                    and mode == normal_default.MODE and options == normal_default.options())
-        if preview is not None:
-            report = preview  # Already verified by the background loader.
-        elif default:
+        if default:
             report = normal_default.verify(directory, self.profile)
         else:
             report = load_profile(directory / "result.json")
@@ -685,7 +683,6 @@ class JointFEMPage(QWidget):
         design = f"experimental {objective}" if objective else f"{plan['geometry']} geometry"
         if "--relay" in options:
             design += " + " + relay_label(mode, options)
-        source = "Default preview" if preview is not None else "Retraced"
         sampling = report.get("source_sampling", {})
         method = sampling.get("method") if isinstance(sampling, dict) else sampling
         population = f"{method} · seed {plan['seed']} · " if method and "seed" in plan else ""
@@ -696,7 +693,7 @@ class JointFEMPage(QWidget):
                 f"{row['emitted']:,} emitted · seed {row['seed']}" for row in runs)
         waists = sum(len(row["waist_z_mm"]) for row in column["intervals"].values())
         status = (
-            f"{source} · {MODES[mode]} · {design} · "
+            f"Retraced · {MODES[mode]} · {design} · "
             f"{plan['foil_diameter_um']:g} µm C2 · "
             f"{population}{report['emitted']:,} emitted · {report['gun_exit']:,} at gun exit · "
             f"{report['C2_transmitted']:,} through C2 · "
@@ -747,6 +744,8 @@ class JointFEMPage(QWidget):
             except (KeyError, IndexError, OSError, TypeError, ValueError, BadZipFile) as exc:
                 if self.output is None or self.output == trial[0]:
                     self._clear_rays()
+                    if self.working_point.currentData() is None:
+                        self._trial_options = normal_default.MODE, normal_default.options()
                     self.illumination_changed.emit()
                     self._set_status(f"Illumination trial failed. {exc}")
                 else:
@@ -813,13 +812,13 @@ class JointFEMPage(QWidget):
             self._set_status("FEM calculation cancelled. The selected working point is ready.")
 
     def shutdown(self):
-        self._close_probe()
-        self.projector.reset()
         self._active = False
-        self._cancel_load()
         if not self._stop_process():
             self._active = True
             return False
+        self._cancel_load()
+        self._close_probe()
+        self.projector.reset()
         self._rebuild_destination = None
         self._trial = None
         return True

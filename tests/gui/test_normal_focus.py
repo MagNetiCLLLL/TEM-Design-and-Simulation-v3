@@ -40,6 +40,8 @@ class NormalFocusTests(unittest.TestCase):
 
         with patch("temsim.fem.profiles.load_profile", side_effect=read):
             ui = FEMIlluminationDialog(mode, overrides.get("profile", self.profile), self.path)
+            if mode == "nano_probe":
+                ui.references.click()
         self.addCleanup(ui.close)
         return ui
 

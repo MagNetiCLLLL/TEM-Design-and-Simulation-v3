@@ -10,9 +10,22 @@ The decisions behind the model were made on 2026-12-05 and 2026-12-06.
 
 ## Reproduce the default Normal beam
 
-Open **Ray Diagram → Column Rays → Hard-Edge Lens FEM**. The initial **Nanoprobe Normal · Normal halo** view loads a [verified geometric trace](nanoprobe/data/normal_halo/default_100k/result.json). **Retrace 100,000 particles** starts a new tip emission. **Restore default** reloads the saved view. The GUI and command line both apply the [final Normal currents](nanoprobe/data/normal_halo/relay.json) to the original linear magnetic responses. The installed profile retains the reference field, electrodes and source used to validate that calculation. The C2 opening is 100 µm. The simulation includes the full energy spread without a phase plate or energy filter.
+Open **Ray Diagram → Column Rays → Hard-Edge Lens FEM**. Selecting **Nanoprobe Normal · Normal halo** validates the installed fields and starts a fresh trace. The GUI waits for measured arrivals before enabling projection and HAADF. **Retrace 100,000 particles** and **Restore default** both start new calculations. The GUI and command line apply the [configured Normal currents](../configs/physics/fem_normal.json) to the installed linear winding responses. The C2 opening is 100 µm. The simulation includes the full energy spread without a phase plate or energy filter.
 
-After pulling the same commit on Windows, run `python setup.py` if the environment needs setup. To check a fresh trace in PowerShell, start in the checkout with the packaged instrument and choose a new output directory. No previous cache, optional CAD runtime or field rebuild is needed.
+For a matched CPU run, use a clean Windows x64 checkout with CPython 3.12.10. Run these commands from its root in PowerShell. Use a new checkout if your existing `.venv` must keep a different Python or library version. The normal application installer remains available for general use.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -c requirements/normal-win-py312.txt -e .
+.\.venv\Scripts\python.exe -m pip check
+.\tools\verify-normal.ps1
+```
+
+[The verification script](../tools/verify-normal.ps1) checks the [pinned CPU dependencies](../requirements/normal-win-py312.txt) and uses the current checkout for both code and instrument files. It creates a new `tmp/normal-<id>` directory on every run. The first stage writes `beam/result.json`, `beam/landings.npz` and display paths. The second passes those exact arrivals to the 17 × 17 Si [110] HAADF scan, checks the source handoff and recounts the detector channels. Inspect `haadf/si110.png` and `haadf/audit.json`. Use `-BeamOnly` to skip the scan. No previous cache, optional CAD runtime or field rebuild is needed.
+
+The launch count, seeds and signed currents are explicit. Floating-point results and individual sampled counts can vary with the processor or numerical libraries. Compare physical quantities, source identities and the detector audit across computers. The independent geometric resolution screen may fail even when both consistency checks pass.
+
+For a manual beam-only check using an existing installation, choose a new output directory.
 
 ```powershell
 $env:PYTHONPATH = (Resolve-Path src).Path
@@ -24,7 +37,7 @@ Get-Content "$out/result.json" -Raw | ConvertFrom-Json |
     Select-Object emitted,gun_exit,C2_transmitted,sample,sample_nA,source_sampling
 ```
 
-The default run prints **Normal replay PASS** after comparing the excitation, launch settings, source and parent identifiers, absolute per-ray currents, energies, landing coordinates, slopes and crossover checks. Floating-point comparisons allow small platform differences. The tested Windows environment used Python 3.12.10, NumPy 2.5.5, SciPy 1.18.1 and Numba 0.68.1.
+The default run prints **Normal replay PASS** after checking the field identity, excitation, launch settings, source parents, absolute currents, landing and path consistency, and crossover counts. The verifier regenerates source weights and recomputes specimen metrics from the new arrivals. It does not compare with a saved trace. The table below is a historical example only. The tested Windows environment used Python 3.12.10, NumPy 2.5.5, SciPy 1.18.1 and Numba 0.68.1.
 
 | Stage | Weighted trajectories | Current |
 | --- | ---: | ---: |
@@ -33,11 +46,11 @@ The default run prints **Normal replay PASS** after comparing the excitation, la
 | Through C2 | 34,316 | 137.105478 pA |
 | Specimen | 34,316 | 137.105478 pA |
 
-The 100,000 trajectories comprise six complete scrambled angular nets with 65,536, 32,768, 1,024, 512, 128 and 32 launches. Their seeds run from 1249 through 1254. Each net integrates the original tip and contributes in proportion to its launch count. Each sample carries an absolute current. Sum `landings.npz` → `current_uA` and multiply by 1,000,000 for pA at the specimen. The emitter weights are unequal and remain unchanged through physical stops. The display subset in `paths.npz` has no role in this sum. The Normal column has four crossovers and α95 of 29.6913 mrad. The [100,000-launch check](nanoprobe/normal_halo.md) measures geometric D50 of 111.39 pm, D95 of 435.70 pm and RMS radius of 111.71 pm. Count and angle pass the Si [110] screen. D95 and RMS radius exceed the limits. **Normal replay PASS** refers to reproducibility. The resolution test remains independent. See the [three-seed study](nanoprobe/normal_sixfold.md) for the earlier, higher-statistics wave measurements.
+The 100,000 trajectories comprise six complete scrambled angular nets with 65,536, 32,768, 1,024, 512, 128 and 32 launches. Their seeds run from 1249 through 1254. Each net integrates the original tip and contributes in proportion to its launch count. Each sample carries an absolute current. Sum `landings.npz` → `current_uA` and multiply by 1,000,000 for pA at the specimen. The emitter weights are unequal and remain unchanged through physical stops. The display subset in `paths.npz` has no role in this sum. The Normal column has four crossovers and α95 of 29.6913 mrad. The [100,000-launch check](nanoprobe/normal_halo.md) measures geometric D50 of 111.39 pm, D95 of 435.70 pm and RMS radius of 111.71 pm. Count and angle pass the Si [110] screen. D95 and RMS radius exceed the limits. **Normal replay PASS** refers to internal consistency of that run. The resolution test remains independent. See the [three-seed study](nanoprobe/normal_sixfold.md) for the earlier, higher-statistics wave measurements.
 
 - `python -m temsim.joint_fem <output>` and `replay.py <output>` write `proposal.json`, `result.json`, `landings.npz` and `paths.npz` directly under the output directory. The GUI worker `illumination.py <output>` places the same files in `nano_probe/`. Independent runs take a new output path.
-- To compare another sample, choose the same count and seed in **Apply mode…** and pass `--count` and `--seed` to replay. Changing either changes the quadrature. The packaged comparison applies only to the fixed default. Use `illumination.py <output> --relay docs/nanoprobe/data/normal_sixfold/relay.json --aperture-um 100 --count 4096 --seed 1249` to reproduce the [previous quick trace](nanoprobe/data/normal_sixfold/preview/result.json). `population_trace.py <output.json>` exports statistics and the independent geometric screens.
-- `projector_trace.py`, `plot_projector.py` and `si110_image.py` default to the packaged Normal arrivals. To use a fresh replay directory, pass `--incident` to the projector or `--illumination` to the plot and HAADF tools. A new HAADF source count or seed triggers a new Normal trace. For the default relay the scan origin tracks the vacuum probe maximum before scattering. Pass `--no-register-peak` to repeat with the geometric centroid. TEM imaging and diffraction retain their dedicated Microprobe illumination.
+- To compare another sample, choose the same count and seed in **Apply mode…** and pass `--count` and `--seed` to replay. Changing either changes the quadrature. For historical comparisons in the GUI, choose **Load reference designs…**. Use `illumination.py <output> --relay docs/nanoprobe/data/normal_sixfold/relay.json --aperture-um 100 --count 4096 --seed 1249` to reproduce the [previous quick trace](nanoprobe/data/normal_sixfold/preview/result.json). `population_trace.py <output.json>` exports statistics and the independent geometric screens.
+- `projector_trace.py` launches Normal into `<output>-illumination` unless given `--incident`. `si110_image.py` launches Normal into `<output>/illumination` unless an existing beam or other design is selected. Pass the same trace to projection with `--incident` and to plotting, HAADF, `normal_default_wave.py`, `normal_default_check.py` and `normal_default_plot.py` with `--illumination`. Without that argument, `plot_projector.py` looks for the matching local illumination beside the camera projections. For the default relay the scan origin tracks the vacuum probe maximum before scattering. Pass `--no-register-peak` to repeat with the geometric centroid. TEM imaging and diffraction retain their dedicated Microprobe illumination.
 - **Legacy reference** and `replay.py <output> --legacy-reference` reproduce the original 100,000 paired rays and historical file format. For the uncorrected excitation with angular sampling use `illumination.py <output> --reference`. The projector and plot tools accept `--reference` for the archived beam. Custom rebuilds and C1 aperture control keep their own references.
 
 ## 1. Purpose and name
@@ -51,7 +64,7 @@ Truncation removes distant stray fields. Windings can still share a magnetic cir
 
 See [the current Nanoprobe relay trial](nanoprobe/nanoprobe_hexapole_validation.md) for the near-axis field correction and validation. The [earlier flux study](nanoprobe/nanoprobe_relay_optimisation.md) describes the round field. The [condenser study](nanoprobe/condenser_geometry_study.md) compares three C1/C2 geometries separately.
 
-`tools/nanoprobe_total_field/rebuild.py <new output dir> --settings <settings.json>` runs the stages in order:
+Run `tools/nanoprobe_total_field/rebuild.py <new output dir> --prepare-only` to validate the independent physical inputs and electrode grid. The default inputs are [winding geometry, material identities and tip seeds](../configs/physics/fem_rebuild_inputs.json), [Normal drives](../configs/physics/fem_normal.json) and the FEM gun voltage. Use `--settings <settings.json>` for edits or `--profile <working-point.json>` to start explicitly from a different instrument. Omit `--prepare-only` to run all stages.
 
 1. **Electrostatics** (`electric.py`, `gun_shield_electric.py`). The gun electrodes, the accelerator model (Section 6) and the grounded column liners are solved in an axisymmetric cut-cell FEM. The result is saved as a transport field.
 2. **Magnetostatics** (`magnetic.py`). The complete 3D magnetic circuits of the gun and column are solved: coils, pole pieces, yokes, cartridges and sleeves.
@@ -199,7 +212,7 @@ The check is `optics/relative_crossovers.gun_crossover_report` (schema `gun-axis
 
 ## 9. Method isolation
 
-* The method reads only its own excitations: the saved working point, `excitation.json`, `[excitation]`, and the rebuild settings. It never reads the thin-lens or ideal-coil stores, and they never read it.
+* The method reads only its own excitations: `fem_normal.json`, `[excitation]`, rebuild settings and any explicitly selected alternate profile. It never reads the thin-lens or ideal-coil stores, and they never read it.
 * Physical geometry (coils, poles, yokes, cartridges, sleeves, electrodes) comes from the shared manifests. A geometry change applies to every method.
 * Method-only physics parameters stay in `configs/physics/nanoprobe_total_field.toml`: permeability, hard-edge windows, the accelerator field model and the gun-lens default.
 * Ray Diagram, single-electron emission and lens current scans use the same selected FEM working point. If the installed geometry or FEM configuration changes, rebuild the fields before tracing. The historical scan can still be opened for comparison.

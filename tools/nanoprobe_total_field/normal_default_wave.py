@@ -105,8 +105,8 @@ def solve(directory, output, *, bins=128):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="New directory for report.json and wave.npz")
-    parser.add_argument("--illumination", type=Path, default=normal_default.preview_dir(),
-                        help="Directory from the default replay (uses the packaged trace when omitted)")
+    parser.add_argument("--illumination", type=Path, required=True,
+                        help="Directory from a fresh default replay")
     parser.add_argument("--bins", type=int, choices=(16, 128), default=128)
     args = parser.parse_args(argv)
     limit_worker()

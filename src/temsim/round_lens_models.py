@@ -157,6 +157,8 @@ def round_lens_cache_identity(state, lens_keys=None):
     identity["schema"] = "round-lens-source-cache-v2"
     if model == "copper_coil":
         from copy import deepcopy
+        # Invalidate caches from the former percentage-scaled current model.
+        identity["schema"] = "round-lens-source-cache-v3"
         identity["prescribed_inputs"] = deepcopy(getattr(state, "ideal_coil_inputs", {}))
     reference_field = ("air_core_reference_ampere_turns" if model == "copper_coil"
                        else "gaussian_reference_coil_length_mm")

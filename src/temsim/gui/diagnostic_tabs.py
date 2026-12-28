@@ -5737,17 +5737,22 @@ class MagneticFieldView(QWidget):
         form = QFormLayout()
         form.addRow("Fixed colour/density reference", self.field_lines.reference)
         form.addRow("", self.field_lines.match_reference)
-        form.addRow("Field map target", self.field_map_lens)
-        form.addRow("Source", self.field_map_provenance)
-        form.addRow("Reference excitation", self.field_map_reference)
-        form.addRow("Reference polarity", self.field_map_polarity)
+        self.field_map_controls = QWidget()
+        map_form = QFormLayout(self.field_map_controls)
+        map_form.setContentsMargins(0, 0, 0, 0)
+        map_form.addRow("Field map target", self.field_map_lens)
+        map_form.addRow("Source", self.field_map_provenance)
+        map_form.addRow("Reference excitation", self.field_map_reference)
+        map_form.addRow("Reference polarity", self.field_map_polarity)
         map_actions = QHBoxLayout()
         map_actions.addWidget(self.field_map_import)
         map_actions.addWidget(self.field_map_clear)
-        form.addRow("", map_actions)
+        map_form.addRow("", map_actions)
+        map_form.addRow(self.field_map_status)
         advanced = QVBoxLayout(self.advanced_dialog)
         advanced.addLayout(form)
-        advanced.addWidget(self.field_map_status)
+        advanced.addWidget(self.field_map_controls)
+        self.set_field_map_access(False)
         advanced.addWidget(self.digital_twin_status)
         advanced.addWidget(self.details, 1)
         close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
@@ -6036,6 +6041,11 @@ class MagneticFieldView(QWidget):
                 )
         self._start_detail_worker()
 
+    def set_field_map_access(self, enabled: bool) -> None:
+        # Gate the form independently of per-button input validation.
+        self.field_map_controls.setEnabled(enabled)
+        self.field_map_controls.setVisible(enabled)
+
     def _update_field_map_import_enabled(self, *_args) -> None:
         self.field_map_import.setEnabled(bool(
             self.field_map_lens.currentData()
@@ -6045,6 +6055,8 @@ class MagneticFieldView(QWidget):
         ))
 
     def _choose_field_map(self) -> None:
+        if not self.field_map_controls.isEnabled():
+            return
         lens_key = self.field_map_lens.currentData()
         provenance = self.field_map_provenance.currentData()
         polarity = self.field_map_polarity.currentData()
@@ -6066,7 +6078,7 @@ class MagneticFieldView(QWidget):
             "",
             "SI magnetic field maps (*.npz *.csv)",
         )
-        if not path:
+        if not path or not self.field_map_controls.isEnabled():
             return
         self.set_field_map_operation_status("Validating selected map...")
         self.field_map_import_requested.emit(
@@ -6078,6 +6090,8 @@ class MagneticFieldView(QWidget):
         )
 
     def _clear_field_map(self) -> None:
+        if not self.field_map_controls.isEnabled():
+            return
         lens_key = self.field_map_lens.currentData()
         if lens_key:
             self.field_map_clear_requested.emit(str(lens_key))

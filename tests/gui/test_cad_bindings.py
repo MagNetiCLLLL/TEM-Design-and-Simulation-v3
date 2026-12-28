@@ -189,3 +189,54 @@ class CadBindingTests(unittest.TestCase):
         self.assertIn("-725 ", dialog.operating_label.text())
         document.undo()
         self.assertFalse(document.dirty)
+
+    def test_ideal_coil_drafts_use_private_currents_and_installed_orientation(self):
+        from temsim.editable_auxiliary import set_auxiliary_strength
+        from temsim.editable_optics import lens_controls, select_optics_mode, set_coil_current
+        from temsim.gui.ideal_current_segments_dialog import IdealCurrentSegmentsDialog
+        from temsim.gui.main_window import MainWindow
+        from temsim.gui.model_inspector import ModelInspectorPage
+        from temsim.gui.multipole_winding_dialog import MultipoleWindingConfigurationDialog
+        from temsim.ideal_coil_segments import set_current_segments
+        from temsim.multipole_winding import installed_orientation_rad
+        from temsim.optics.column import default_state
+        from temsim.runtime_parameters import runtime_targets
+
+        s = default_state()
+        select_optics_mode(s, "coil")
+        objective, hp1 = "objective_lens", "probe_hp1_hexapole"
+        lens = next(lens for lens in s.lenses if lens.key == objective)
+        lens.percent, lens.polarity = 25., -1
+        hp = next(c for c in s.corrector_elements if c.key == hp1)
+        hp.orientation_rad += .1
+        context = NS(state=s, _runtime_targets=runtime_targets(s))
+        rows = {r["key"]: r for r in PartModelDocument(PATH).document["parts"]}
+        runtime = MainWindow._geometry_runtime_values(context)
+        self.assertEqual(runtime[hp1]["orientation_rad"], installed_orientation_rad(rows[hp1]))
+        dialog = WindingConfigurationDialog(rows["objective_lens_excitation_coil"], rows[objective],
+                                            rows, runtime_values=runtime[objective])
+        self.addCleanup(dialog.close)
+        dialog.current_at_100_percent.setText("2.5")
+        self.assertIn("2.5 A", dialog.operating_label.text())
+
+        set_coil_current(s, objective, -3.)
+        set_auxiliary_strength(s, hp1, x=-.25, y=0.)
+        runtime = MainWindow._geometry_runtime_values(context)
+        dialog.set_runtime_values(runtime[objective])
+        self.assertIn("-3 A", dialog.operating_label.text())
+        multipole = MultipoleWindingConfigurationDialog(rows[hp1], rows[hp1], rows, runtime_values=runtime[hp1])
+        self.addCleanup(multipole.close)
+        self.assertIn("-0.25", multipole.reference.toPlainText())
+        segments = IdealCurrentSegmentsDialog(s, objective)
+        self.addCleanup(segments.close)
+        segments.table.item(0, 5).setText("-1")
+        self.assertEqual(float(segments.table.item(0, 7).text()), 3.)
+        set_current_segments(s, objective, segments._draft())
+        control = lens_controls(s, objective)
+        self.assertEqual(control["current_a"], -3.)
+        self.assertEqual(control["ampere_turns"], 0.)
+        summary = []
+        inspector = NS(_state=s, lens=NS(currentData=lambda: objective), current_summary=NS(setText=summary.append))
+        ModelInspectorPage._refresh_current_summary(inspector)
+        self.assertIn("NI 0 A-turn", summary[0])
+        self.assertIn("Master I -3 A", summary[0])

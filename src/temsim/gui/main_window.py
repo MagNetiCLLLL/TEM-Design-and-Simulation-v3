@@ -949,19 +949,22 @@ class MainWindow(QMainWindow):
             self.simulation_mode_label.setText(OPTICS_LABELS.get(editor_optics_mode(self.state), mode_display_label(self.state)))
             self.simulation_mode_label.setToolTip(selected.detail)
 
+    def _can_edit_lens_field_maps(self) -> bool:
+        # Explicit legacy profiles own SI maps. The three column methods do not.
+        return not self._material_fields_active and editor_optics_mode(self.state) is None
+
     def _refresh_simulation_mode(self) -> None:
         if not hasattr(self, "simulation_menu"):
             return
         if hasattr(self, "simulation_mode_label"):
             self._refresh_ray_toolbar_context()
+        if not hasattr(self, "workspace"):
+            return
+        self.workspace.magnetic_field.set_field_map_access(self._can_edit_lens_field_maps())
         if self._material_fields_active:
             return
-        if hasattr(self, "workspace"):
-            self.workspace.coherent_beam.update_simulation_mode(self.state)
-            self.workspace.interactive_calculation.set_optics_access(editor_optics_mode(self.state) is not None)
-            page = self.workspace.magnetic_field
-            for button in (page.field_map_import, page.field_map_clear):
-                button.setVisible(editor_optics_mode(self.state) is None)
+        self.workspace.coherent_beam.update_simulation_mode(self.state)
+        self.workspace.interactive_calculation.set_optics_access(editor_optics_mode(self.state) is not None)
         self._refresh_parameter_simulation_context()
 
     def _show_coherent_numerics(self):
@@ -1004,18 +1007,23 @@ class MainWindow(QMainWindow):
             self._open_joint_fem()
             return
         leaving_fem = self._material_fields_active
+        if leaving_fem and not self.fem_page.shutdown():
+            # Both the menu and the toolbar select the requested item before
+            # emitting their signal. Restore them without touching editor state.
+            self._refresh_simulation_mode()
+            self.status_label.setText("Waiting for the material-field job to stop.")
+            return
         try:
             original = editor_optics_mode(self.state)
             select_optics_mode(self.state, key)
         except (KeyError, OSError, ValueError) as exc:
+            if leaving_fem:
+                # Shutdown succeeded, but the requested editor could not load.
+                self.fem_page.start()
             self._refresh_simulation_mode()
             self._show_error(str(exc))
             return
         if leaving_fem:
-            if not self.fem_page.shutdown():
-                self._refresh_simulation_mode()
-                self.status_label.setText("Waiting for the material-field job to stop.")
-                return
             self._material_fields_active = False
             self._set_editable_instrument_access(True)
             self.workspace.show_ray_model()
@@ -1969,6 +1977,15 @@ class MainWindow(QMainWindow):
                   for key, target in self._runtime_targets.items()}
         for key, geometry in assembly_render_values(self.state).items():
             values.setdefault(key, {}).update(geometry)
+        if self.state.round_lens_field_model == "copper_coil":
+            from temsim.editable_auxiliary import _STATIONS
+            inputs = self.state.ideal_coil_inputs
+            for lens in self.state.lenses:
+                row = inputs.get(lens.key, {})
+                values.setdefault(lens.key, {})["ideal_coil_input"] = {
+                    name: row[name] for name in ("current_a", "pack_currents_a") if name in row}
+            for key, row in inputs.get(_STATIONS, {}).items():
+                values.setdefault(key, {})["ideal_coil_input"] = {"x": row["x"], "y": row["y"]}
         return values
 
     def _apply_tip_emission(self, settings):
@@ -2576,6 +2593,9 @@ class MainWindow(QMainWindow):
     ) -> None:
         """Bind one explicitly sourced SI map to the current live geometry."""
 
+        # A file dialog can outlive the mode in which it was opened.
+        if not self._can_edit_lens_field_maps():
+            return
         try:
             from temsim.physics.lens_field_provider import (
                 bind_imported_lens_field_map,
@@ -2636,6 +2656,8 @@ class MainWindow(QMainWindow):
     def _clear_lens_field_map(self, lens_key: str) -> None:
         """Remove one imported map and expose the provisional fallback."""
 
+        if not self._can_edit_lens_field_maps():
+            return
         try:
             from temsim.physics.lens_field_provider import (
                 clear_imported_lens_field_map,

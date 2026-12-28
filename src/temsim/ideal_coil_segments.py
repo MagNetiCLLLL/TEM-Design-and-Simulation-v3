@@ -185,7 +185,8 @@ def set_current_segments(state, owner_key, recipe):
         raise ValueError("Select an installed round-lens winding")
     from temsim.coil_winding import INTERVAL_TURNS_FIELD
     from temsim.coil_winding import OWNER_CURRENT_FIELD
-    master = assembly.part(owner_key).data.get(OWNER_CURRENT_FIELD)
+    edits = getattr(state, "ideal_coil_inputs", {}).get(owner_key, {})
+    master = edits.get("current_a", assembly.part(owner_key).data.get(OWNER_CURRENT_FIELD))
     for key in canonical["windings"]:
         data = winding_parts[key].data
         intervals = data.get("material_intervals_mm")

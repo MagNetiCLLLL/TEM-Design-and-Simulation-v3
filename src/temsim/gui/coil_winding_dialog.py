@@ -215,6 +215,18 @@ class WindingConfigurationDialog(QDialog):
             label = ("Selected FEM current per pack: " + repr(next(iter(signed))) + " A."
                      if len(signed) == 1 else "No common FEM current for this winding.")
             return label + " Change excitation in Rebuild fields. Ideal-coil calibration is preserved."
+        if "ideal_coil_input" in self.runtime_values:
+            if values is None:
+                return "Enter an ideal-coil reference current."
+            row = self.runtime_values["ideal_coil_input"]
+            if self.runtime_values.get("enabled") is False:
+                return "Ideal coil disabled. Signed conductor current 0 A."
+            if row.get("pack_currents_a"):
+                return "Ideal-coil pack currents (A) " + ", ".join(map(str, row["pack_currents_a"]))
+            signed = row.get("current_a", values[CURRENT_FIELD])
+            source = "Current override" if "current_a" in row else "Draft standby current"
+            return (f"{source} {signed:.9g} A. "
+                    f"Draft winding {values['winding_turn_count'] * signed:.9g} A·turn.")
         percent = self.runtime_values.get("percent", self.runtime_values.get("excitation_percent"))
         polarity = self.runtime_values.get("polarity")
         if isinstance(percent, bool) or not isinstance(percent, (int, float)) or not math.isfinite(percent):

@@ -135,7 +135,7 @@ def main(argv=None):
     normal = (not (args.illumination or args.variant or args.trace or args.archived)
               and normal_default.is_reference_profile(args.profile))
     if normal:
-        args.illumination = args.output / "illumination" if sampling else normal_default.preview_dir()
+        args.illumination = args.output / "illumination"
     if args.count is None:
         args.count = normal_default.COUNT if normal else 4096
     args.seed = normal_default.SEED if args.seed is None else args.seed
@@ -148,14 +148,12 @@ def main(argv=None):
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
     if args.illumination:
-        if normal and sampling:
+        if normal:
             if __package__:
                 from .illumination import run_normal
             else:
                 from illumination import run_normal
             run_normal(args.illumination, args.profile, count=args.count, seed=args.seed, gun_cache=args.gun_cache)
-        elif args.illumination.resolve() == normal_default.preview_dir().resolve():
-            normal_default.verify(args.illumination, profile)
         report, rays = trial_trace(args.illumination, profile)
     elif args.trace or args.archived:
         if args.archived:

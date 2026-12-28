@@ -22,8 +22,8 @@ class NormalSixfoldTests(unittest.TestCase):
         root = bundled_root() / "docs/nanoprobe/data"
         cls.focus = root / "normal_focus/relay.json"
         cls.sixfold = root / "normal_sixfold/relay.json"
-        cls.halo = root / "normal_halo/relay.json"
-        cls.trial = load_profile(cls.sixfold)
+        cls.halo = normal_default.relay_path()
+        cls.trial = load_profile(cls.halo)
 
     def dialog(self, mode="nano_probe", *, trial=None, missing_sixfold=False):
         def read(path):
@@ -31,17 +31,27 @@ class NormalSixfoldTests(unittest.TestCase):
                 self.assertEqual(mode, "nano_probe")
                 if isinstance(trial, Exception):
                     raise trial
-                return self.trial if trial is None else trial
+                return dict(self.trial if trial is None else trial)
             if path == self.sixfold and missing_sixfold:
                 raise FileNotFoundError
             return load_profile(path)
 
-        with patch("temsim.fem.profiles.load_profile", side_effect=read):
+        with (patch("temsim.fem.profiles.load_profile", side_effect=read),
+              patch.object(normal_default, "load_profile", side_effect=read)):
             ui = FEMIlluminationDialog(mode, self.profile, self.path)
+            if mode == "nano_probe":
+                ui.references.click()
         self.addCleanup(ui.close)
         return ui
 
-    def test_halo_preview_reuses_launch_settings_and_honors_fixed_currents(self):
+    def test_default_does_not_read_reference_designs(self):
+        with patch("temsim.fem.profiles.load_profile", side_effect=AssertionError("unexpected archive")):
+            ui = FEMIlluminationDialog("nano_probe", self.profile, self.path)
+            self.addCleanup(ui.close)
+            self.assertEqual(ui.arguments(), normal_default.options())
+            self.assertEqual(ui.design.findData("normal_sixfold"), -1)
+
+    def test_halo_config_uses_launch_settings_and_honors_fixed_currents(self):
         ui = self.dialog()
         self.assertEqual(ui.design.currentData(), "normal_halo")
         self.assertEqual(ui.arguments(), normal_default.options())

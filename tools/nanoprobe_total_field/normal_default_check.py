@@ -179,7 +179,7 @@ def measure(illumination, folder):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, help="Contains wave16, wave128 and haadf")
-    parser.add_argument("--illumination", type=Path, default=normal_default.preview_dir())
+    parser.add_argument("--illumination", type=Path, required=True)
     args = parser.parse_args(argv)
     result = measure(args.illumination, args.folder)
     (args.folder/"analysis.json").write_text(json.dumps(result, indent=2, allow_nan=False)+"\n", encoding="utf-8")

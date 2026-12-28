@@ -13,7 +13,7 @@ class HaloFitTests(unittest.TestCase):
         profile = load_profile(default_fem_profile())
         record = load_profile(fit.CHECKPOINT)
         relay = fit.recipe(profile, record)
-        self.assertEqual(relay, load_profile(normal_default.relay_path()))
+        self.assertEqual(relay, load_profile(fit.CHECKPOINT.with_name("relay.json")))
         ol = [v for k, v in relay["current_A"].items() if k.startswith("objective_lens/")]
         self.assertEqual(len(ol), 2)
         self.assertEqual(ol[0], ol[1])
@@ -26,8 +26,10 @@ class HaloFitTests(unittest.TestCase):
 
     def test_auto_registration_follows_drives_and_aperture(self):
         profile = load_profile(default_fem_profile())
-        plan = load_profile(normal_default.preview_dir()/"proposal.json")
-        old = load_profile(fit.BASELINE/"default_100k/proposal.json")
+        from temsim.fem.relay import reference
+        plan = dict(mode=normal_default.MODE, geometry="installed", foil_diameter_um=100.,
+                    reference=reference(profile), current_A=normal_default.configured_currents(profile))
+        old = plan | dict(reference={})
         def match(trial):
             return normal_default.matches_relay(dict(illumination=trial), profile)
 

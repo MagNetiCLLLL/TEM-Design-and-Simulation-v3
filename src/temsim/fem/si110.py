@@ -6,8 +6,9 @@ from pathlib import Path
 
 import numpy as np
 from scipy import fft, ndimage
+from scipy.optimize import minimize
 
-from temsim.fem.diffraction import calculate_probe
+from temsim.fem.diffraction import _translate, _wave, calculate_probe
 
 SCHEMA = "temsim-fem-si110-v1"
 
@@ -83,9 +84,53 @@ def _scan_mode(pupil, energy, potential, pitch_nm, offsets_nm, detector):
     return np.asarray(values).reshape((len(offsets_nm),)*2), [float(min(fluxes)), float(max(fluxes))]
 
 
-def _scan_source(rays, specimen_builder, samples, bins, pixels, pitch_nm):
-    import abtem
+def _vacuum_peak_xy_nm(intensity, pitch_nm):
+    """Refine the sampled maximum of the current-weighted vacuum probe in [x,y]."""
+    peak = np.array(np.unravel_index(np.argmax(intensity), intensity.shape))
+    if np.any(peak < 3) or np.any(peak >= np.array(intensity.shape)-3):
+        raise ValueError("Vacuum peak near the FFT boundary. Enlarge the wave grid.")
+    spline = ndimage.spline_filter(intensity/intensity.max(), order=5)
 
+    def loss(delta):
+        return -ndimage.map_coordinates(spline, (peak+delta)[:, None], order=5, prefilter=False)[0]
+
+    result = minimize(loss, np.zeros(2), method="Powell", bounds=[(-1., 1.)]*2,
+                      options={"xtol": 1.e-7, "ftol": 1.e-13})
+    if not result.success or np.max(abs(result.x)) >= .99:
+        raise ValueError("Cannot locate the vacuum peak. Refine the wave grid.")
+    return (peak + result.x - np.array(intensity.shape)//2)[::-1]*pitch_nm
+
+
+def _register_vacuum_peak(probe, modes, pitch_nm):
+    """Set the scan origin once, before constructing any specimen or detector.
+
+    calculate_probe references all modes to the geometric ray centroid. A
+    common Fourier translation adds a constant to every scan position,
+    placing the combined vacuum maximum at the requested specimen site.
+    This is equivalent to moving the stage in the opposite direction.
+    """
+    before = _vacuum_peak_xy_nm(probe.intensity, pitch_nm)
+    dx, dy = -before
+    q = probe.q_inv_nm
+    ramp = np.exp(-2j*np.pi*(dx*q[None, :] + dy*q[:, None]))
+    translated = []
+    intensity = np.zeros_like(probe.intensity)
+    for pupil, info, residual, weights in modes:
+        shifted = pupil*ramp
+        translated.append((shifted, info, residual, weights))
+        intensity += _translate(abs(_wave(shifted))**2, residual, weights, pitch_nm)
+    after = _vacuum_peak_xy_nm(intensity, pitch_nm)
+    if (np.max(abs(after)) > .05*pitch_nm
+            or not np.isclose(intensity.sum(), probe.intensity.sum(), rtol=1.e-10, atol=0.)):
+        raise ValueError("Vacuum registration failed to centre the peak or preserve current")
+    record = dict(method="vacuum-peak-v1", pitch_nm=pitch_nm,
+                  sampled_peak_before_xy_nm=probe.metrics["peak_xy_nm"],
+                  peak_before_xy_nm=before.tolist(), applied_shift_xy_nm=(-before).tolist(),
+                  peak_after_xy_nm=after.tolist())
+    return translated, record
+
+
+def _scan_source(rays, specimen_builder, samples, bins, pixels, pitch_nm, *, register_peak=False):
     if (samples < 17 or samples > 129 or samples % 4 != 1 or pixels % 2
             or pitch_nm * pixels < 1.6):
         raise ValueError("Use 17, 21, ... 129 scan points and an even wave grid at least 1.6 nm wide.")
@@ -96,15 +141,19 @@ def _scan_source(rays, specimen_builder, samples, bins, pixels, pitch_nm):
         energy_bins=bins, phase_order=6, mode_callback=lambda *args: modes.append(args))
     if any(info["max_phase_step_rad"] >= .9*np.pi for _, info, _, _ in modes):
         raise ValueError("Pupil phase undersampled. Enlarge the wave grid or refocus the FEM beam.")
+    metrics = probe.metrics
+    if register_peak:
+        modes, record = _register_vacuum_peak(probe, modes, pitch_nm)
+        metrics = dict(metrics, scan_registration=record)
     atoms, half_A = specimen_builder(pixels * pitch_nm * 10.)
     thickness = float(atoms.cell[2, 2])
     axis = np.linspace(-half_A/5., half_A/5., samples)
     step = float(axis[1] - axis[0])
     total = float(np.sum(rays["current_uA"]))
-    return modes, atoms, thickness, axis, step, total, probe.metrics
+    return modes, atoms, thickness, axis, step, total, metrics
 
 
-def _mode_grids(modes, atoms, thickness, samples, pixels, pitch_nm, step):
+def _mode_grids(modes, atoms, thickness, samples, pixels, pitch_nm, step, *, shift_extent_nm=0.):
     import abtem
     with abtem.config.set({"fft": "numpy", "device": "cpu", "diagnostics.progress_bar": False}):
         potential = abtem.Potential(
@@ -114,7 +163,7 @@ def _mode_grids(modes, atoms, thickness, samples, pixels, pitch_nm, step):
             margin = int(np.ceil(np.max(abs(residual))/step)) + 2
             extent = samples//2 + margin
             shifts = step*np.arange(-extent, extent + 1)
-            if shifts[-1] + .4 >= pixels*pitch_nm*.5:
+            if shifts[-1] + shift_extent_nm + .4 >= pixels*pitch_nm*.5:
                 raise ValueError("Source shifts approach the specimen edge. Enlarge the wave grid.")
             print(f"Multislice mode {idx+1}/{len(modes)}, {len(shifts)} x {len(shifts)} points", flush=True)
             yield pupil, info, residual, weights, potential, shifts, margin

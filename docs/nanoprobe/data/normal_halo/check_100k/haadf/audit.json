@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "modes": 3,
+  "pixels": 289,
+  "counts": {
+    "incident": 247330579,
+    "unresolved": 7410,
+    "blocked": 5831,
+    "missed": 247119485,
+    "detected": 197853
+  },
+  "detected_pA": 0.10968700815460275
+}

@@ -41,7 +41,7 @@ class FEMExcitationDialog(QDialog):
             if not normal_currents.keys() <= currents.keys():
                 raise ValueError("Unknown winding in the Normal excitation")
             currents = currents | normal_currents
-            scope = QLabel("Starting from the verified Normal sixfold currents. Rebuilding creates a separate "
+            scope = QLabel("Starting from the verified Normal halo currents. Rebuilding creates a separate "
                            "instrument and traces its paired source. To repeat the default sampling and "
                            "current measurement, cancel and use Retrace.")
         else:

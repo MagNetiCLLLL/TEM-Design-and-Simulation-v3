@@ -16,7 +16,7 @@ from temsim.fem.illumination import (
 )
 from temsim.fem.profiles import default_fem_profile, input_file, load_profile
 from temsim.fem.ray_paths import representative_indices
-from temsim.fem.relay import reference, trial_currents
+from temsim.fem.relay import NORMAL_GEOMETRY, reference, trial_currents
 from temsim.fem.resources import limit_worker
 from temsim.fem.window_study import WindowStudy
 from temsim.paths import bundled_root
@@ -138,8 +138,9 @@ def run(args, *, flat_output=False):
         if split and not args.manual and mode != "micro_probe":
             relay = relay or bundled_root() / "docs/nanoprobe/data/relay_screen_trial.json"
             focus_lens = focus_lens or "C3"
+        recipe = load_profile(relay) if relay else None
         if relay:
-            settings.update(trial_currents(profile, load_profile(relay)))
+            settings.update(trial_currents(profile, recipe))
         model = None
         coupled = None
         correction = None
@@ -203,8 +204,8 @@ def run(args, *, flat_output=False):
             continue
         # Record the unmodified pre-C3 drift for the wave calculation without
         # selecting the experimental Large Angle trajectory integrator.
-        mesh["capture_normal_entrance"] = (mode == normal_default.MODE and relay is not None
-                                            and relay.resolve() == normal_default.relay_path().resolve())
+        mesh["capture_normal_entrance"] = (mode == normal_default.MODE and recipe is not None
+                                            and recipe.get("normal_geometry") == NORMAL_GEOMETRY)
         report = trace(profile, mesh, trial, rays, foil, dest)
         if mode == normal_default.MODE:
             from temsim.fem.probe_screen import screen

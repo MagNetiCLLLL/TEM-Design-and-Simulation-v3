@@ -81,6 +81,8 @@ def scan_detector(tracer, projection, modes, *, dwell_us=1000., seed=4721, event
         if axis is None:
             axis = np.asarray(coordinates)
             source = info
+        if info["wave"].get("scan_registration") != source["wave"].get("scan_registration"):
+            raise ValueError("All energy modes must share one scan origin")
         if (not np.array_equal(axis, coordinates) or probability.shape != (len(axis), len(axis), len(theta))
                 or not np.all(np.isfinite(theta)) or np.any(theta < 0) or np.any(np.diff(theta) <= 0)):
             raise ValueError("Invalid exit momenta or inconsistent scan coordinates")
@@ -135,6 +137,8 @@ def scan_detector(tracer, projection, modes, *, dwell_us=1000., seed=4721, event
                 scope="Simulated integer HAADF front-surface hits at unit efficiency. Static elastic Si, "
                       "Poisson dose, axial point source after scattering, rotationally symmetric bores. "
                       "Unresolved is multislice bandwidth loss. No readout noise, MTF or phonons.")
+    if "scan_registration" in source["wave"]:
+        meta["scan_registration"] = source["wave"]["scan_registration"]
     return axis, arrays, meta
 
 
@@ -149,6 +153,8 @@ def load_scan(path):
             or not np.array_equal(x,y) or not np.isfinite(x).all()
             or len(x)<3 or np.any(x[1:] <= x[:-1]) or arrays["detected"].shape != (len(y),len(x))
             or meta["counts"] != {k:int(v.sum()) for k,v in arrays.items()}
+            or not isinstance(meta.get("wave", {}), dict)
+            or meta.get("scan_registration") != meta.get("wave", {}).get("scan_registration")
             or meta["projection"]["geometry"]["detector"] != "haadf"
             or meta["projection"]["calibration"]["mode"] != "diffraction"
             or meta["projection"]["validation"]["status"] != "PASS"

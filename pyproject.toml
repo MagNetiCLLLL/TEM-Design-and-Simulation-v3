@@ -75,21 +75,22 @@ bdist_wheel = "temsim._build.FreshWheel"
 "share/tem-design-simulation-v3/docs/mechanical/qualification" = ["docs/mechanical/qualification/*.csv", "docs/mechanical/qualification/*.gz", "docs/mechanical/qualification/README.md"]
 "share/tem-design-simulation-v3/docs/nanoprobe" = ["docs/nanoprobe/*.md", "docs/nanoprobe/*.png"]
 "share/tem-design-simulation-v3/docs/nanoprobe/data" = ["docs/nanoprobe/data/*.json", "docs/nanoprobe/data/si110_*.npz"]
-# Ship the Normal trace and the matching counted HAADF preview, excluding the wave studies.
+# Keep the previous relay selectable. Bundle only the active trace and its counted HAADF preview.
 "share/tem-design-simulation-v3/docs/nanoprobe/data/normal_sixfold" = ["docs/nanoprobe/data/normal_sixfold/relay.json"]
-"share/tem-design-simulation-v3/docs/nanoprobe/data/normal_sixfold/default_100k" = [
-    "docs/nanoprobe/data/normal_sixfold/default_100k/result.json",
-    "docs/nanoprobe/data/normal_sixfold/default_100k/paths.npz",
-    "docs/nanoprobe/data/normal_sixfold/default_100k/landings.npz",
-    "docs/nanoprobe/data/normal_sixfold/default_100k/proposal.json",
+"share/tem-design-simulation-v3/docs/nanoprobe/data/normal_halo" = ["docs/nanoprobe/data/normal_halo/relay.json"]
+"share/tem-design-simulation-v3/docs/nanoprobe/data/normal_halo/default_100k" = [
+    "docs/nanoprobe/data/normal_halo/default_100k/result.json",
+    "docs/nanoprobe/data/normal_halo/default_100k/paths.npz",
+    "docs/nanoprobe/data/normal_halo/default_100k/landings.npz",
+    "docs/nanoprobe/data/normal_halo/default_100k/proposal.json",
 ]
-"share/tem-design-simulation-v3/docs/nanoprobe/data/normal_sixfold/check_100k/haadf" = [
-    "docs/nanoprobe/data/normal_sixfold/check_100k/haadf/*.npz",
-    "docs/nanoprobe/data/normal_sixfold/check_100k/haadf/*.png",
-    "docs/nanoprobe/data/normal_sixfold/check_100k/haadf/*.json",
+"share/tem-design-simulation-v3/docs/nanoprobe/data/normal_halo/check_100k/haadf" = [
+    "docs/nanoprobe/data/normal_halo/check_100k/haadf/*.npz",
+    "docs/nanoprobe/data/normal_halo/check_100k/haadf/*.png",
+    "docs/nanoprobe/data/normal_halo/check_100k/haadf/*.json",
 ]
-"share/tem-design-simulation-v3/docs/nanoprobe/data/normal_sixfold/check_100k/haadf/channels" = [
-    "docs/nanoprobe/data/normal_sixfold/check_100k/haadf/channels/*.npz",
+"share/tem-design-simulation-v3/docs/nanoprobe/data/normal_halo/check_100k/haadf/channels" = [
+    "docs/nanoprobe/data/normal_halo/check_100k/haadf/channels/*.npz",
 ]
 "share/tem-design-simulation-v3/docs/nanoprobe/data/tem_illumination" = ["docs/nanoprobe/data/tem_illumination/*.*"]
 "share/tem-design-simulation-v3/docs/nanoprobe/data/tem_imaging" = ["docs/nanoprobe/data/tem_imaging/*.*"]

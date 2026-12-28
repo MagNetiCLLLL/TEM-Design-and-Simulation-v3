@@ -51,14 +51,20 @@ def _used_offsets(mix):
     return np.flatnonzero(mix.getnnz(axis=0))
 
 
-def exit_modes(rays, specimen_builder, *, samples=17, bins=3, pixels=512, pitch_nm=.004):
-    """Yield a positive probability table [scan y, scan x, outgoing momentum radius]."""
+def exit_modes(rays, specimen_builder, *, samples=17, bins=3, pixels=512, pitch_nm=.004,
+               register_peak=False):
+    """Yield a positive probability table [scan y, scan x, outgoing momentum radius].
+
+    Optionally reference the incident scan to its combined vacuum peak.
+    The default preserves the historical geometric-centroid reference.
+    """
     import abtem
     modes, atoms, thickness, axis, step, total, metrics = _scan_source(
-        rays, specimen_builder, samples, bins, pixels, pitch_nm)
+        rays, specimen_builder, samples, bins, pixels, pitch_nm, register_peak=register_peak)
+    shift_extent = np.max(np.abs(metrics["scan_registration"]["applied_shift_xy_nm"])) if register_peak else 0.
     squared, labels = radius_groups(pixels)
     for pupil, info, residual, weights, potential, shifts, margin in _mode_grids(
-            modes, atoms, thickness, samples, pixels, pitch_nm, step):
+            modes, atoms, thickness, samples, pixels, pitch_nm, step, shift_extent_nm=shift_extent):
         mix = translation_matrix(samples, margin, residual, weights, step)
         # Empty columns are padding only. No small-weight threshold is used.
         used = _used_offsets(mix)

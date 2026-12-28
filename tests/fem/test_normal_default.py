@@ -49,8 +49,8 @@ class NormalOperatingPointTests(unittest.TestCase):
         self.assertEqual([report[k] for k in ("emitted", "gun_exit", "C2_transmitted", "sample")],
                          [100000, 87662, 34316, 34316])
         self.assertAlmostEqual(report["sample_nA"] * 1000, 137.105477911, places=8)
-        for key, expected in (("d50_nm", .11141312), ("d95_nm", .43635615),
-                              ("rms_radius_nm", .11228628), ("alpha95_mrad", 29.69054588)):
+        for key, expected in (("d50_nm", .11138531), ("d95_nm", .43569979),
+                              ("rms_radius_nm", .11171196), ("alpha95_mrad", 29.69131037)):
             self.assertAlmostEqual(report["geometric_probe"][key], expected, places=7)
         self.assertEqual(report["source_sampling"]["runs"], [
             dict(emitted=size, seed=1249+i) for i, size in enumerate((65536, 32768, 1024, 512, 128, 32))

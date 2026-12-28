@@ -23,7 +23,8 @@ MODES = {"nano_probe": "Nanoprobe Normal", "nano_probe_large_angle": "Nanoprobe 
 _FIXED_NORMAL = {
     "normal_geometry": ("Higher-order geometry", "higher-order Normal relay"),
     "normal_focus": ("C50 and objective focus", "Normal C50 and objective focus"),
-    normal_default.DESIGN: ("Sixfold and halo", "Normal sixfold and halo"),
+    "normal_sixfold": ("Sixfold and halo", "Normal sixfold and halo"),
+    "normal_halo": ("Normal halo", "Normal halo"),
 }
 
 # CLI switch, default population, independent launch seed and label for each fixed replay.
@@ -412,14 +413,19 @@ class FEMIlluminationDialog(QDialog):
                     continue
                 if trial.get("normal_geometry") == NORMAL_GEOMETRY:
                     self.normal_relays[key] = candidate
-                    prefix = "Default" if self.normal_default and key == normal_default.DESIGN else "Experimental"
+                    prefix = "Experimental"
+                    if self.normal_default:
+                        if key == normal_default.DESIGN:
+                            prefix = "Default"
+                        elif key == "normal_sixfold":
+                            prefix = "Previous"
                     self.design.addItem(f"{prefix} · {label} · 100 µm C2", key)
         self.design.addItem("Experimental split C1/C2 with return", "split")
         if self.normal_default:
             if normal_default.DESIGN in self.normal_relays:
                 self.design.setCurrentIndex(self.design.findData(normal_default.DESIGN))
             else:
-                self.design.addItem("Default unavailable · Sixfold and halo", "unavailable")
+                self.design.addItem(f"Default unavailable · {_FIXED_NORMAL[normal_default.DESIGN][0]}", "unavailable")
                 self.design.setCurrentIndex(self.design.findData("unavailable"))
         elif mode != "nano_probe":
             self.design.setCurrentIndex(self.design.findData("coupled"))
@@ -597,7 +603,10 @@ class FEMIlluminationDialog(QDialog):
             if choice == "normal_focus":
                 note += (" The saved objective current sets the focus. The trace ends at the fixed specimen plane. "
                          "The separate focus analysis covers ±100 nm around the new focus.")
-            elif choice == normal_default.DESIGN:
+            elif choice == "normal_halo":
+                note += (" The fit targets higher-order geometric aberrations, distant sidelobes and integrated "
+                         "current outside the probe core. Cc is a diagnostic only.")
+            elif choice == "normal_sixfold":
                 note += (" The saved currents include objective refocusing. The fit targets C50, sixfold geometric "
                          "error, the sixth intensity harmonic and both peak density and current beyond 1 nm radius.")
         elif fixed:

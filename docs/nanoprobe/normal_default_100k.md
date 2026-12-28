@@ -1,6 +1,6 @@
 # Normal at 300 kV with 100,000 launches
 
-The [default Normal beam](../hard_edge_lens_fem.md#reproduce-the-default-normal-beam) delivers **137.105478 pA** to the specimen. The 100 µm C2 aperture, C1 and C2 excitation, objective, correction windings and full source bandwidth are unchanged from the [sixfold and halo fit](normal_sixfold.md). The calculation uses no phase plate or energy filter. The gun has one crossing and the column has four. Increasing the sampling resolves the launch-count failure. The geometric diameter and RMS radius still exceed the Si [110] limits.
+The earlier [sixfold and halo beam](data/normal_sixfold/relay.json) delivers **137.105478 pA** to the specimen. The 100 µm C2 aperture, C1 and C2 excitation, objective, correction windings and full source bandwidth are unchanged from the [sixfold and halo fit](normal_sixfold.md). The calculation uses no phase plate or energy filter. The gun has one crossing and the column has four. Increasing the sampling resolves the launch-count failure. The geometric diameter and RMS radius still exceed the Si [110] limits.
 
 ![Geometric and wave containment, energy dependence, Si [110] detector image and central scan](data/normal_sixfold/check_100k/comparison.png)
 
@@ -82,11 +82,11 @@ The [central-row test](../../src/temsim/fem/si110.py) compares the intensity at 
 
 Both sampled peaks are strict local maxima. They are separated by **136.09 pm**, with the same one-pixel offset. The brightest pixels in the two halves of the full frame are also one row above the centre. The scan's three-group incident probe peaks at (−12, −12) pm relative to the optical axis. A common shift in the opposite direction in the sampled scan is consistent with this offset and a 17 pm pitch. One exposure cannot isolate its origin. The original image and nominal test retain the original coordinates. The visible dumbbell is a useful contrast measurement for this specimen and dose. It does not establish a general instrument resolution of 136 pm.
 
-In the GUI, **Si [110] HAADF…** opens the saved count image for the packaged default and matching exposure settings. **Run scan** repeats the multislice and detector simulation. A different exposure or beam clears the stored preview.
+This scan used the geometric centroid. The [current Normal halo study](normal_halo.md) includes a control with the same convention and a second scan centered on the incident vacuum peak.
 
 ## Reproduction
 
-Start from the repository root with the [Windows environment](../hard_edge_lens_fem.md#reproduce-the-default-normal-beam). Use a new output directory. The mapped waves and counted scan can all read the same fresh specimen population.
+These commands describe the historical default at [commit d3abfd4](https://github.com/MagNetiCLLLL/TEM-Design-and-Simulation-v3/commit/d3abfd4826f922ee5c297b7d474cd8d35e464575). Use that revision for an exact replay. Start from the repository root with the [Windows environment](../hard_edge_lens_fem.md#reproduce-the-default-normal-beam). Use a new output directory. The mapped waves and counted scan can all read the same fresh specimen population.
 
 ```powershell
 $py = ".\.venv\Scripts\python.exe"

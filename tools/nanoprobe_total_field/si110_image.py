@@ -111,6 +111,8 @@ def main(argv=None):
     parser.add_argument("--bins", type=int, default=3)
     parser.add_argument("--dwell-us", type=float, default=1000.)
     parser.add_argument("--shot-seed", type=int, default=4721)
+    parser.add_argument("--register-peak", action=argparse.BooleanOptionalAction,
+                        help="Center the common incident vacuum peak before scattering (default for Normal halo)")
     parser.add_argument("--camera-length-mm", type=float, default=50.)
     add_projector_options(parser)
     parser.add_argument("--objective-um", type=float, help="Optional objective aperture diameter")
@@ -199,7 +201,9 @@ def main(argv=None):
         **optics)
     if not np.isclose(tracer.sample_bz_t, float(rays["axial_field_T"]), rtol=1.e-6, atol=1.e-9):
         raise ValueError("The specimen objective field differs across the handoff")
-    modes = exit_modes(rays, _si110, samples=args.samples, bins=args.bins, pixels=args.pixels)
+    register = normal_default.matches_relay(report, profile) if args.register_peak is None else args.register_peak
+    modes = exit_modes(rays, _si110, samples=args.samples, bins=args.bins, pixels=args.pixels,
+                       register_peak=register)
     axis, arrays, meta = scan_detector(tracer, projection, modes, dwell_us=args.dwell_us,
                                        seed=args.shot_seed, event_folder=out/"channels")
     save_scan(out, axis, arrays, meta, report, tracer)

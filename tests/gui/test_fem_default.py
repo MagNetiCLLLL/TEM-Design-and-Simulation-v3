@@ -7,6 +7,7 @@ from PySide6.QtCore import QProcess, QThreadPool
 from PySide6.QtWidgets import QApplication, QLabel
 
 from temsim.fem import normal_default
+from temsim.fem.detector_counts import load_scan
 from temsim.fem.probe_screen import screen
 from temsim.fem.profiles import default_c1_fem_profile, default_fem_profile
 from temsim.gui.fem_excitation_dialog import FEMExcitationDialog
@@ -46,12 +47,13 @@ class FEMDefaultTests(unittest.TestCase):
         page = self.page
         page.start()
         self.finish_load()
+        self.assertIn("Normal halo", page.working_point.currentText())
         self.assertEqual(page.trial_directory, self.preview, page.status.text())
         self.assertEqual(page.projector.inputs[-1], self.preview)
         self.proposal.assert_called_with(self.preview / "proposal.json")
         result = page.result
         self.assertEqual(result["emitted"], 100_000)
-        for item in ("Default preview", "Normal sixfold", "100 µm C2", "angular_quadrature", "seed 1249",
+        for item in ("Default preview", "Normal halo", "100 µm C2", "angular_quadrature", "seed 1249",
                      "100,000 emitted", f"{result['gun_exit']:,} at gun exit",
                      f"{result['C2_transmitted']:,} through C2", f"{result['sample']:,} at specimen",
                      f"{result['sample_nA'] * 1000:.6g} pA weighted", "4 crossovers"):
@@ -76,9 +78,14 @@ class FEMDefaultTests(unittest.TestCase):
         self.addCleanup(scan.close)
         self.assertEqual(scan.arguments(), ["--illumination", str(self.preview)])
         self.assertIn("Reusing", scan.note.text())
+        self.assertIn("vacuum probe peak", scan.note.text())
         self.assertNotIn("4,096", scan.note.text())
         self.assertEqual(scan.output, normal_default.scan_dir(), scan.status.text())
         self.assertIn("Saved Normal scan", scan.status.text())
+        _, _, _, meta = load_scan(scan.output / "si110.npz")
+        dx, dy = meta["scan_registration"]["applied_shift_xy_nm"]
+        self.assertIn(f"Vacuum peak correction (x, y) = ({dx*1000:+.2f}, {dy*1000:+.2f}) pm", scan.status.text())
+        self.assertIn(f"{meta['counts']['detected']:,} hits", scan.status.text())
         scan.seed.setValue(scan.seed.value()+1)
         self.assertIsNone(scan.output)
         scan.seed.setValue(4721)
@@ -176,7 +183,8 @@ class FEMDefaultTests(unittest.TestCase):
             dialog = page.findChild(FEMExcitationDialog)
             self.addCleanup(dialog.close)
             self.assertFalse(dialog.trial_button.isEnabled())
-            self.assertTrue(any("Retrace" in label.text() for label in dialog.findChildren(QLabel)))
+            self.assertTrue(any("Normal halo" in label.text() and "Retrace" in label.text()
+                                for label in dialog.findChildren(QLabel)))
             dialog.accept()
             self.assertEqual(dialog.settings["current_A"], original | selected)
             self.assertEqual(page.profile["current_A"], original)

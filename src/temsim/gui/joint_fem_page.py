@@ -222,8 +222,7 @@ class JointFEMPage(QWidget):
         self.working_point.setMinimumContentsLength(12)
         reference = default_fem_profile()
         if normal_default.is_reference_profile(reference):
-            self.working_point.addItem(f"Default  |  Nanoprobe Normal · Sixfold and halo · "
-                                       f"{normal_default.COUNT:,} rays", None)
+            self.working_point.addItem(f"Default  |  Nanoprobe Normal halo · {normal_default.COUNT:,} rays", None)
             self.working_point.addItem("Legacy reference  |  Original currents · 100,000 rays", str(reference))
         else:
             self.working_point.addItem("Nanoprobe Normal", str(reference))

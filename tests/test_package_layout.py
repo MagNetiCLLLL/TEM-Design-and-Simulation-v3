@@ -13,25 +13,28 @@ from temsim.paths import PACKAGE_ROOT
 
 
 class PackageLayoutTests(unittest.TestCase):
-    def test_wheel_ships_only_the_normal_working_point_and_preview(self):
+    def test_wheel_ships_both_normal_relays_and_only_the_active_preview(self):
         root = Path(__file__).resolve().parents[1]
         with (root / "pyproject.toml").open("rb") as stream:
             data_files = tomllib.load(stream)["tool"]["setuptools"]["data-files"]
-        normal = Path("docs/nanoprobe/data/normal_sixfold")
-        target = Path("share/tem-design-simulation-v3") / normal
+        normal = Path("docs/nanoprobe/data/normal_halo")
+        previous = normal.with_name("normal_sixfold")
+        share = Path("share/tem-design-simulation-v3")
         shipped = {
             (src.relative_to(root), Path(dest) / src.name)
             for dest, patterns in data_files.items()
             for pattern in patterns
             for src in root.glob(pattern)
-            if src.is_relative_to(root / normal) or Path(dest).is_relative_to(target)
+            if any(src.is_relative_to(root / item) or Path(dest).is_relative_to(share / item)
+                   for item in (normal, previous))
         }
         runtime = ("relay.json", "default_100k/proposal.json", "default_100k/result.json",
                    "default_100k/paths.npz", "default_100k/landings.npz")
         runtime += tuple("check_100k/haadf/" + name for name in (
             "si110.npz", "si110.png", "si110.json", "haadf_paths.png", "audit.json", "landings.npz",
             "particles.json", "channels/mode-1.npz", "channels/mode-2.npz", "channels/mode-3.npz"))
-        self.assertEqual(shipped, {(normal / name, target / name) for name in runtime})
+        expected = {normal / name for name in runtime} | {previous / "relay.json"}
+        self.assertEqual(shipped, {(path, share / path) for path in expected})
 
     def test_fem_imports_share_the_same_implementations(self):
         from temsim import fem_lens_scan, fem_relay, joint_fem, single_electron

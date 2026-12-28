@@ -89,7 +89,7 @@ class IlluminationControlsTests(unittest.TestCase):
             with self.subTest(mode=mode):
                 ui = FEMIlluminationDialog(mode, self.profile, self.path)
                 self.addCleanup(ui.close)
-                self.assertEqual(ui.design.currentData(), "normal_sixfold" if mode == "nano_probe" else "coupled")
+                self.assertEqual(ui.design.currentData(), "normal_halo" if mode == "nano_probe" else "coupled")
                 ui.design.setCurrentIndex(ui.design.findData("coupled"))
                 spot, second, gain, aperture = coupled_defaults(mode)
                 args = ui.arguments()
@@ -396,6 +396,7 @@ class IlluminationControlsTests(unittest.TestCase):
         dialog.variant.setCurrentIndex(dialog.variant.findData("archived"))
         self.assertIn("two local maxima", dialog.status.text())
         self.assertIn("100,000 launched", dialog.status.text())
+        self.assertNotIn("Vacuum peak correction", dialog.status.text())
         self.assertEqual(dialog.arguments(), ["--archived"])
         dialog.variant.setCurrentIndex(dialog.variant.findData("both"))
         self.assertEqual(dialog.arguments(), ["--variant", "both"])

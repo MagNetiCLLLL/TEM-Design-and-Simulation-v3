@@ -13,7 +13,7 @@ else:
     from sixfold_validation import PRIOR, fv, nw
 
 
-def integrate(x, current, center, *, angles=2048, order=10, refine=2, width=.025):
+def integrate(x, current, center, *, angles=2048, order=10, refine=2, width=.025, higher=False):
     """Clip each angular ray at the image boundary. Retain the common total current."""
     step = x[1]-x[0]
     size = len(x)*refine
@@ -24,6 +24,9 @@ def integrate(x, current, center, *, angles=2048, order=10, refine=2, width=.025
     cx, cy = center
     theta = (np.arange(angles)+.5)*(2.*np.pi/angles)
     mode = np.exp(3j*theta)
+    harmonics = [mode, mode*mode]
+    if higher:
+        harmonics.extend((mode**3, mode**4))
     co, si = np.cos(theta), np.sin(theta)
 
     def edge(c, direction):
@@ -39,12 +42,20 @@ def integrate(x, current, center, *, angles=2048, order=10, refine=2, width=.025
         coords = np.stack([cy-x[0]+r*si, cx-x[0]+r*co])*(refine/step)
         values = ndimage.map_coordinates(coeff, coords, order=5, mode="grid-wrap", prefilter=False)
         power = (weights @ (r*values))*half*(2.*np.pi/angles)
-        rows.append((power.sum(), abs(power @ mode), abs(power @ (mode*mode))))
+        rows.append((power.sum(), *(abs(power @ m) for m in harmonics)))
     sums = np.sum(rows, axis=0)
     if not np.all(np.isfinite(sums)) or abs(sums[0]-1.) > 1.e-6:
         raise ValueError(f"Polar quadrature recovered {sums[0]:.10f} of the image current")
-    return dict(angles=angles, radial_nodes=order, refinement=refine, width_nm=width,
-                power_fraction=sums[0], third_fraction=sums[1], sixth_fraction=sums[2])
+    result = dict(angles=angles, radial_nodes=order, refinement=refine, width_nm=width,
+                  power_fraction=sums[0], third_fraction=sums[1], sixth_fraction=sums[2])
+    if higher:
+        result.update(ninth_fraction=sums[3], twelfth_fraction=sums[4])
+        # Sum complete annuli only when the 1 nm cut is an annulus boundary.
+        cut = round(1./width)
+        if abs(cut*width-1.) < 1.e-12:
+            keys = ("power_fraction", "third_fraction", "sixth_fraction", "ninth_fraction", "twelfth_fraction")
+            result["outside_1nm"] = dict(zip(keys, np.sum(np.asarray(rows)[cut:], axis=0)))
+    return result
 
 
 def audit(root):

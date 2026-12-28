@@ -2,7 +2,7 @@
 
 A PySide6 workbench for TEM and STEM instrument design, electron optics and specimen simulations. Start with [the documentation index](docs/README.md) for the FEM model and Nanoprobe studies.
 
-**Hard-Edge Lens FEM opens in Nanoprobe Normal · Sixfold and halo.** The GUI preview and backend use the same 100 µm C2 aperture, angular sampling and absolute tip currents. Select **Retrace 100,000 particles** to recalculate from the emitter. See [how to reproduce the default](docs/hard_edge_lens_fem.md#reproduce-the-default-normal-beam) and the [geometric, wave and Si [110] checks](docs/nanoprobe/normal_default_100k.md).
+**Hard-Edge Lens FEM opens in Nanoprobe Normal · Normal halo.** The GUI preview and backend use the same 100 µm C2 aperture, angular sampling and absolute tip currents. Select **Retrace 100,000 particles** to recalculate from the emitter. See [how to reproduce the default](docs/hard_edge_lens_fem.md#reproduce-the-default-normal-beam) and the [geometric, wave and Si [110] checks](docs/nanoprobe/normal_halo.md).
 
 Use [coordinated C1/C2 control](docs/nanoprobe/installed_c12.md) to adjust the original shared-gap assembly. In **Hard-Edge Lens FEM → Apply mode…**, choose **Installed · coordinated C1/C2**. The beam report shows the fitted currents and weighted waist positions.
 
@@ -36,7 +36,7 @@ For [full-bandwidth Nanoprobe Normal](docs/nanoprobe/normal_geometry.md), choose
 
 The follow-up [Normal objective focus study](docs/nanoprobe/normal_focus.md) adds **Experimental · C50 and objective focus · 100 µm C2** in the same menu. It compares the new setting with the prior correction and checks which aberrations change when the objective moves the focus 40 nm. The report includes both ±100 nm scans.
 
-The [Normal sixfold correction](docs/nanoprobe/normal_sixfold.md) is the default. The paired wave study measures C50, sixfold displacement and intensity, and the peak and integrated current beyond 1 nm. A separate comparison isolates the last 1.35 µA adjustment of the objective.
+The [Normal halo refinement](docs/nanoprobe/normal_halo.md) uses the vacuum probe peak as the Si [110] scan origin. Select **Previous · Sixfold and halo · 100 µm C2** to compare with the [preceding correction](docs/nanoprobe/normal_sixfold.md). The paired wave study measures C50, sixfold displacement and intensity, and the peak and integrated current beyond 1 nm. A separate comparison isolates the last 1.35 µA adjustment of the objective.
 
 For the **300 kV Si [110] design**, see the [optical plan, controls and reproduction commands](docs/nanoprobe/hybrid_probe.md). Choose the **Legacy reference** in Hard-Edge Lens FEM and open **Diffraction probe…** in the ray diagram to inspect the separate energy-filtered C2 phase-plate trial.
 

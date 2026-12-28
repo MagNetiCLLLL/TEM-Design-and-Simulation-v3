@@ -83,6 +83,59 @@ def _line(axis, counts):
                 midpoint_dip_relative_to_weaker_sampled_peak=float(1.-line[mid]/weak) if weak > 0 else None)
 
 
+def _peaks_2d(axis, counts):
+    """Report the strongest samples in each half and test the eight nominal neighbours."""
+    mid, left = len(axis)//2, len(axis)//4
+    rows = []
+    for col, start, stop in ((left, 0, mid), (3*left, mid+1, len(axis))):
+        region = counts[:, start:stop]
+        y, x = np.unravel_index(int(region.argmax()), region.shape)
+        x += start
+        patch = counts[mid-1:mid+2, col-1:col+2].ravel()
+        rows.append(dict(index_xy=[int(x), int(y)], peak_counts=int(counts[y, x]),
+                         offset_xy_pm=[float(1000*(axis[x]-axis[col])), float(1000*(axis[y]-axis[mid]))],
+                         nominal_above_eight_neighbors=bool(patch[4] > np.delete(patch, 4).max())))
+    return rows
+
+
+def _scan(illumination, scan):
+    audit = audit_channels(scan)
+    axis, ys, frames, meta = load_scan(scan/"si110.npz")
+    normal_default.check_scan_source(illumination, scan, meta)
+    if not np.array_equal(axis, ys):
+        raise ValueError("The Si [110] audit requires a square scan with equal coordinates")
+    image = frames["detected"]
+    result = dict(audit=audit, line=_line(axis, image), peaks_2d=_peaks_2d(axis, image),
+                  scan_registration=meta.get("scan_registration"),
+                  wave={k:meta["wave"][k] for k in ("modes", "peak_xy_nm", "d50_nm", "d95_nm", "warnings")},
+                  dwell_us=meta["dwell_us"], shot_seed=meta["shot_seed"], detector_mrad=meta["detector_mrad"])
+    return result, axis, meta
+
+
+def _check_origin(record):
+    if not isinstance(record, dict) or record.get("method") != "vacuum-peak-v1":
+        raise ValueError("Missing Normal vacuum peak registration")
+    offsets = np.asarray([record.get(k) for k in
+                          ("peak_before_xy_nm", "applied_shift_xy_nm", "peak_after_xy_nm")], float)
+    pitch = record.get("pitch_nm", 0.)
+    if (offsets.shape != (3, 2) or not np.isfinite(offsets).all() or not 0. < pitch < np.inf
+            or not np.allclose(offsets[0], -offsets[1], rtol=0., atol=1.e-12)
+            or np.max(abs(offsets[2])) > .05*pitch):
+        raise ValueError("Incorrect scan displacement or residual vacuum peak")
+
+
+def _check_receiver(folder, modes):
+    """Require exactly the same traced receiver for the two incident origins."""
+    fixed = ("canonical_mrad", "energy_eV", "hit", "stop_index", "stop_z_mm", "radius_mm")
+    for i in range(1, modes+1):
+        path = Path("channels")/f"mode-{i}.npz"
+        with (np.load(folder/"haadf"/path) as shifted,
+              np.load(folder/"unregistered"/path) as original):
+            for key in fixed:
+                if not np.array_equal(original[key], shifted[key], equal_nan=True):
+                    raise ValueError(f"Different HAADF acceptance at mode {i}, {key}")
+
+
 def measure(illumination, folder):
     report = normal_default.verify(illumination, load_profile(default_fem_profile()))
     with np.load(illumination/"landings.npz", allow_pickle=False) as archive:
@@ -105,15 +158,22 @@ def measure(illumination, folder):
         waves[str(bins)] = {k:wave[k] for k in ("sample_pA", "alpha95_mrad", "d50_nm", "d95_nm",
                                                   "min_effective_rays_per_channel",
                                                   "groups_under_100_effective_rays", "warnings")}
-    scan = folder/"haadf"
-    audit = audit_channels(scan)
-    axis, _, frames, meta = load_scan(scan/"si110.npz")
-    normal_default.check_scan_source(illumination, scan, meta)
-    return dict(schema="normal-100k-validation-v1", field_sha256=report["field_sha256"],
-                geometric_screen=report["geometric_screen"], probe=report["geometric_probe"],
-                geometry=geometry, waves=waves, haadf=dict(audit=audit, line=_line(axis, frames["detected"]),
-                    wave={k:meta["wave"][k] for k in ("modes", "peak_xy_nm", "d50_nm", "d95_nm", "warnings")},
-                    dwell_us=meta["dwell_us"], shot_seed=meta["shot_seed"], detector_mrad=meta["detector_mrad"]))
+    haadf, axis, meta = _scan(illumination, folder/"haadf")
+    _check_origin(haadf["scan_registration"])
+    result = dict(schema="normal-100k-validation-v2", field_sha256=report["field_sha256"],
+                  geometric_screen=report["geometric_screen"], probe=report["geometric_probe"],
+                  geometry=geometry, waves=waves, haadf=haadf)
+    if (folder/"unregistered").is_dir():
+        control, x, original = _scan(illumination, folder/"unregistered")
+        keys = ("cif_sha256", "thickness_nm", "pitch_nm", "pixels", "sample_pA", "projection",
+                "column_separation_nm", "dwell_us", "shot_seed", "detector_mrad", "abtem")
+        if (not np.array_equal(x, axis) or any(meta[k] != original[k] for k in keys)
+                or haadf["wave"] != control["wave"] or control["scan_registration"] is not None
+                or len(meta["modes"]) != len(original["modes"])):
+            raise ValueError("The unregistered scan must use the same beam, grid, dose and detector")
+        _check_receiver(folder, len(meta["modes"]))
+        result["unregistered"] = control
+    return result
 
 
 def main(argv=None):

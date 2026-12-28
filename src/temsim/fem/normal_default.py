@@ -15,7 +15,7 @@ from .profiles import load_profile
 from .relay import reference, trial_currents
 
 MODE = "nano_probe"
-DESIGN = "normal_sixfold"
+DESIGN = "normal_halo"
 COUNT = 100_000
 SEED = 1249
 APERTURE_UM = 100.
@@ -69,6 +69,22 @@ def options(count=COUNT, seed=SEED) -> list[str]:
             "--aperture-um", str(APERTURE_UM), "--relay", str(relay_path())]
 
 
+def _currents(profile):
+    currents = trial_currents(profile, load_profile(relay_path()))
+    for key in ("condenser_lens_1/physical-pack-0", "condenser_lens_2/physical-pack-1"):
+        currents[key] = profile["current_A"][key]
+    return currents
+
+
+def matches_relay(report, profile):
+    """Recognize the installed Normal drives independently of the output path and seed."""
+    plan = report.get("illumination", {})
+    return (plan.get("mode") == MODE and plan.get("geometry") == "installed"
+            and plan.get("foil_diameter_um") == APERTURE_UM and not plan.get("round_only")
+            and profile.get("solution_sha256") == _BASE_SOLUTION
+            and plan.get("reference") == reference(profile) and plan.get("current_A") == _currents(profile))
+
+
 def verify(directory, profile):
     """Check the default preview or a new default trace before showing its data."""
     from temsim.physics.fem_source_sampling import angular_budgets, landing_metrics
@@ -78,9 +94,7 @@ def verify(directory, profile):
     directory = Path(directory)
     plan = load_profile(directory / "proposal.json")
     report = load_profile(directory / "result.json")
-    currents = trial_currents(profile, load_profile(relay_path()))
-    for key in ("condenser_lens_1/physical-pack-0", "condenser_lens_2/physical-pack-1"):
-        currents[key] = profile["current_A"][key]
+    currents = _currents(profile)
     expected = dict(schema="fem-illumination-v1", mode=MODE, geometry="installed",
                     reference=reference(profile), count=COUNT, seed=SEED, foil_diameter_um=APERTURE_UM,
                     current_A=currents, lenses_A=read_lenses(currents), round_only=False,

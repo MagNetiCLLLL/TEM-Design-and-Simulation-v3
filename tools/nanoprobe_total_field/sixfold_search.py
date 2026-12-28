@@ -44,7 +44,7 @@ def angular_density(uv, weights):
 
 class TrialPupil:
     """Grouped illumination with a common mean-energy angular map in the search only."""
-    def __init__(self, fit, bins, pixels=432, width=6.144, *, cuda=False):
+    def __init__(self, fit, bins, pixels=432, width=6.144, *, cuda=False, measured=False):
         self.f = fit
         self.n, self.pitch = pixels, width/pixels
         self.x, self.q = wave._axes(pixels, self.pitch)
@@ -59,12 +59,13 @@ class TrialPupil:
             i = np.flatnonzero(lab==key)
             mass = w[i].sum()
             wi = w[i]/mass
-            self.groups.append((i, mass, wi, wi @ energy[i]-self.mean, angular_density(self.uv[i], wi)))
+            density = None if measured else angular_density(self.uv[i], wi)
+            self.groups.append((i, mass, wi, wi @ energy[i]-self.mean, density))
         if len(self.groups) != bins:
             raise ValueError("Energy coverage insufficient for the trial pupil")
         self.cuda = cuda
 
-    def model(self, end, bz, response):
+    def model(self, end, bz, response, *, geometric_only=False):
         """Fit derivatives with nuisance energy terms, without a chromatic penalty."""
         f, n, pitch, weights = self.f, self.n, self.pitch, self.f.weights
         lam = wave.wavelength_nm(self.mean)
@@ -82,10 +83,17 @@ class TrialPupil:
                   for p in (base, chromatic)]
         phase = _phase_response(base[..., :2], np.concatenate(values, axis=2),
                                 pts, self.disk, self.areas)
+        if geometric_only:
+            # Freeze derivatives of the energy-dependent phase only. Each
+            # channel retains its actual weight and baseline dispersion.
+            phase[:, t+1:] = 0.
         constants = [wave._value(p[..., [2, 2+t]], self.uv) for p in (base, chromatic)]
         amp, de, kernels = [], [], []
         for i, mass, w, d, density in self.groups:
-            field = ndimage.map_coordinates(density, ((pts+1.25)*128.).T[::-1], order=1)/jac
+            if density is None:
+                field = wave._density(self.uv[i], w, pts, 1.)/jac
+            else:
+                field = ndimage.map_coordinates(density, ((pts+1.25)*128.).T[::-1], order=1)/jac
             amp.append(np.sqrt(field*(mass/field.sum())))
             de.append(d)
             offsets = pos[i]-constants[0][i]-d*constants[1][i]

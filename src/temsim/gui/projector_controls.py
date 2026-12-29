@@ -72,6 +72,9 @@ def _projection_tooltip(data, model):
         lines.append("Normal B · " + caption)
         if cal.get("band_optimized") and cal["mode"] == "imaging":
             lines.append(f"High tension {cal['high_tension_V']/1000:g} kV · Reference {cal['energy_ev']:,.6f} eV")
+            if cal.get("chromatic_trim"):
+                count = len(cal["image_corrector"]["post_axis_T"])
+                lines.append(f"OL chromatic trim · {count} fixed axial coefficients for all ray energies")
             lines.append("The open beam uses the original camera. Select the Si imaging sensor in Si [110] TEM.")
         lines.append("The illumination and OL current stay fixed. The post-field assumes ideal isolation.")
         lines.append("Select Lens fields → Show OL post-field to compare axial profiles.")

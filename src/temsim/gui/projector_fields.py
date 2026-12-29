@@ -29,13 +29,34 @@ def image_stages(stage):
     raise ValueError("Unknown image corrector revision")
 
 
+def _check_chromatic_trim(cal, profile, z, delta):
+    """Link the fitted imaging coefficients to the actual downstream field."""
+    from temsim.fem.post_objective import COEFFICIENTS_T, modes
+
+    corrector = cal.get("image_corrector", {})
+    flag = cal.get("chromatic_trim", False)
+    if flag is False and "post_axis_T" not in corrector and profile.get("design") != "chromatic-imaging-v1":
+        return False
+    if (flag is not True or cal.get("mode") != "imaging" or cal.get("band_optimized") is not True
+            or "auxiliary_hexapoles" not in corrector or profile.get("design") != "chromatic-imaging-v1"):
+        raise ValueError("Inconsistent chromatic trim identity")
+    settings = np.asarray(corrector.get("post_axis_T"), dtype=float)
+    if (settings.shape != (len(COEFFICIENTS_T),) or not np.isfinite(settings).all()
+            or not np.array_equal(settings, profile.get("axis_coefficients_T"))):
+        raise ValueError("Mismatched chromatic trim coefficients")
+    expected = modes(z-z[0], np.zeros(1))[:, 0, :] @ settings
+    if not np.allclose(expected, delta, rtol=1.e-10, atol=1.e-10):
+        raise ValueError("Recorded field differs from the chromatic trim")
+    return True
+
+
 def post_field_caption(data):
     """Check the projection record before showing its post-field or correction state."""
     cal = data.get("calibration", {})
     field = data.get("field", {})
     physical = cal.get("branch") == "normal-b-projection-v3"
     if (physical != ("image_corrector" in cal) or physical != ("image_insert" in field)
-            or (physical and "cs_corrector" in cal)):
+            or (physical and "cs_corrector" in cal) or (not physical and cal.get("chromatic_trim"))):
         raise ValueError("Inconsistent image corrector identity")
     if not physical and cal.get("branch") != "normal-b-projection-v2":
         if "post_objective" in field or "cs_corrector" in cal:
@@ -55,6 +76,7 @@ def post_field_caption(data):
                 np.max(np.abs(new-old)), profile["peak_axis_trim_T"], abs_tol=1.e-10)):
         raise ValueError("Stale OL excitation or trim amplitude")
     if physical:
+        chromatic = _check_chromatic_trim(cal, profile, z, new-old)
         correction = cal["image_corrector"]
         centres, drives = correction["z_mm"], correction["currents_a"]
         installed = field["image_insert"]
@@ -88,7 +110,8 @@ def post_field_caption(data):
                         or any(not drives[k] or not math.isfinite(correction["rotation_rad"].get(k, np.nan))
                                for k in ("HX1", "HX2"))):
                     raise ValueError("Invalid auxiliary hexapole geometry, current or clocking")
-                return "Shaped OL post-field · TL11 shield · HP + DP on · HX1 + HX2 installed"
+                field_label = "OL chromatic trim" if chromatic else "Shaped OL post-field"
+                return field_label + " · TL11 shield · HP + DP on · HX1 + HX2 installed"
             return "Shaped OL post-field · TL11 shield · " + ("HP + DP on" if active[0] else "HP + DP off")
         return "Shaped OL post-field · " + ("Image hexapoles on" if active[0] else "Image hexapoles off")
     corrector = cal.get("cs_corrector")
@@ -161,7 +184,8 @@ class ProjectorFieldsDialog(QDialog):
                    else f"Diffraction at {cal['target']:g} mm")
         detector = {"haadf": "HAADF", "camera": "camera", "flu_screen": "fluorescent screen"}[
             data["geometry"]["detector"]]
-        self.title = title = QLabel(f"Installed poles   ·   Fixed permeability   ·   {setting}   ·   {detector}")
+        trim = "   ·   OL chromatic trim" if cal.get("chromatic_trim") else ""
+        self.title = title = QLabel(f"Installed poles   ·   Fixed permeability   ·   {setting}   ·   {detector}{trim}")
         font = title.font()
         font.setBold(True)
         title.setFont(font)

@@ -1,0 +1,84 @@
+{
+  "schema": "normal-b-chromatic-paired-ring-v1",
+  "landings_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+  "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+  "interval_mrad": [
+    29.75,
+    30.25
+  ],
+  "parent_count": 187,
+  "scope": "Open-beam comparison on identical ray IDs, positions, directions and weights. The diagnostic frozen-energy pass changes energy only after the specimen. Per-ray vector differences isolate the downstream energy-dependent shift.",
+  "prior": {
+    "reference_eV": 300000.5510803412,
+    "signed_A": -100000.00000001196,
+    "rotation_rad": 1.5770885418320268,
+    "joint_sha256": "b3bc347c25dcd2a640b52b2f1575bb56957b6106eea53066e7fd42ec86171d9f",
+    "actual": {
+      "rays": 430,
+      "current_pA": 23.079914244166595,
+      "effective_rays": 213.35593396227878,
+      "mean_eV": 300000.54273780284,
+      "sd_eV": 0.3369736046992565,
+      "rms_pm": 68.60035316225023,
+      "radius50_pm": 45.48822957222933,
+      "radius95_pm": 148.83554175475015
+    },
+    "frozen": {
+      "rays": 430,
+      "current_pA": 23.079914244166595,
+      "effective_rays": 213.35593396227878,
+      "mean_eV": 300000.5510803412,
+      "sd_eV": 0.0,
+      "rms_pm": 6.272427736798992,
+      "radius50_pm": 4.336410864112773,
+      "radius95_pm": 11.48850724772615
+    },
+    "energy_shift": {
+      "rays": 430,
+      "current_pA": 23.079914244166595,
+      "effective_rays": 213.35593396227878,
+      "mean_eV": 300000.54273780284,
+      "sd_eV": 0.3369736046992565,
+      "rms_pm": 71.3518235961424,
+      "radius50_pm": 46.77627807114213,
+      "radius95_pm": 151.2447660001847
+    }
+  },
+  "new": {
+    "reference_eV": 300000.5510803412,
+    "signed_A": -99999.99999996355,
+    "rotation_rad": 2.0182265398337873,
+    "joint_sha256": "b3bc347c25dcd2a640b52b2f1575bb56957b6106eea53066e7fd42ec86171d9f",
+    "actual": {
+      "rays": 430,
+      "current_pA": 23.079914244166595,
+      "effective_rays": 213.35593396227878,
+      "mean_eV": 300000.54273780284,
+      "sd_eV": 0.3369736046992565,
+      "rms_pm": 57.226338683123046,
+      "radius50_pm": 38.64136258578216,
+      "radius95_pm": 123.86140608822532
+    },
+    "frozen": {
+      "rays": 430,
+      "current_pA": 23.079914244166595,
+      "effective_rays": 213.35593396227878,
+      "mean_eV": 300000.5510803412,
+      "sd_eV": 0.0,
+      "rms_pm": 6.112331956708176,
+      "radius50_pm": 4.515077633797516,
+      "radius95_pm": 10.248479150868999
+    },
+    "energy_shift": {
+      "rays": 430,
+      "current_pA": 23.079914244166595,
+      "effective_rays": 213.35593396227878,
+      "mean_eV": 300000.54273780284,
+      "sd_eV": 0.3369736046992565,
+      "rms_pm": 58.6861662280812,
+      "radius50_pm": 38.57082365211383,
+      "radius95_pm": 124.987403110737
+    }
+  },
+  "sha256": "5c5e7e8f642cb7bbb1b141dcebb7bd8a1db01bca731564408e9f507f39dee44b"
+}

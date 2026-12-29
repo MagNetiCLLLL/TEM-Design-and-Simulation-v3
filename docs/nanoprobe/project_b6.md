@@ -1,6 +1,6 @@
 # Normal B projection at the specimen energy distribution
 
-[Installed drives](../../configs/physics/normal_projector_band.json) · [Previous joint design](project_b5.md) · [Three-way comparison](data/project_b6/correction.json) · [128-group field check](data/project_b6/sites.json) · [Si and vacuum](data/project_b6/tem/doublet.json) · [Reproduction](#reproduction)
+[Current chromatic setting and 25-position reconstruction](project_b7.md) · [Historical drives](../../configs/physics/normal_projector_band.json) · [Previous joint design](project_b5.md) · [Three-way comparison](data/project_b6/correction.json) · [128-group field check](data/project_b6/sites.json) · [Si and vacuum](data/project_b6/tem/doublet.json) · [Reproduction](#reproduction)
 
 At **30 mrad**, the new image relay reduces the current-weighted axial RMS displacement from **133.43 to 71.78 pm**. Changing the focus of the earlier insert alone gives **69.68 pm**. The new multipoles help most off axis. At a field radius of 1.536 nm the additional RMS error falls from **50.04 to 36.64 pm**. At 25 pm per pixel the two Si [110] sites span 5.44 pixels. The recorded TEM image still has one central peak.
 
@@ -101,6 +101,8 @@ Each upper panel follows 64 representative open-beam paths with identical source
 [Image corrector view](data/project_b6/Image-Corrector.png) · [Imaging paths](data/project_b6/imaging-paths.npz) · [Diffraction paths](data/project_b6/diffraction-paths.npz) · [Screen paths](data/project_b6/screen-paths.npz)
 
 ## Reproduction
+
+For this historical run use commit `32e0f5c`. The current projector CLI selects these older settings with `--prior-band`.
 
 Select **Hard-Edge Lens FEM → Default · B · Dual-gap · Normal** with **Installed · linear, no saturation**. Retrace the default 100,000 particles. Choose the projector mode, or use **Si [110] TEM… → Current Normal B probe** for the exposures. The CLI uses the same current settings. Use `--prior-joint` for the previous joint relay or `--original-insert` for the first physical pair. The optional search command tests local retuning independently. It never replaces the installed settings.
 

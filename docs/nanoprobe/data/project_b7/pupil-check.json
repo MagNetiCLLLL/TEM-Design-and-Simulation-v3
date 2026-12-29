@@ -1,0 +1,92 @@
+{
+  "schema": "normal-b-si-camera-energy-edges-v1",
+  "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+  "source_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+  "basis_sha256": {
+    "imaging": "ffb364b0f5d2beb00153c0b829ea394c2a89674f5c94feea9f05fe2b447da885",
+    "diffraction": "724490021b08771e9dec8dcfadd00412cda3274417ec1ed782f14e59f3c25731"
+  },
+  "groups": 128,
+  "specimen_rays": 76584,
+  "emitted": 100000,
+  "group_centre_range_eV": [
+    300000.2022762598,
+    300002.07871670066
+  ],
+  "pixel_tolerance": 0.001,
+  "aperture_tolerance_mrad": 1e-05,
+  "scope": "Direct ray traces at the current-weighted minimum and maximum group centres. Zero-based group index. The central check is stored in scan.json. Errors compare angular ray maps, not image intensities.",
+  "edges": [
+    {
+      "group_index": 0,
+      "energy_eV": 300000.2022762598,
+      "rays": 726,
+      "current_pA": 6.009113118443181,
+      "ray_range_eV": [
+        300000.20043485955,
+        300000.2038111668
+      ],
+      "imaging": {
+        "energy_eV": 300000.2022762598,
+        "knots_eV": [
+          300000.0,
+          300001.5,
+          300004.25
+        ],
+        "axis_error_px": 2.426503636368553e-07,
+        "aperture_error_mrad": 2.712442770391732e-08,
+        "polar_xy_error_px": 2.966363171067209e-07,
+        "held_xy_error_px": 2.666698266560698e-07,
+        "field_test_xy_error_px": 2.4452953304089325e-07,
+        "pixel_um": 2.5
+      },
+      "diffraction": {
+        "energy_eV": 300000.2022762598,
+        "knots_eV": [
+          300000.0,
+          300001.5,
+          300004.25
+        ],
+        "axis_error_px": 8.48922727325001e-08,
+        "aperture_error_mrad": 3.731841224929866e-08,
+        "pixel_um": 28.0
+      }
+    },
+    {
+      "group_index": 127,
+      "energy_eV": 300002.07871670066,
+      "rays": 390,
+      "current_pA": 6.032996467019868,
+      "ray_range_eV": [
+        300001.75739495334,
+        300002.24700280937
+      ],
+      "imaging": {
+        "energy_eV": 300002.07871670066,
+        "knots_eV": [
+          300000.0,
+          300001.5,
+          300004.25
+        ],
+        "axis_error_px": 5.886054018493524e-07,
+        "aperture_error_mrad": 3.160864625595394e-08,
+        "polar_xy_error_px": 6.774519661291612e-07,
+        "held_xy_error_px": 6.11535868083877e-07,
+        "field_test_xy_error_px": 5.68894343758849e-07,
+        "pixel_um": 2.5
+      },
+      "diffraction": {
+        "energy_eV": 300002.07871670066,
+        "knots_eV": [
+          300000.0,
+          300001.5,
+          300004.25
+        ],
+        "axis_error_px": 2.839623852308863e-07,
+        "aperture_error_mrad": 1.2300867269221527e-07,
+        "pixel_um": 28.0
+      }
+    }
+  ],
+  "status": "PASS"
+}

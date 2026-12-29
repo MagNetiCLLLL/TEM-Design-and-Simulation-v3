@@ -1,6 +1,6 @@
 # Normal B · finite image-side hexapoles at 300 kV
 
-[Current joint FEM design](project_b6.md) · [Historical drives](../../configs/physics/normal_projector_3d.json) · [Magnetic cross sections](data/project_b4/hex/README.md) · [Pencil tests](data/project_b4/correction.json) · [Si camera recount](data/project_b4/tem/comparison.json) · [Reproduction](#reproduction)
+[Current joint FEM design](project_b7.md) · [Historical drives](../../configs/physics/normal_projector_3d.json) · [Magnetic cross sections](data/project_b4/hex/README.md) · [Pencil tests](data/project_b4/correction.json) · [Si camera recount](data/project_b4/tem/comparison.json) · [Reproduction](#reproduction)
 
 The two powered hexapoles reduce the 30 mrad design-energy RMS object error from **29.2502 nm to 45.1 pm** in this relay. The same comparison over 64 energy groups gives **29.1383 nm to 140.5 pm**. The [earlier equivalent map](project_b3.md) still gives a smaller 122.2 pm energy-weighted error. These are ray displacements at a specified input angle. Resolution also depends on the illumination, specimen, projection transfer and detector sampling.
 

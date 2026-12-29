@@ -286,6 +286,11 @@ class TEMCameraDialogTests(unittest.TestCase):
         self.assertIsNone(ui.output)
         self.assertIn("earlier calibration", ui.status.text())
         meta["prior_joint"] = False
+        meta["prior_band"] = True
+        ui._show(target, "Calculated")
+        self.assertIsNone(ui.output)
+        self.assertIn("earlier calibration", ui.status.text())
+        meta["prior_band"] = False
         ui._show(target, "Calculated")
         self.assertEqual(ui.output, target)
         self.assertIn("HP + DP off", ui.status.text())
@@ -300,11 +305,22 @@ class TEMCameraDialogTests(unittest.TestCase):
         stage["currents_a"].update(HP1=1., HP2=-1., DP=1., HX1=.2, HX2=-.2)
         ui._show(target, "Calculated")
         self.assertIsNone(ui.output)
+        self.assertIn("earlier calibration", ui.status.text())
+        from temsim.fem.post_objective import COEFFICIENTS_T, modes
+        p["calibration"]["chromatic_trim"] = True
+        stage["post_axis_T"] = list(COEFFICIENTS_T)
+        profile = p["field"]["post_objective"]
+        profile.update(design="chromatic-imaging-v1", axis_coefficients_T=list(COEFFICIENTS_T))
+        trim = modes(np.array([0., .5, 1.]), np.zeros(1))[:, 0, :] @ COEFFICIENTS_T
+        profile["after_t"] = (profile["before_t"] + trim).tolist()
+        ui._show(target, "Calculated")
+        self.assertIsNone(ui.output)
         self.assertIn("pitch differ", ui.status.text())
         p["geometry"]["pitch_um"] = 2.5
         ui._show(target, "Calculated")
         self.assertEqual(ui.output, target)
         self.assertIn("HX1 + HX2 installed", ui.status.text())
+        self.assertIn("OL chromatic trim", ui.status.text())
         ui.chip.setCurrentIndex(ui.chip.findData(28.))
         self.assertIsNone(ui.output)
         self.assertFalse(ui.folder.isEnabled())

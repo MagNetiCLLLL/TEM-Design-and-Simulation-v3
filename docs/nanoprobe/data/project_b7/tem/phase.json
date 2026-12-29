@@ -1,0 +1,748 @@
+{
+  "phase_pair_stable": true,
+  "positions": {
+    "full": {
+      "phase_rad": [
+        0.010130257616808748,
+        0.34862968895653135,
+        0.041706070928762384,
+        0.29286321613245286,
+        0.004221109805170289
+      ],
+      "differences_rad": [
+        0.306923618027769,
+        0.2511571452036905,
+        0.3384994313397226,
+        0.2886421063272826
+      ],
+      "difference_errors_rad": [
+        0.0037246421745099046,
+        0.0036599500999582356,
+        0.004947297028643283,
+        0.004916673835563823
+      ],
+      "z": [
+        82.40351788105782,
+        68.62310642064669,
+        68.42108516628738,
+        58.706783484282596
+      ],
+      "candidate": true,
+      "bright": {
+        "local_extrema_pm": [
+          -61.453565250081475,
+          61.453565250081475
+        ],
+        "unambiguous_pair": true,
+        "positions_pm": [
+          -61.453565250081475,
+          61.453565250081475
+        ],
+        "separation_pm": 122.90713050016295,
+        "midpoint_pm": 0.0,
+        "offsets_pm": [
+          6.592714374918522,
+          -6.592714374918522
+        ]
+      },
+      "profile": [
+        {
+          "position_pm": -190.22209265779145,
+          "phase_rad": -0.015187345780669482
+        },
+        {
+          "position_pm": -162.12382841323063,
+          "phase_rad": -0.01278360954075546
+        },
+        {
+          "position_pm": -128.46634733441638,
+          "phase_rad": 0.006816495378866794
+        },
+        {
+          "position_pm": -111.78869683165604,
+          "phase_rad": 0.046358545290089634
+        },
+        {
+          "position_pm": -95.11104632889572,
+          "phase_rad": 0.13248395622194956
+        },
+        {
+          "position_pm": -61.453565250081475,
+          "phase_rad": 0.3486296889565314
+        },
+        {
+          "position_pm": -39.216697913067705,
+          "phase_rad": 0.14160173480696608
+        },
+        {
+          "position_pm": -11.269523705153693,
+          "phase_rad": 0.04500435433497777
+        },
+        {
+          "position_pm": 11.269523705153693,
+          "phase_rad": 0.038407787522547004
+        },
+        {
+          "position_pm": 39.216697913067705,
+          "phase_rad": 0.11770022980312506
+        },
+        {
+          "position_pm": 61.453565250081475,
+          "phase_rad": 0.29286321613245286
+        },
+        {
+          "position_pm": 95.11104632889572,
+          "phase_rad": 0.08711946911750039
+        },
+        {
+          "position_pm": 111.78869683165604,
+          "phase_rad": 0.02132112308583624
+        },
+        {
+          "position_pm": 128.46634733441638,
+          "phase_rad": 0.006383076476163582
+        },
+        {
+          "position_pm": 162.12382841323063,
+          "phase_rad": -0.02343836145635172
+        },
+        {
+          "position_pm": 190.22209265779145,
+          "phase_rad": -0.02386194293627769
+        }
+      ],
+      "ridge_relative": 0.08
+    },
+    "a": {
+      "phase_rad": [
+        0.008482401275090715,
+        0.353551941470297,
+        0.04179731946982236,
+        0.29633134076288714,
+        0.007391562005963113
+      ],
+      "differences_rad": [
+        0.31175462200047466,
+        0.25453402129306474,
+        0.3450695401952063,
+        0.288939778756924
+      ],
+      "difference_errors_rad": [
+        0.005267627726401274,
+        0.005176429619526096,
+        0.006995749736252088,
+        0.006954849698276837
+      ],
+      "z": [
+        59.18311585269495,
+        49.171734187775435,
+        49.325598142405006,
+        41.54507879997938
+      ],
+      "candidate": true,
+      "bright": {
+        "local_extrema_pm": [
+          -61.453565250081475,
+          61.453565250081475
+        ],
+        "unambiguous_pair": true,
+        "positions_pm": [
+          -61.453565250081475,
+          61.453565250081475
+        ],
+        "separation_pm": 122.90713050016295,
+        "midpoint_pm": 0.0,
+        "offsets_pm": [
+          6.592714374918522,
+          -6.592714374918522
+        ]
+      },
+      "profile": [
+        {
+          "position_pm": -190.22209265779145,
+          "phase_rad": -0.02733916004360443
+        },
+        {
+          "position_pm": -162.12382841323063,
+          "phase_rad": -0.0060860349188116385
+        },
+        {
+          "position_pm": -128.46634733441638,
+          "phase_rad": -0.004908857339742798
+        },
+        {
+          "position_pm": -111.78869683165604,
+          "phase_rad": 0.049649609895766875
+        },
+        {
+          "position_pm": -95.11104632889572,
+          "phase_rad": 0.13396956281322123
+        },
+        {
+          "position_pm": -61.453565250081475,
+          "phase_rad": 0.353551941470297
+        },
+        {
+          "position_pm": -39.216697913067705,
+          "phase_rad": 0.1310739189305129
+        },
+        {
+          "position_pm": -11.269523705153693,
+          "phase_rad": 0.044191897423330136
+        },
+        {
+          "position_pm": 11.269523705153693,
+          "phase_rad": 0.03940274151631459
+        },
+        {
+          "position_pm": 39.216697913067705,
+          "phase_rad": 0.11043834506261173
+        },
+        {
+          "position_pm": 61.453565250081475,
+          "phase_rad": 0.29633134076288714
+        },
+        {
+          "position_pm": 95.11104632889572,
+          "phase_rad": 0.08310415583478474
+        },
+        {
+          "position_pm": 111.78869683165604,
+          "phase_rad": 0.026287901458331264
+        },
+        {
+          "position_pm": 128.46634733441638,
+          "phase_rad": 0.010096942432908606
+        },
+        {
+          "position_pm": 162.12382841323063,
+          "phase_rad": -0.031685610711548455
+        },
+        {
+          "position_pm": 190.22209265779145,
+          "phase_rad": -0.007682353228166142
+        }
+      ],
+      "ridge_relative": 0.08
+    },
+    "b": {
+      "phase_rad": [
+        0.011778113958526777,
+        0.3437074364427662,
+        0.04161482238770249,
+        0.2893950915020185,
+        0.0010506576043773945
+      ],
+      "differences_rad": [
+        0.3020926140550637,
+        0.24778026911431594,
+        0.33192932248423945,
+        0.28834443389764103
+      ],
+      "difference_errors_rad": [
+        0.005267251223228302,
+        0.005175472474164085,
+        0.006997319285713603,
+        0.0069516035628946855
+      ],
+      "z": [
+        57.35299139005391,
+        47.87587420302841,
+        47.43664093790005,
+        41.478837406195936
+      ],
+      "candidate": true,
+      "bright": {
+        "local_extrema_pm": [
+          -61.453565250081475,
+          61.453565250081475
+        ],
+        "unambiguous_pair": true,
+        "positions_pm": [
+          -61.453565250081475,
+          61.453565250081475
+        ],
+        "separation_pm": 122.90713050016295,
+        "midpoint_pm": 0.0,
+        "offsets_pm": [
+          6.592714374918522,
+          -6.592714374918522
+        ]
+      },
+      "profile": [
+        {
+          "position_pm": -190.22209265779145,
+          "phase_rad": -0.003035531517734478
+        },
+        {
+          "position_pm": -162.12382841323063,
+          "phase_rad": -0.019481184162699186
+        },
+        {
+          "position_pm": -128.46634733441638,
+          "phase_rad": 0.018541848097476357
+        },
+        {
+          "position_pm": -111.78869683165604,
+          "phase_rad": 0.04306748068441232
+        },
+        {
+          "position_pm": -95.11104632889572,
+          "phase_rad": 0.1309983496306777
+        },
+        {
+          "position_pm": -61.453565250081475,
+          "phase_rad": 0.3437074364427662
+        },
+        {
+          "position_pm": -39.216697913067705,
+          "phase_rad": 0.15212955068341938
+        },
+        {
+          "position_pm": -11.269523705153693,
+          "phase_rad": 0.04581681124662561
+        },
+        {
+          "position_pm": 11.269523705153693,
+          "phase_rad": 0.037412833528779374
+        },
+        {
+          "position_pm": 39.216697913067705,
+          "phase_rad": 0.12496211454363847
+        },
+        {
+          "position_pm": 61.453565250081475,
+          "phase_rad": 0.2893950915020185
+        },
+        {
+          "position_pm": 95.11104632889572,
+          "phase_rad": 0.0911347824002161
+        },
+        {
+          "position_pm": 111.78869683165604,
+          "phase_rad": 0.016354344713341108
+        },
+        {
+          "position_pm": 128.46634733441638,
+          "phase_rad": 0.002669210519418455
+        },
+        {
+          "position_pm": 162.12382841323063,
+          "phase_rad": -0.01519111220115503
+        },
+        {
+          "position_pm": 190.22209265779145,
+          "phase_rad": -0.04004153264438926
+        }
+      ],
+      "ridge_relative": 0.08
+    },
+    "vacuum": {
+      "phase_rad": [
+        -0.000618167636926317,
+        -0.002369566230148432,
+        0.0045282038409765095,
+        0.0001790291194423894,
+        0.0002789012235312841
+      ],
+      "differences_rad": [
+        -0.006897770071124941,
+        -0.00434917472153412,
+        -0.0017513985932221155,
+        -9.987210408889482e-05
+      ],
+      "difference_errors_rad": [
+        0.005232980228142764,
+        0.005147037803575891,
+        0.006981542826508596,
+        0.006928643418770482
+      ],
+      "z": [
+        -1.3181341741038886,
+        -0.8449859681451226,
+        -0.25086125470320625,
+        -0.014414380716769166
+      ],
+      "candidate": false,
+      "bright": {
+        "local_extrema_pm": [
+          -128.46634733441638,
+          -95.11104632889572,
+          -39.216697913067705,
+          39.216697913067705,
+          111.78869683165604,
+          162.12382841323063
+        ],
+        "unambiguous_pair": false
+      },
+      "profile": [
+        {
+          "position_pm": -190.22209265779145,
+          "phase_rad": 0.015144791072054166
+        },
+        {
+          "position_pm": -162.12382841323063,
+          "phase_rad": -0.005649062906453669
+        },
+        {
+          "position_pm": -128.46634733441638,
+          "phase_rad": 0.021008233785371262
+        },
+        {
+          "position_pm": -111.78869683165604,
+          "phase_rad": -0.009189835258400659
+        },
+        {
+          "position_pm": -95.11104632889572,
+          "phase_rad": 0.0022903833239335883
+        },
+        {
+          "position_pm": -61.453565250081475,
+          "phase_rad": -0.002369566230148432
+        },
+        {
+          "position_pm": -39.216697913067705,
+          "phase_rad": 0.0181712333098803
+        },
+        {
+          "position_pm": -11.269523705153693,
+          "phase_rad": 0.0033584139488457283
+        },
+        {
+          "position_pm": 11.269523705153693,
+          "phase_rad": 0.005697993733107291
+        },
+        {
+          "position_pm": 39.216697913067705,
+          "phase_rad": 0.019439815985430778
+        },
+        {
+          "position_pm": 61.453565250081475,
+          "phase_rad": 0.00017902911944238953
+        },
+        {
+          "position_pm": 95.11104632889572,
+          "phase_rad": 0.0014756994152135337
+        },
+        {
+          "position_pm": 111.78869683165604,
+          "phase_rad": 0.0030334327961371423
+        },
+        {
+          "position_pm": 128.46634733441638,
+          "phase_rad": -0.002507282895177569
+        },
+        {
+          "position_pm": 162.12382841323063,
+          "phase_rad": 0.004787931880375467
+        },
+        {
+          "position_pm": 190.22209265779145,
+          "phase_rad": -0.013563592066823366
+        }
+      ],
+      "ridge_relative": 0.08
+    },
+    "lo": {
+      "phase_rad": [
+        0.020188206160811056,
+        0.36564915378004376,
+        0.05467014554338418,
+        0.3056247682792821,
+        0.009280832329107562
+      ],
+      "differences_rad": [
+        0.3109790082366596,
+        0.25095462273589797,
+        0.34546094761923274,
+        0.29634393595017455
+      ],
+      "difference_errors_rad": [
+        0.004070035583455209,
+        0.003983867897495951,
+        0.005745849991895304,
+        0.005680455925349301
+      ],
+      "z": [
+        76.40695071581109,
+        62.99270688509395,
+        60.123558412857264,
+        52.169040627130975
+      ],
+      "candidate": true,
+      "bright": {
+        "local_extrema_pm": [
+          -61.453565250081475,
+          61.453565250081475
+        ],
+        "unambiguous_pair": true,
+        "positions_pm": [
+          -61.453565250081475,
+          61.453565250081475
+        ],
+        "separation_pm": 122.90713050016295,
+        "midpoint_pm": 0.0,
+        "offsets_pm": [
+          6.592714374918522,
+          -6.592714374918522
+        ]
+      },
+      "profile": [
+        {
+          "position_pm": -190.22209265779145,
+          "phase_rad": -0.013260837892308829
+        },
+        {
+          "position_pm": -162.12382841323063,
+          "phase_rad": -0.008446667047603924
+        },
+        {
+          "position_pm": -128.46634733441638,
+          "phase_rad": 0.01570298164370585
+        },
+        {
+          "position_pm": -111.78869683165604,
+          "phase_rad": 0.06014451871481728
+        },
+        {
+          "position_pm": -95.11104632889572,
+          "phase_rad": 0.14340844444606007
+        },
+        {
+          "position_pm": -61.453565250081475,
+          "phase_rad": 0.36564915378004376
+        },
+        {
+          "position_pm": -39.216697913067705,
+          "phase_rad": 0.15632932487517706
+        },
+        {
+          "position_pm": -11.269523705153693,
+          "phase_rad": 0.058278602011541114
+        },
+        {
+          "position_pm": 11.269523705153693,
+          "phase_rad": 0.051061689075227255
+        },
+        {
+          "position_pm": 39.216697913067705,
+          "phase_rad": 0.1301773958238703
+        },
+        {
+          "position_pm": 61.453565250081475,
+          "phase_rad": 0.30562476827928214
+        },
+        {
+          "position_pm": 95.11104632889572,
+          "phase_rad": 0.09183015498880108
+        },
+        {
+          "position_pm": 111.78869683165604,
+          "phase_rad": 0.0313829963158576
+        },
+        {
+          "position_pm": 128.46634733441638,
+          "phase_rad": 0.010102637419445728
+        },
+        {
+          "position_pm": 162.12382841323063,
+          "phase_rad": -0.02526507895553749
+        },
+        {
+          "position_pm": 190.22209265779145,
+          "phase_rad": -0.032459488005909275
+        }
+      ],
+      "ridge_relative": 0.04
+    },
+    "hi": {
+      "phase_rad": [
+        -0.004601704526194927,
+        0.3106998266833897,
+        0.0176371831717661,
+        0.26306988489941097,
+        -0.005182341111219256
+      ],
+      "differences_rad": [
+        0.2930626435116236,
+        0.24543270172764486,
+        0.3153015312095846,
+        0.2682522260106302
+      ],
+      "difference_errors_rad": [
+        0.0032014353461986933,
+        0.0031712447367122014,
+        0.003946486240617641,
+        0.003939396355297474
+      ],
+      "z": [
+        91.54101576956694,
+        77.39317589915751,
+        79.89424312809427,
+        68.09475407314626
+      ],
+      "candidate": true,
+      "bright": {
+        "local_extrema_pm": [
+          -61.453565250081475,
+          61.453565250081475
+        ],
+        "unambiguous_pair": true,
+        "positions_pm": [
+          -61.453565250081475,
+          61.453565250081475
+        ],
+        "separation_pm": 122.90713050016295,
+        "midpoint_pm": 0.0,
+        "offsets_pm": [
+          6.592714374918522,
+          -6.592714374918522
+        ]
+      },
+      "profile": [
+        {
+          "position_pm": -190.22209265779145,
+          "phase_rad": -0.009333977832755547
+        },
+        {
+          "position_pm": -162.12382841323063,
+          "phase_rad": -0.01601421950815671
+        },
+        {
+          "position_pm": -128.46634733441638,
+          "phase_rad": -0.006707890323654365
+        },
+        {
+          "position_pm": -111.78869683165604,
+          "phase_rad": 0.022075673027387596
+        },
+        {
+          "position_pm": -95.11104632889572,
+          "phase_rad": 0.11417902896308074
+        },
+        {
+          "position_pm": -61.453565250081475,
+          "phase_rad": 0.31069982668338975
+        },
+        {
+          "position_pm": -39.216697913067705,
+          "phase_rad": 0.11458316386537538
+        },
+        {
+          "position_pm": -11.269523705153693,
+          "phase_rad": 0.02004772844450234
+        },
+        {
+          "position_pm": 11.269523705153693,
+          "phase_rad": 0.015226637899029862
+        },
+        {
+          "position_pm": 39.216697913067705,
+          "phase_rad": 0.0955178925618803
+        },
+        {
+          "position_pm": 61.453565250081475,
+          "phase_rad": 0.263069884899411
+        },
+        {
+          "position_pm": 95.11104632889572,
+          "phase_rad": 0.07490880363277846
+        },
+        {
+          "position_pm": 111.78869683165604,
+          "phase_rad": 0.00376943070468674
+        },
+        {
+          "position_pm": 128.46634733441638,
+          "phase_rad": -0.002062997578681458
+        },
+        {
+          "position_pm": 162.12382841323063,
+          "phase_rad": -0.020438031459064653
+        },
+        {
+          "position_pm": 190.22209265779145,
+          "phase_rad": -0.01298175599641865
+        }
+      ],
+      "ridge_relative": 0.16
+    }
+  },
+  "predictive_checks": {
+    "half_b_from_half_a": {
+      "null_normalized_mse": 7.621137945691036,
+      "model_normalized_mse": 1.3484425455401183,
+      "reduction": 0.82306545883971
+    },
+    "odd_from_even": {
+      "null_normalized_mse": 14.28770739924334,
+      "model_normalized_mse": 1.7692991165970062,
+      "reduction": 0.8761663388563861
+    },
+    "even_from_odd": {
+      "null_normalized_mse": 13.802488899016014,
+      "model_normalized_mse": 1.9481401561711988,
+      "reduction": 0.8588558795138692
+    }
+  },
+  "schema": "tem-scan-linear-inverse-v1",
+  "scan_sha256": "d0cd016d4b70e1cd1c1f71cf45640e371c80e2288f70c1ca2b517c8538bbd2c9",
+  "response_sha256": "7bdc1c2710a9576ce76cce4a9164dd107e7041e9f20fe62eaf6fe7662778383f",
+  "pitch_pm": 25.000000000000956,
+  "angle_rad": -1.1233661131057364,
+  "nominal_separation_pm": 136.09255925,
+  "detector_window_px": 12,
+  "kernel_width_px": 20,
+  "bins": 128,
+  "si_electrons": 87296901,
+  "vacuum_electrons": 87344116,
+  "half_seed": 83361,
+  "control_probability": 0.72686697381153,
+  "measured_control_probability": 0.7267315906561135,
+  "control_absolute_l1": 0.0006768648397283998,
+  "kernel_relative_grid_change": 0.003474378892774587,
+  "finite_difference": {
+    "energy_eV": 300000.51,
+    "perturbation_rad": 0.0001,
+    "vacuum_relative_l2": 3.5345072385655244e-05,
+    "trials": [
+      {
+        "centre_nm": [
+          0.01,
+          -0.03
+        ],
+        "sigma_nm": 0.025,
+        "relative_l2": 0.0075137914551532325
+      },
+      {
+        "centre_nm": [
+          0.01,
+          -0.03
+        ],
+        "sigma_nm": 0.045,
+        "relative_l2": 0.0016321771621784589
+      },
+      {
+        "centre_nm": [
+          -0.04,
+          0.05
+        ],
+        "sigma_nm": 0.025,
+        "relative_l2": 0.03691775049038198
+      },
+      {
+        "centre_nm": [
+          -0.04,
+          0.05
+        ],
+        "sigma_nm": 0.045,
+        "relative_l2": 0.002126286954150324
+      }
+    ],
+    "scope": "Synthetic apodized pupil, single incident state. Symmetric differences of the nonlinear fine camera against the predicted change per radian. No fit to Si."
+  },
+  "scope": "Secondary linear diagnostic in radians using one weak phase layer at 0.385 nm. The scattering structure, specimen sites, and simulated Si probabilities are absent from the inverse. Only measured count differences enter the fit. The nominal sites enter the separate downstream check. The fit uses a local square object grid and the central detector window at every stage position. Finite support, pixel quadrature and weak phase model error limit accuracy.",
+  "method": "Coherent camera and illumination response per energy and source node. Weight by calculated blank shot noise, exclude constant phase, use a fixed ridge at 8% of the largest singular value. Independent 4% and 16% fits check regularization sensitivity. All uncertainties cover shot noise only. Half doses use independent Poisson thinnings. The holdout score compares measured Si minus blank counts against a zero-contrast prediction. An ideal match to shot noise gives roughly unit normalized MSE.",
+  "criterion": "Both 50 pm column windows must exceed the midpoint and respective outer windows by 5 propagated standard deviations. Positive local extrema must lie within 25 pm of both target sites in the full, two half-dose and two regularization checks. The vacuum control must fail and all three holdout errors must decrease. This tests the inferred phase only.",
+  "phase_arrays_sha256": "26cd2b92e885bc0aebb527827edab581233d3eac4b9c3b575d65af1b46283eba"
+}

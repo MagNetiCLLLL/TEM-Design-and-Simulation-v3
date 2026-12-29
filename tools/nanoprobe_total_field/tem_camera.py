@@ -270,6 +270,7 @@ def main(argv=None):
     branch.add_argument("--equivalent",action="store_true",help="Replay the earlier equivalent multipole model")
     branch.add_argument("--original-insert",action="store_true",
                         help="Replay the original distributed image corrector and its transfer lens drives")
+    branch.add_argument("--prior-band", action="store_true", help="Use the earlier field-optimised B relay")
     branch.add_argument("--prior-joint", action="store_true",
                         help="Use the earlier shielded corrector and its original drives")
     parser.add_argument("--pitch-um", type=float, choices=(2.5, 28.),
@@ -298,7 +299,7 @@ def main(argv=None):
                     cells=args.cells,seed=args.seed,exposure_ms=args.exposure_ms,
                     objective_um=args.objective_um,underfocus_nm=args.underfocus_nm,
                     baseline=args.baseline,previous=args.previous,equivalent=args.equivalent,
-                    original_insert=args.original_insert, prior_joint=args.prior_joint,
+                    original_insert=args.original_insert, prior_joint=args.prior_joint, prior_band=args.prior_band,
                     pitch_um=args.pitch_um if mode=="imaging" else None, **optics))
         frame,meta = load_camera(directory,profile,repeat_draw=True)
         print(mode,meta["audit"],flush=True)

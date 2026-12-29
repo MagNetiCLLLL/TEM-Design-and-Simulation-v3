@@ -130,7 +130,7 @@ def _register_vacuum_peak(probe, modes, pitch_nm):
     return translated, record
 
 
-def _scan_source(rays, specimen_builder, samples, bins, pixels, pitch_nm, *, register_peak=False):
+def _scan_source(rays, specimen_builder, samples, bins, pixels, pitch_nm, *, register_peak=False, tem_scan=False):
     if (samples < 17 or samples > 129 or samples % 4 != 1 or pixels % 2
             or pitch_nm * pixels < 1.6):
         raise ValueError("Use 17, 21, ... 129 scan points and an even wave grid at least 1.6 nm wide.")
@@ -138,7 +138,7 @@ def _scan_source(rays, specimen_builder, samples, bins, pixels, pitch_nm, *, reg
     probe = calculate_probe(
         rays["end"], rays["current_uA"], rays["energy_eV"], ray_ids=rays["ray_ids"],
         axial_field_T=float(rays["axial_field_T"]), pixels=pixels, pitch_nm=pitch_nm,
-        energy_bins=bins, phase_order=6, mode_callback=lambda *args: modes.append(args))
+        energy_bins=bins, phase_order=6, mode_callback=lambda *args: modes.append(args), tem_scan=tem_scan)
     if any(info["max_phase_step_rad"] >= .9*np.pi for _, info, _, _ in modes):
         raise ValueError("Pupil phase undersampled. Enlarge the wave grid or refocus the FEM beam.")
     metrics = probe.metrics

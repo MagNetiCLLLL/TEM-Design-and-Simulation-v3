@@ -117,6 +117,9 @@ class ImageTransferTests(TestCase):
             tr, rec = pj.solve_projector(profile,report,"imaging","camera")
         cal = rec["calibration"]
         self.assertTrue(cal["band_optimized"])
+        self.assertTrue(cal["chromatic_trim"])
+        self.assertEqual(rec["field"]["post_objective"]["axis_coefficients_T"],
+                         cal["image_corrector"]["post_axis_T"])
         self.assertEqual(cal["high_tension_V"],300000.)
         self.assertAlmostEqual(cal["energy_ev"],300000.55,delta=.005)
         self.assertEqual(tr.cs_index,-1)
@@ -126,11 +129,15 @@ class ImageTransferTests(TestCase):
         phi = np.pi*np.arange(24)/12
         origin = np.array([0.,1.536,1.536j])[:,None]
         on, _ = rays(tr,cal,np.sin(.03),phi,cal["energy_ev"],origin)
-        self.assertLess(abs(on[0]).max(),.003)
-        self.assertLess(np.sqrt(np.mean(abs(on[1:]-on[:1])**2)),.045)
+        self.assertLess(abs(on[0]).max(),.0015)
+        self.assertLess(np.sqrt(np.mean(abs(on[1:]-on[:1])**2)),.035)
         # A common calibration for both tails. No per-energy refocusing.
         side, _ = rays(tr,cal,np.sin(.03),phi,cal["energy_ev"]+np.array([-.34,.34])[:,None])
-        self.assertLess(np.sqrt(np.mean(abs(side)**2)),.080)
+        self.assertLess(np.sqrt(np.mean(abs(side)**2)),.061)
+        from tools.nanoprobe_total_field.image_joint_audit import coefficients
+        u = np.linspace(.001,.030,30)
+        polar,_ = rays(tr,cal,u[:,None],phi,cal["energy_ev"])
+        self.assertLess(abs(coefficients(u,polar)["9"]["C50_mm"]),.01)
 
     def test_joint_skew_and_normal_gradient(self):
         x,y,u,v = .072,-.036,.014,-.012

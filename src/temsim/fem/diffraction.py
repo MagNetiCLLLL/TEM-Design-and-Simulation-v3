@@ -287,7 +287,7 @@ def _groups(energies, current, mode_ids, energy_bins, *, max_bins=64):
 def calculate_probe(end, current_uA, energy_eV, *, ray_ids=None, mode_ids=None,
                     canonical_shift_inv_nm=None, axial_field_T=None, pixels=512, pitch_nm=.008,
                     pupil_edge_mrad=None, phase_order=4, include_residuals=True, energy_bins=1,
-                    smoothing_scale=1., mode_callback=None):
+                    smoothing_scale=1., mode_callback=None, tem_scan=False):
     """Reconstruct one specimen probe from positive-current, transmitted rays.
 
     end is [x_m, y_m, dx/dz, dy/dz]. Energies are scalar or per ray. Input
@@ -315,7 +315,9 @@ def calculate_probe(end, current_uA, energy_eV, *, ray_ids=None, mode_ids=None,
         raise ValueError("Require a positive forward pupil edge in mrad")
     x, q = _axes(pixels, pitch_nm)
     dq = 1./(pixels*pitch_nm)
-    labels = _groups(energies, current, mode_ids, energy_bins)
+    # The multi-exposure TEM camera resolves 128 energy groups. Keep explicit
+    # mode IDs and the regular search / GUI defaults unchanged.
+    labels = _groups(energies, current, mode_ids, energy_bins, max_bins=128 if tem_scan else 64)
     origin = np.average(end[:, :2], axis=0, weights=current)
     positions = (end[:, :2]-origin)*1e9
     slopes = end[:, 2:]

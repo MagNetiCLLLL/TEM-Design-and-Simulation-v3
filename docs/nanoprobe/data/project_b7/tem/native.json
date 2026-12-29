@@ -1,0 +1,42 @@
+{
+  "schema": "tem-raw-stacks-v1",
+  "scan_sha256": "d0cd016d4b70e1cd1c1f71cf45640e371c80e2288f70c1ca2b517c8538bbd2c9",
+  "maximum_energy_mismatch_eV": 0.0,
+  "files": {
+    "si.tif": {
+      "sha256": "7a954fefeee0f3c3e46ed48054b026047e850bfa1468d4bd45b598ee693caf4c",
+      "shape": [
+        25,
+        2048,
+        2048
+      ],
+      "detected": 120098223
+    },
+    "vacuum.tif": {
+      "sha256": "37d914979ae04fd20a54f3ea19a922bf7f91e1bee1583f471cd099d63f4507d0",
+      "shape": [
+        25,
+        2048,
+        2048
+      ],
+      "detected": 120160254
+    },
+    "diffraction.tif": {
+      "sha256": "200f842e90237ff1720cd39bdb9ebbb75b3168324bc1ccdc50b8e6b2bc901102",
+      "shape": [
+        2048,
+        2048
+      ],
+      "detected": 4805057
+    },
+    "blank_diffraction.tif": {
+      "sha256": "d4f897bdae0c5a6f53a5debcc60c46943e9a9b0de6c617bf6f01658988cec102",
+      "shape": [
+        2048,
+        2048
+      ],
+      "detected": 4806153
+    }
+  },
+  "exposures_sha256": "39ce4385d6be2ee607fe21686fd0e476cb7354bd2ae13c28d4dae2d667822e57"
+}

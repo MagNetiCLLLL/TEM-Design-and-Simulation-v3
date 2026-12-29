@@ -1,0 +1,94 @@
+{
+  "schema": "normal-b-open-ring-v1",
+  "projection_sha256": "d47bab5306fe56c59eb122df93ef0759790849ba999cab70b9ab33ec6ac0e2fa",
+  "landings_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+  "path_sha256": "094757dc81404e771360d89b60b768250fcb2bd21dfa1489e43852dd34c3da1d",
+  "reference_eV": 300000.5510803412,
+  "signed_a": -99999.99999996355,
+  "rotation_rad": 2.0182265398337873,
+  "k0_per_mm": -0.6065372976703457,
+  "mechanical_interval_mrad": [
+    29.75,
+    30.25
+  ],
+  "scope": "Open beam without specimen scattering. Match the measured specimen position, energy, current and detector endpoint by ID. Derotate, divide by signed A, then subtract the specimen coordinate. RMS and radii use current weights. Effective rays describe weight concentration, independent draws are not assumed.",
+  "angle": "Select by atan(hypot(dx/dz,dy/dz)), lower edge inclusive and upper exclusive. The separate canonical-angle diagnostic uses asin(|P_perp|/p) with the near-axis magnetic vector potential at each ray energy. The finite beam retains its native joint distribution of directions, energies and specimen positions.",
+  "energy": "No energy regrouping in either total. By-energy diagnostics use successive half-open intervals relative to the fixed calibration, including both tails.",
+  "all_hits": {
+    "rays": 76584,
+    "current_pA": 770.2469719046791,
+    "effective_rays": 12345.483739967904,
+    "mean_eV": 300000.5510803413,
+    "sd_eV": 0.3366997817618865,
+    "rms_pm": 40.640585611316006,
+    "radius50_pm": 21.555584683878102,
+    "radius95_pm": 84.30279849505568
+  },
+  "ring": {
+    "rays": 430,
+    "current_pA": 23.079914244166595,
+    "effective_rays": 213.35593396227878,
+    "mean_eV": 300000.54273780284,
+    "sd_eV": 0.3369736046992565,
+    "rms_pm": 57.226338683123046,
+    "radius50_pm": 38.64136258578216,
+    "radius95_pm": 123.86140608822532,
+    "incident_rays": 430,
+    "incident_current_pA": 23.079914244166595,
+    "mechanical_mean_mrad": 29.969024957419162,
+    "mechanical_range_mrad": [
+      29.750647064197658,
+      30.248468521146624
+    ],
+    "canonical_shift_rms_urad": 0.04619085361539836,
+    "canonical_shift_peak_urad": 0.10100364293208486,
+    "canonical_membership_changes": 0,
+    "energy_offset_edges_eV": [
+      -0.25,
+      0.0,
+      0.25
+    ],
+    "by_energy": [
+      {
+        "rays": 46,
+        "current_pA": 5.382579873245155,
+        "effective_rays": 45.99999999999999,
+        "mean_eV": 300000.2487212471,
+        "sd_eV": 0.02868982791528793,
+        "rms_pm": 50.97065727591371,
+        "radius50_pm": 50.04343140454711,
+        "radius95_pm": 60.00528124850608
+      },
+      {
+        "rays": 96,
+        "current_pA": 9.746349627023667,
+        "effective_rays": 84.48364695718789,
+        "mean_eV": 300000.41061711794,
+        "sd_eV": 0.07636197035639232,
+        "rms_pm": 27.807456563553412,
+        "radius50_pm": 25.89318306645774,
+        "radius95_pm": 43.01158229511597
+      },
+      {
+        "rays": 89,
+        "current_pA": 4.041862457696731,
+        "effective_rays": 40.42968364318614,
+        "mean_eV": 300000.6602936835,
+        "sd_eV": 0.06598613983899727,
+        "rms_pm": 22.64771361857564,
+        "radius50_pm": 16.45235413883648,
+        "radius95_pm": 40.26011155268476
+      },
+      {
+        "rays": 199,
+        "current_pA": 3.909122286201045,
+        "effective_rays": 45.156826058168704,
+        "mean_eV": 300001.1554373057,
+        "sd_eV": 0.3130581074663979,
+        "rms_pm": 115.32393619698192,
+        "radius50_pm": 83.50279830307217,
+        "radius95_pm": 213.8412339961631
+      }
+    ]
+  }
+}

@@ -271,7 +271,7 @@ class ProjectorFieldDialogTests(unittest.TestCase):
         self.assertTrue(self.bar.crossovers.isHidden())
         self.assertFalse(self.bar.crossovers.text())
 
-    def test_imaging_air_core_hexapoles_follow_calibrated_clocking_and_joint_fem(self):
+    def imaging_projection(self):
         from temsim.fem.image_column import BAND_CENTRES, DODECA
         stage = self.shielded_projection()
         self.data["calibration"].update(mode="imaging", target=100000., band_optimized=True,
@@ -282,6 +282,43 @@ class ProjectorFieldDialogTests(unittest.TestCase):
         stage["currents_a"].update(HX1=-.125, HX2=.25, HP1=4., HP2=1., DP=5.)
         stage["rotation_rad"].update(HX1=-.04, HX2=.13)
         self.bar.mode.setCurrentIndex(self.bar.mode.findText("Imaging · camera"))
+        return stage
+
+    def test_chromatic_trim_requires_matching_coefficients_and_field(self):
+        from temsim.fem.post_objective import COEFFICIENTS_T, modes
+
+        stage = self.imaging_projection()
+        cal = self.data["calibration"]
+        profile = self.data["field"]["post_objective"]
+        profile.update(design="chromatic-imaging-v1", axis_coefficients_T=list(COEFFICIENTS_T))
+        trim = modes(np.arange(3.), np.zeros(1))[:, 0, :] @ COEFFICIENTS_T
+        profile["after_t"] = (profile["before_t"] + trim).tolist()
+        stage["post_axis_T"] = list(COEFFICIENTS_T)
+        with self.assertRaisesRegex(ValueError, "identity"):
+            post_field_caption(self.data)
+        cal["chromatic_trim"] = True
+        self.finish()
+        self.assertIn("OL chromatic trim", self.bar.info.text())
+        self.assertIn("fixed axial coefficients", self.bar.info.toolTip())
+        self.bar.fields.click()
+        self.assertIn("OL chromatic trim", self.bar._field_dialog.title.text())
+        stage["post_axis_T"][0] += .1
+        with self.assertRaisesRegex(ValueError, "coefficients"):
+            post_field_caption(self.data)
+        profile["axis_coefficients_T"][0] += .1
+        with self.assertRaisesRegex(ValueError, "Recorded field"):
+            post_field_caption(self.data)
+        stage["post_axis_T"].pop()
+        with self.assertRaisesRegex(ValueError, "coefficients"):
+            post_field_caption(self.data)
+        cal["mode"] = "diffraction"
+        with self.assertRaisesRegex(ValueError, "identity"):
+            post_field_caption(self.data)
+
+    def test_imaging_air_core_hexapoles_follow_calibrated_clocking_and_joint_fem(self):
+        from temsim.fem.image_column import BAND_CENTRES
+
+        stage = self.imaging_projection()
         self.finish()
         self.assertIn("HX1 + HX2 installed", self.bar.info.text())
         self.assertIn("Reference 300,000.550 eV", self.bar.info.text())

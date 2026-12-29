@@ -39,6 +39,12 @@ docs/nanoprobe/data/project_b6/**/*.json -text whitespace=cr-at-eol
 docs/nanoprobe/data/project_b6/*.json -text whitespace=cr-at-eol
 docs/nanoprobe/data/project_b6/*.csv -text whitespace=cr-at-eol
 docs/nanoprobe/data/project_b6/**/*.tif binary
+configs/physics/normal_projector_chromatic.json -text whitespace=cr-at-eol
+docs/nanoprobe/data/project_b7/**/*.json -text whitespace=cr-at-eol
+docs/nanoprobe/data/project_b7/*.json -text whitespace=cr-at-eol
+docs/nanoprobe/data/project_b7/**/*.csv -text whitespace=cr-at-eol
+docs/nanoprobe/data/project_b7/*.csv -text whitespace=cr-at-eol
+docs/nanoprobe/data/project_b7/**/*.tif binary
 docs/nanoprobe/data/normal_gun/*.json -text
 # Preserve exact bytes for records referenced by SHA-256 in the simulation reports.
 docs/nanoprobe/data/**/proposal.json -text

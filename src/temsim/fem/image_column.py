@@ -64,7 +64,7 @@ def transfer_profiles(pitch=.5, shield=False):
     return tuple(CubicSpline(z-CENTRES[k], radial[:, :, i].T) for i,k in enumerate(ROUND)), info
 
 
-def extend(field, g, ol):
+def extend(field, g, ol, *, coefficients=None):
     """Make room after the original housing, preserving the OL field and shifting downstream poles."""
     meta = deepcopy(field.meta)
     meta["projection_shift_mm"] = SHIFT
@@ -87,12 +87,12 @@ def extend(field, g, ol):
     base = replace(field, z_mm=z, bz_t_per_a_r=bore, bz_t_per_a=bore[:,0,:].copy(), meta=meta)
     meta["basis_sha256"] = hashlib.sha256(base.bz_t_per_a).hexdigest()
     meta["radial_basis_sha256"] = hashlib.sha256(bore).hexdigest()
-    return apply_trim(base, ol)
+    return apply_trim(base, ol, coefficients=coefficients)
 
 
-def blank(profile, g, ol, step_mm=.05, pitch_mm=.5):
+def blank(profile, g, ol, step_mm=.05, pitch_mm=.5, *, coefficients=None):
     raw = projector_field(profile, g.detector_z_mm-SHIFT, step_mm=step_mm, pitch_mm=pitch_mm)
-    return extend(raw,g,ol)
+    return extend(raw,g,ol,coefficients=coefficients)
 
 
 def local_profiles(z, pitch=.5, shield=False):
@@ -209,7 +209,12 @@ def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5):
         if auxiliary:
             spec.update(auxiliary_hexapoles=DODECA.copy())
             spec["scope"] += " Two air-core order-three trims with normal and skew windings."
-    fixed = blank(profile, g, ol, step_mm, pitch_mm)
+    coefficients = entry.get("post_axis_T")
+    if coefficients is not None:
+        if not auxiliary or entry["mode"] != "imaging":
+            raise ValueError("Chromatic trim requires the complete imaging insert")
+        spec["post_axis_T"] = list(coefficients)
+    fixed = blank(profile, g, ol, step_mm, pitch_mm, coefficients=coefficients)
     field = with_transfer(fixed, ol, {k: currents[k] for k in ROUND}, pitch_mm, shield, joint=joint)
     field.meta["image_insert"] = spec
     return field, spec

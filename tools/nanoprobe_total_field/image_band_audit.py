@@ -121,7 +121,7 @@ def main():
         if key=="focus":
             tr,rec = refocused(profile,report,out["band"]["calibration"]["energy_ev"])
         else:
-            tr,rec = pj.solve_projector(profile,report,"imaging","camera",prior_joint=key=="prior")
+            tr,rec = pj.solve_projector(profile,report,"imaging","camera",prior_joint=key=="prior",prior_band=key=="band")
         cal = rec["calibration"]
         if tr.cs_index != -1 or len(cal["intermediate_planes"]["images"])!=4:
             raise ValueError("Wrong insert or number of real images")
@@ -134,7 +134,7 @@ def main():
             json.dump(out,f,indent=2,allow_nan=False)
             f.write("\n")
         return
-    tr,rec = pj.solve_projector(profile,report,"imaging","camera",step_mm=.025)
+    tr,rec = pj.solve_projector(profile,report,"imaging","camera",step_mm=.025,prior_band=True)
     centre = rec["calibration"]["energy_ev"]
     phi = np.arange(72)*np.pi/36
     err = rays(tr,rec["calibration"],np.sin(.030),phi,centre,np.array([0.,1.536,1.536j])[:,None])[0]

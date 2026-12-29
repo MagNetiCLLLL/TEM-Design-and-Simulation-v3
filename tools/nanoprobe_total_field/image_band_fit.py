@@ -112,9 +112,9 @@ def evaluate(study,x,y):
                 axial=statistics(err[0]),field=statistics(err[1:]-err[0]),dispersion_0p2_eV=statistics(chrom-err[0]))
 
 
-def study_for(profile,ol,fields,x,y,energy):
+def study_for(profile,ol,fields,x,y,energy,*,coefficients=None):
     geometry = ic.geometry(profile,"camera",shield=True,auxiliary=True)
-    base = ic.blank(profile,geometry,ol)
+    base = ic.blank(profile,geometry,ol,coefficients=coefficients)
     return ImagingFit(base,geometry,ol,fields[1]["hp2_rad"],fields,x,y,energy=energy)
 
 

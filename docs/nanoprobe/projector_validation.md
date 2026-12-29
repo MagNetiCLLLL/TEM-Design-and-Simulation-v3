@@ -6,11 +6,11 @@ Open **Ray Diagram → Column Rays → Hard-Edge Lens FEM**. The default **Diffr
 
 ## Full Normal B ray diagram
 
-[The FEM page](data/project_b6/Ray-Diagram.png) shows both the complete trajectory in millimetres and an enlarged view of the illumination in micrometres. Both horizontal axes give millimetres from the emitting tip. Green dashed lines in the detail plot mark measured waists. Clear **Specimen arrivals only** to inspect where additional rays were intercepted. **Illumination only** selects a diagnostic view ending at the specimen.
+[The FEM page](data/project_b7/Ray-Diagram.png) shows both the complete trajectory in millimetres and an enlarged view of the illumination in micrometres. Both horizontal axes give millimetres from the emitting tip. Green dashed lines in the detail plot mark measured waists. Clear **Specimen arrivals only** to inspect where additional rays were intercepted. **Illumination only** selects a diagnostic view ending at the specimen.
 
 The gun and column traces must share the same particle IDs, interception groups and exit coordinates at 450 mm. The projector checks the specimen landing file digest, the source IDs and coordinates at the handoff, and the weighted detector census. A trace without gun history requires a fresh launch for a full diagram. The fluorescent screen terminates the trajectory at the first active surface. The camera at 3,586.65 mm requires a separate calculation with the screen retracted.
 
-Reproduce the [screen calibration and current ledger](data/project_b6/screen-projection.json) and GUI capture with fresh output directories. The standalone projector defaults to the camera for compatibility with existing camera workflows, so specify the screen explicitly.
+Reproduce the [screen calibration and current ledger](data/project_b7/screen-projection.json) and GUI capture with fresh output directories. The standalone projector defaults to the camera for compatibility with existing camera workflows, so specify the screen explicitly.
 
 ```powershell
 $env:PYTHONPATH = (Resolve-Path src).Path
@@ -25,7 +25,7 @@ $t = 'tools/nanoprobe_total_field'
 
 The main diagram follows an **open beam**. All specimen arrivals contribute to its current ledger. The plot continues the displayed subset by source ID, using the saved positions and slopes. Green trajectories hit the receiver and purple trajectories miss or intercept a stop. The reference landing file lacks an energy column, so it uses the design energy. New illumination trials retain individual energies. When the reference or geometry changes the previous projection is invalidated.
 
-![Complete Normal B trajectory from the emitting tip to the inserted screen](data/project_b6/Ray-Diagram.png)
+![Complete Normal B trajectory from the emitting tip to the inserted screen](data/project_b7/Ray-Diagram.png)
 
 The [earlier comparison of 536 specimen arrivals](projector_modes.png) used separate upstream and downstream panels. The current `plot_projector.py` shows complete tip-to-camera paths in both diffraction and imaging, with one enlarged illumination panel.
 
@@ -33,15 +33,15 @@ The [earlier comparison of 536 specimen arrivals](projector_modes.png) used sepa
 
 An intermediate image need not fall in every gap. In the FEM page amber markers identify the intermediate real images of the specimen. Hover over the calibration to inspect their cumulative scales and the diffraction planes. The count of green illumination waists describes the incident beam. Even downstream, a waist of the displayed envelope alone cannot establish conjugacy.
 
-The [pencil measurements](data/project_b6/correction.json) include the 30 mrad axial ring and translated object sites. The [full imaging view](data/project_b6/Ray-Diagram-Imaging.png) follows the [physical insert](project_b6.md) through the four downstream lenses. The [diffraction camera view](data/project_b6/Ray-Diagram-Diffraction.png) uses a separate calibration with all multipole windings off. The [open-beam survey](data/project_b6/crossovers.csv) reports RMS waists separately. All distances below are measured from the emitting tip.
+The [pencil measurements](data/project_b7/correction.json) include the 30 mrad axial ring and translated object sites. The [full imaging view](data/project_b7/Ray-Diagram-Imaging.png) follows the [physical insert](project_b7.md) through the four downstream lenses. The [diffraction camera view](data/project_b7/Ray-Diagram-Diffraction.png) uses a separate calibration with all multipole windings off. The [open-beam survey](data/project_b7/crossovers.csv) reports RMS waists separately. All distances below are measured from the emitting tip.
 
 | Mode and receiver | Intermediate specimen images in mm | Final condition |
 | --- | --- | --- |
-| Imaging, camera | 1711.996, 2157.885, 2695.684, 2960.827 | B ≈ 0 at 3586.65 mm |
+| Imaging, camera | 1711.996, 2158.973, 2696.405, 2960.827 | B ≈ 0 at 3586.65 mm |
 | Diffraction, camera | 1711.986, 2170.000, 2321.949, 2882.520, 3102.407 | A ≈ 0 at 3586.65 mm |
 | Diffraction, fluorescent screen | 1711.986, 2170.000, 2324.686, 2904.937, 3035.813 | A ≈ 0 at 3314.15 mm |
 
-With the joint 3D FEM corrector, 144 azimuths at 30 mrad give 1.336 pm RMS object displacement at the fixed imaging reference energy of 300,000.551 eV. With 128 energy groups from fresh specimen arrivals and 24 azimuths, the RMS is 71.78 pm. In Normal B TEM imaging the fine sensor pitch corresponds to 25 pm at the specimen. The Si [110] STEM doublet test uses scan coordinates and an annular detector.
+See the [chromatic and field measurements](project_b7.md) for the reference ring and the camera-matched 128-group RMS. In Normal B TEM imaging the fine sensor pitch corresponds to 25 pm at the specimen. The Si [110] STEM doublet test uses scan coordinates and an annular detector.
 
 At the camera the objective image and diffraction pattern correspond to different conjugate planes. See [ETH Zürich on TEM imaging and diffraction](https://scopem.ethz.ch/education/EM-ken/basics_theory/TEM_image-formation/TEM-imag-diff.html). In the rotating frame the first-order detector position is A times specimen position plus B times normalized canonical transverse momentum. The specimen sits in a magnetic field, so momentum includes the vector potential. Imaging targets B = 0 and the requested magnification |A|. Diffraction targets A = 0 and the requested camera length |B|.
 

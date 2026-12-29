@@ -41,7 +41,7 @@ def modes(offset_mm, radii_mm):
     return (ramp[:, None]*np.cos(np.outer(z, k)))[:, None, :]*radial[None, :, :]
 
 
-def apply_trim(field, ol_a):
+def apply_trim(field, ol_a, *, coefficients=None):
     """Return a new field with the downstream trim tied to the frozen OL."""
     meta = deepcopy(field.meta)
     z = field.z_mm
@@ -56,7 +56,10 @@ def apply_trim(field, ol_a):
     local = z[region]
     bore = field.bz_t_per_a_r.copy()
     axis = field.bz_t_per_a.copy()
-    trim = modes(local-z[0], field.radii_mm) @ np.asarray(COEFFICIENTS_T)
+    values = np.asarray(COEFFICIENTS_T if coefficients is None else coefficients, dtype=float)
+    if values.shape != (len(COEFFICIENTS_T),) or not np.isfinite(values).all():
+        raise ValueError("Invalid downstream objective harmonics")
+    trim = modes(local-z[0], field.radii_mm) @ values
     if not np.isfinite(trim).all() or np.any(trim[0] != 0.) or np.max(abs(trim)) > 5.:
         raise ValueError("Invalid post-objective correction field")
     before = axis[region, 0]*ol_a
@@ -69,12 +72,14 @@ def apply_trim(field, ol_a):
     meta["post_objective"] = dict(
         schema=SCHEMA, z_mm=local.tolist(), before_t=before.tolist(), after_t=after.tolist(),
         main_A=ol_a, length_mm=LENGTH_MM, bore_radius_mm=RADIUS_MM,
-        transition_mm=TRANSITION_MM, axis_coefficients_T=list(COEFFICIENTS_T),
+        transition_mm=TRANSITION_MM, axis_coefficients_T=values.tolist(),
         peak_axis_trim_T=float(np.max(abs(after-before))),
         peak_bore_trim_T=float(np.max(abs(trim))),
         base_basis_sha256=meta["basis_sha256"], base_radial_basis_sha256=meta["radial_basis_sha256"],
         scope="Cosine-I0 bore harmonics with C5 axial flux tapers. Ideal post-specimen "
               "support, with no solved winding, return leakage or shield hardware.")
+    if coefficients is not None:
+        meta["post_objective"]["design"] = "chromatic-imaging-v1"
     meta.update(basis_sha256=hashlib.sha256(axis.tobytes()).hexdigest(),
                 radial_basis_sha256=hashlib.sha256(bore.tobytes()).hexdigest(),
                 scope="Linear A-phi projector with reflected OL base plus a downstream harmonic trim. "

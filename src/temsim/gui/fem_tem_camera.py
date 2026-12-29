@@ -325,8 +325,9 @@ class TEMCameraDialog(QDialog):
             old = cal.get("branch") in ("normal-b-projection-v1", "normal-b-projection-v2")
             if cal.get("branch") == "normal-b-projection-v3":
                 old = (cal["image_corrector"].get("revision") != REVISION
-                       or cal.get("band_optimized") is not True)
-            history = ("baseline", "previous", "equivalent", "original_insert", "prior_joint")
+                       or cal.get("band_optimized") is not True
+                       or (meta["mode"] == "imaging" and cal.get("chromatic_trim") is not True))
+            history = ("baseline", "previous", "equivalent", "original_insert", "prior_joint", "prior_band")
             if source and source.normal and (old or any(meta.get(key) for key in history)):
                 raise ValueError("An earlier calibration cannot replace the current camera exposure")
             if source and source.normal:

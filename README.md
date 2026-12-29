@@ -30,6 +30,8 @@ For [Si [110] real-space TEM and diffraction](docs/nanoprobe/tem_camera.md), ope
 
 In **Projector**, use **Installed · linear, no saturation** and select **Lens fields…** after calibration to inspect each original pole section, winding and field width. See the [installed field profiles and Si [110] counts](docs/nanoprobe/installed_projector.md). The [compact geometry trial](docs/nanoprobe/projector_shape.md) repeats a common pole design at all four positions. [Nonlinear B–H options](docs/nanoprobe/projector_bh.md) remain available separately.
 
+For the B dual-gap Normal beam, select **Projector → Imaging · camera** with the installed linear model. The adjacent selector switches between [ten rotation-locked magnifications from 100× to 100,000×](docs/nanoprobe/normal_zoom.md). Each setting retraces the current specimen arrivals to the camera. Hover over the calibration readout for intermediate image gains, field limits and the 30 mrad edge check.
+
 In **Ray Diagram → Column Rays**, select a calculation method and illumination mode. Use **Apply mode…** and **Beam & crossovers…** to compare the measured beam. Hard-Edge Lens FEM also offers **Si [110] HAADF…** for a two-dimensional detector scan and **Single electron** for a symmetric launch check. See the [three-mode validation, limits and reproduction commands](docs/nanoprobe/illumination_validation.md).
 
 Thin lens and ideal coil each have their own initial settings under `editor_defaults` in [catalog.toml](configs/operating_modes/catalog.toml). Switching methods in the same assembly restores that method's live optical controls. FEM uses its own illumination and projector settings. The **Mechanical** and **Assembly** views remain available across methods.

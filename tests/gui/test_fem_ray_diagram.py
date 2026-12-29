@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 
 import numpy as np
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from temsim.fem.profiles import default_fem_profile, load_profile
@@ -13,7 +14,7 @@ from temsim.fem.projector import save_projection
 from temsim.fem.projector_geometry import projector_geometry
 from temsim.fem.ray_paths import load_illumination_paths
 from temsim.fem.relay import reference
-from temsim.gui.joint_fem_page import JointFEMPage
+from temsim.gui.joint_fem_page import JointFEMPage, _aperture_planes
 from temsim.gui.projector_controls import _projection_tooltip, load_projection
 from tools.nanoprobe_total_field.whole_ray_diagram import select_receiver
 
@@ -74,6 +75,23 @@ class FullDiagramTests(unittest.TestCase):
             page._restore()
             self.assertIsNone(page._resume_illumination)
 
+    def test_apertures_follow_trial_diameters_and_translated_projector(self):
+        from temsim.fem import image_cartridge, image_column
+
+        geometry = image_cartridge.aperture(
+            image_column.geometry(self.profile, "flu_screen", objective_um=50., selected_area_um=125.)
+        ).summary()
+        result = dict(illumination=dict(c1_diameter_um=200., foil_diameter_um=13.))
+        planes = {k: (z, d, faces) for k, _, z, d, faces in _aperture_planes(self.profile, result, geometry)}
+        self.assertNotIn("ol_cartridge", planes)
+        self.assertEqual(planes["C1_aperture"][1], 200.)
+        self.assertEqual(planes["condenser_aperture_2"][1], 13.)
+        self.assertEqual(planes["objective_aperture"][:2], (1600.7, 50.))
+        self.assertAlmostEqual(planes["selected_area_aperture"][0], 2424.4)
+        self.assertEqual(planes["selected_area_aperture"][1], 125.)
+        self.assertAlmostEqual(planes["projection_chamber_dpa_aperture"][0], 3186.9)
+        self.assertTrue(all(lo < z < hi for z, _, (lo, hi) in planes.values()))
+
     def test_full_screen_is_default_and_rejects_stale_landings(self):
         page = JointFEMPage()
         self.addCleanup(page.close)
@@ -96,6 +114,21 @@ class FullDiagramTests(unittest.TestCase):
         result = self.result | {"illumination": {}}
         args = (folder, self.profile, result, page.ray_paths, "diffraction", "flu_screen", 50.)
         page._overlay(load_projection(*args))
+        apertures = {item.aperture_key: item for item in page.plot.getPlotItem().items
+                     if hasattr(item, "aperture_key")}
+        self.assertEqual(len(apertures), 7)
+        for key, z in (("gun_aperture", 24.), ("C1_aperture", 445.),
+                       ("condenser_aperture_2", 765.), ("condenser_aperture_3", 1010.),
+                       ("projection_chamber_dpa_aperture", self.screen.planes_mm["projection_chamber_dpa_aperture"])):
+            line = apertures[key]
+            self.assertAlmostEqual(line.value(), z)
+            self.assertEqual(line.pen.style(), Qt.PenStyle.DashLine)
+            self.assertIn("Inserted", line.toolTip())
+            self.assertEqual(line.label.toolTip(), line.toolTip())
+        self.assertIn("100 µm", apertures["condenser_aperture_2"].toolTip())
+        for key in ("objective_aperture", "selected_area_aperture"):
+            self.assertIn("[out]", apertures[key].label.format)
+            self.assertIn("Retracted", apertures[key].toolTip())
         self.assertEqual(set(page._curves), {0, 3, 4})
         self.assertFalse(page._curves[0].isVisible())
         self.assertFalse(hasattr(page, "incident_plot"))
@@ -115,9 +148,11 @@ class FullDiagramTests(unittest.TestCase):
         page.projection_controls.yz.click()
         self.assertEqual(view.viewRange(), zoom)
         page.view_controls_scroll.references.click()
+        self.assertFalse(any(line.isVisible() for line in apertures.values()))
         self.assertTrue(page.plane_cursor.isVisible())
         self.assertEqual(view.viewRange(), zoom)
         page.view_controls_scroll.references.click()
+        self.assertTrue(all(line.isVisible() for line in apertures.values()))
         page.arrivals.click()
         self.assertTrue(page._curves[0].isVisible())
         self.assertEqual(view.viewRange(), zoom)
@@ -157,6 +192,17 @@ class FullDiagramTests(unittest.TestCase):
         stages = [item for item in page.plot.getPlotItem().items if "Image corrector" in item.toolTip()]
         self.assertEqual([line.value() for line in stages], list(CENTRES.values()))
         self.assertEqual(sum("hexapole" in line.toolTip() for line in stages), 2)
+        from temsim.fem import image_cartridge
+        report["calibration"]["physical_objective"] = True
+        report["calibration"]["image_corrector"]["cartridge_A"] = dict.fromkeys(image_cartridge.COILS, 1.)
+        report["geometry"] = image_cartridge.aperture(self.screen).summary()
+        page._overlay((report, rays))
+        trim, = (item for item in page.plot.getPlotItem().items if "Objective post-field cartridge" in item.toolTip())
+        self.assertEqual(trim.label.format, "OL field trim")
+        self.assertAlmostEqual(trim.value(), 1605.11)
+        self.assertIn("42 windings", trim.toolTip())
+        self.assertIn("fixed bore Ø 0.7 mm", trim.toolTip())
+        self.assertFalse(hasattr(trim, "aperture_key"))
         page.arrivals.setChecked(False)
         self.assertTrue(page._curves[0].isVisible())
         page._overlay(None)

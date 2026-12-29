@@ -56,6 +56,15 @@ def post_field_caption(data):
     cal = data.get("calibration", {})
     field = data.get("field", {})
     physical = cal.get("branch") == "normal-b-projection-v3"
+    multipoles = cal.get("mode") == "imaging"
+    zoom = cal.get("zoom")
+    if zoom is not None:
+        from temsim.fem.projector_zoom import BANDS
+        if (not isinstance(zoom, dict) or not physical or not cal.get("physical_objective") or not multipoles
+                or cal["target"] not in BANDS.get(zoom.get("band"), ())
+                or type(zoom.get("multipoles_enabled")) is not bool):
+            raise ValueError("Invalid Normal B imaging preset")
+        multipoles = zoom["multipoles_enabled"]
     if (physical != ("image_corrector" in cal) or physical != ("image_insert" in field)
             or (physical and "cs_corrector" in cal)
             or (not physical and (cal.get("chromatic_trim") or cal.get("physical_objective")))):
@@ -97,7 +106,7 @@ def post_field_caption(data):
                 or any(drives[k] != field["round_transfer_A"][k] for k in ROUND)):
             raise ValueError("Inconsistent image corrector position or current")
         active = [bool(drives[k]) for k in ("HP1", "HP2")]
-        if active != [cal["mode"] == "imaging"]*2:
+        if active != [multipoles]*2:
             raise ValueError("Hexapole excitation differs from the projection mode")
         if "DP" in keys:
             joint = field["transfer_fem"]
@@ -122,6 +131,8 @@ def post_field_caption(data):
             field_label = ("Wound OL cartridge" if cartridge else
                            "OL chromatic trim" if chromatic else "Shaped OL post-field")
             poles = "HP + DP on" if active[0] else "HP + DP off"
+            if zoom is not None:
+                return f"{field_label} · TL11 shield · HP + HX + DP {'on' if multipoles else 'off'}"
             return f"{field_label} · TL11 shield · {poles}" + (" · HX1 + HX2 installed" if auxiliary else "")
         return "Shaped OL post-field · " + ("Image hexapoles on" if active[0] else "Image hexapoles off")
     corrector = cal.get("cs_corrector")
@@ -193,6 +204,8 @@ class ProjectorFieldsDialog(QDialog):
         cal = data["calibration"]
         setting = (f"Imaging at {cal['target']:,.0f}×" if cal["mode"] == "imaging"
                    else f"Diffraction at {cal['target']:g} mm")
+        if "zoom" in cal:
+            setting = f"{cal['zoom']['band']} · {setting} · {cal['zoom']['rotation_deg']:+.4f}°"
         detector = {"haadf": "HAADF", "camera": "camera", "flu_screen": "fluorescent screen"}[
             data["geometry"]["detector"]]
         trim = ("   ·   Wound OL cartridge" if self.cartridge else

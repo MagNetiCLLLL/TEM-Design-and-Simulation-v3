@@ -135,6 +135,12 @@ def _normal_settings(profile, report, mode, detector, target, ol, energy, *, pre
         return None
     if target is None:
         target = 50. if mode == "diffraction" else 100000.
+    if name == "normal_projector_cartridge.json" and (mode, detector) == ("imaging", "camera"):
+        from .projector_zoom import TARGETS, setting
+        if target in TARGETS:
+            reference_entry, = (row for row in config["branches"]
+                                if (row["mode"], row["detector"], row["target"]) == (mode, detector, 100000))
+            return config, setting(reference_entry, target)
     for entry in config["branches"]:
         if (entry["mode"], entry["detector"], entry["target"]) == (mode, detector, target):
             return config, entry
@@ -215,7 +221,12 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
                 corrector = config["cs_corrector"]
                 if corrector["energy_ev"] != energy:
                     raise ValueError("Corrector energy differs from the installed voltage")
-        solution = calibrate(field, geometry, mode, target=target, objective_a=ol, energy_ev=energy, drives=drives)
+        rotation_deg = None
+        if settings and "zoom_band" in entry:
+            from .projector_zoom import ANGLE_DEG
+            rotation_deg = ANGLE_DEG
+        solution = calibrate(field, geometry, mode, target=target, objective_a=ol, energy_ev=energy,
+                             drives=drives, rotation_deg=rotation_deg)
     tracer = ProjectorTransport(field, geometry, solution.currents_a,
                                 subdivide=2 if mode=="imaging" else 1, corrector=corrector)
     receipt = dict(reference=reference(profile), incident_sha256=report["field_sha256"],
@@ -235,6 +246,9 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
                     cal["chromatic_trim"] = True
             if mode == "imaging" and len(cal["intermediate_planes"]["images"]) != 4:
                 raise ValueError("Expected four intermediate real images in Normal B imaging")
+            if "zoom_band" in entry:
+                from .projector_zoom import readout
+                cal["zoom"] = readout(cal, receipt["validation"])
         if corrector is not None:
             centre = [field.meta["peak_z_mm"][k] for k in field.names]
             images = cal["intermediate_planes"]["images"]
@@ -311,6 +325,9 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
     if directory is not None and "illumination" in report:
         # The field identity alone cannot distinguish launches with different seeds or energies.
         receipt["incident_landings_sha256"] = report["landings_sha256"]
+    if "zoom" in receipt["calibration"]:
+        from .zoom_survey import survey
+        receipt["zoom_survey"] = survey(tracer, receipt)
     if energy is None:
         energy = np.full(len(ids), receipt["calibration"]["energy_ev"])
         receipt["energy_source"] = "Design energy (legacy landing file has no energy column)"

@@ -319,7 +319,13 @@ def _settings(nodes, field, geometry, mode, target, ol_a, energy_ev):
     return amps
 
 
-def refine_branch(nodes, mode, target, objective_a, drives):
+def _rotation_error(larmor_rad, signed_a, rotation_deg):
+    """Signed camera azimuth error in radians, including real-image inversion."""
+    angle = larmor_rad + (math.pi if signed_a < 0. else 0.)
+    return math.remainder(angle - math.radians(rotation_deg), math.tau)
+
+
+def refine_branch(nodes, mode, target, objective_a, drives, *, rotation_deg=None):
     """Keep a chosen relay branch while restoring conjugacy on the actual mesh.
 
     The minimum-norm correction may change the four downstream currents only.
@@ -327,8 +333,13 @@ def refine_branch(nodes, mode, target, objective_a, drives):
     """
     if set(drives) != set(_NAMES[1:]) or not all(math.isfinite(v) for v in drives.values()):
         raise ValueError("Expected four finite projector currents")
+    if rotation_deg is not None and (mode != "imaging" or not math.isfinite(rotation_deg)):
+        raise ValueError("Rotation lock requires a finite image orientation")
     initial = np.array([drives[key] for key in _NAMES[1:]], float)
     _, h, u, v, _ = nodes
+    # Integrate each signed basis on the same Gauss nodes used in _path.
+    # For a fixed optical branch this is also the exact angular Jacobian.
+    phase = .5*h @ (u+v) if rotation_deg is not None else None
 
     def endpoint(x):
         amps = np.r_[objective_a, x]
@@ -341,7 +352,10 @@ def refine_branch(nodes, mode, target, objective_a, drives):
     scale = target*np.array([10., 1.] if diff else [1., .02])
     x = initial.copy()
     for _ in range(9):
-        err = (endpoint(x)-goal)/scale
+        ab = endpoint(x)
+        err = (ab-goal)/scale
+        if phase is not None:
+            err = np.r_[err, _rotation_error(phase @ np.r_[objective_a, x], ab[0], rotation_deg)]
         if np.linalg.norm(err) < 1.e-11:
             if np.max(abs(x-initial)) > .5:
                 break
@@ -349,16 +363,21 @@ def refine_branch(nodes, mode, target, objective_a, drives):
         step = 1.e-5
         jac = np.column_stack([(endpoint(x+d)-endpoint(x-d))/(2*step*scale)
                                for d in np.eye(4)*step])
+        if phase is not None:
+            jac = np.vstack((jac, phase[1:]))
         x -= np.linalg.lstsq(jac, err, rcond=1.e-12)[0]
     raise ValueError("The selected projector branch could not be restored on this mesh")
 
 
-def calibrate(field, geometry, mode, *, objective_a=None, energy_ev=300000., target=None, drives=None):
+def calibrate(field, geometry, mode, *, objective_a=None, energy_ev=300000., target=None, drives=None,
+              rotation_deg=None):
     """Fit DL, IL, P1 and P2 at a fixed OL. Target is magnification or camera length in mm."""
     if hasattr(field,"bz_t"):
         raise ValueError("A nonlinear field must be solved again at each trial current")
     if mode not in ("diffraction", "imaging"):
         raise ValueError("Choose diffraction or imaging")
+    if rotation_deg is not None and drives is None:
+        raise ValueError("Rotation lock requires a selected imaging branch")
     diff = mode == "diffraction"
     if target is None:
         target = 50. if diff else 100000.
@@ -367,11 +386,11 @@ def calibrate(field, geometry, mode, *, objective_a=None, energy_ev=300000., tar
         raise ValueError("Need a powered objective and a positive finite projector target")
     nodes = _nodes(field, geometry, energy_ev)
     amps = (_settings(nodes, field, geometry, mode, float(target), ol, energy_ev)
-            if drives is None else refine_branch(nodes, mode, float(target), ol, drives))
-    return validate_setting(field, geometry, mode, target, energy_ev, amps, nodes)
+            if drives is None else refine_branch(nodes, mode, float(target), ol, drives, rotation_deg=rotation_deg))
+    return validate_setting(field, geometry, mode, target, energy_ev, amps, nodes, rotation_deg=rotation_deg)
 
 
-def validate_setting(field, geometry, mode, target, energy_ev, amps, nodes=None):
+def validate_setting(field, geometry, mode, target, energy_ev, amps, nodes=None, *, rotation_deg=None):
     """Reintegrate a proposed setting at double axial resolution."""
     from temsim.physics.scan_geometry import (
         DIFFRACTION_CONJUGACY_TOLERANCE, IMAGE_CONJUGACY_TOLERANCE_M_PER_RAD,
@@ -382,8 +401,8 @@ def validate_setting(field, geometry, mode, target, energy_ev, amps, nodes=None)
     if hasattr(field, "bz_t"):
         field.require_currents(amps)
     fine = _nodes(field, geometry, energy_ev, refine=True)
-    endpoint = _path(fine, np.ones(1) if hasattr(field, "bz_t") else amps)[0][-1]
-    a, b = map(float, endpoint[:2])
+    history, rotation, _ = _path(fine, np.ones(1) if hasattr(field, "bz_t") else amps)
+    a, b = map(float, history[-1, :2])
     tolerance = DIFFRACTION_CONJUGACY_TOLERANCE if diff else 1000.*IMAGE_CONJUGACY_TOLERANCE_M_PER_RAD
     error = abs(a if diff else b)
     relative = abs(abs(b if diff else a)/target-1.)
@@ -392,4 +411,10 @@ def validate_setting(field, geometry, mode, target, energy_ev, amps, nodes=None)
     validation = dict(a=a, b_mm=b, relative_scale_error=float(relative),
                       conjugacy_error=error, tolerance=tolerance, status="PASS",
                       maximum_step_mm=float(np.max(fine[1])))
+    if rotation_deg is not None:
+        from .projector_zoom import TOLERANCE_DEG
+        error_deg = math.degrees(_rotation_error(rotation[-1], a, rotation_deg))
+        if not abs(error_deg) <= TOLERANCE_DEG:
+            raise ValueError("Refined imaging orientation exceeds the rotation tolerance")
+        validation.update(target_rotation_deg=rotation_deg, angle_error_deg=error_deg)
     return _result(nodes, geometry, amps, energy_ev, mode=mode, target=float(target), validation=validation)

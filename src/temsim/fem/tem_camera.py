@@ -176,6 +176,12 @@ def load_camera(directory, profile, *, repeat_draw=False):
         currents = insert.get("currents_a", {})
         joint = insert.get("revision") == INSERT_REVISION
         multipoles = ("HP1", "HP2", "DP") if joint else ("HP1", "HP2")
+        powered = meta["mode"] == "imaging"
+        if "zoom" in cal:
+            from .projector_zoom import readout
+            if cal["zoom"] != readout(cal, pr["validation"]):
+                raise ValueError("Inconsistent camera magnification preset")
+            powered = cal["zoom"]["multipoles_enabled"]
         for key in ("HX1", "HX2"):
             if key in currents and (not np.isfinite([currents[key], insert["z_mm"][key],
                                                      insert["rotation_rad"][key]]).all()
@@ -195,7 +201,7 @@ def load_camera(directory, profile, *, repeat_draw=False):
                                or not np.isfinite(insert.get("rotation_rad", {}).get("DP", np.nan))))
                 or cal.get("cs_corrector") or insert != pr["field"].get("image_insert")
                 or any(k not in currents or not np.isfinite(currents[k])
-                       or (currents[k] == 0.) != (meta["mode"] == "diffraction")
+                       or (currents[k] != 0.) != powered
                        for k in multipoles)):
             raise ValueError("Camera exposure and distributed corrector settings disagree")
     aperture = next((2000*s["radius_mm"] for s in geom["stops"]

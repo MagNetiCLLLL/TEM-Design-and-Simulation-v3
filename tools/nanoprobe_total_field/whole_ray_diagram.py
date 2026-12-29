@@ -5,8 +5,9 @@ import argparse
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication
+from PySide6.QtGui import QFontMetrics
 
+from temsim.fem import normal_default
 from temsim.fem.profiles import default_fem_profile, load_profile, validate_active_fem_profile
 from temsim.gui.joint_fem_page import JointFEMPage
 
@@ -57,7 +58,11 @@ def capture_corrector(app, data, output, *, objective=False):
 def capture(incident, projection, output, *, imaging=False, diffraction_camera=False,
             image_corrector=None, ol_post_field=None):
     """Use the same checks and plotting code as a finished GUI worker."""
-    app = QApplication.instance() or QApplication([])
+    from temsim.app import create_application
+
+    app = create_application([])
+    if not QFontMetrics(app.font()).inFont("A"):
+        raise RuntimeError("Qt has no usable UI font. On Windows unset QT_QPA_PLATFORM and use native Qt.")
     paths = [p.resolve() for p in (output, image_corrector, ol_post_field) if p is not None]
     if len(set(paths)) != len(paths):
         raise ValueError("Choose distinct outputs for the ray diagram and field views")
@@ -68,18 +73,38 @@ def capture(incident, projection, output, *, imaging=False, diffraction_camera=F
         page.profile = load_profile(page.total_field_manifest)
         validate_active_fem_profile(page.profile)
         mode, receiver = select_receiver(page.projector, imaging=imaging, diffraction_camera=diffraction_camera)
-        page.resize(1820, 1120)
+        if imaging:
+            page.projector.scale.setValue(load_profile(projection / "projection.json")["calibration"]["target"])
+        plan = load_profile(incident / "proposal.json")
+        options = normal_default.dual_gap_options(count=plan["count"], seed=plan["seed"])
+        page.resize(2460, 1160)
         page.show()
-        page._show_illumination(incident, *page._preset(), projection=projection)
+        page._show_illumination(incident, normal_default.MODE, options, projection=projection)
         page._set_job_controls(True)
         if (page.projection is None or page.projection[0]["geometry"]["detector"] != receiver
                 or page.projection[0]["calibration"]["mode"] != mode
-                or 4 not in page._curves or not page._detail):
+                or abs(page.ray_paths.z_mm[0]) > 1.e-9 or not {3, 4} <= page._curves.keys()):
             raise ValueError(f"No continuous tip-to-{receiver} paths. Retrace Normal and its projection.")
-        for _ in range(3):
+        page.beam_panel.receiver.click()
+        for width in (2460, 3100, 3840):
+            page.resize(width, 1160)
+            for _ in range(3):
+                app.processEvents()
+                page._fit_rays()
             app.processEvents()
-            page._fit_rays()
-        app.processEvents()
+            if all(item.label.isVisible() for item in page.plot.plotItem.items
+                   if hasattr(item, "aperture_key")):
+                break
+        else:
+            raise ValueError("An aperture caption is hidden in the full column view")
+        left, right = page.plot.getViewBox().viewRange()[0]
+        if left > 0. or right < page.projection[1].z_mm[-1]:
+            raise ValueError("The plotted range clips the tip or receiver")
+        calibration = page.projection[0]["calibration"]
+        if "zoom" in calibration:
+            if (not page.projector.zoom.isVisible()
+                    or page.projector.zoom.currentData() != calibration["target"]):
+                raise ValueError("The displayed preset does not match the calibrated projection")
         if not page.grab().save(str(output), "PNG"):
             raise OSError(f"Cannot write {output}")
         print(page.projector.info.text())
@@ -90,12 +115,13 @@ def capture(incident, projection, output, *, imaging=False, diffraction_camera=F
             capture_corrector(app, page.projection[0], ol_post_field, objective=True)
     finally:
         page.close()
+        page.deleteLater()
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("incident", type=Path, help="Completed default Normal B replay")
-    parser.add_argument("projection", type=Path, help="Matching 50 mm diffraction or 100000x imaging projection")
+    parser.add_argument("incident", type=Path, help="Completed Normal B replay")
+    parser.add_argument("projection", type=Path, help="Matching 50 mm diffraction or camera imaging projection")
     parser.add_argument("output", type=Path, help="Output PNG")
     parser.add_argument("--image-corrector", type=Path, metavar="PNG",
                         help="Additionally export the physical image corrector and signed winding currents")

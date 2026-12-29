@@ -24,7 +24,7 @@ from temsim.branding import application_cache_root
 from temsim.fem import normal_default
 from temsim.gui.fem_beam_panel import FEMBeamPanel
 from temsim.gui.illumination_controls import DUAL_GAP_LABEL, TECNAI_LABEL
-from temsim.gui.ray_plane_labels import position_plane_labels
+from temsim.gui.ray_plane_labels import label_options, position_plane_labels
 from temsim.gui.ray_view_controls import RayViewBar, beam_toggle, clicked_plane, fit_ray_plot, ray_heading, ray_splitter
 from temsim.gui.projector_controls import ProjectorBar
 from temsim.gui.projector_fields import image_stages
@@ -32,6 +32,41 @@ from temsim.gui.transverse_projection import project_transverse_values, projecti
 from temsim.fem.profiles import (CURRENT_FIELD_STATUS, TIP_PAIR_SCHEMA, default_c1_fem_profile, default_fem_profile, input_file,
                               load_profile, validate_active_fem_profile, validate_gun_handoff)
 from temsim.paths import bundled_root
+
+
+def _aperture_planes(profile, result, geometry):
+    """Yield the actual FEM foil centres in tip mm, including retracted stations."""
+    request = load_profile(input_file(profile, "electrodes"))["request"]
+    plan = result.get("illumination") or {}
+    incident = {
+        "gun_aperture": ("Gun", None),
+        "C1_aperture": ("C1", "c1_diameter_um"),
+        "condenser_aperture_2": ("C2", "foil_diameter_um"),
+        "condenser_aperture_3": ("C3", None),
+    }
+    for ring in request["rings"]:
+        key = ring["key"]
+        if key not in incident:
+            continue
+        name, override = incident[key]
+        diameter = plan.get(override, 2e6 * ring["inner_m"])
+        lo, hi = 1000. * ring["start_m"], 1000. * ring["stop_m"]
+        yield key, name, .5 * (lo + hi), diameter, (lo, hi)
+    if geometry is None:
+        return
+    # Use the captured projection, which includes any recording-train shift.
+    # A station in planes_mm does not by itself intercept electrons.
+    stops = {row["key"]: row for row in geometry["stops"]}
+    for key, name in (("objective_aperture", "OL"), ("selected_area_aperture", "SA"),
+                      ("projection_chamber_dpa_aperture", "DPA")):
+        z = geometry["planes_mm"].get(key)
+        if z is None or not geometry["sample_z_mm"] < z <= geometry["detector_z_mm"]:
+            continue
+        stop = stops.get(key)
+        if stop is None:
+            yield key, name, z, None, None
+        else:
+            yield key, name, z, 2000. * stop["radius_mm"], (stop["start_mm"], stop["end_mm"])
 
 
 def _trial_excitation(plan):
@@ -296,6 +331,10 @@ class JointFEMPage(QWidget):
         heading_row.addWidget(self.analysis_toggle)
         ray_layout.addLayout(heading_row)
         self.view_controls_scroll = bar = RayViewBar("femRay")
+        bar.references.setToolTip(
+            "Show optical references and aperture centres. Cyan dashes mark inserted apertures. "
+            "Grey [out] stations are retracted. Hover for the physical opening and Z range."
+        )
         self.projection_controls = bar.angle
         self.fit = bar.fit
         self.arrivals = bar.arrivals
@@ -435,12 +474,9 @@ class JointFEMPage(QWidget):
         markers = [(z, name) for z, name in incident_lens_markers(self.profile, self.result)
                    if z >= self.ray_paths.z_mm[0]]
         markers.append((self.result["sample_z_mm"], "OL · specimen"))
+        self._mark_apertures(self.projection[0]["geometry"] if self.projection else None)
         if "illumination" in self.result:
             from temsim.fem.illumination import MODE_REPORT
-            request = load_profile(input_file(self.profile, "electrodes"))["request"]
-            for ring in request["rings"]:
-                if ring["key"] in ("condenser_aperture_2", "condenser_aperture_3"):
-                    markers.append((ring["stop_m"]*1000., f"C{ring['key'][-1]} aperture"))
             report = self.result[MODE_REPORT[self.illumination_mode]]
             for row in report["intervals"].values():
                 for waist in row["waist_z_mm"]:
@@ -454,7 +490,6 @@ class JointFEMPage(QWidget):
             geometry = data["geometry"]
             peaks = data["field"]["peak_z_mm"]
             markers.extend((peaks[k], k) for k in ("DL", "IL", "P1", "P2"))
-            markers.append((geometry["planes_mm"]["projection_chamber_dpa_aperture"], "DPA"))
             receiver = {"flu_screen": "Fluorescent screen", "camera": "Camera", "haadf": "HAADF"}[geometry["detector"]]
             markers.append((geometry["detector_z_mm"], "Screen" if geometry["detector"] == "flu_screen" else receiver))
             for i, waist in enumerate(data.get("post_crossovers", {}).get("waists", ()), 1):
@@ -468,15 +503,17 @@ class JointFEMPage(QWidget):
             if stage:
                 self._mark_image_corrector(stage)
             if data["calibration"].get("physical_objective"):
-                aperture = next(s for s in geometry["stops"] if s["key"] == "ol_cartridge")
-                start, end = aperture["start_mm"], aperture["end_mm"]
-                marker = pg.InfiniteLine(pos=.5*(start+end), angle=90, movable=False, label="OL cartridge",
+                bore = next(s for s in geometry["stops"] if s["key"] == "ol_cartridge")
+                start, end = bore["start_mm"], bore["end_mm"]
+                marker = pg.InfiniteLine(pos=.5*(start+end), angle=90, movable=False, label="OL field trim",
                                          pen=pg.mkPen("#f69a5f", style=Qt.PenStyle.DashDotLine),
-                                         labelOpts={"position": .78, "color": "#f69a5f",
-                                                    "fill": pg.mkBrush(5, 8, 22, 185),
-                                                    "anchors": [(.5, 0)]*2})
-                marker.setToolTip(f"Objective cartridge from {start:.4f} to {end:.4f} mm from tip\n"
-                                  f"{len(stage['cartridge_A'])} windings · {2*aperture['radius_mm']:g} mm bore")
+                                         labelOpts=label_options("#f69a5f"))
+                marker.setToolTip(
+                    f"Objective post-field cartridge · {start:.4f}–{end:.4f} mm from tip\n"
+                    f"{len(stage['cartridge_A'])} windings · fixed bore Ø {2*bore['radius_mm']:g} mm\n"
+                    "Shapes the field below the specimen. The movable objective aperture is separate."
+                )
+                marker.label.setToolTip(marker.toolTip())
                 self.plot.addItem(marker, ignoreBounds=True)
             correction = data["calibration"].get("cs_corrector")
             if correction:
@@ -517,6 +554,31 @@ class JointFEMPage(QWidget):
         entries = ((item.label, item.value(), True) for item in self.plot.plotItem.items
                    if isinstance(item, pg.InfiniteLine) and getattr(item, "label", None) is not None)
         position_plane_labels(self.plot.getViewBox(), entries)
+
+    def _mark_apertures(self, geometry):
+        for key, name, z, diameter, faces in _aperture_planes(self.profile, self.result, geometry):
+            if z < self.ray_paths.z_mm[0]:
+                continue
+            inserted = faces is not None
+            colour = "#55e5fd" if inserted else "#9aa8ba"
+            label = f"{name} aperture" + ("" if inserted else " [out]")
+            line = pg.InfiniteLine(
+                pos=z, angle=90, movable=False, label=label,
+                pen=pg.mkPen(colour, width=1.55 if inserted else 1.,
+                             style=Qt.PenStyle.DashLine if inserted else Qt.PenStyle.DotLine),
+                labelOpts=label_options(colour, bottom=not inserted),
+            )
+            line.aperture_key = key
+            title = {"OL": "Objective", "SA": "Selected-area", "DPA": "Projection chamber DPA"}.get(name, name)
+            text = f"{title} aperture · Z = {z:.4f} mm from tip"
+            if inserted:
+                opening = f"{diameter:g} µm" if diameter < 1000 else f"{diameter/1000:g} mm"
+                text += f"\nInserted · Ø {opening} · faces at {faces[0]:.4f} and {faces[1]:.4f} mm"
+            else:
+                text += "\nRetracted · no beam interception"
+            line.setToolTip(text)
+            line.label.setToolTip(text)
+            self.plot.addItem(line, ignoreBounds=True)
 
     def _mark_image_corrector(self, stage):
         """Keep the transfer lens and hexapole labels distinct on the full tip-to-receiver view."""

@@ -1,5 +1,6 @@
 """Installed field plots must be tied to the current FEM projection."""
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -7,7 +8,7 @@ import numpy as np
 from PySide6.QtCore import QProcess
 from PySide6.QtWidgets import QApplication
 
-from temsim.gui.projector_controls import ProjectorBar
+from temsim.gui.projector_controls import ProjectorBar, load_projection
 from temsim.gui.projector_fields import LENSES, post_field_caption
 
 
@@ -338,6 +339,102 @@ class ProjectorFieldDialogTests(unittest.TestCase):
                                              upstream_rms_T=np.sqrt(104./3.)*1.e-6,
                                              z_mm=[-2., -1., 0.], bz_T=[0., 2.e-6, 1.e-5]))
         return stage
+
+    def normal_trace(self):
+        from temsim.fem.profiles import default_fem_profile, load_profile
+        from tests.fem.test_normal_default import make_trace
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        manifest = default_fem_profile()
+        profile = load_profile(manifest)
+        report = make_trace(Path(folder.name), profile, dual_gap=True)
+        return manifest, profile, report, None, Path(folder.name)
+
+    def test_normal_b_imaging_presets_only_retrace_the_bound_specimen_arrivals(self):
+        bar = self.bar
+        args = self.normal_trace()
+        with (patch("temsim.gui.projector_controls.QProcess.start") as launch,
+              patch("temsim.gui.projector_controls.application_cache_root", return_value=Path("fake"))):
+            bar.mode.setCurrentIndex(bar.mode.findText("Imaging · camera"))
+            bar.bind(*args)
+            self.assertFalse(bar.zoom.isHidden())
+            self.assertTrue(bar.scale.isHidden())
+            self.assertEqual(bar.zoom.currentText(), "Mh · 100,000×")
+            targets = [100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000]
+            bands = ["LM"]*3 + ["Mi"]*3 + ["SA"]*3 + ["Mh"]
+            for i, (target, band) in enumerate(zip(targets, bands)):
+                bar.zoom.setCurrentIndex(i)
+                self.assertEqual(bar.zoom.currentText(), f"{band} · {target:,}×")
+                self.assertEqual(bar.scale.value(), target)
+                self.assertEqual(launch.call_count, i+2)
+                command = launch.call_args.args[1]
+                self.assertEqual(command[command.index("--incident")+1], str(args[-1]))
+                self.assertEqual(float(command[command.index("--target")+1]), target)
+            bar.zoom.setCurrentIndex(0)
+            bar.mode.setCurrentIndex(0)
+            self.assertTrue(bar.zoom.isHidden())
+            self.assertFalse(bar.scale.isHidden())
+            self.assertEqual(bar.scale.value(), 50.)
+            bar.mode.setCurrentIndex(1)
+            self.assertEqual(bar.zoom.currentData(), 100)
+            bar.material.setCurrentIndex(bar.material.findData("compact_linear"))
+            self.assertTrue(bar.zoom.isHidden())
+            self.assertEqual(bar.scale.value(), 100000.)
+            bar.material.setCurrentIndex(bar.material.findData("linear"))
+            self.assertEqual(bar.zoom.currentData(), 100)
+            bar.zoom.setCurrentIndex(bar.zoom.count()-1)
+            self.assertFalse(bar.scale.isHidden())
+            bar.scale.setValue(1250)
+            self.assertIn("without an orientation constraint", bar.info.text())
+            bar.apply.click()
+            command = launch.call_args.args[1]
+            self.assertEqual(float(command[command.index("--target")+1]), 1250.)
+            with patch.dict(args[2]["illumination"], foil_diameter_um=90.):
+                bar.bind(*args)
+                self.assertTrue(bar.zoom.isHidden())
+                self.assertEqual(bar.scale.value(), 100000.)
+
+    def test_zoom_projection_shows_measured_angle_and_chief_ray_field_with_multipoles_off(self):
+        stage = self.cartridge_projection()
+        args = self.normal_trace()
+        zoom = dict(band="LM", rotation_deg=27.00001, target_rotation_deg=27.,
+                    angle_error_deg=.00001, multipoles_enabled=False)
+        self.data["calibration"].update(target=500., a=-500., zoom=zoom)
+        stage["currents_a"].update(HP1=0., HP2=0., HX1=0., HX2=0., DP=0.)
+        self.data["validation"].update(a_norm=500., b_norm_mm=1e-8)
+        self.data["zoom_survey"] = dict(target=500., target_rotation_deg=27., effective_diameter_um=8.5,
+                                        azimuths=16, radial_tolerance=.01, angular_tolerance_deg=.1)
+        bar = self.bar
+        bar.scale.setValue(500.)
+        with (patch("temsim.gui.projector_controls.QProcess.start") as launch,
+              patch("temsim.gui.projector_controls.load_projection", return_value=(self.data, None))):
+            bar.bind(*args, projection=Path("capture"))
+            launch.assert_not_called()
+        self.assertEqual(bar.zoom.currentText(), "LM · 500×")
+        self.assertIn("Image rotation +27.00001°", bar.info.text())
+        self.assertIn("Chief-ray Ø 8.5 µm", bar.info.text())
+        self.assertIn("HP + HX + DP off", bar.info.text())
+        self.assertIn("16 azimuths", bar.info.toolTip())
+        self.assertIn("Final stage to camera", bar.info.toolTip())
+        self.assertTrue(bar.fields.isEnabled())
+        for lens in ("HX2", "HP1", "DP"):
+            with patch.dict(stage["currents_a"], {lens: 1.}), self.assertRaises(ValueError):
+                post_field_caption(self.data)
+        with patch.dict(zoom, band="Mi"), self.assertRaises(ValueError):
+            post_field_caption(self.data)
+        with patch("temsim.gui.projector_controls.load_profile", return_value=self.data):
+            with self.assertRaisesRegex(ValueError, "magnification calibration"):
+                load_projection(args[-1], args[1], args[2], None, "imaging", "camera", 200.)
+            with (patch("temsim.fem.projector_zoom.readout", return_value=dict(zoom, rotation_deg=28.)),
+                  self.assertRaisesRegex(ValueError, "magnification calibration")):
+                load_projection(args[-1], args[1], args[2], None, "imaging", "camera", 500.)
+
+    def test_zoom_rejects_a_previous_calibration_at_the_same_magnification(self):
+        self.cartridge_projection()
+        _, profile, report, _, folder = self.normal_trace()
+        with (patch("temsim.gui.projector_controls.load_profile", return_value=self.data),
+              self.assertRaisesRegex(ValueError, "magnification calibration")):
+            load_projection(folder, profile, report, None, "imaging", "camera", 100000.)
 
     def test_physical_objective_shows_wound_hardware_and_unwindowed_field(self):
         from tempfile import TemporaryDirectory

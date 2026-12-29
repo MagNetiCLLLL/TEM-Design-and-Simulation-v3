@@ -152,6 +152,9 @@ class TEMCameraDialog(QDialog):
             row.setContentsMargins(0, 0, 0, 0)
             rows.append(row)
         self.magnification = _field(rows[0], "Magnification", (10000, 400000), 400000, 10000, " ×")
+        self.magnification.setToolTip(
+            "Si [110] exposures have their own magnification, independent of the open-beam ray diagram. "
+            "The Normal B fine-pitch camera requires installed linear optics at 100,000×.")
         self.underfocus = _field(rows[0], "Underfocus", (-200., 200.), 70., 1., " nm", 2)
         self.image_aperture = _field(rows[0], "OL aperture Ø", (1., 34.), 30., 1., " µm", 2)
         self.chip_label = QLabel("Pixel pitch")
@@ -260,7 +263,8 @@ class TEMCameraDialog(QDialog):
             return "Current Normal B probe · convergent illumination · overlapping diffraction disks · 28 µm camera"
         pitch = self.chip.currentData() if selectable else CHIP_PITCHES_UM[-1]
         step_pm = pitch*1.e6/self.magnification.value()
-        return (f"Normal B · convergent illumination · {pitch*CAMERA_SIDE/1000:g} mm sensor width · "
+        setting = "Mh · 100,000×" if selectable else "Trial exposure"
+        return (f"Normal B · {setting} · convergent illumination · {pitch*CAMERA_SIDE/1000:g} mm sensor width · "
                 f"Nominal object sampling {step_pm:.5g} pm/pixel · {step_pm*CAMERA_SIDE/1000:.5g} nm field")
 
     def _settings(self, *, defaults=False):

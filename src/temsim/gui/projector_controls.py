@@ -6,11 +6,12 @@ import sys
 from uuid import uuid4
 
 import numpy as np
-from PySide6.QtCore import QProcess, Qt, QUrl, Signal
+from PySide6.QtCore import QProcess, QSignalBlocker, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from temsim.branding import application_cache_root
+from temsim.fem import normal_default
 from temsim.fem.profiles import load_profile
 from temsim.fem.projector_options import MODELS, MODEL_HELP, check_projector_model
 from temsim.fem.ray_paths import FEMRayPaths
@@ -18,6 +19,17 @@ from temsim.fem.relay import reference
 from temsim.gui.input_policy import WheelSafeComboBox, WheelSafeDoubleSpinBox
 from temsim.gui.projector_fields import image_stages, post_field_caption
 from temsim.paths import bundled_root
+
+
+def _normal_b(profile, result):
+    return ((result.get("illumination") or {}).get("geometry") == normal_default.DUAL_GAP
+            and normal_default.matches_relay(result, profile))
+
+
+def _orientation(cal):
+    zoom = cal["zoom"]
+    return (f"{zoom['band']} · Image rotation {zoom['rotation_deg']:+.5f}°"
+            f" · Δ {zoom['angle_error_deg']:+.3g}°")
 
 
 class ProjectorModelBox(WheelSafeComboBox):
@@ -65,6 +77,17 @@ def _projection_tooltip(data, model):
     else:
         groups = [("Signed currents (A)", cal["currents_a"])]
     lines = []
+    if "zoom" in cal:
+        lines.append(f"{_orientation(cal)} from {cal['zoom']['target_rotation_deg']:+.5f}°")
+        if "zoom_survey" in data:
+            survey = data["zoom_survey"]
+            lines.append(f"Chief-ray field diameter at specimen {survey['effective_diameter_um']:.5g} µm"
+                         f" · {survey['azimuths']} azimuths · ≤ {survey['radial_tolerance']:.3%} radial error"
+                         f" · ≤ {survey['angular_tolerance_deg']:g}° angular error")
+            if cone := survey.get("normal_cone"):
+                lines.append(f"Field edge at 30 mrad · {cone['hits']}/{cone['rays']} camera hits")
+                if cone["hits"]:
+                    lines.append(f"Maximum displacement from chief ray · {cone['max_offset_nm']:.5g} nm at specimen")
     if cal.get("branch") == "normal-b-projection-v1":
         lines.append("Normal B · optimized projection with the illumination objective held fixed")
     caption = post_field_caption(data)
@@ -75,7 +98,7 @@ def _projection_tooltip(data, model):
             if cal.get("chromatic_trim"):
                 count = len(cal["image_corrector"]["post_axis_T"])
                 lines.append(f"OL chromatic trim · {count} fixed axial coefficients for all ray energies")
-            lines.append("The open beam uses the original camera. Select the Si imaging sensor in Si [110] TEM.")
+            lines.append("The open beam uses the original camera. Si [110] TEM has separate exposure settings.")
         if cal.get("physical_objective"):
             profile = data["field"]["post_objective"]
             leak = profile["leakage"]
@@ -106,8 +129,14 @@ def _projection_tooltip(data, model):
     planes = cal.get("intermediate_planes")
     if planes is not None:
         lines.append("Paraxial specimen images (B = 0, amber) · cumulative magnification")
+        previous = 1.
         for i, plane in enumerate(planes["images"], 1):
-            lines.append(f"Image {i}   z = {plane['z_mm']:.4f} mm   |A| = {abs(plane['a']):,.5g} ×")
+            current = abs(plane["a"])
+            lines.append(f"Image {i}   z = {plane['z_mm']:.4f} mm   |A| = {current:,.5g} ×"
+                         f"   Stage {current/previous:.5g} ×")
+            previous = current
+        if "zoom" in cal:
+            lines.append(f"Final stage to camera   {abs(cal['a'])/previous:.5g} ×")
         lines.append("Diffraction planes (A = 0) · angular scale")
         for plane in planes["diffraction"]:
             lines.append(f"z = {plane['z_mm']:.4f} mm   |B| = {abs(plane['b_mm']):.5g} mm")
@@ -127,6 +156,17 @@ def load_projection(folder, profile, result, upstream, mode, detector, target, *
     check_projector_model(data, model)
     post_field_caption(data)
     cal = data["calibration"]
+    imaging = mode == "imaging" and detector == "camera" and model == "linear" and _normal_b(profile, result)
+    if imaging or "zoom" in cal:
+        from temsim.fem.projector_zoom import TARGETS, readout
+        preset = imaging and target in TARGETS
+        if (preset != ("zoom" in cal)
+                or preset and (cal["target"] != target or cal["zoom"] != readout(cal, data["validation"]))):
+            raise ValueError("Projection lacks a matching Normal B magnification calibration. Recalibrate.")
+        survey = data.get("zoom_survey")
+        if survey is not None and (not preset or survey["target"] != target
+                                   or survey["target_rotation_deg"] != cal["zoom"]["target_rotation_deg"]):
+            raise ValueError("The field survey differs from the selected imaging calibration")
     path = folder / "paths.npz"
     if (data["reference"] != reference(profile) or data["incident_sha256"] != result["field_sha256"]
             or ("illumination" in result and (not result.get("landings_sha256")
@@ -190,11 +230,16 @@ class ProjectorBar(QWidget):
             self.mode.addItem(name, option)
         self.scale = WheelSafeDoubleSpinBox()
         self.scale.setKeyboardTracking(False)
+        self.zoom = WheelSafeComboBox()
+        self.zoom.setAccessibleName("Normal B imaging band and magnification")
+        self.zoom.setToolTip("Select an imaging preset to retrace the current specimen arrivals. "
+                             "Custom targets use the general projector without a common orientation constraint.")
+        self._normal_b = False
         self.material = ProjectorModelBox()
         self.apply = QPushButton("Calibrate")
         self.folder = QPushButton("Projection files")
         self.folder.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.output))))
-        for widget in (self.mode, self.scale, self.apply, self.folder):
+        for widget in (self.mode, self.zoom, self.scale, self.apply, self.folder):
             row.addWidget(widget)
         row.addStretch()
         model = QHBoxLayout()
@@ -219,12 +264,47 @@ class ProjectorBar(QWidget):
         self._illumination = "nano_probe"
         self._switch()
         self.mode.currentIndexChanged.connect(self._switch)
+        self.zoom.currentIndexChanged.connect(self._select_zoom)
         self.scale.valueChanged.connect(self._edit)
         self.material.currentIndexChanged.connect(self._model_changed)
         self.apply.clicked.connect(self.run)
         self.reset()
 
-    def _switch(self):
+    def _sync_zoom(self):
+        visible = (self._normal_b and self.mode.currentData() == ("imaging", "camera")
+                   and self.material.currentData() == "linear")
+        self.zoom.setVisible(visible)
+        if visible:
+            with QSignalBlocker(self.zoom):
+                if not self.zoom.count():
+                    from temsim.fem.projector_zoom import TARGETS
+                    for target, band in TARGETS.items():
+                        self.zoom.addItem(f"{band} · {target:,}×", target)
+                    self.zoom.addItem("Custom…", None)
+                index = self.zoom.findData(int(self.scale.value()))
+                self.zoom.setCurrentIndex(self.zoom.count()-1 if index < 0 else index)
+        self.scale.setVisible(not visible or self.zoom.currentData() is None)
+
+    def _select_zoom(self):
+        if self.zoom.isHidden():
+            return
+        target = self.zoom.currentData()
+        if target is None:
+            self.scale.show()
+            self.scale.setFocus()
+            self.scale.selectAll()
+            return
+        with QSignalBlocker(self.scale):
+            self.scale.setValue(target)
+        self.targets[("imaging", "camera")] = target
+        self._image_targets[self._image_key()] = target
+        self._sync_zoom()
+        self.run()
+
+    def _image_key(self):
+        return self._illumination, self._normal_b, self.material.currentData()
+
+    def _switch(self, *, retrace=True):
         option = self.mode.currentData()
         self.scale.setEnabled(bool(option))
         self.material.setEnabled(bool(option))
@@ -239,7 +319,8 @@ class ProjectorBar(QWidget):
             self.scale.setToolTip("Target magnification" if image else "Target camera length")
             self.scale.setValue(self.targets[option])
             self.scale.blockSignals(False)
-        if self.inputs:
+        self._sync_zoom()
+        if self.inputs and retrace:
             self.run()
         else:
             self._set_fields(None)
@@ -247,15 +328,21 @@ class ProjectorBar(QWidget):
     def _model_changed(self):
         self.cancel()
         self.changed.emit(None)
+        if self.inputs:
+            self._set_image_target(self.inputs[2])
+            self._switch(retrace=False)
         self.info.setText("Calibrate to retrace the open beam. " + self.material.notice())
 
     def _edit(self):
         self.targets[self.mode.currentData()] = self.scale.value()
         if self.mode.currentData() == ("imaging", "camera"):
-            self._image_targets[self._illumination] = self.scale.value()
+            self._image_targets[self._image_key()] = self.scale.value()
+            self._sync_zoom()
         self.cancel()
         self.changed.emit(None)
-        self.info.setText("Target changed. Calibrate to retrace the open beam.")
+        general = not self.zoom.isHidden() and self.zoom.currentData() is None
+        self.info.setText("Custom target. Calibrate the general projector without an orientation constraint."
+                          if general else "Target changed. Calibrate to retrace the open beam.")
 
     def cancel(self):
         self._set_fields(None)
@@ -313,18 +400,27 @@ class ProjectorBar(QWidget):
     def reset(self):
         self.cancel()
         self.inputs = None
+        self._normal_b = False
+        self._sync_zoom()
         self.info.clear()
         self.setEnabled(False)
 
-    def bind(self, manifest, profile, result, paths, incident=None, *, projection=None):
+    def _set_image_target(self, result, *, supplied=False):
         from temsim.fem.projector import imaging_default
         self._illumination = result.get("illumination", {}).get("mode", "nano_probe")
-        self.targets[("imaging", "camera")] = self._image_targets.get(self._illumination, imaging_default(result))
+        if supplied:
+            # A capture supplies the requested magnification before binding the new rays.
+            self._image_targets[self._image_key()] = self.scale.value()
+        self.targets[("imaging", "camera")] = self._image_targets.get(self._image_key(), imaging_default(result))
+
+    def bind(self, manifest, profile, result, paths, incident=None, *, projection=None):
+        self._normal_b = _normal_b(profile, result)
+        supplied = projection is not None and self.mode.currentData() == ("imaging", "camera")
+        self._set_image_target(result, supplied=supplied)
         self.inputs = manifest, profile, result, paths, incident
         self.setEnabled(True)
-        if projection is None:
-            self._switch()
-        else:
+        self._switch(retrace=projection is None)
+        if projection is not None:
             self.cancel()
             self._display(projection)
 
@@ -346,6 +442,14 @@ class ProjectorBar(QWidget):
         caption = post_field_caption(data)
         correction = f" · {caption}" if caption else ""
         cal = data["calibration"]
+        if "zoom" in cal:
+            value += f" · {_orientation(cal)}"
+            if "zoom_survey" in data:
+                value += f" · Chief-ray Ø {data['zoom_survey']['effective_diameter_um']:.4g} µm"
+                if "clear_30mrad_diameter_um" in data["zoom_survey"]:
+                    value += f" · 30 mrad clear Ø {data['zoom_survey']['clear_30mrad_diameter_um']:.4g} µm"
+        elif mode == "imaging" and self._normal_b and model == "linear":
+            value += " · Custom projection (orientation unconstrained)"
         if cal.get("band_optimized") and mode == "imaging":
             value += f" · Reference {cal['energy_ev']:,.3f} eV"
             correction += f" · {data['geometry']['pitch_um']:g} µm camera"
@@ -390,7 +494,8 @@ class ProjectorBar(QWidget):
             self.info.setText("No specimen arrivals to project.")
             return
         self.apply.setEnabled(False)
-        self.info.setText("Calibrating DL, IL, P1 and P2 and tracing the open beam… " + self.material.notice())
+        setting = self.zoom.currentText() + " · " if not self.zoom.isHidden() else ""
+        self.info.setText(setting + "Calibrating DL, IL, P1 and P2 and tracing the open beam… " + self.material.notice())
         out = application_cache_root("fem_projector") / uuid4().hex
         script = bundled_root() / "tools/nanoprobe_total_field/projector_trace.py"
         target = self.scale.value()

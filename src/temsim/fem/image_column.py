@@ -196,8 +196,13 @@ def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5):
             raise ValueError("Unexpected imaging trim winding")
         centres = BAND_CENTRES
         rotations.update(entry["trim_rad"])
+    powered = entry["mode"] == "imaging"
+    if "zoom_band" in entry:
+        if not (powered and cartridge and auxiliary and type(entry["multipoles_enabled"]) is bool):
+            raise ValueError("Invalid zoom corrector configuration")
+        powered = entry["multipoles_enabled"]
     if (set(currents) != set(centres) or not np.isfinite([*rotations.values(), *currents.values()]).all()
-            or any((currents[k] == 0.) != (entry["mode"] == "diffraction") for k in rotations)):
+            or any((currents[k] != 0.) != powered for k in rotations)):
         raise ValueError("Invalid image corrector winding configuration")
     path = project_root()/"configs/physics/image_hex.json"
     spec = dict(z_mm=centres.copy(), currents_a=currents.copy(), rotation_rad=rotations,

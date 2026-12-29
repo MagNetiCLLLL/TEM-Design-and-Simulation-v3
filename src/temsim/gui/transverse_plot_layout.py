@@ -1,9 +1,9 @@
-"""Fixed display sizes for cached beam plots; no numerical model inputs."""
+"""Fit both position plots to the side panel or honour explicit fixed sizes."""
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QObject, QTimer, Qt
 from PySide6.QtWidgets import (
-    QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QLabel, QLayout,
+    QCheckBox, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QLabel, QLayout,
     QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
@@ -11,7 +11,7 @@ from temsim.gui.input_policy import WheelSafeSpinBox
 
 
 class TransversePlotLayout(QObject):
-    """Size plot widgets in Qt logical pixels, independently of window space."""
+    """Keep plot dimensions stable while rotating or updating text."""
 
     DEFAULTS = {"beam": (400, 360), "legend": (184, 184)}
     LABELS = {"beam": "Source and selected-plane plots", "legend": "Colour legend"}
@@ -22,10 +22,11 @@ class TransversePlotLayout(QObject):
         super().__init__(owner)
         self.owner = owner
         self._sizes = {}
+        self._fit_panel = True
         self.dialog = None
         self.button = QPushButton("Plot sizes…")
         self.button.setObjectName("transversePlotSizesButton")
-        self.button.setToolTip("Set one fixed width and height for both beam plots. Saved with the workspace layout.")
+        self.button.setToolTip("Fit both beam plots to the panel or choose a fixed size.")
         self.button.clicked.connect(self.open_dialog)
         toolbar = QHBoxLayout()
         toolbar.addStretch(1)
@@ -65,12 +66,17 @@ class TransversePlotLayout(QObject):
         self._height_timer.setSingleShot(True)
         self._height_timer.timeout.connect(self._refresh_panel_heights)
         self._height_panels = (owner.source_plot, owner.initial_beam_panel, owner.section_beam_panel)
+        owner.installEventFilter(self)
         for panel in self._height_panels:
             panel.installEventFilter(self)
         self.set_state(None, emit=False)
 
     def eventFilter(self, watched, event):
         if getattr(self, "_responsive", False):
+            return False
+        if watched is self.owner:
+            if self._fit_panel and event.type() in (QEvent.Type.Resize, QEvent.Type.Show):
+                self._size_plots()
             return False
         if event.type() in (QEvent.Type.LayoutRequest, QEvent.Type.Resize, QEvent.Type.Show):
             self._height_timer.start(0)
@@ -110,7 +116,7 @@ class TransversePlotLayout(QObject):
             self.content.layout().activate()
 
     def state(self):
-        return {key: list(size) for key, size in self._sizes.items()}
+        return {**{key: list(size) for key, size in self._sizes.items()}, "fit_panel": self._fit_panel}
 
     @classmethod
     def _normalise(cls, state):
@@ -127,10 +133,27 @@ class TransversePlotLayout(QObject):
 
     def set_state(self, state, *, emit=True):
         sizes = self._normalise(state)
-        if sizes == self._sizes:
+        fit = state.get("fit_panel") if isinstance(state, dict) else None
+        if not isinstance(fit, bool):
+            fit = sizes["beam"] == self.DEFAULTS["beam"]
+        if sizes == self._sizes and fit == self._fit_panel:
             return
         self._sizes = sizes
+        self._fit_panel = fit
+        self._size_plots()
+        if emit:
+            self.owner.plot_sizes_changed.emit()
+
+    def _size_plots(self):
         owner = self.owner
+        sizes = dict(self._sizes)
+        if self._fit_panel:
+            # Depend only on panel geometry. Angle labels and transient status
+            # updates must never trigger aspect-ratio zoom or pan.
+            controls = 30 * owner.fontMetrics().lineSpacing()
+            width = max(self.MINIMUMS["beam"][0], owner.width()-32)
+            height = max(self.MINIMUMS["beam"][1], (owner.height()-controls)//2)
+            sizes["beam"] = (width, height)
         for key, widget in (("beam", owner.source_plot.plot), ("beam", owner.plot),
                             ("legend", owner.angle_colour_wheel)):
             widget.setFixedSize(*sizes[key])
@@ -144,8 +167,6 @@ class TransversePlotLayout(QObject):
         self.content.layout().invalidate()
         self.content.layout().activate()
         self._height_timer.start(0)
-        if emit:
-            owner.plot_sizes_changed.emit()
 
     def open_dialog(self):
         if self.dialog is not None:
@@ -159,14 +180,16 @@ class TransversePlotLayout(QObject):
         dialog.setMinimumWidth(430)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         layout = QVBoxLayout(dialog)
-        note = QLabel("Both beam plots share one fixed width and height, including axes, in display pixels.\n"
-                      "Scroll to see larger plots. Sizes are saved with the workspace layout.")
+        note = QLabel("Sizes include axes and are saved with the workspace. Scroll to see larger plots.")
         note.setWordWrap(True)
         note.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse
                                      | Qt.TextInteractionFlag.TextSelectableByKeyboard)
         note.setToolTip("Display pixels are Qt logical pixels and follow the monitor's display scaling. "
                         "Plot size does not change physical coordinates or calculate new trajectories.")
         layout.addWidget(note)
+        fit = QCheckBox("Fit both beam plots to the side panel")
+        fit.setChecked(self._fit_panel)
+        layout.addWidget(fit)
         grid = QGridLayout()
         grid.addWidget(QLabel("Picture"), 0, 0)
         grid.addWidget(QLabel("Width (px)"), 0, 1)
@@ -180,6 +203,9 @@ class TransversePlotLayout(QObject):
                 editor.setObjectName(f"transverse{key.title()}{axis}")
                 editor.setRange(lower, self.MAXIMUM)
                 editor.setValue(value)
+                if key == "beam":
+                    editor.setDisabled(fit.isChecked())
+                    fit.toggled.connect(editor.setDisabled)
                 grid.addWidget(editor, row, column)
                 editors.append(editor)
             self.editors[key] = editors
@@ -192,9 +218,11 @@ class TransversePlotLayout(QObject):
         layout.addWidget(buttons)
 
         def apply():
-            self.set_state({key: [editor.value() for editor in editors] for key, editors in self.editors.items()})
+            sizes = {key: [editor.value() for editor in editors] for key, editors in self.editors.items()}
+            self.set_state(dict(sizes, fit_panel=fit.isChecked()))
 
         def reset():
+            fit.setChecked(True)
             for key, editors in self.editors.items():
                 for editor, value in zip(editors, self.DEFAULTS[key]):
                     editor.setValue(value)

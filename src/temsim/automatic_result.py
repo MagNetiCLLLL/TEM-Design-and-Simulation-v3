@@ -44,8 +44,18 @@ def _path(value):
 
 
 def _validate_entry(entry):
-    if not isinstance(entry, dict) or set(entry) != _ENTRY_FIELDS:
+    if not isinstance(entry, dict) or set(entry) - {"editor"} != _ENTRY_FIELDS:
         raise ValueError("Automatic result entry fields do not match the current schema")
+    if "editor" in entry:
+        editor = entry["editor"]
+        if (not isinstance(editor, dict)
+                or set(editor) != {"method", "presets", "rays", "step_mm", "history_step_mm"}
+                or editor["method"] not in ("ideal_thin", "ideal_coil")
+                or type(editor["rays"]) is not int or not 0 < editor["rays"] < 2**31
+                or any(type(editor[key]) not in (float, int) or not 0 < editor[key] < math.inf
+                       for key in ("step_mm", "history_step_mm"))):
+            raise ValueError("Invalid startup editor settings")
+        _identity(editor["presets"], "editor defaults")
     _path(entry["path"])
     for key in ("result_identity", "package_digest"):
         _identity(entry[key], key)
@@ -110,6 +120,7 @@ class AutomaticSaveToken:
     intent_id: str
     result_identity: str
     index_path: str
+    editor: dict | None = None
 
 
 class AutomaticResult:
@@ -230,14 +241,15 @@ class AutomaticResult:
                 document["intent_id"] = None
             self._write_index(document)
 
-    def begin_save(self, identity: str) -> AutomaticSaveToken | None:
+    def begin_save(self, identity: str, *, editor=None) -> AutomaticSaveToken | None:
         """Claim the newest intent without changing any completed entry."""
         _identity(identity, "result identity")
         with self._transaction(create=True):
             document = self._read_index()
             if not document["enabled"]:
                 return None
-            token = AutomaticSaveToken(uuid4().hex, identity, str(self.index_path))
+            token = AutomaticSaveToken(uuid4().hex, identity, str(self.index_path),
+                                       dict(editor) if editor is not None else None)
             document["intent_id"] = token.intent_id
             self._write_index(document)
             return token
@@ -278,6 +290,8 @@ class AutomaticResult:
                 "package_digest": info["_package_digest"], "quality": info["quality"],
                 "target_z_mm": info["target_z_mm"], "resumable_through_z_mm": info["resumable_through_z_mm"],
                 "saved_at_utc": info["saved_at_utc"], "size_bytes": file.st_size}
+            if token.editor is not None:
+                entry["editor"] = token.editor
             _validate_entry(entry)
             document.update(entry=entry, intent_id=None)
             self._write_index(document)

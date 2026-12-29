@@ -55,6 +55,25 @@ class FullDiagramTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 self.read(**change)
 
+    def test_reference_selection_supersedes_pending_session(self):
+        page = JointFEMPage()
+        self.addCleanup(page.close)
+        options = ("nano_probe", {"count": 1234})
+        page._trial_options = options
+        self.assertTrue(page.shutdown())
+        with patch.object(page, "_load_trace"):
+            page.start()
+            self.assertEqual(page._resume_illumination, options)
+            # Leave and return again before the profile finishes loading.
+            self.assertTrue(page.shutdown())
+            page.start()
+            self.assertEqual(page._resume_illumination, options)
+            page.working_point.setCurrentIndex(1)
+            self.assertIsNone(page._resume_illumination)
+            page._resume_illumination = options
+            page._restore()
+            self.assertIsNone(page._resume_illumination)
+
     def test_full_screen_is_default_and_rejects_stale_landings(self):
         page = JointFEMPage()
         self.addCleanup(page.close)
@@ -79,7 +98,33 @@ class FullDiagramTests(unittest.TestCase):
         page._overlay(load_projection(*args))
         self.assertEqual(set(page._curves), {0, 3, 4})
         self.assertFalse(page._curves[0].isVisible())
-        self.assertEqual(set(page._detail), {0, 3})
+        self.assertFalse(hasattr(page, "incident_plot"))
+        self.assertEqual(page.beam_panel.tabs.tabText(0), "Position X-Y")
+        self.assertTrue(page.beam_panel.isEnabled())
+        page.beam_panel.receiver.click()
+        self.assertAlmostEqual(page.plane_cursor.value(), geometry.detector_z_mm)
+        page.beam_panel.specimen.click()
+        self.assertAlmostEqual(page.plane_cursor.value(), geometry.sample_z_mm)
+        view = page.plot.getViewBox()
+        view.setRange(xRange=(620., 690.), yRange=(-.1, .15), padding=0.)
+        zoom = view.viewRange()
+        before = page._curves[4].yData.copy()
+        page.projection_controls.slider.setValue(651)
+        self.assertEqual(view.viewRange(), zoom)
+        self.assertFalse(np.allclose(page._curves[4].yData, before, equal_nan=True))
+        page.projection_controls.yz.click()
+        self.assertEqual(view.viewRange(), zoom)
+        page.view_controls_scroll.references.click()
+        self.assertTrue(page.plane_cursor.isVisible())
+        self.assertEqual(view.viewRange(), zoom)
+        page.view_controls_scroll.references.click()
+        page.arrivals.click()
+        self.assertTrue(page._curves[0].isVisible())
+        self.assertEqual(view.viewRange(), zoom)
+        page.arrivals.click()
+        page.fit.click()
+        self.assertLessEqual(view.viewRange()[0][0], 0.)
+        self.assertGreaterEqual(view.viewRange()[0][1], geometry.detector_z_mm)
         self.assertAlmostEqual(np.nanmin(page._curves[3].xData), 0.)
         self.assertAlmostEqual(np.nanmax(page._curves[4].xData), geometry.detector_z_mm)
         # Old projections have no planes. With fresh metadata only specimen
@@ -96,6 +141,10 @@ class FullDiagramTests(unittest.TestCase):
         images = [item for item in page.plot.getPlotItem().items if "Paraxial specimen image " in item.toolTip()]
         self.assertEqual([line.value() for line in images], [1700.])
         self.assertIn("|A| = 55 ×", images[0].toolTip())
+        page.view_controls_scroll.references.click()
+        self.assertFalse(images[0].isVisible())
+        page.view_controls_scroll.references.click()
+        self.assertTrue(images[0].isVisible())
         report["calibration"]["cs_corrector"] = {"z_mm": 1625.}
         page._overlay((report, rays))
         correction = [item for item in page.plot.getPlotItem().items if "Equivalent projection" in item.toolTip()]
@@ -109,7 +158,7 @@ class FullDiagramTests(unittest.TestCase):
         self.assertEqual([line.value() for line in stages], list(CENTRES.values()))
         self.assertEqual(sum("hexapole" in line.toolTip() for line in stages), 2)
         page.arrivals.setChecked(False)
-        self.assertTrue(page._detail[0].isVisible())
+        self.assertTrue(page._curves[0].isVisible())
         page._overlay(None)
         self.assertFalse(page._curves)
         result["landings_sha256"] = "seed-B"

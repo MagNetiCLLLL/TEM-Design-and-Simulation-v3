@@ -1,5 +1,7 @@
 """Keep scrolling separate from changing an input's value."""
 
+from contextlib import contextmanager
+
 from PySide6.QtCore import QEvent, QObject
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
@@ -44,6 +46,22 @@ def install_numeric_input_policy(application=None):
         event_filter = _NumericWheelFilter(application)
         application.installEventFilter(event_filter)
         application._numeric_wheel_filter = event_filter
+
+
+@contextmanager
+def building_first_window():
+    """Skip application-wide Python wheel checks during hidden widget construction."""
+    app = QApplication.instance()
+    wheel = getattr(app, "_numeric_wheel_filter", None)
+    if wheel is None or any(window.isVisible() for window in app.topLevelWidgets()):
+        yield
+        return
+    # Retain ownership so child editors do not register a second filter.
+    app.removeEventFilter(wheel)
+    try:
+        yield
+    finally:
+        app.installEventFilter(wheel)
 
 
 class _WheelSafeInput:

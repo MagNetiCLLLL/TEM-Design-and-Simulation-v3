@@ -48,6 +48,8 @@ class ResultFiles(QObject):
         self.automatic_startup = False
         self.automatic_startup_error = None
         self._automatic_loading = False
+        self._prepared_root = None
+        self._prepared_preview = None
         try:
             root = application_result_library_root()
             self.library = ResultLibrary(root)
@@ -59,9 +61,20 @@ class ResultFiles(QObject):
             try:
                 self.automatic_store = AutomaticResult(root)
                 if not skip_startup_result and self.startup_entry is None and not prefer_working_point and self.automatic_store.enabled():
+                    self._prepared_root = root / "prepared"
                     self.startup_entry = self.automatic_store.entry()
+                    if self.startup_entry and "editor" in self.startup_entry:
+                        from temsim.gui.startup_preview import preset_identity
+                        editor = self.startup_entry["editor"]
+                        if editor["presets"] != preset_identity(editor["method"]):
+                            self.startup_entry = None
+                            raise ValueError("Optical defaults changed since this preview was calculated")
                     self.automatic_startup = self.startup_entry is not None
+                    if self.startup_entry is None:
+                        self.startup_entry = self._prepared_entry()
+                        self.automatic_startup = self.startup_entry is not None
             except (OSError, ValueError) as exc:
+                self.startup_entry = None
                 self.automatic_startup_error = str(exc)
         self.hold_automatic_preview = (self.startup_entry is not None or self.startup_error is not None
                                        or (self.automatic_startup_error is not None and not prefer_working_point))
@@ -75,6 +88,20 @@ class ResultFiles(QObject):
         self._startup_model_tabs = []
         self._model_signals_before_load = None
         self._closed = False
+
+    def _prepared_entry(self):
+        """Try the installation preview at most once, after user startup choices."""
+        root, self._prepared_root = self._prepared_root, None
+        if root is None or not root.is_dir():
+            return None
+        from temsim.gui.startup_preview import preset_identity
+        entry = AutomaticResult(root).entry()
+        editor = (entry or {}).get("editor", {})
+        if (editor.get("method") == "ideal_thin" and entry["quality"] == "Preview"
+                and editor["presets"] == preset_identity("ideal_thin")):
+            self._prepared_preview = entry
+            return entry
+        return None
 
     def _prefer_startup_working_point(self):
         return self._startup_settings is not None and self._startup_settings.value(
@@ -453,15 +480,18 @@ class ResultFiles(QObject):
         self._stop_automatic_updates()
         self._unlock_inputs()
         self.refresh_actions()
-        self.window.status_label.setText(
-            ("Restored automatic result; no recalculation. " if automatic else "Loaded result; no recalculation. ")
-            + self._description(info))
-        self.window.log_output.appendPlainText(
-            f"{'Restored automatic' if automatic else 'Loaded calculated'} result: {info['path']}")
+        label = "Restored automatic result" if automatic else "Loaded calculated result"
+        if automatic and self._prepared_preview is not None and self._expected_entry == self._prepared_preview:
+            label = "Opened verified local Thin Lens preview"
+        self.window.status_label.setText(f"{label} · no recalculation. " + self._description(info))
+        self.window.log_output.appendPlainText(f"{label}: {info['path']}")
 
     def _install_result(self, result, info):
         w = self.window
         state = decode_instrument(encode_instrument(result.state_snapshot))
+        if self._automatic_loading and self._expected_entry and "editor" in self._expected_entry:
+            from temsim.gui.startup_preview import restore_editor_sampling
+            restore_editor_sampling(state, self._expected_entry["editor"])
         workspace = w.workspace
         page = workspace.interactive_calculation
         previous = {
@@ -502,7 +532,8 @@ class ResultFiles(QObject):
             workspace.vacuum_map.set_result(result)
             workspace.physical_layout.model_editor.set_calculation_status("current", "Loaded calculated settings and completed result; no recalculation.")
             w.assembly_panel.update_direct_alignment_metrics(result.simulation.metrics)
-            w.workspace.jump_to_ray_position(float(info["target_z_mm"]), activate_tab=False)
+            target = workspace.preferred_observation_z(float(info["target_z_mm"]))
+            workspace.jump_to_ray_position(target, activate_tab=False)
             w._schedule_design_explorer_refresh()
         except Exception:
             w._install_working_point(previous["state"], previous["checkpoint"])
@@ -549,6 +580,15 @@ class ResultFiles(QObject):
         self.refresh_actions()
         if self._automatic_loading:
             self._automatic_loading = False
+            try:
+                prepared = self._prepared_entry()
+            except (OSError, ValueError) as exc:
+                message = f"{message}. Prepared preview unavailable ({exc})"
+            else:
+                if prepared and prepared != self._expected_entry:
+                    self.window.log_output.appendPlainText("Previous result unavailable — " + str(message))
+                    self.load(prepared["path"], entry=prepared, automatic=True, startup=True)
+                    return
             self.hold_automatic_preview = False
             self.window._resume_default_startup(message)
             return

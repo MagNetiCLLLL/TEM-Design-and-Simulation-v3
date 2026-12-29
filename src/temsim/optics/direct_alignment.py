@@ -147,7 +147,14 @@ def diffraction_reference_plane(state):
     insertion/readout state must never choose or alter the projector setting.
     """
 
-    if str(getattr(state, "illumination_mode", "")).upper() != "STEM":
+    # A dedicated camera exposure with nanoprobe illumination uses the
+    # physical camera, independently of the STEM stack's screen reference.
+    from temsim.thin_projector import POSTFIELD
+    thin_camera = (getattr(state, "simulation_mode", None) == "ideal_thin"
+                   and POSTFIELD in getattr(state, "thin_lens_planes", {})
+                   and getattr(state.camera, "inserted", False)
+                   and not any(d.inserted for d in state.stem_detectors))
+    if thin_camera or str(getattr(state, "illumination_mode", "")).upper() != "STEM":
         recording_plane = tem_projection_reference_plane(state)
         return str(recording_plane.key), float(recording_plane.z_mm)
     screen = getattr(state, "fluorescent_screen", None)

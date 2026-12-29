@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from temsim.gui.input_policy import (
+    building_first_window,
     install_numeric_input_policy,
     WheelSafeComboBox as QComboBox,
     WheelSafeSpinBox as QSpinBox,
@@ -11,7 +12,7 @@ from temsim.gui.input_policy import (
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 from pathlib import Path
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from copy import copy
 from zipfile import BadZipFile
 from temsim import input_io
@@ -88,6 +89,8 @@ from temsim.physics.optical_tuning import MINIMUM_TUNING_SOURCE_PARTICLES, TUNIN
 from temsim.runtime_parameters import editable_parameters, runtime_targets
 from temsim.simulation_modes import MODE_BY_KEY, mode_key, mode_display_label, promote_custom_mode, is_unified
 from temsim.editable_optics import select_optics_mode
+from temsim.operating_modes import initialize_editor_settings
+from temsim.gui.startup_preview import initialize_thin_editor
 from temsim.gui.simulation_menu import SimulationMenu, OPTICS_LABELS, editor_optics_mode
 from temsim.instrument_snapshot import capture_instrument_snapshot
 from temsim.alignment_transaction import AlignmentCommitGate
@@ -191,6 +194,14 @@ class _ParticleStepInput(QAbstractSpinBox):
         event.ignore()
 
 
+@dataclass
+class _EditorSession:
+    """Only the active method's state and checkpoint may enter a calculation."""
+    state: object
+    checkpoint: object = None
+    parent: str | None = None
+
+
 class MainWindow(QMainWindow):
     SETTINGS_GEOMETRY = "main_window/geometry"
     SETTINGS_STATE = "main_window/state"
@@ -217,10 +228,12 @@ class MainWindow(QMainWindow):
         self.resize(1500, 920)
         self.setDockNestingEnabled(True)
 
-        self._initialize_editable_instrument()
+        with building_first_window():
+            self._initialize_editable_instrument()
 
     def _initialize_editable_instrument(self):
         from temsim.gui.result_files import ResultFiles
+        self._editor_sessions = {}
         startup_settings = QSettings() if self._startup_working_point is not None else None
         self.result_files = ResultFiles(self, startup_settings=startup_settings, skip_startup_result=self._joint_fem_startup)
 
@@ -233,16 +246,8 @@ class MainWindow(QMainWindow):
             self.state = initial_state.result()
             self.catalog, catalog_audit = catalog.result()
         self.selection = self.catalog.default_selection()
-        self.assembly = self.catalog.apply(self.state, self.selection)
-        # Source defaults are owned by the tip / assembly loader, not a
-        # GUI-only override. Explicit profile and model choices remain separate.
-        select_optics_mode(self.state, "thin")
-        if not self.result_files.hold_automatic_preview:
-            if self._apply_state_operating_modes(self.state, self.selection) is None:
-                raise ValueError(
-                    "The default assembly has no compatible operating-mode pair"
-                )
-            self.state.step_mm = 0.05
+        self.assembly = initialize_thin_editor(
+            self.state, self.catalog, self.selection, apply_preset=not self.result_files.hold_automatic_preview)
         self._runtime_targets = {}
         self._anchors_by_key = {}
         self._selected_component_key = None
@@ -441,6 +446,7 @@ class MainWindow(QMainWindow):
             self.apply_operating_modes
         )
         self.assembly_panel.image_projection_requested.connect(self.refocus_image_projection)
+        self.assembly_panel.thin_projection_requested.connect(self.apply_thin_projection)
         self.assembly_panel.condenser_mode_requested.connect(
             lambda key: self.apply_operating_modes(key, None)
         )
@@ -574,7 +580,7 @@ class MainWindow(QMainWindow):
         self.workspace_layouts = WorkspaceLayouts(self, QSettings(), self.layouts_menu)
         self._restore_workspace()
         startup_tabs = {
-            "visualizationTabs": "Ray Diagram" if self._joint_fem_startup else "Physical Layout",
+            "visualizationTabs": "Ray Diagram",
             "physicalLayoutTabs": "2D",
         }
         self.workspace_layouts.restore_active(startup_tabs=startup_tabs)
@@ -676,6 +682,8 @@ class MainWindow(QMainWindow):
         tabs = self.workspace.tabs
         magnetic_field = self.workspace.magnetic_field
         magnetic_field.set_material_fields_active(not enabled)
+        self.assembly_panel.set_structure_only(not enabled)
+        self.parameter_panel.setVisible(enabled)
         self.calculation_progress.setVisible(enabled and self.calculation_progress.displayed is not None)
         self.progress.setVisible(enabled and bool(self._progress_owners - {"calculation"}))
         if enabled:
@@ -692,7 +700,7 @@ class MainWindow(QMainWindow):
                 self._fem_disabled_tabs.append(page)
                 tabs.setTabEnabled(i, False)
         for control in (
-            self.instrument_editor, self.live_tuning_dock.widget(), self.probe_corrector_dock.widget(),
+            self.parameter_panel, self.live_tuning_dock.widget(), self.probe_corrector_dock.widget(),
             self.virtual_electrons_dock.widget(), self.open_profile_action, self.save_profile_action,
             self.probe_corrector_dock.toggleViewAction(), self.virtual_electrons_dock.toggleViewAction(),
             self.live_tuning_dock.toggleViewAction(),
@@ -751,11 +759,7 @@ class MainWindow(QMainWindow):
         try:
             state = default_state()
             selection = self.catalog.default_selection()
-            self.catalog.apply(state, selection)
-            select_optics_mode(state, "thin")
-            if self._apply_state_operating_modes(state, selection) is None:
-                raise ValueError("The default assembly has no compatible operating-mode pair")
-            state.step_mm = 0.05
+            initialize_thin_editor(state, self.catalog, selection)
             self._install_working_point(state, None)
             self.status_label.setText("Automatic result unavailable; starting a fresh calculation with standard settings.")
             self.log_output.appendPlainText(
@@ -1004,6 +1008,33 @@ class MainWindow(QMainWindow):
         layout.tabs.setCurrentWidget(layout.model_editor)
         return layout.model_editor.show_dimension_audit()
 
+    def _editor_session(self, key):
+        """Reuse a method only with its own settings and the installed hardware."""
+        saved = self._editor_sessions.get(key)
+        if saved is not None:
+            previous = saved.state._resolved_assembly
+            if previous == self.assembly:
+                return saved
+            if (previous.root == self.assembly.root
+                    and previous.selected_module_paths == self.assembly.selected_module_paths):
+                # Geometry was edited in place. Re-resolve the same modules while
+                # retaining this editor's controls and discarding its old checkpoint.
+                state = self._copy_state_for_assembly(saved.state)
+                self.catalog.apply(state, self.selection, preserve_operating_parameters=True)
+                return _EditorSession(state)
+        state = default_state()
+        self.catalog.apply(state, self.selection)
+        select_optics_mode(state, key)
+        initialize_editor_settings(state)
+        self._apply_state_operating_modes(state, self.selection)
+        return _EditorSession(state)
+
+    def _remember_editor(self):
+        key = editor_optics_mode(self.state)
+        if key:
+            self._editor_sessions[key] = _EditorSession(
+                self.state, self._active_working_checkpoint, getattr(self, "_working_point_parent", None))
+
     def set_simulation_mode(self, key: str) -> None:
         if key == "hard_edge_lens_fem":
             self._open_joint_fem()
@@ -1015,21 +1046,39 @@ class MainWindow(QMainWindow):
             self._refresh_simulation_mode()
             self.status_label.setText("Waiting for the material-field job to stop.")
             return
+        original = editor_optics_mode(self.state)
         try:
-            original = editor_optics_mode(self.state)
-            select_optics_mode(self.state, key)
-        except (KeyError, OSError, ValueError) as exc:
+            if original == key:
+                select_optics_mode(self.state, key)
+            else:
+                incoming = self._editor_session(key)
+        except (KeyError, OSError, TypeError, ValueError, RuntimeError) as exc:
             if leaving_fem:
                 # Shutdown succeeded, but the requested editor could not load.
                 self.fem_page.start()
             self._refresh_simulation_mode()
             self._show_error(str(exc))
             return
+        if original != key:
+            if not leaving_fem:
+                self._cancel_calculations()
+            self._remember_editor()
+            self.workspace.clear_result()
+            self.state = incoming.state
+            self.assembly = self.state._resolved_assembly
+            self._active_working_checkpoint = incoming.checkpoint
+            self._working_point_parent = incoming.parent
         if leaving_fem:
             self._material_fields_active = False
             self._set_editable_instrument_access(True)
             self.workspace.show_ray_model()
-            self.result_files.refresh_actions()
+        if original != key:
+            self._selected_component_key = None
+            self.parameter_panel.set_context("Select a component", None, None, (), None)
+            self._refresh_assembly_views()
+            self._sync_working_point_selectors()
+            self.workspace.display_instrument_geometry(self.assembly, self.state)
+        self.result_files.refresh_actions()
         self._refresh_simulation_mode()
         self.workspace.show_ray_diagram()
         if original == key and not leaving_fem:
@@ -1499,7 +1548,7 @@ class MainWindow(QMainWindow):
         try:
             snapshot = CalculationController._calculation_snapshot(
                 self.state, "High accuracy", self._particle_ray_count(), self._particle_step_mm())
-            page.set_source(snapshot, self.calculations.completed_high_accuracy_results())
+            page.set_source(snapshot, self.calculations.completed_high_accuracy_results(snapshot))
         except (ValueError, RuntimeError, TypeError) as exc:
             page.show_error(str(exc))
 
@@ -1556,8 +1605,13 @@ class MainWindow(QMainWindow):
         info = self.result_files.presentation_status(info)
         if info is None:
             return
+        automatic_miss = (info.get("status") == "failed" and info.get("operation") == "load"
+                          and self.result_files._automatic_loading)
         self.workspace.interactive_calculation.set_section_archive_status(info)
         self.result_files.archive_status(info)
+        if automatic_miss:
+            # ResultFiles already reports the reason and starts the fallback.
+            return
         if info.get("auto_startup_error"):
             self.log_output.appendPlainText("Automatic startup index was not updated: " + str(info["auto_startup_error"]))
         if info.get("status") == "saved":
@@ -1591,7 +1645,8 @@ class MainWindow(QMainWindow):
             return
         try:
             page.expect_section_archive(result)
-            self.calculations.archive_completed_section(result)
+            from temsim.gui.startup_preview import editor_settings
+            self.calculations.archive_completed_section(result, editor=editor_settings(self.state))
         except (ValueError, RuntimeError, OSError, TypeError) as exc:
             page.section_archive_status.setText(f"Calculation complete; automatic section save could not start: {exc}")
             self.log_output.appendPlainText(f"Automatic section save could not start: {exc}")
@@ -1616,7 +1671,7 @@ class MainWindow(QMainWindow):
             # cannot redefine a detached experiment; shared jobs are queued.
             self.preview_timer.stop()
             self.design_sweeps.seed_completed_results(
-                self.calculations.completed_high_accuracy_results()
+                self.calculations.completed_high_accuracy_results(self.state)
             )
             self.design_sweeps.submit(
                 recipe,
@@ -1708,6 +1763,8 @@ class MainWindow(QMainWindow):
 
     @input_io.using_state_inputs
     def _select_tree_item(self, selection) -> None:
+        if self._material_fields_active:
+            return
         self._selected_component_key = selection.key
         runtime_target = self._runtime_targets.get(selection.key)
         manifest_target = None
@@ -1758,6 +1815,8 @@ class MainWindow(QMainWindow):
             )
 
     def _reveal_tree_item(self, selection, source: str) -> None:
+        if self._material_fields_active:
+            return
         """Navigate a double-clicked tree component to its visual view."""
 
         self._select_tree_item(selection)
@@ -1901,6 +1960,8 @@ class MainWindow(QMainWindow):
         return part
 
     def _navigate_physical_component(self, key: str, destination: str, z_mm: float) -> None:
+        if self._material_fields_active and destination not in ("mechanical", "assembly"):
+            return
         part = self._select_physical_component(key)
         if part is None:
             return
@@ -2130,20 +2191,21 @@ class MainWindow(QMainWindow):
             f"Selected {self.parameter_panel.title.text()} from layout"
         )
 
-    def _copy_state_for_assembly(self):
-        candidate = type(self.state).from_dict(
-            self.state.to_dict(), resolved_assembly=getattr(self.state, "_resolved_assembly", None))
+    def _copy_state_for_assembly(self, state=None):
+        state = self.state if state is None else state
+        candidate = type(state).from_dict(
+            state.to_dict(), resolved_assembly=getattr(state, "_resolved_assembly", None))
         # This is a live reload, not a historical snapshot read. Carry the
         # previously consumed defaults so catalog.apply can detect a changed
         # shared definition even when the constructor already read the new file.
-        previous = {part.key: part for part in self.state.electron_gun.components}
+        previous = {part.key: part for part in state.electron_gun.components}
         for component in candidate.electron_gun.components:
             for attribute in ("_tip_assembly_signature", "_assembly_default_voltage_kv",
                               "_assembly_default_high_tension_kv", "_assembly_default_voltage_reference"):
                 value = getattr(previous.get(component.key), attribute, None)
                 if value is not None:
                     setattr(component, attribute, value)
-        previous_stigmators = {item.key: item for item in self.state.stigmators}
+        previous_stigmators = {item.key: item for item in state.stigmators}
         for component in candidate.stigmators:
             value = getattr(previous_stigmators.get(component.key),
                             "_manifest_effective_length_mm", None)
@@ -2262,6 +2324,28 @@ class MainWindow(QMainWindow):
             self.schedule_preview()
         except Exception as exc:
             self._show_error(f"Unable to apply operating preset: {exc}")
+
+    def apply_thin_projection(self, preset: str) -> None:
+        """Change only the post-specimen projection and intercepting receivers."""
+        from temsim.thin_projector import apply_thin_projector
+        if self._material_fields_active or self.result_files.loading:
+            return
+        try:
+            apply_thin_projector(self.state, preset)
+        except (OSError, KeyError, ValueError) as exc:
+            self._show_error(f"Unable to apply Thin Normal projector: {exc}")
+            return
+        self._invalidate_direct_alignment()
+        self._refresh_assembly_views()
+        self.assembly_panel.set_operating_mode_keys(*self._state_operating_mode_keys(self.state))
+        target = ("100,000× · 4 intermediate real images" if preset.endswith("imaging")
+                  else "50 mm camera length")
+        label = preset.split("_")[0]
+        receiver = "HAADF / DF / BF" if label == "stem" else label.capitalize()
+        text = f"Thin Normal · {receiver} · {target} · incident optics retained"
+        self.assembly_panel.set_operating_mode_status(text)
+        self.log_output.appendPlainText(text)
+        self.schedule_preview()
 
     def refocus_image_projection(self) -> None:
         """Explicitly adapt Image to the current receiver without resetting illumination."""
@@ -2459,6 +2543,8 @@ class MainWindow(QMainWindow):
                 raise ValueError("Working point has no captured assembly")
             self.preview_timer.stop()
             self.calculations.invalidate_pending()
+            if editor_optics_mode(self.state) != editor_optics_mode(state):
+                self._remember_editor()
             self.state, self.assembly = state, assembly
             self.catalog = AssemblyCatalog(root=assembly.root)
             self.manifest_editor = ManifestEditor(root=assembly.root)
@@ -3192,7 +3278,8 @@ class MainWindow(QMainWindow):
             # selected/dragged Z, even outside the new calculated extent.
             if (page._section_result is result and self.workspace._selected_z_mm is None
                     and self.workspace._transverse_focus_request is None):
-                self.workspace.jump_to_ray_position(float(result.simulation.metrics["section_target_z_mm"]), activate_tab=False)
+                target = self.workspace.preferred_observation_z(float(result.simulation.metrics["section_target_z_mm"]))
+                self.workspace.jump_to_ray_position(target, activate_tab=False)
             if not newer_values_pending:
                 self.live_beam_refresh.particle_ready()
         else:

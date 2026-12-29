@@ -12,8 +12,8 @@ from temsim.optics.twelve_pole_element import LocalCoordinateFrame
 from temsim.physics.finite_multipole_field import SoftEdgeEnvelope
 from temsim.optics.energy_filter_m12 import magnetic_rigidity_t_m
 from temsim.physics.relativistic_lorentz import (
-    RelativisticPhaseSpace,
-    boris_step,
+    ELECTRON,
+    SPEED_OF_LIGHT_M_PER_S,
     momentum_from_kinetic_energy_ev,
     velocity_from_momentum_m_per_s,
 )
@@ -234,6 +234,68 @@ def sector_plateau_field_t(
     )
 
 
+def _reference_field_y_t(sector, x_m, z_m, coefficients):
+    """Scalar field on the calibration orbit, relative to the entrance."""
+    radial_z = z_m + sector.radius_m
+    angle = float(np.arctan2(x_m, radial_z))
+    if not 0.0 <= angle <= sector.bend_angle_rad:
+        return 0.0
+    radius = float(np.hypot(x_m, radial_z))
+    if abs(radius - sector.radius_m) > 1.5 * sector.radial_aperture_m:
+        return 0.0
+
+    edge = sector._envelope
+    s = sector.radius_m * angle - 0.5 * sector.arc_length_m
+    if s <= edge.entrance_end_m:
+        t = (s - edge.start_m) / edge.entrance_soft_edge_m
+    elif s >= edge.exit_start_m:
+        t = (edge.end_m - s) / edge.exit_soft_edge_m
+    else:
+        t = None
+    envelope = 1.0
+    if t is not None:
+        # Horner order and coefficients match SoftEdgeEnvelope.value.
+        envelope = 0.0
+        for coefficient in coefficients:
+            envelope = coefficient + envelope * t
+    ratio = sector.radius_m / radius if radius > 0.0 else 1.0
+    field = sector.plateau_field_t * envelope * float(np.power(ratio, sector.radial_field_index))
+    if not math.isfinite(field):
+        raise ValueError("Magnetic field values must be finite.")
+    return field
+
+
+def _reference_exit_angle(sector, initial_px, dt, steps):
+    """Boris drift-kick-drift for one reference electron in a pure Y field.
+
+    The calibration orbit remains in X-Z. Use the same operations as
+    relativistic_lorentz.boris_step without allocating arrays for every
+    particle vector. The general tracer still handles the actual beam.
+    """
+    mass = ELECTRON.rest_mass_kg
+    momentum_unit_squared = (mass * SPEED_OF_LIGHT_M_PER_S) ** 2
+    charge_dt = ELECTRON.charge_c * dt
+    half_dt = 0.5 * dt
+    coefficients = tuple(map(float, sector._envelope._transition_coefficients()[::-1]))
+    x = z = pz = 0.0
+    px = float(initial_px)
+    gamma = math.sqrt(1.0 + px * px / momentum_unit_squared)
+    vx, vz = px / (gamma * mass), 0.0
+    for _ in range(steps):
+        x += half_dt * vx
+        z += half_dt * vz
+        by = _reference_field_y_t(sector, x, z, coefficients)
+        t = charge_dt * by / (2.0 * mass * gamma)
+        s = 2.0 * t / (1.0 + t * t)
+        prime_x, prime_z = px - pz * t, pz + px * t
+        px, pz = px - prime_z * s, pz + prime_x * s
+        gamma = math.sqrt(1.0 + (px * px + pz * pz) / momentum_unit_squared)
+        vx, vz = px / (gamma * mass), pz / (gamma * mass)
+        x += half_dt * vx
+        z += half_dt * vz
+    return math.atan2(-vz, vx)
+
+
 @lru_cache(maxsize=64)
 def _soft_edge_reference_scale(
     radius_m,
@@ -250,6 +312,13 @@ def _soft_edge_reference_scale(
     entrance = np.zeros(3)
     step_m = min(0.00025, fringe_length_m / 40.0)
     step_m = max(step_m, 0.00002)
+    momentum = momentum_from_kinetic_energy_ev(
+        np.array([reference_voltage_kv * 1000.0]),
+        np.array([[1.0, 0.0, 0.0]]),
+    )
+    speed = float(np.linalg.norm(velocity_from_momentum_m_per_s(momentum)[0]))
+    dt = step_m / speed
+    path_limit_m = radius_m * bend_angle_rad + 4.0 * fringe_length_m
 
     def exit_angle(scale):
         sector = SectorMagnetElement(
@@ -263,30 +332,8 @@ def _soft_edge_reference_scale(
             radial_field_index=radial_field_index,
             soft_edges_enabled=True,
         )
-        momentum = momentum_from_kinetic_energy_ev(
-            np.array([reference_voltage_kv * 1000.0]),
-            np.array([[1.0, 0.0, 0.0]]),
-        )
-        phase = RelativisticPhaseSpace(
-            np.array([[0.0, 0.0, 0.0]]),
-            momentum,
-        )
-        speed = float(
-            np.linalg.norm(
-                velocity_from_momentum_m_per_s(momentum)[0]
-            )
-        )
-        dt = step_m / speed
-        path_limit_m = (
-            radius_m * bend_angle_rad
-            + 4.0 * fringe_length_m
-        )
-        for _ in range(int(math.ceil(path_limit_m / step_m))):
-            phase = boris_step(phase, dt, sector)
-        direction = velocity_from_momentum_m_per_s(
-            phase.momentum_kg_m_per_s
-        )[0]
-        return math.atan2(-direction[2], direction[0])
+        steps = int(math.ceil(path_limit_m / step_m))
+        return _reference_exit_angle(sector, momentum[0, 0], dt, steps)
 
     lower = 0.75
     upper = 1.35

@@ -87,6 +87,18 @@ TUNING_RESULT_CACHE_LIMIT = 128
 PERSISTENT_ARTIFACT_CACHE_BUDGET_BYTES = 16 * 1024**3
 
 
+def _same_optics_method(state, result):
+    """Require the same executor before considering cache or trajectory reuse."""
+    origin = getattr(result, "state_snapshot", None)
+    mode = getattr(state, "simulation_mode", None)
+    if not mode or getattr(origin, "simulation_mode", None) != mode:
+        return False
+    return mode != "unified" or (
+        getattr(state, "round_lens_field_model", "gaussian")
+        == getattr(origin, "round_lens_field_model", "gaussian")
+    )
+
+
 def _execution_signatures(signatures, quality, section_request=None, *, particle_tuning=False):
     """Use the same execution scope for pending-job matching and result reuse."""
     if not particle_tuning and section_request is None:
@@ -723,7 +735,7 @@ class SectionFileWorker(QRunnable):
                          max(512 * 1024**2, 2 * int(unpacked_size_bytes)))
         self.resource_claim = ResourceClaim(working_bytes=working_bytes)
 
-    def renew_startup_result(self, identity):
+    def renew_startup_result(self, identity, editor=None):
         """Accept a repeated result without duplicating its archive work.
 
         The lock covers only navigation metadata, never the archive's array IO.
@@ -738,7 +750,7 @@ class SectionFileWorker(QRunnable):
             if info is not None and not CalculationController._section_archive_record_current(info):
                 return False
             try:
-                self.startup_result_token = self.startup_result_store.begin_save(identity)
+                self.startup_result_token = self.startup_result_store.begin_save(identity, editor=editor)
                 self.startup_result_error = None
             except Exception as exc:
                 self.startup_result_error = str(exc)
@@ -865,7 +877,6 @@ class CalculationController(QObject):
         self._running_high_key: str | None = None
         self._running_high_generation: int | None = None
         self._cancel_event = Event()
-        self._tuning_seeds = {}
         self.pool.coordinator.register_retained(self, "retained_roots")
         self._allow_project_artifact_fallback = bool(
             persistent_cache_enabled
@@ -895,12 +906,12 @@ class CalculationController(QObject):
         return any(not item["cancel"].is_set() for item in self._requests.values())
 
     def retained_roots(self):
-        return (self._high_cache, self._tuning_cache, self._tuning_seeds, self._loaded_section_seeds,
+        return (self._high_cache, self._tuning_cache, self._loaded_section_seeds,
                 self._loaded_tuning_sections,
                 tuple(item.get("seed_result") for item in self._requests.values()),
                 tuple(worker.payload for worker in self._section_file_jobs.values()))
 
-    def archive_completed_section(self, result, *, path=None):
+    def archive_completed_section(self, result, *, path=None, editor=None):
         """Queue only an already accepted completed result; never execute transport."""
         from temsim.particle_section_io import capture_result_for_save, section_archive_summary
         info = section_archive_summary(result)
@@ -912,7 +923,7 @@ class CalculationController(QObject):
             pending = self._section_file_jobs[self._section_file_pending[pending_key]]
             if not automatic or pending.startup_result_store is None:
                 return identity
-            if pending.renew_startup_result(identity):
+            if pending.renew_startup_result(identity, editor):
                 return identity
         previous = self._section_archive_records.get(identity)
         if (automatic and previous is not None and self._section_archive_record_current(previous)
@@ -924,7 +935,7 @@ class CalculationController(QObject):
             # It is nevertheless a new accepted intent for the next startup.
             if self.startup_result_store is not None:
                 try:
-                    startup_token = self.startup_result_store.begin_save(identity)
+                    startup_token = self.startup_result_store.begin_save(identity, editor=editor)
                 except Exception as exc:
                     reused["auto_startup_error"] = str(exc)
                 else:
@@ -950,7 +961,7 @@ class CalculationController(QObject):
                                    maximum_unpacked_bytes=self.section_file_pool.coordinator.ram_budget_bytes)
         if automatic and self.startup_result_store is not None:
             worker.startup_result_store = self.startup_result_store
-            worker.renew_startup_result(identity)
+            worker.renew_startup_result(identity, editor)
             if worker.startup_result_error is not None:
                 info["auto_startup_error"] = worker.startup_result_error
         self._section_file_pending[pending_key] = token
@@ -1193,16 +1204,11 @@ class CalculationController(QObject):
         ):
             key, _result = self._tuning_cache.popitem(last=False)
             self._tuning_cache_memory.remove(key)
-        # Seed ownership follows the same byte budget, never an unbounded
-        # second set of references to otherwise evicted histories.
-        self._tuning_seeds.clear()
-        for (quality, _request), result in self._tuning_cache.items():
-            self._tuning_seeds[quality] = result
 
-    def completed_high_accuracy_results(self) -> tuple[CalculationResult, ...]:
-        """Return immutable result references that may seed detached work."""
-
-        return tuple(self._high_cache.values())
+    def completed_high_accuracy_results(self, state=None) -> tuple[CalculationResult, ...]:
+        """Optionally limit detached work to its instrument's optics method."""
+        return tuple(result for result in self._high_cache.values()
+                     if state is None or _same_optics_method(state, result))
 
     def retain_section_seed(self, result: CalculationResult) -> None:
         """Retain an executed restart seed under its quality's shared cache budget."""
@@ -1371,9 +1377,9 @@ class CalculationController(QObject):
         return 2 * exact_score + int(can_try_prefix)
 
     def _best_seed_entry(
-        self, signatures: dict[str, str]
+        self, state, signatures: dict[str, str]
     ) -> tuple[str, CalculationResult] | None:
-        entry = self._peek_best_seed_entry(signatures)
+        entry = self._peek_best_seed_entry(state, signatures)
         if entry is not None:
             self._high_cache.move_to_end(entry[0])
         return entry
@@ -1391,45 +1397,38 @@ class CalculationController(QObject):
                 float(depth))
 
     def _peek_best_seed_entry(
-        self, signatures: dict[str, str]
+        self, state, signatures: dict[str, str]
     ) -> tuple[str, CalculationResult] | None:
         """Inspect the best reusable seed without changing LRU recency."""
 
-        if not self._high_cache:
-            return None
-        key, result = max(
-            reversed(tuple(self._high_cache.items())),
+        entry = max(
+            (item for item in reversed(self._high_cache.items()) if _same_optics_method(state, item[1])),
             key=lambda item: self._seed_reuse_score(item[1], signatures),
+            default=None,
         )
-        if self._seed_reuse_score(result, signatures) <= 0:
+        if entry is None or self._seed_reuse_score(entry[1], signatures) <= 0:
             return None
-        return key, result
+        return entry
 
-    def _particle_seed_candidates(self, existing_result=None):
+    def _particle_seed_candidates(self, state, existing_result=None, *, displayed_only=False):
         """Visit each still-retained result once, without adding cache roots."""
         displayed = (() if self._displayed_particle_results is None else
                      tuple(self._displayed_particle_results()))
-        candidates = (existing_result, *displayed, *reversed(tuple(self._high_cache.values())),
-                      *reversed(tuple(self._tuning_cache.values())),
-                      *reversed(tuple(self._loaded_section_seeds.values())),
-                      *reversed(tuple(self._loaded_tuning_sections.values())))
+        candidates = (existing_result, *displayed)
+        if not displayed_only:
+            candidates += (*reversed(self._high_cache.values()), *reversed(self._tuning_cache.values()),
+                           *reversed(self._loaded_section_seeds.values()), *reversed(self._loaded_tuning_sections.values()))
         seen = set()
         for candidate in candidates:
-            if candidate is not None and id(candidate) not in seen:
+            if id(candidate) not in seen and _same_optics_method(state, candidate):
                 seen.add(id(candidate))
                 yield candidate
 
     def _validate_particle_growth(self, state, existing_result=None, *, displayed_only=False):
         from temsim.physics.incremental_particles import validate_particle_count_growth
 
-        if displayed_only:
-            candidates = (existing_result, *(() if self._displayed_particle_results is None
-                                           else self._displayed_particle_results()))
-        else:
-            candidates = self._particle_seed_candidates(existing_result)
-        for candidate in candidates:
-            if candidate is not None:
-                validate_particle_count_growth(candidate, state)
+        for candidate in self._particle_seed_candidates(state, existing_result, displayed_only=displayed_only):
+            validate_particle_count_growth(candidate, state)
 
     def _incremental_particle_seed(self, state, signatures, existing_result=None, *, target_z_mm=None,
                                    maximum_seed_bytes=None):
@@ -1442,8 +1441,8 @@ class CalculationController(QObject):
         from temsim.physics.incremental_particles import can_extend_particle_result
 
         compatible = []
-        fallback = existing_result
-        for candidate in self._particle_seed_candidates(existing_result):
+        fallback = existing_result if _same_optics_method(state, existing_result) else None
+        for candidate in self._particle_seed_candidates(state, existing_result):
             if can_extend_particle_result(candidate, state, target_z_mm=target_z_mm):
                 if (maximum_seed_bytes is not None
                         and sum(retained_memory_inventory(candidate).values()) > maximum_seed_bytes):
@@ -1566,7 +1565,8 @@ class CalculationController(QObject):
             and completed_summary.request_signature == request_key
             else None
         )
-        candidates = list(self._high_cache.items())
+        candidates = [(key, result) for key, result in self._high_cache.items()
+                      if _same_optics_method(state, result)]
         source_key = ""
         source_result = None
         if display_summary is None:
@@ -1965,16 +1965,19 @@ class CalculationController(QObject):
             request_signatures, quality, section_request, particle_tuning=particle_tuning)
         self._request_input_guard = (generation, snapshot, external_inputs)
         self._requests[generation]["guard"] = self._request_input_guard
+        explicit_seed = self._requests[generation].get("seed_result")
+        if explicit_seed is not None and not _same_optics_method(snapshot, explicit_seed):
+            raise ValueError("The selected particle result belongs to a different optics method. "
+                             "Calculate rays for the current method first.")
         if workflow in {"full", "rays"}:
             # A cache hit must not silently replace a displayed historical
             # low-count source with different launch energies at the new N.
-            self._validate_particle_growth(snapshot, self._requests[generation].get("seed_result"),
-                                           displayed_only=True)
+            self._validate_particle_growth(snapshot, explicit_seed, displayed_only=True)
         request_key = request_signatures["request"]
         if quality == "High accuracy":
             self._high_requests[request_key] = generation
         cached = self._high_cache.get(request_key)
-        if (quality == "High accuracy" and cached is not None
+        if (quality == "High accuracy" and _same_optics_method(snapshot, cached)
                 and getattr(cached, "external_inputs", None) in (None, external_inputs)):
             self._cache_hits["high"] += 1
             self._high_cache.move_to_end(request_key)
@@ -2013,7 +2016,7 @@ class CalculationController(QObject):
         if is_tuning_quality(quality):
             tuning_key = (quality, request_key)
             cached = self._tuning_cache.get(tuning_key)
-            if (cached is not None
+            if (_same_optics_method(snapshot, cached)
                     and getattr(cached, "external_inputs", None) in (None, external_inputs)):
                 self._cache_hits["tuning"] += 1
                 delivered = replace(
@@ -2036,10 +2039,11 @@ class CalculationController(QObject):
             self._cache_misses["high"] += 1
 
         if quality == "High accuracy":
-            seed_entry = self._best_seed_entry(request_signatures)
+            seed_entry = self._best_seed_entry(snapshot, request_signatures)
             if section_request is not None:
                 sections = [(key, result) for key, result in reversed(tuple(self._high_cache.items()))
-                            if getattr(getattr(result, "simulation", None), "section_checkpoint", None) is not None]
+                            if _same_optics_method(snapshot, result)
+                            and getattr(getattr(result, "simulation", None), "section_checkpoint", None) is not None]
                 if sections:
                     candidate_entry = max(sections, key=lambda item:
                         self._section_seed_rank(item[1], request_signatures, model_signature))
@@ -2053,17 +2057,20 @@ class CalculationController(QObject):
             if self._loaded_section_seeds:
                 rank = (lambda result: self._section_seed_rank(result, request_signatures, model_signature)
                         if section_request is not None else self._seed_reuse_score(result, request_signatures))
-                candidate = max(reversed(tuple(self._loaded_section_seeds.values())), key=rank)
-                if existing_result is None or rank(candidate) > rank(existing_result):
+                candidate = max((row for row in reversed(self._loaded_section_seeds.values())
+                                 if _same_optics_method(snapshot, row)), key=rank, default=None)
+                if candidate is not None and (existing_result is None or rank(candidate) > rank(existing_result)):
                     existing_result = candidate
         else:
-            existing_result = self._tuning_seeds.get(quality)
-            if section_request is not None:
-                existing_result = next((entry for (q, _key), entry in reversed(self._tuning_cache.items())
-                    if q == quality and getattr(entry.simulation, "section_checkpoint", None) is not None),
-                    existing_result)
+            # Search the bounded cache directly. A more recent preview of
+            # another method must not displace this method's last good seed.
+            candidates = [row for (q, _), row in reversed(self._tuning_cache.items())
+                          if q == quality and _same_optics_method(snapshot, row)]
+            existing_result = next((row for row in candidates if section_request is None
+                                    or getattr(row.simulation, "section_checkpoint", None) is not None),
+                                   candidates[0] if candidates else None)
             loaded = next((entry for (q, _key), entry in reversed(self._loaded_tuning_sections.items())
-                           if q == quality), None)
+                           if q == quality and _same_optics_method(snapshot, entry)), None)
             if loaded is not None:
                 existing_sim = getattr(existing_result, "simulation", None)
                 previous_z = (getattr(existing_sim, "metrics", {}) or {}).get("section_resumable_through_z_mm", -math.inf)
@@ -2082,7 +2089,6 @@ class CalculationController(QObject):
         else:
             self._running_high_key = request_key
             self._running_high_generation = generation
-        explicit_seed = self._requests[generation].get("seed_result")
         if workflow in {"full", "rays"}:
             self._validate_particle_growth(snapshot, explicit_seed or existing_result)
         if explicit_seed is not None:

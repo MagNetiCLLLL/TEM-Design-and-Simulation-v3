@@ -36,27 +36,41 @@ TEM_EXECUTION_SCHEMA = "tem-physical-aperture-flux-v1"
 SOLVER_IMPLEMENTATION_SCHEMA = "temsim-solver-2026-09-working-point-v3"
 
 
+def _solver_sources(root):
+    """Separate presentation from execution, including the GUI worker adapters."""
+    import os
+    for directory, directories, names in os.walk(root):
+        directories[:] = [d for d in directories if d != "__pycache__"]
+        for name in names:
+            if not name.endswith(".py"):
+                continue
+            path = os.path.join(directory, name)
+            relative = path[len(root)+1:].replace(os.sep, "/")
+            if relative == "app.py":
+                continue
+            if relative.startswith("gui/") and not (
+                    name.startswith("calculation_") or name in {
+                        "beam_plane_data.py", "job_coordinator.py", "worker.py", "startup_preview.py",
+                    }):
+                continue
+            yield relative, path
+
+
 def solver_source_identity():
-    """Read all installed solver bytes, including an uncommitted working tree.
+    """Read the installed execution sources, including an uncommitted working tree.
 
     No mtime/content cache: equal-size edits with restored timestamps must
-    still invalidate execution. Walk strings once instead of constructing and
-    resolving Path objects repeatedly for each file at every Z checkpoint.
-    The component-wise ordering preserves the existing digest definition.
+    still invalidate execution. Plotting, widget and theme edits do not change
+    an executed trajectory. Python normalises CRLF to LF when reading source.
     """
     import hashlib
     import os
     root = os.path.dirname(os.path.realpath(__file__))
-    files = []
-    for directory, directories, names in os.walk(root):
-        for name in (*directories, *names):
-            if os.path.normcase(name).endswith(".py"):
-                files.append(os.path.join(directory, name))
-    digest = hashlib.sha256()
-    for path in sorted(files, key=lambda p: tuple(os.path.normcase(p).split(os.sep))):
-        digest.update(path[len(root)+1:].replace(os.sep, "/").encode())
+    digest = hashlib.sha256(SOLVER_IMPLEMENTATION_SCHEMA.encode())
+    for relative, path in sorted(_solver_sources(root)):
+        digest.update(relative.encode() + b"\0")
         with open(path, "rb") as stream:
-            digest.update(stream.read())
+            digest.update(hashlib.sha256(stream.read().replace(b"\r\n", b"\n")).digest())
     return digest.hexdigest()
 
 

@@ -180,7 +180,7 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
          "source angle", "colour", "conjugate", "magnetic", "virtual electrons",
          "particles", "spot", "intensity", "grid", "smoothing", "fixed colour scale"),
         """
-        <p><b>Where:</b> <b>Ray Diagram → Column Rays</b>, its transverse <b>Classical rays</b>
+        <p><b>Where:</b> <b>Ray Diagram → Column Rays</b>, its transverse <b>Position X-Y</b>
         view, and <b>Conjugate planes</b>.</p>
         <p>For a material-field trace, select <b>Hard-Edge Lens FEM</b>
         in the <b>Simulation</b> menu. Ray Diagram shows representative particle paths

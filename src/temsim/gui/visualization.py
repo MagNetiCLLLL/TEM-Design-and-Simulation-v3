@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from temsim.gui.input_policy import (
-    WheelSafeDoubleSpinBox as QDoubleSpinBox,
     WheelSafeComboBox as QComboBox,
 )
 
@@ -53,6 +52,8 @@ from temsim.gui.sample_interactions_3d import SampleInteractions3DPage
 from temsim.gui.eds_panel import EDSPage
 from temsim.gui.aberration_view import AberrationComparisonView
 from temsim.gui.ray_scene import StaticRayLayers
+from temsim.gui.ray_display_sample import select_paths
+from temsim.gui.ray_plane_labels import label_options, position_plane_labels, short_name, thin_projection_labels
 from temsim.gui.ray_datum_markers import (
     display_datums, datum_tooltip, add_datum_line, update_datum_projection,
 )
@@ -65,7 +66,11 @@ from temsim.gui.selected_plane_readout import SelectedPlaneReadout
 from temsim.gui.conjugate_plane_panel import ConjugatePlanePanel
 from temsim.gui.compact_status_label import CompactStatusLabel
 from temsim.gui.current_page_tabs import CurrentPageHeightTabs
-from temsim.gui.projection_angle_controls import ProjectionAngleControls, VIEW_OPTION_BUTTON_STYLE
+from temsim.gui.projection_angle_controls import VIEW_OPTION_BUTTON_STYLE
+from temsim.gui.ray_view_controls import (
+    OBSERVATION_TAB, POSITION_TAB, RayPlaneNavigation, RayViewBar,
+    beam_toggle, clicked_plane, fit_ray_plot, ray_heading, ray_splitter, view_button,
+)
 from temsim.gui.conjugate_plane_overlay import ConjugatePlaneOverlay
 from temsim.gui.design_explorer import DesignExplorerPage
 from temsim.gui.interactive_calculation import InteractiveCalculationPage
@@ -514,11 +519,11 @@ class VisualizationWorkspace(QWidget):
     calculation_requested = Signal(str)
     MAX_DISPLAY_RAYS = 48
     MAX_RANGE_SAMPLE_RAYS = 256
-    RAY_LABEL_BASE_PT = 10
-    RAY_LABEL_MAX_PT = 14
+    RAY_LABEL_BASE_PT = 8
+    RAY_LABEL_MAX_PT = 12
     RAY_AXIS_TICK_PT = 10
     RAY_AXIS_LABEL_PT = 11
-    RAY_LEGEND_PT = 10
+    RAY_LEGEND_PT = 8
     CONVERGENCE_SHADE_BINS = 5
     INTERACTION_LABELS = {
         "incident": "Incident (pre-sample)",
@@ -545,11 +550,7 @@ class VisualizationWorkspace(QWidget):
         super().__init__(parent)
         self.setObjectName("visualizationWorkspace")
 
-        self.heading = CompactStatusLabel("Electron ray paths")
-        font = self.heading.font()
-        font.setBold(True)
-        font.setPointSize(font.pointSize() + 2)
-        self.heading.setFont(font)
+        self.heading = ray_heading()
 
         self._projection_angle_deg = 0.0
         self._projection_syncing = False
@@ -590,24 +591,6 @@ class VisualizationWorkspace(QWidget):
         self._projection_finalize_timer.timeout.connect(
             self._finalize_projection
         )
-        self.projection_controls = ProjectionAngleControls()
-        self.projection_label = self.projection_controls.label
-        self.projection_xz = self.projection_controls.xz
-        self.projection_yz = self.projection_controls.yz
-        self.projection_slider = self.projection_controls.slider
-        self.component_centres = QPushButton("References")
-        self.component_centres.setObjectName("componentCentresToggle")
-        self.component_centres.setCheckable(True)
-        self.component_centres.setChecked(True)
-        self.component_centres.setToolTip(
-            "Show captured mechanical centres and optical reference planes. "
-            "Hover a marker to distinguish them from focal or conjugate planes."
-        )
-        self.crossovers = QPushButton("Crossovers")
-        self.crossovers.setObjectName("crossoversToggle")
-        self.crossovers.setCheckable(True)
-        self.crossovers.setChecked(True)
-        self.crossovers.setToolTip("Show detected ray crossovers")
         self.ray_colour_mode = QComboBox()
         self.ray_colour_mode.setObjectName("rayColourMode")
         self.ray_colour_mode.addItem("Source position", "source")
@@ -634,11 +617,6 @@ class VisualizationWorkspace(QWidget):
         self.column_walls.setToolTip(
             "Show the position-dependent circular vacuum inner diameter"
         )
-        self.fit_column = QPushButton("Fit")
-        self.fit_column.setObjectName("fitColumnButton")
-        self.fit_column.setToolTip(
-            "Fit the complete axial range and column inner diameter"
-        )
         self.match_transport = QPushButton("Auto-adjust condensers")
         self.match_transport.setObjectName("matchColumnTransportButton")
         self.match_transport.setToolTip(
@@ -648,41 +626,12 @@ class VisualizationWorkspace(QWidget):
             "validation uses 193 source samples and defers specimen signals; probe/image focus "
             "is not calibrated. Undo is available in Live tuning → Working points → Advanced."
         )
-        self.axial_position = QDoubleSpinBox()
-        self.axial_position.setObjectName("rayDiagramAxialPosition")
-        self.axial_position.setRange(-1.0e6, 1.0e6)
-        self.axial_position.setDecimals(6)
-        self.axial_position.setSingleStep(0.000001)
-        self.axial_position.setSuffix(" mm")
-        self.axial_position.setKeyboardTracking(False)
-        self.axial_position.setToolTip(
-            "Axial Z in mm; six decimal places and a 1 nm step resolve "
-            "probe defocus near the sample plane"
-        )
-        self.jump_to_position = QPushButton("Go to Z")
-        self.jump_to_position.setObjectName("rayDiagramGoToPosition")
-        self.jump_to_position.setToolTip(
-            "Centre the Ray Diagram on the entered axial position"
-        )
-        self.transverse_beam_toggle = QPushButton("Beam analysis")
-        self.transverse_beam_toggle.setObjectName("rayTransverseBeamToggle")
-        self.transverse_beam_toggle.setCheckable(True)
-        self.transverse_beam_toggle.setChecked(True)
-        self.transverse_beam_toggle.setToolTip(
-            "Show or hide the right-hand beam panel: position, angles, "
-            "weighted intensity and interaction channels."
-        )
-        for option_button in (
-            self.auto_zoom,
-            self.component_centres,
-            self.crossovers,
-            self.match_transport,
-            self.column_walls,
-            self.fit_column,
-            self.jump_to_position,
-            self.transverse_beam_toggle,
-        ):
-            option_button.setStyleSheet(self.OPTION_BUTTON_STYLE)
+        self.navigation = RayPlaneNavigation("rayDiagram")
+        self.axial_position = self.navigation.z_spin
+        self.jump_to_position = self.navigation.go
+        self.transverse_beam_toggle = beam_toggle("rayTransverseBeamToggle")
+        for button in (self.auto_zoom, self.match_transport, self.column_walls):
+            button.setStyleSheet(self.OPTION_BUTTON_STYLE)
 
         # Keep the view controls responsive without allowing overlay buttons to
         # expand into oversized grid cells or wrap across multiple rows.
@@ -702,67 +651,36 @@ class VisualizationWorkspace(QWidget):
         self.ray_plot_details_toggle.setText("Plot details")
         self.ray_plot_details_toggle.setCheckable(True)
         self.ray_plot_details_toggle.setToolTip(
-            "Show calculation coverage, stop/cursor details and display-scale diagnostics below the plot. "
-            "Double-click the plot to select an axial position."
+            "Show the legend on compact plots, calculation coverage, stop/cursor details and display scale. "
+            "Click the plot to select an axial position."
         )
         heading_row.addWidget(self.ray_plot_details_toggle)
 
-        self.view_controls_panel = QWidget()
-        self.view_controls_panel.setObjectName("rayDiagramControlRow")
-        view_controls = QHBoxLayout(self.view_controls_panel)
-        view_controls.setContentsMargins(0, 0, 0, 0)
-        view_controls.setSpacing(3)
-        view_controls.setAlignment(Qt.AlignmentFlag.AlignLeft)
-        view_controls.addWidget(self.projection_controls)
-        option_buttons = (
-            self.auto_zoom,
-            self.fit_column,
-            self.column_walls,
-            self.component_centres,
-            self.crossovers,
-            self.match_transport,
+        self.fit_walls = view_button("Fit walls", "fitWalls", "Fit the full column bore and axial range.")
+        self.view_controls_scroll = bar = RayViewBar(
+            "rayDiagram", self.auto_zoom, self.column_walls, self.fit_walls, self.match_transport,
+            QLabel("Colour by"), self.ray_colour_mode,
         )
-        for button in option_buttons:
-            button.setSizePolicy(
-                QSizePolicy.Policy.Fixed,
-                QSizePolicy.Policy.Fixed,
-            )
-            view_controls.addWidget(button)
-        view_controls.addWidget(QLabel("Colour by"))
-        view_controls.addWidget(self.ray_colour_mode)
-        view_controls.addStretch(1)
-        self.view_controls_panel.adjustSize()
-        self.view_controls_scroll = QScrollArea()
-        self.view_controls_scroll.setObjectName("rayDiagramControlRowScroll")
-        self.view_controls_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.view_controls_scroll.setWidgetResizable(False)
-        self.view_controls_scroll.setVerticalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        self.view_controls_panel = bar.widget()
+        self.projection_controls = bar.angle
+        self.projection_label = bar.angle.label
+        self.projection_xz = bar.angle.xz
+        self.projection_yz = bar.angle.yz
+        self.projection_slider = bar.angle.slider
+        self.component_centres = bar.references
+        self.component_centres.setObjectName("componentCentresToggle")
+        self.component_centres.setToolTip(
+            "Show captured mechanical centres and optical reference planes. "
+            "Hover a marker to distinguish them from focal or conjugate planes."
         )
-        self.view_controls_scroll.setHorizontalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAsNeeded
-        )
-        self.view_controls_scroll.setWidget(self.view_controls_panel)
-        self.view_controls_scroll.setSizePolicy(
-            QSizePolicy.Policy.Expanding,
-            QSizePolicy.Policy.Fixed,
-        )
-        self.view_controls_scroll.horizontalScrollBar().rangeChanged.connect(
-            self._resize_ray_control_strip
-        )
-        self._resize_ray_control_strip()
-        self.view_controls_scroll.setStyleSheet(
-            "QScrollArea#rayDiagramControlRowScroll {"
-            " background: transparent; border: none; }"
-            "QScrollArea#rayDiagramControlRowScroll > QWidget > QWidget {"
-            " background: transparent; }"
-            "QScrollBar:horizontal { height: 12px; }"
-        )
-
-        navigation_controls = QHBoxLayout()
-        navigation_controls.addWidget(QLabel("Axial Z"))
-        navigation_controls.addWidget(self.axial_position)
-        navigation_controls.addWidget(self.jump_to_position)
+        self.crossovers = bar.crossovers
+        self.crossovers.setObjectName("crossoversToggle")
+        self.fit_column = bar.fit
+        self.fit_column.setObjectName("fitColumnButton")
+        self.arrivals = bar.arrivals
+        self.arrivals.setEnabled(False)
+        self.arrivals.toggled.connect(self._redraw_last_result)
+        self._display_indices = {}
 
         self.plot = pg.PlotWidget(background="#050816")
         self.plot.setObjectName("rayPlot")
@@ -776,7 +694,7 @@ class VisualizationWorkspace(QWidget):
         self.plot.getAxis("left").setWidth(112)
         self.plot.showGrid(x=True, y=True, alpha=0.18)
         self.plot.setMenuEnabled(True)
-        self._style_ray_legend(self.plot.addLegend(offset=(10, 10)))
+        self._style_ray_legend(self.plot.addLegend(offset=(8, -8)))
         self.accelerator_gap_overlay = AcceleratorGapOverlay(self.plot)
         self.conjugate_plane_overlay = ConjugatePlaneOverlay(self.plot)
         self.transport_adjustment_readout = TransportAdjustmentReadout()
@@ -799,6 +717,8 @@ class VisualizationWorkspace(QWidget):
         self._stop_projection_records = []
         self._ray_bundle_records = []
         self._crossover_count = 0
+        self._illumination_crossovers = 0
+        self._projection_summary, self._intermediate_images = "", ()
         self._wall_stop_count = 0
         self.axial_cursor_item = None
         self._selected_z_mm = None
@@ -864,7 +784,7 @@ class VisualizationWorkspace(QWidget):
         self.selected_plane_readout.tooltip_changed.connect(self._set_selected_plane_equation_tooltip)
         plane_readout_row = QHBoxLayout()
         plane_readout_row.addWidget(self.selected_plane_readout, 1)
-        plane_readout_row.addLayout(navigation_controls)
+        plane_readout_row.addWidget(self.navigation)
         self.conjugate_planes_toggle = QPushButton("Conjugate planes")
         self.conjugate_planes_toggle.setObjectName("toggleConjugatePlanes")
         self.conjugate_planes_toggle.setCheckable(True)
@@ -872,7 +792,7 @@ class VisualizationWorkspace(QWidget):
             "Find first-order image conjugates of a pinned axial reference plane. "
             "This does not calculate crystal diffraction intensities."
         )
-        plane_readout_row.addWidget(self.conjugate_planes_toggle)
+        self.view_controls_panel.layout().addWidget(self.conjugate_planes_toggle)
         self.interaction_detail_toggle = QPushButton("Interaction budget")
         self.interaction_detail_toggle.setObjectName("toggleRayInteractionBudget")
         self.interaction_detail_toggle.setCheckable(True)
@@ -881,7 +801,8 @@ class VisualizationWorkspace(QWidget):
         self.interaction_detail_toggle.toggled.connect(
             lambda visible: self._set_ray_panel_visible(self.interaction_detail, visible)
         )
-        plane_readout_row.addWidget(self.interaction_detail_toggle)
+        self.view_controls_panel.layout().addWidget(self.interaction_detail_toggle)
+        self.view_controls_panel.adjustSize()
         ray_primary_layout.addLayout(plane_readout_row)
         self.conjugate_planes = ConjugatePlanePanel(self)
         self.conjugate_planes.setVisible(False)
@@ -912,6 +833,7 @@ class VisualizationWorkspace(QWidget):
         self.ray_plot_details_toggle.toggled.connect(
             lambda visible: self._set_ray_panel_visible(self.ray_plot_details, visible)
         )
+        self.ray_plot_details_toggle.toggled.connect(self._update_component_label_visibility)
         self.ray_conjugate_splitter = QSplitter(Qt.Orientation.Vertical)
         self.ray_conjugate_splitter.setObjectName("rayDiagramConjugateSplitter")
         self.ray_conjugate_splitter.setChildrenCollapsible(False)
@@ -1056,36 +978,9 @@ class VisualizationWorkspace(QWidget):
         )
         self.ray_beam_tabs = QTabWidget()
         self.ray_beam_tabs.setObjectName("rayBeamAnalysisTabs")
-        self.ray_beam_tabs.setMinimumWidth(340)
-        self.ray_beam_tabs.setSizePolicy(
-            QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
-        self.ray_beam_tabs.addTab(self.transverse_beam, "Classical rays")
-        # Preserve the compact ray-toolbar labels even at the workspace's
-        # minimum width; 540 px is still small enough to keep the complete
-        # two-column page below the existing 900 px shell threshold.
-        self.ray_vertical_splitter.setMinimumWidth(540)
-        self.ray_workspace_splitter = QSplitter(Qt.Orientation.Horizontal)
-        self.ray_workspace_splitter.setObjectName(
-            "rayDiagramWorkspaceSplitter"
-        )
-        self.ray_workspace_splitter.setChildrenCollapsible(False)
-        self.ray_workspace_splitter.setHandleWidth(7)
-        self.ray_workspace_splitter.setStyleSheet(
-            "QSplitter#rayDiagramWorkspaceSplitter::handle:horizontal {"
-            " background: #334155; border-left: 1px solid #64748b;"
-            " border-right: 1px solid #0f172a; }"
-            "QSplitter#rayDiagramWorkspaceSplitter::handle:horizontal:hover {"
-            " background: #2563eb; border-left-color: #60a5fa; }"
-        )
-        self.ray_workspace_splitter.setToolTip(
-            "Drag the vertical separator to resize Ray Diagram and "
-            "Beam analysis."
-        )
-        self.ray_workspace_splitter.addWidget(self.ray_vertical_splitter)
-        self.ray_workspace_splitter.addWidget(self.ray_beam_tabs)
-        self.ray_workspace_splitter.setStretchFactor(0, 3)
-        self.ray_workspace_splitter.setStretchFactor(1, 1)
-        self.ray_workspace_splitter.setSizes((1350, 450))
+        self.ray_beam_tabs.addTab(self.transverse_beam, POSITION_TAB)
+        self.ray_workspace_splitter = ray_splitter(
+            "rayDiagramWorkspaceSplitter", self.ray_vertical_splitter, self.ray_beam_tabs)
         self.scan_control = ScanControlView(self)
         self.sample_page = SamplePage()
         self.sample_interactions_3d = SampleInteractions3DPage()
@@ -1206,7 +1101,7 @@ class VisualizationWorkspace(QWidget):
         self.coherent_beam.transverse_wave_ready.connect(self._accept_transverse_wave)
         self.coherent_beam.transverse_wave_failed.connect(self.transverse_beam.set_coherent_wave_failed)
         self.coherent_ray_view = CoherentBeamMirror(self.coherent_beam)
-        self.ray_beam_tabs.addTab(self.coherent_ray_view, "Beam observation")
+        self.ray_beam_tabs.addTab(self.coherent_ray_view, OBSERVATION_TAB)
         self.tabs = CurrentPageHeightTabs()
         self.tabs.setObjectName("visualizationTabs")
         self.tabs.tabBar().setExpanding(False)
@@ -1254,14 +1149,14 @@ class VisualizationWorkspace(QWidget):
         self.transverse_beam_toggle.toggled.connect(
             lambda visible: self._set_ray_panel_visible(self.ray_beam_tabs, visible)
         )
-        self.fit_column.clicked.connect(self._fit_column_view)
+        self.fit_column.clicked.connect(self._fit_ray_view)
+        self.fit_walls.clicked.connect(self._fit_column_view)
         self.auto_zoom.toggled.connect(self._auto_zoom_toggled)
-        self.jump_to_position.clicked.connect(
-            self._jump_to_position_input
-        )
-        self.axial_position.lineEdit().returnPressed.connect(
-            self._jump_to_position_input
-        )
+        self.jump_to_position.clicked.connect(self._jump_to_position_input)
+        self.axial_position.valueChanged.connect(self._jump_to_position_input)
+        self.navigation.tip.clicked.connect(lambda: self.jump_to_ray_position(self._tip_z_mm))
+        self.navigation.specimen.clicked.connect(lambda: self.jump_to_ray_position(self._specimen_z_mm))
+        self.navigation.receiver.clicked.connect(lambda: self.jump_to_ray_position(self._receiver_z_mm))
         self.projection_xz.clicked.connect(
             lambda: self._set_projection_angle(0.0)
         )
@@ -1271,9 +1166,8 @@ class VisualizationWorkspace(QWidget):
         self.projection_slider.valueChanged.connect(
             self._projection_slider_changed
         )
-        self.plot.getViewBox().sigXRangeChanged.connect(
-            self._update_component_label_visibility
-        )
+        self.plot.getViewBox().sigXRangeChanged.connect(self._update_component_label_visibility)
+        self.plot.getViewBox().sigResized.connect(self._update_component_label_visibility)
         self.plot.getViewBox().sigRangeChanged.connect(
             self._update_scale_notice
         )
@@ -1548,11 +1442,13 @@ class VisualizationWorkspace(QWidget):
         # Ray/view coordinates stay in mm (including markers and saved ranges).
         # Convert only tick values to SI metres before automatic prefixing, so
         # 0.000020 mm is shown as 20 nm, never as the compounded unit "µmm".
-        self.plot.getAxis(axis).setScale(1.0e-3)
+        self.plot.getAxis(axis).setScale(1.0 if axis == "bottom" else 1.0e-3)
+        if axis == "bottom":
+            self.plot.getAxis(axis).enableAutoSIPrefix(False)
         self.plot.setLabel(
             axis,
             text,
-            units="m",
+            units="mm" if axis == "bottom" else "m",
             **{
                 "color": "#e2e8f0",
                 "font-size": f"{self.RAY_AXIS_LABEL_PT}pt",
@@ -1570,6 +1466,7 @@ class VisualizationWorkspace(QWidget):
     def _style_ray_legend(self, legend) -> None:
         legend.setLabelTextSize(f"{self.RAY_LEGEND_PT}pt")
         legend.setLabelTextColor("#e2e8f0")
+        legend.setBrush(pg.mkBrush(5, 8, 22, 205))
 
     @staticmethod
     def _bundle_lines(
@@ -1627,6 +1524,8 @@ class VisualizationWorkspace(QWidget):
         return np.concatenate(x_segments), np.concatenate(y_segments)
 
     def _display_ray_indices(self, branch) -> np.ndarray:
+        if id(branch) in self._display_indices:
+            return self._display_indices[id(branch)]
         ray_count = int(branch.x.shape[1])
         if ray_count <= 0:
             return np.array([], dtype=int)
@@ -2219,7 +2118,8 @@ class VisualizationWorkspace(QWidget):
             f"Electron ray paths — {self._last_quality} | "
             f"{self._projection_axis_name()} projection at "
             f"{self._format_angle(self._projection_angle_deg)}° | "
-            f"{self._crossover_count} crossovers | "
+            f"Crossovers · {self._illumination_crossovers} illumination · "
+            f"{self._crossover_count - self._illumination_crossovers} projection{self._projection_summary} | "
             f"{self._wall_stop_count} column-wall stops"
             f"{scan_text}{tuning_text} | {display_status}"
         )
@@ -2243,6 +2143,13 @@ class VisualizationWorkspace(QWidget):
 
         if self._last_result is None:
             return
+        # Zooming on one axis can leave the other following the curve bounds.
+        # Pin both ranges before setData changes those bounds, including when
+        # pyqtgraph still has a pending automatic range update.
+        box = self.plot.getViewBox()
+        if any(box.autoRangeEnabled()):
+            axial, transverse = box.viewRange()
+            box.setRange(xRange=axial, yRange=transverse, padding=0., disableAutoRange=True)
         for item, payload in self._ray_bundle_records:
             z, transverse = self._ray_record_lines(payload)
             item.setData(z, transverse, connect="finite")
@@ -2576,13 +2483,6 @@ class VisualizationWorkspace(QWidget):
         if self.auto_zoom.isChecked() and self._last_result is not None:
             self._apply_component_zoom(part)
 
-    def _resize_ray_control_strip(self, *_args) -> None:
-        scrollbar = self.view_controls_scroll.horizontalScrollBar()
-        self.view_controls_scroll.setFixedHeight(
-            self.view_controls_panel.sizeHint().height() + 2
-            + (scrollbar.sizeHint().height() if scrollbar.maximum() > 0 else 0)
-        )
-
     def _set_ray_panel_visible(self, panel, visible: bool) -> None:
         self.ray_layout_changing.emit()
         panel.setVisible(visible)
@@ -2759,18 +2659,50 @@ class VisualizationWorkspace(QWidget):
     def _jump_to_position_input(self) -> None:
         self.jump_to_ray_position(self.axial_position.value())
 
+    def preferred_observation_z(self, target_z_mm):
+        """Start a complete trace at the specimen. Honour an explicit section endpoint."""
+        simulation = getattr(self._last_result, "simulation", None)
+        metrics = getattr(simulation, "metrics", {}) or {}
+        if (metrics.get("section_full_path") and not metrics.get("section_component_keys")
+                and metrics.get("section_sample_reference_reached", True)):
+            sample = float(simulation.incident.z[-1])
+            if sample <= target_z_mm:
+                return sample
+        return target_z_mm
+
+    def _prepare_ray_view(self, result, bundles):
+        """Bind navigation and the visible subset only to the captured result."""
+        incident = result.simulation.incident
+        metrics = getattr(result.simulation, "metrics", {}) or {}
+        self._tip_z_mm = float(incident.z[0])
+        self._specimen_z_mm = float(incident.z[-1])
+        sample_reached = bool(metrics.get("section_sample_reference_reached", True))
+        end_z = max(float(branch.z[-1]) for branch in bundles)
+        state = getattr(result, "state_snapshot", None)
+        receiver = min((plane for plane in getattr(state, "recording_planes", ())
+                        if getattr(plane, "inserted", False) and getattr(plane, "installed", True)
+                        and self._specimen_z_mm < plane.z_mm <= end_z + 1.e-9),
+                       key=lambda plane: plane.z_mm, default=None)
+        self._receiver_z_mm = float(receiver.z_mm) if receiver is not None else None
+        self.navigation.setEnabled(True)
+        self.navigation.tip.setEnabled(abs(self._tip_z_mm) < 1.e-9)
+        self.navigation.specimen.setEnabled(sample_reached)
+        self.navigation.receiver.setEnabled(receiver is not None)
+        self.navigation.receiver.setToolTip(
+            f"{receiver.name} · {receiver.z_mm:.9g} mm" if receiver is not None else
+            "No inserted receiver in this calculated section.")
+        self._display_indices, count = select_paths(
+            result.simulation, bundles, self.MAX_DISPLAY_RAYS,
+            sample_reached and self.arrivals.isChecked(), self._receiver_z_mm)
+        self.arrivals.setEnabled(sample_reached and count > 0)
+        self.arrivals.setText(f"Specimen arrivals only ({count:,})" if sample_reached else "Specimen arrivals only")
+        self.view_controls_panel.adjustSize()
+
     def _ray_plot_position_clicked(self, event) -> None:
-        if (
-            event.button() != Qt.MouseButton.LeftButton
-            or not event.double()
-        ):
-            return
-        view_box = self.plot.getViewBox()
-        if not view_box.sceneBoundingRect().contains(event.scenePos()):
-            return
-        position = view_box.mapSceneToView(event.scenePos())
-        self.jump_to_ray_position(float(position.x()))
-        event.accept()
+        z = clicked_plane(self.plot, event)
+        if z is not None and self._last_result is not None:
+            self.jump_to_ray_position(z)
+            event.accept()
 
     def _add_axial_position_cursor(self) -> None:
         if self._selected_z_mm is None:
@@ -2783,11 +2715,7 @@ class VisualizationWorkspace(QWidget):
             pen=pg.mkPen("#22d3ee", width=2.0),
             hoverPen=pg.mkPen("#a5f3fc", width=3.0),
             label="Selected Z",
-            labelOpts={
-                "position": 0.96,
-                "color": "#a5f3fc",
-                "rotateAxis": (1, 0),
-            },
+            labelOpts=label_options("#a5f3fc", bottom=True),
         )
         if limits is not None:
             cursor.setBounds(limits)
@@ -3010,8 +2938,9 @@ class VisualizationWorkspace(QWidget):
         self.selected_plane_readout.select_z(selected)
         self.conjugate_planes.select_z(selected)
         self.coherent_beam.set_selected_z(selected)
-        self.axial_position.setRange(lower_limit, upper_limit)
-        self.axial_position.setValue(selected)
+        with QSignalBlocker(self.axial_position):
+            self.axial_position.setRange(lower_limit, upper_limit)
+            self.axial_position.setValue(selected)
         if activate_tab:
             self.show_ray_diagram()
 
@@ -3043,6 +2972,10 @@ class VisualizationWorkspace(QWidget):
         return 0.5 * max(
             float(segment.inner_diameter_mm) for segment in segments
         )
+
+    def _fit_ray_view(self) -> None:
+        if not fit_ray_plot(self.plot, self._ray_items_by_group.values(), extent=self._simulation_x_limits()):
+            self._fit_column_view()
 
     def _fit_column_view(self) -> None:
         limits = self._simulation_x_limits()
@@ -3096,6 +3029,8 @@ class VisualizationWorkspace(QWidget):
         records = ray_stop_records(simulation, maximum_records=600)
         groups = {}
         for record in records:
+            if self.arrivals.isEnabled() and self.arrivals.isChecked() and record.bundle == "Incident":
+                continue
             if record.key == "column_wall":
                 group = "Column wall"
                 colour = "#ff453a"
@@ -3643,12 +3578,8 @@ class VisualizationWorkspace(QWidget):
                 pen=pg.mkPen(
                     "#94a3b8", width=1.1, style=Qt.PenStyle.DotLine
                 ),
-                label=f"{part.name} [OPTICAL STOP {status}]",
-                labelOpts={
-                    "position": 0.62,
-                    "color": "#cbd5e1",
-                    "rotateAxis": (1, 0),
-                },
+                label=f"{part.name} [{status}]",
+                labelOpts=label_options("#cbd5e1"),
             )
             tooltip = (
                 f"{part.name}\nOptical reference Z = {optical_z_mm:.6g} mm\n"
@@ -3661,7 +3592,7 @@ class VisualizationWorkspace(QWidget):
             tooltip = self._aperture_opening_tooltip(
                 part.name, optical_z_mm, display_record, centre_u_mm, radius_mm
             )
-            stop_label = "SLIT OPTICAL STOP" if record["shape"] == "two_blade_slit" else "OPTICAL STOP"
+            stop_label = f"{part.name} [slit]" if record["shape"] == "two_blade_slit" else part.name
             stop_pen = (pg.mkPen((255, 176, 0, 105), width=1.0,
                                  style=Qt.PenStyle.DashLine)
                         if frame["_tilted_stop"] else pg.mkPen("#ffb000", width=2.4))
@@ -3676,12 +3607,8 @@ class VisualizationWorkspace(QWidget):
                 angle=90,
                 span=(0.55, 1.0),
                 pen=stop_pen,
-                label=f"{part.name} [{stop_label}]",
-                labelOpts={
-                    "position": 0.62,
-                    "color": "#ffe29a",
-                    "rotateAxis": (1, 0),
-                },
+                label=stop_label,
+                labelOpts=label_options("#ffe29a"),
             )
             self._aperture_span_records.append(
                 (lower, upper, centre_u_mm, radius_mm)
@@ -3764,7 +3691,7 @@ class VisualizationWorkspace(QWidget):
                 label = f"{part.name} U"
                 label_position = 0.70
             else:
-                label = "L"
+                label = f"{part.name} L"
                 label_position = 0.52
             tooltip = (
                 datum_tooltip(part.name, datums)
@@ -3904,15 +3831,12 @@ class VisualizationWorkspace(QWidget):
             pos=signal_z_mm,
             angle=90,
             pen=pg.mkPen(None),
-            label=f"{part.name} [{status}]",
-            labelOpts={
-                "position": 0.76 + 0.07 * (index % 4),
-                "color": colour,
-                "rotateAxis": (1, 0),
-            },
+            label=short_name(part.key, part.name) if inserted else f"{part.name} [{status}]",
+            labelOpts=label_options(colour),
         )
         label_anchor.setZValue(17)
         label_anchor.component_key = str(part.key)
+        label_anchor.recording_plane_key = str(part.key)
         label_anchor.setToolTip(tooltip)
         self._register_ray_label(label_anchor.label)
         label_anchor.label.setToolTip(tooltip)
@@ -3930,7 +3854,9 @@ class VisualizationWorkspace(QWidget):
         # when generic component-centre markers are hidden.
         if part.key == "sample":
             return
-        is_lens = "lens" in part.key
+        is_lens = (part.key.endswith("_lens") or part.key in {
+            "feg_tip", "thermionic_cathode", "mini_condenser", "condenser_lens_1", "condenser_lens_2",
+            "condenser_lens_3", "projector_lens_1", "projector_lens_2"})
         # Only modeled optical stops receive adjustable opening markers.
         is_aperture = (
             "aperture" in part.key
@@ -4044,13 +3970,10 @@ class VisualizationWorkspace(QWidget):
                 width=2.6 if inserted else 1.6,
                 style=line_style,
             ),
-            label=label,
-            labelOpts={
-                "position": 0.94,
-                "color": colour,
-                "rotateAxis": (1, 0),
-            },
+            label="Specimen",
+            labelOpts=label_options(colour),
         )
+        tooltip = label + "\n" + tooltip
         line.setZValue(40)
         line.setToolTip(tooltip)
         self._register_ray_label(line.label)
@@ -4077,42 +4000,48 @@ class VisualizationWorkspace(QWidget):
 
     def _update_component_label_visibility(self, *_args) -> None:
         """Keep the full-column view legible and reveal labels while zooming."""
-        point_size = self._update_ray_label_fonts()
-        if not self._component_labels:
-            return
-        x_min, x_max = self.plot.getViewBox().viewRange()[0]
-        span = max(float(x_max - x_min), np.finfo(float).eps)
-        pixels_per_mm = max(self.plot.width(), 1) / span
-        priority_pixels = [
-            (z_mm - x_min) * pixels_per_mm
-            for _label, z_mm, is_priority in self._component_labels
-            if is_priority
-        ]
-        priority_clearance = max(32.0, 3.0 * point_size)
-        regular_spacing = max(38.0, 3.5 * point_size)
-        last_regular_pixel = -float("inf")
-        for label, z_mm, is_priority in sorted(
-            self._component_labels, key=lambda item: item[1]
-        ):
-            pixel = (z_mm - x_min) * pixels_per_mm
-            if is_priority:
-                label.setVisible(True)
+        self._update_ray_label_fonts()
+        view = self.plot.getViewBox()
+        legend = self.plot.plotItem.legend
+        if legend is not None:
+            legend.setVisible((view.width() > 1000 and view.height() > 380)
+                              or self.ray_plot_details_toggle.isChecked())
+        lo, hi = view.viewRange()[0]
+        overview = hi - lo > view.width()
+        entries = []
+        for label, z, priority in self._component_labels:
+            line = label.line
+            mechanical = getattr(line, "datum_role", "") == "mechanical_center"
+            if getattr(line, "datum_role", "") == "interaction_plane":
+                priority = False
+            if mechanical and not priority:
+                # Keep the mechanical detail available when inspecting a component.
+                line.setVisible(not overview)
+                line.datum_anchor.setVisible(not overview)
+            if overview and not priority and not hasattr(line, "recording_plane_key"):
+                label.setVisible(False)
                 continue
-            separated_from_priority = all(
-                abs(pixel - priority_pixel) >= priority_clearance
-                for priority_pixel in priority_pixels
-            )
-            visible = (
-                separated_from_priority
-                and pixel - last_regular_pixel >= regular_spacing
-            )
-            label.setVisible(visible)
-            if visible:
-                last_regular_pixel = pixel
+            entries.append((label, z, priority))
+        entries.extend((line.label, line.value(), True) for line in self.crossover_marker_items
+                       if isinstance(line, pg.InfiniteLine))
+        position_plane_labels(view, entries)
 
     def _add_crossover_markers(self, result) -> None:
         if not self.crossovers.isChecked():
             return
+        for index, z in enumerate(self._intermediate_images, 1):
+            line = pg.InfiniteLine(
+                pos=z, angle=90, movable=False,
+                pen=pg.mkPen("#4ade80", width=1.5, style=Qt.PenStyle.DashLine),
+                label=f"Image {index}", labelOpts=label_options("#86efac"),
+            )
+            tooltip = f"Specimen conjugate {index} at Z = {z:.6f} mm · first-order point image"
+            line.setToolTip(tooltip)
+            line.label.setToolTip(tooltip)
+            self._register_ray_label(line.label)
+            line.setZValue(16)
+            self.plot.addItem(line, ignoreBounds=True)
+            self.crossover_marker_items.append(line)
         records = self._all_crossovers(result)
         for index, record in enumerate(records):
             z_mm = float(record["z_mm"])
@@ -4126,12 +4055,8 @@ class VisualizationWorkspace(QWidget):
                     width=1.8,
                     style=Qt.PenStyle.DotLine,
                 ),
-                label=name,
-                labelOpts={
-                    "position": 0.08 + 0.07 * (index % 3),
-                    "color": "#ffc1d8",
-                    "rotateAxis": (1, 0),
-                },
+                label=f"Crossover {index + 1}",
+                labelOpts=label_options("#ffc1d8", bottom=True),
             )
             line.setZValue(15)
             radius_text = (
@@ -4233,7 +4158,7 @@ class VisualizationWorkspace(QWidget):
                 for record in self._all_crossovers(result)
             )
             layers.update(
-                self, ("crossovers",), signature,
+                self, ("crossovers",), (signature, self._intermediate_images),
                 lambda: self._add_crossover_markers(result),
             )
         layers.finish(self)
@@ -4422,7 +4347,7 @@ class VisualizationWorkspace(QWidget):
             self.plot.clear()  # Remove the initial waiting notice, once only.
             self._set_ray_axis_label("left", "Projected displacement")
             self._style_ray_axes()
-            self._style_ray_legend(self.plot.addLegend(offset=(10, 10)))
+            self._style_ray_legend(self.plot.addLegend(offset=(8, -8)))
             for label, colour, width in (
                 ("Aperture", "#ffb000", 2.0),
                 ("Deflector U/L", "#2cffad", 2.0),
@@ -4439,6 +4364,7 @@ class VisualizationWorkspace(QWidget):
         simulation = result.simulation
         downstream, _display_status = downstream_display_branches(result)
         bundles = (simulation.incident, *downstream)
+        self._prepare_ray_view(result, bundles)
         if _display_status == "Specimen exit":
             # Publication can replace the optical reference between animation
             # ticks. Never carry its offsets into the first detailed frame.
@@ -4455,12 +4381,14 @@ class VisualizationWorkspace(QWidget):
                     if self.axial_cursor_item is not None else self._selected_z_mm)
         limits = self._axial_navigation_limits(cursor_z)
         if limits is not None:
-            self.axial_position.setRange(*limits)
+            with QSignalBlocker(self.axial_position):
+                self.axial_position.setRange(*limits)
             if self._selected_z_mm is not None:
                 # A worker may publish between cursor-drag events and release.
                 # Keep the displayed cursor position, not its last committed Z.
                 self._selected_z_mm = float(cursor_z)
-                self.axial_position.setValue(self._selected_z_mm)
+                with QSignalBlocker(self.axial_position):
+                    self.axial_position.setValue(self._selected_z_mm)
                 if self.axial_cursor_item is None:
                     self._add_axial_position_cursor()
                 else:
@@ -4489,12 +4417,13 @@ class VisualizationWorkspace(QWidget):
         elif self.auto_zoom.isChecked() and self._focused_part is not None:
             self._apply_component_zoom(self._focused_part)
         else:
-            self.plot.getViewBox().autoRange()
-            self.plot.disableAutoRange()
-        self._update_component_label_visibility()
+            self._fit_ray_view()
         self._update_aperture_spans()
+        self._update_component_label_visibility()
         self._update_scale_notice()
-        self._crossover_count = len(self._all_crossovers(result))
+        crossovers = self._all_crossovers(result)
+        self._crossover_count = len(crossovers)
+        self._illumination_crossovers = sum(float(row["z_mm"]) <= self._specimen_z_mm for row in crossovers)
         self._wall_stop_count = self._column_wall_stop_count(display_simulation)
         self._update_projection_text()
         self._update_interaction_detail()
@@ -4548,6 +4477,10 @@ class VisualizationWorkspace(QWidget):
             getattr(self, name).clear()
         self.axial_cursor_item = None
         self._selected_z_mm = None
+        self._display_indices.clear()
+        self.navigation.setEnabled(False)
+        self.arrivals.setEnabled(False)
+        self.arrivals.setText("Specimen arrivals only")
         self._show_notice("Waiting for a calculated result")
         self.heading.setText("Electron ray paths — no calculated result")
         self.ray_source_status.setText("No calculated source")
@@ -4578,6 +4511,8 @@ class VisualizationWorkspace(QWidget):
         self.interactive_calculation.calculation_timing.text.setPlainText("No completed calculation.")
 
     def display_result(self, result, quality: str, *, calculation_scope=None) -> None:
+        self._projection_summary, self._intermediate_images = thin_projection_labels(
+            getattr(result, "state_snapshot", None))
         calculation_scope = calculation_scope or (getattr(result, "performance", None) or {}).get(
             "workflow", getattr(result, "workflow", "full"))
         # Explicit republication is also the invalidation boundary for callers

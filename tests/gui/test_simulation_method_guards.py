@@ -37,10 +37,12 @@ class MethodGuardTests(unittest.TestCase):
         for widget in (self.menu, self.bar, window.simulation_mode_label):
             self.addCleanup(widget.close)
         for name in ("_can_edit_lens_field_maps", "_refresh_simulation_mode", "_sync_illumination",
+                     "_editor_session",
                      "_refresh_ray_toolbar_context", "set_simulation_mode",
                      "_import_lens_field_map", "_clear_lens_field_map"):
             setattr(window, name, getattr(MainWindow, name).__get__(window))
         self.menu.mode_requested.connect(window.set_simulation_mode)
+        window._editor_sessions = {}
         self.bar.method_requested.connect(window.set_simulation_mode)
         window._refresh_simulation_mode()
 
@@ -86,7 +88,9 @@ class MethodGuardTests(unittest.TestCase):
             state.simulation_mode = "unified"
             state.round_lens_field_model = "copper_coil"
 
-        with patch("temsim.gui.main_window.select_optics_mode", select):
+        with patch("temsim.gui.main_window.select_optics_mode", select), patch(
+                "temsim.gui.main_window.default_state", return_value=SimpleNamespace(
+                    nanoprobe_range="normal", _resolved_assembly=window.assembly)):
             self.menu.mode_actions["coil"].trigger()
         self.assertEqual(calls, ["stop", "coil"])
         self.assertFalse(window._material_fields_active)

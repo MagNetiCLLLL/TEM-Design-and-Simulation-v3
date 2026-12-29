@@ -1,0 +1,54 @@
+{
+  "before": {
+    "column_wall": {
+      "rays": 504,
+      "current_na": 7382.8125,
+      "first_z_mm": 1676.6376093308193,
+      "last_z_mm": 1814.055247965891
+    },
+    "df": {
+      "rays": 384,
+      "current_na": 5625.0,
+      "first_z_mm": 2804.15,
+      "last_z_mm": 2804.15
+    },
+    "free_exit": {
+      "rays": 24,
+      "current_na": 351.5625,
+      "first_z_mm": 2987.1499999999996,
+      "last_z_mm": 2987.1499999999996
+    },
+    "haadf": {
+      "rays": 88,
+      "current_na": 1289.0625,
+      "first_z_mm": 2594.15,
+      "last_z_mm": 2594.15
+    },
+    "bf": {
+      "rays": 14,
+      "current_na": 205.078125,
+      "first_z_mm": 2874.15,
+      "last_z_mm": 2874.15
+    }
+  },
+  "after": {
+    "df": {
+      "rays": 246,
+      "current_na": 3603.515625,
+      "first_z_mm": 2804.15,
+      "last_z_mm": 2804.15
+    },
+    "bf": {
+      "rays": 572,
+      "current_na": 8378.90625,
+      "first_z_mm": 2874.15,
+      "last_z_mm": 2874.15
+    },
+    "free_exit": {
+      "rays": 196,
+      "current_na": 2871.09375,
+      "first_z_mm": 2987.1499999999996,
+      "last_z_mm": 2987.1499999999996
+    }
+  }
+}

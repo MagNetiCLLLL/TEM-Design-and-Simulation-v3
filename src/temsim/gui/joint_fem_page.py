@@ -12,7 +12,6 @@ import pyqtgraph as pg
 from PySide6.QtCore import QObject, QProcess, QRunnable, QSignalBlocker, Qt, QThreadPool, Signal, Slot, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
-    QCheckBox,
     QComboBox,
     QHBoxLayout,
     QLabel,
@@ -23,8 +22,10 @@ from PySide6.QtWidgets import (
 
 from temsim.branding import application_cache_root
 from temsim.fem import normal_default
+from temsim.gui.fem_beam_panel import FEMBeamPanel
 from temsim.gui.illumination_controls import DUAL_GAP_LABEL, TECNAI_LABEL
-from temsim.gui.projection_angle_controls import ProjectionAngleControls
+from temsim.gui.ray_plane_labels import position_plane_labels
+from temsim.gui.ray_view_controls import RayViewBar, beam_toggle, clicked_plane, fit_ray_plot, ray_heading, ray_splitter
 from temsim.gui.projector_controls import ProjectorBar
 from temsim.gui.projector_fields import image_stages
 from temsim.gui.transverse_projection import project_transverse_values, projection_axis_name
@@ -215,6 +216,7 @@ class JointFEMPage(QWidget):
         self._rebuild_destination = None
         self._trial = None
         self._trial_options = None
+        self._resume_illumination = None
         self._rebuild_log = ""
         self.process.readyReadStandardOutput.connect(self._read_rebuild_output)
         layout = QVBoxLayout(self)
@@ -283,40 +285,55 @@ class JointFEMPage(QWidget):
         self.probe_details.setWordWrap(True)
         self.probe_details.setTextInteractionFlags(Qt.TextSelectableByMouse)
         layout.addWidget(self.probe_details)
-        view_controls = QHBoxLayout()
-        self.projection_controls = ProjectionAngleControls()
-        view_controls.addWidget(self.projection_controls)
-        self.fit = QPushButton("Fit rays")
-        view_controls.addWidget(self.fit)
-        self.arrivals = QCheckBox("Specimen arrivals only")
+        column = QWidget()
+        ray_layout = QVBoxLayout(column)
+        ray_layout.setContentsMargins(0, 0, 0, 0)
+        ray_layout.setSpacing(3)
+        self.heading = ray_heading()
+        self.analysis_toggle = beam_toggle("femBeamAnalysis")
+        heading_row = QHBoxLayout()
+        heading_row.addWidget(self.heading, 1)
+        heading_row.addWidget(self.analysis_toggle)
+        ray_layout.addLayout(heading_row)
+        self.view_controls_scroll = bar = RayViewBar("femRay")
+        self.projection_controls = bar.angle
+        self.fit = bar.fit
+        self.arrivals = bar.arrivals
         self.arrivals.setChecked(True)
-        self.arrivals.setToolTip("Hide intercepted rays in the plot. Current and waists still use the full population.")
-        self.arrivals.toggled.connect(self._fit_rays)
-        view_controls.addWidget(self.arrivals)
-        view_controls.addStretch()
-        layout.addLayout(view_controls)
+        self.arrivals.toggled.connect(self._show_ray_groups)
+        self._crossovers = []
+        bar.references.toggled.connect(self._show_markers)
+        bar.crossovers.toggled.connect(self._show_markers)
+        ray_layout.addWidget(bar)
+        self.beam_panel = FEMBeamPanel()
+        self.navigation = self.beam_panel.navigation
+        ray_layout.addWidget(self.navigation, 0, Qt.AlignRight)
         self.plot = pg.PlotWidget(background="#050816")
         self.plot.setObjectName("femRayPlot")
-        self.plot.setLabel("bottom", "Axial distance from emitting tip", units="mm")
+        self.plot.setLabel("bottom", "Axial position", units="mm")
+        self.plot.getAxis("left").setWidth(90)
         self.plot.setLabel("left", "X", units="mm")
         for axis in ("left", "bottom"):
             self.plot.getAxis(axis).enableAutoSIPrefix(False)
         self.plot.showGrid(x=True, y=True, alpha=0.18)
         self.plot.addLegend(offset=(8, -8))
         self._curves = {}
-        layout.addWidget(self.plot, 3)
-        self.incident_plot = pg.PlotWidget(background="#050816")
-        self.incident_plot.setObjectName("femIncidentDetail")
-        self.incident_plot.setLabel("bottom", "Axial distance from emitting tip", units="mm")
-        for axis in ("left", "bottom"):
-            self.incident_plot.getAxis(axis).enableAutoSIPrefix(False)
-        self.incident_plot.showGrid(x=True, y=True, alpha=.18)
-        self._detail = {}
-        layout.addWidget(self.incident_plot, 2)
+        ray_layout.addWidget(self.plot, 1)
+        self.ray_workspace_splitter = ray_splitter("femRaySplitter", column, self.beam_panel)
+        layout.addWidget(self.ray_workspace_splitter, 1)
+        self.analysis_toggle.toggled.connect(self.beam_panel.setVisible)
+        self.plane_cursor = pg.InfiniteLine(angle=90, movable=True, pen=pg.mkPen("#75e5fb", width=1.3))
+        self.plane_cursor.setZValue(20)
+        self.plane_cursor.setToolTip("Drag to inspect the transverse beam at this axial position")
+        self.plane_cursor.sigDragged.connect(lambda line: self.beam_panel.select_z(line.value()))
+        self.beam_panel.z_changed.connect(self.plane_cursor.setValue)
+        self.plot.scene().sigMouseClicked.connect(self._inspect_plane)
+        self.plot.getViewBox().sigResized.connect(self._position_plane_labels)
+        self.plot.getViewBox().sigXRangeChanged.connect(self._position_plane_labels)
         self.projection_controls.angle_changed.connect(self._project_rays)
-        self.projection_controls.angle_changed.connect(self._fit_rays)
+        self.projection_controls.angle_changed.connect(self.beam_panel.set_angle)
         self.fit.clicked.connect(self._fit_rays)
-        self.working_point.currentIndexChanged.connect(self.start)
+        self.working_point.currentIndexChanged.connect(self._reference_changed)
         self._clear_rays()
         self._set_job_controls(True)
 
@@ -334,18 +351,24 @@ class JointFEMPage(QWidget):
         self.result = self.ray_paths = None
         self.probe_details.clear()
         self.plot.clear()
-        self.plot.setTitle(None)
-        self.incident_plot.clear()
-        self.incident_plot.hide()
-        self._detail.clear()
+        self._crossovers.clear()
+        self.heading.setText("Electron ray paths — waiting for FEM trajectories")
+        self.beam_panel.clear()
         self._curves.clear()
         self.arrivals.setEnabled(False)
         self.fit.setEnabled(False)
         self.projection_controls.setEnabled(False)
 
+    def _inspect_plane(self, event):
+        z = clicked_plane(self.plot, event)
+        if self._curves and z is not None:
+            self.beam_panel.select_z(z)
+            event.accept()
+
     def _project_rays(self, angle):
+        # Only the projection changes. Leave both axes at the user's chosen zoom.
+        self.plot.disableAutoRange()
         self.plot.setLabel("left", projection_axis_name(angle), units="mm")
-        self.incident_plot.setLabel("left", projection_axis_name(angle), units="µm")
         if self.ray_paths is None:
             return
         for group, curve in self._curves.items():
@@ -356,10 +379,16 @@ class JointFEMPage(QWidget):
             y = np.pad(projected, ((0, 0), (0, 1)), constant_values=np.nan).ravel()
             z = np.tile(np.append(paths.z_mm, np.nan), len(xy))
             curve.setData(z, y, connect="finite")
-            if group in self._detail:
-                self._detail[group].setData(z, y * 1000., connect="finite")
 
-    def _fit_rays(self):
+    def _show_markers(self):
+        for item in self.plot.plotItem.items:
+            if item in self._crossovers:
+                item.setVisible(self.view_controls_scroll.crossovers.isChecked())
+            elif isinstance(item, pg.InfiniteLine) and item is not self.plane_cursor:
+                item.setVisible(self.view_controls_scroll.references.isChecked())
+        self._position_plane_labels()
+
+    def _show_ray_groups(self):
         selected = self.arrivals.isChecked() and 3 in self._curves
         legend = self.plot.plotItem.legend
         legend.clear()
@@ -367,17 +396,10 @@ class JointFEMPage(QWidget):
             curve.setVisible(not selected or group >= 3)
             if curve.isVisible():
                 legend.addItem(curve, self._RAY_GROUPS[group][0])
-            if group in self._detail:
-                self._detail[group].setVisible(curve.isVisible())
-        for plot, curves in ((self.plot, self._curves), (self.incident_plot, self._detail)):
-            visible = [curve for curve in curves.values() if curve.isVisible()]
-            if visible:
-                view = plot.getViewBox()
-                view.autoRange(items=visible, padding=.04)
-                # Reserve a header above the traces for the component labels.
-                lo, hi = view.viewRange()[1]
-                headroom = max(.24, min(.60, 40. / max(view.height(), 1.)))
-                view.setYRange(lo, hi + headroom * (hi - lo), padding=0.)
+
+    def _fit_rays(self):
+        self._show_ray_groups()
+        fit_ray_plot(self.plot, self._curves.values())
 
     def _overlay(self, projection):
         self.projection = projection
@@ -388,66 +410,57 @@ class JointFEMPage(QWidget):
         from temsim.fem.ray_paths import incident_lens_markers
 
         self.plot.clear()
-        self.incident_plot.clear()
-        self.incident_plot.hide()
+        self._crossovers.clear()
         self._curves = {}
-        self._detail = {}
+        self.beam_panel.set_data(self.ray_paths, self.projection, self.result, self.output,
+                                 projection_directory=self.projector.output if self.projection else None)
         full = self.projector.mode.currentData() is not None
         tip = abs(self.ray_paths.z_mm[0]) < 1.e-9
         if full and (not tip or self.projection is None):
             self.fit.setEnabled(False)
             self.arrivals.setEnabled(False)
             self.projection_controls.setEnabled(False)
-            self.plot.setTitle("Ray diagram requires a calibrated projection" if tip else
+            self.heading.setText("Ray diagram requires a calibrated projection" if tip else
                                "Gun trajectories unavailable · Retrace to display the full ray diagram")
             return
-        if full:
-            self.incident_plot.show()
-            self.incident_plot.setTitle("Illumination detail · independent transverse scale", color="#94bbe7")
-        else:
-            self.plot.setTitle("Illumination only" if tip else "Column only · no recorded gun trajectories")
+        if not full:
+            self.heading.setText("Illumination only" if tip else "Column only · no recorded gun trajectories")
         for group, (_, colour) in enumerate(self._RAY_GROUPS):
             if group > 3 and self.projection is None:
                 continue
             paths = self.ray_paths if group <= 3 else self.projection[1]
             if np.any(paths.groups == group):
                 self._curves[group] = self.plot.plot(pen=pg.mkPen(colour, width=1), antialias=True)
-                if full and group <= 3:
-                    self._detail[group] = self.incident_plot.plot(pen=pg.mkPen(colour, width=1), antialias=True)
         self._project_rays(self.projection_controls.angle_deg)
         markers = [(z, name) for z, name in incident_lens_markers(self.profile, self.result)
                    if z >= self.ray_paths.z_mm[0]]
         markers.append((self.result["sample_z_mm"], "OL · specimen"))
-        detail = list(markers)
-        column = self.incident_plot if full else self.plot
         if "illumination" in self.result:
             from temsim.fem.illumination import MODE_REPORT
             request = load_profile(input_file(self.profile, "electrodes"))["request"]
             for ring in request["rings"]:
                 if ring["key"] in ("condenser_aperture_2", "condenser_aperture_3"):
-                    detail.append((ring["stop_m"]*1000., f"C{ring['key'][-1]} aperture"))
+                    markers.append((ring["stop_m"]*1000., f"C{ring['key'][-1]} aperture"))
             report = self.result[MODE_REPORT[self.illumination_mode]]
             for row in report["intervals"].values():
                 for waist in row["waist_z_mm"]:
                     marker = pg.InfiniteLine(pos=waist, angle=90, movable=False,
                                              pen=pg.mkPen("#34d399", style=Qt.PenStyle.DashLine))
+                    self._crossovers.append(marker)
                     marker.setToolTip(f"Weighted waist at {waist:.3f} mm")
-                    column.addItem(marker, ignoreBounds=True)
-        self._mark_planes(column, sorted(detail))
+                    self.plot.addItem(marker, ignoreBounds=True)
         if self.projection:
             data, _ = self.projection
             geometry = data["geometry"]
             peaks = data["field"]["peak_z_mm"]
-            markers = [(z, label) for z, label in markers
-                       if label in ("Tip", "Gun exit", "C1", "C2", "C3", "ADL", "OL · specimen")]
             markers.extend((peaks[k], k) for k in ("DL", "IL", "P1", "P2"))
             markers.append((geometry["planes_mm"]["projection_chamber_dpa_aperture"], "DPA"))
             receiver = {"flu_screen": "Fluorescent screen", "camera": "Camera", "haadf": "HAADF"}[geometry["detector"]]
             markers.append((geometry["detector_z_mm"], "Screen" if geometry["detector"] == "flu_screen" else receiver))
-            self._mark_planes(self.plot, markers)
             for i, waist in enumerate(data.get("post_crossovers", {}).get("waists", ()), 1):
                 marker = pg.ScatterPlotItem([waist["z_mm"]], [0.], symbol="d", size=11,
                                             brush="#69f1ff", pen=pg.mkPen("#0e5366", width=1.2))
+                self._crossovers.append(marker)
                 marker.setToolTip(f"Post-specimen RMS crossover {i} at {waist['z_mm']:.3f} mm from tip\n"
                                   f"{waist['from_specimen_mm']:.3f} mm downstream of specimen")
                 self.plot.addItem(marker, ignoreBounds=True)
@@ -477,27 +490,33 @@ class JointFEMPage(QWidget):
                                   "Thin multipole transfer model")
                 self.plot.addItem(marker, ignoreBounds=True)
             planes = data["calibration"].get("intermediate_planes", {})
-            previous = -np.inf
-            bottom = .04
             for i, plane in enumerate(planes.get("images", ()), 1):
                 z = plane["z_mm"]
-                bottom = .145 if z-previous < 150. and bottom == .04 else .04
-                previous = z
                 marker = pg.InfiniteLine(pos=z, angle=90, movable=False, label=f"Image {i}",
                                          pen=pg.mkPen("#fbbf24", style=Qt.PenStyle.DashLine),
-                                         labelOpts={"position": bottom, "color": "#fbbf24",
+                                         labelOpts={"position": .04, "color": "#fbbf24",
                                                     "fill": pg.mkBrush(5, 8, 22, 185),
                                                     "anchors": [(.5, 1)]*2})
                 marker.setToolTip(f"Paraxial specimen image {i} (B = 0) at {z:.4f} mm\n"
                                   f"Cumulative |A| = {abs(plane['a']):,.5g} ×")
                 self.plot.addItem(marker, ignoreBounds=True)
-            self.plot.setTitle(f"Ray diagram · emitting tip to {receiver} at {geometry['detector_z_mm']:,.2f} mm · "
-                               f"{len(self.projection[1].source_ids)} matched rays · open beam without specimen scattering",
-                               color="#cbd5e1")
+            self.heading.setText(f"Electron ray paths — Tip → {receiver} · {geometry['detector_z_mm']:,.2f} mm · "
+                                 f"{len(self.projection[1].source_ids)} matched rays · open beam")
+        self._mark_planes(self.plot, sorted(markers))
+        end = self.projection[1].z_mm[-1] if self.projection else self.ray_paths.z_mm[-1]
+        self.plane_cursor.setBounds((self.ray_paths.z_mm[0], end))
+        self.plane_cursor.setValue(self.beam_panel.z_spin.value())
+        self.plot.addItem(self.plane_cursor, ignoreBounds=True)
         self.fit.setEnabled(True)
         self.arrivals.setEnabled(3 in self._curves)
         self.projection_controls.setEnabled(True)
         self._fit_rays()
+        self._show_markers()
+
+    def _position_plane_labels(self):
+        entries = ((item.label, item.value(), True) for item in self.plot.plotItem.items
+                   if isinstance(item, pg.InfiniteLine) and getattr(item, "label", None) is not None)
+        position_plane_labels(self.plot.getViewBox(), entries)
 
     def _mark_image_corrector(self, stage):
         """Keep the transfer lens and hexapole labels distinct on the full tip-to-receiver view."""
@@ -524,7 +543,7 @@ class JointFEMPage(QWidget):
             anchor = 0 if index <= 1 else 1 if index == len(markers)-1 else .5
             marker = pg.InfiniteLine(pos=z, angle=90, movable=False, label=label,
                                      pen=pg.mkPen("#64748b", style=Qt.PenStyle.DotLine),
-                                     labelOpts={"position": .995 if index % 2 == 0 else .89,
+                                     labelOpts={"position": .995 - .065 * (index % 3),
                                                 "fill": pg.mkBrush(5, 8, 22, 185), "color": "#cbd5e1",
                                                 "anchors": [(anchor, 0)]*2})
             marker.setToolTip(f"{label}   {z:.4f} mm")
@@ -636,7 +655,13 @@ class JointFEMPage(QWidget):
         self.edit_geometry.setEnabled(ready)
         self.working_point.setEnabled(enabled)
 
+    def _reference_changed(self):
+        # An explicit selection supersedes even a still-loading session.
+        self._resume_illumination = None
+        self.start()
+
     def _restore(self):
+        self._resume_illumination = None
         if normal_default.is_reference_profile(self.total_field_manifest) and self.working_point.currentIndex():
             self.working_point.setCurrentIndex(0)
         else:
@@ -712,17 +737,19 @@ class JointFEMPage(QWidget):
             self._set_status(message)
             return
         try:
-            if self._preset():
-                self._trial_options = self._preset()
-                self.retrace.setText(f"Retrace {normal_default.COUNT:,} particles")
+            if self._resume_illumination or self._preset():
+                self._trial_options = self._resume_illumination or self._preset()
+                self._resume_illumination = None
+                self.retrace.setText(f"Retrace {normal_default.COUNT:,} particles"
+                                     if self._trial_options == self._preset() else "Retrace trial")
                 self._run_illumination(*self._trial_options)
                 return
             output, result, tracks, is_replay, probe_details = payload
             self._clear_rays()
+            self.output = output
             self.result, self.ray_paths = result, tracks
             self._draw_rays()
             self.probe_details.setText(probe_details)
-            self.output = output
             if is_replay:
                 self._replays[self.total_field_manifest] = output
             source = "Retraced" if is_replay else "Saved trace"
@@ -748,7 +775,8 @@ class JointFEMPage(QWidget):
 
     @property
     def illumination_mode(self):
-        return (self.result or {}).get("illumination", {}).get("mode", "nano_probe")
+        pending = self._resume_illumination or self._trial_options
+        return (self.result or {}).get("illumination", {}).get("mode", pending[0] if pending else "nano_probe")
 
     @property
     def trial_directory(self):
@@ -871,6 +899,7 @@ class JointFEMPage(QWidget):
             f"Gun {report['gun_crossovers']['status']} · Column {column['status']} ({waists} crossovers) · "
             "Green dashed lines mark measured waists.")
         self._clear_rays()
+        self.output = directory
         self.result, self.ray_paths = report, paths
         self._draw_rays()
         self._trial_options = mode, options
@@ -879,7 +908,6 @@ class JointFEMPage(QWidget):
             # combo. Reflect only a completed trial, without launching it twice.
             with QSignalBlocker(self.working_point):
                 self.working_point.setCurrentIndex(0 if dual else self.working_point.findData(normal_default.DESIGN))
-        self.output = directory
         self.probe_details.setText(details)
         self.open_folder.setEnabled(True)
         self.retrace.setText(f"Retrace {report['emitted']:,} particles" if default else "Retrace trial")
@@ -993,6 +1021,9 @@ class JointFEMPage(QWidget):
         self._cancel_load()
         self._close_probe()
         self.projector.reset()
+        # Keep the method's last applied options across editor visits, never its trajectories.
+        if self._trial_options is not None:
+            self._resume_illumination = self._trial_options
         self._rebuild_destination = None
         self._trial = None
         return True

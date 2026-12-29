@@ -103,8 +103,13 @@ def normalise_profiles(profiles):
     output = {}
     for key, row in profiles.items():
         validate_mode(key)
-        if not isinstance(row, dict) or set(row) - {*MODEL_SETTINGS, "lens_excitation", "steering"}:
+        if not isinstance(row, dict) or set(row) - {*MODEL_SETTINGS, "lens_excitation", "steering", "optical_controls"}:
             raise ValueError("Simulation mode profile contains unsupported settings")
+        if "optical_controls" in row:
+            from temsim.editable_controls import validate_controls
+            if key not in ("ideal_thin", "unified"):
+                raise ValueError("Optical controls require Thin Lens or Ideal Coil")
+            validate_controls(row["optical_controls"])
         if "steering" in row:
             from temsim.editable_steering import validate_steering
             if key not in ("ideal_thin", "unified"):
@@ -185,14 +190,17 @@ def linear_mode_issues(state, descriptors=None):
     return tuple(issues)
 
 
-def switch_mode(state, target):
+def switch_mode(state, target, *, model_defaults=None):
     """Switch atomically without solving, changing geometry or clearing result caches."""
     target, current = validate_mode(target), mode_key(state)
     if target == current:
         return False
     profiles = normalise_profiles(getattr(state, "simulation_mode_profiles", {}))
     outgoing = capture_mode_settings(state)
-    incoming = deepcopy(profiles.get(target, outgoing))
+    if model_defaults is None:
+        incoming = deepcopy(profiles.get(target, outgoing))
+    else:
+        incoming = deepcopy({**model_defaults, **profiles.get(target, {})})
     from temsim.round_lens_models import validate_round_lens_selection
     validate_round_lens_selection(incoming.get("round_lens_field_model", getattr(state, "round_lens_field_model", "gaussian")),
                                   incoming.get("gaussian_geometry_coupling", getattr(state, "gaussian_geometry_coupling", "fixed_calibration")), target)
@@ -217,7 +225,7 @@ def switch_mode(state, target):
     state.simulation_mode_profiles = profiles
     state.simulation_mode = target
     state._simulation_mode_maps = maps
-    state._lens_field_map_bindings = dict(maps.get(target, maps[current]))
+    state._lens_field_map_bindings = dict(maps.get(target, maps[current] if model_defaults is None else {}))
     # These adapters hold live objects; immutable unit-field/result caches remain.
     state._runtime_lens_field_provider_cache = {}
     return True

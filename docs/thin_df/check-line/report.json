@@ -1,0 +1,690 @@
+{
+  "scan": {
+    "source_sha256": "08b644f785be00e66d884324d605b9dc7b0504041bd1db7740fd78ce52260b34",
+    "cif_sha256": "b41985a5ec1dd921dca85da25b32076a2b8181beea224fede741ca2d973c7ad6",
+    "model": "Thin Lens Normal, elastic static Si [110], no frozen phonons or inelastic losses",
+    "abtem": "1.0.10",
+    "pitch_nm": 0.00475,
+    "pixels": 448,
+    "samples": 25,
+    "dwell_us": 1.0,
+    "shot_seed": 4722,
+    "thickness_nm": 4.999999873689376,
+    "origin_xy_nm": [
+      -0.6400021133947293,
+      -0.6299975146615775
+    ],
+    "registration": {
+      "method": "vacuum-peak-v1",
+      "pitch_nm": 0.00475,
+      "sampled_peak_before_xy_nm": [
+        0.0,
+        0.0
+      ],
+      "peak_before_xy_nm": [
+        -3.0849602811144903e-07,
+        3.7176674778294226e-07
+      ],
+      "applied_shift_xy_nm": [
+        3.0849602811144903e-07,
+        -3.7176674778294226e-07
+      ],
+      "peak_after_xy_nm": [
+        -3.071319625291835e-10,
+        4.4705149093715587e-10
+      ]
+    },
+    "voltage_kv": 300.0,
+    "sample_current_uA": 14.853515625,
+    "source_current_uA": 15.0,
+    "specimen_z_mm": 1599.2,
+    "modes": [
+      {
+        "file": "mode-0.npz",
+        "sha256": "fe324a242dbf5e7656aee6d302071df4409983f600cb0fc49c0ecd672c19d1ea",
+        "energy_ev": 300000.1539606005,
+        "bins": 69729,
+        "current_uA": 4.951171875,
+        "abtem_check_l1": 3.0307010544140277e-15
+      },
+      {
+        "file": "mode-1.npz",
+        "sha256": "7381fa0e5b2a0ed1971ab436c1cbecfaec53728c4ef286f033f0a78c8ef74243",
+        "energy_ev": 300000.29901636555,
+        "bins": 69729,
+        "current_uA": 4.951171875,
+        "abtem_check_l1": 3.322186245749005e-15
+      },
+      {
+        "file": "mode-2.npz",
+        "sha256": "cd584b153d943fcb0c5cd2782abc9d94f40980284287297d1278f263c82e3bed",
+        "energy_ev": 300000.43231553707,
+        "bins": 69729,
+        "current_uA": 4.951171875,
+        "abtem_check_l1": 3.3946071459397147e-15
+      }
+    ],
+    "probe": {
+      "schema": "fem-pupil-diffraction-v1",
+      "sample_pA": 14853515.625,
+      "pixels": 448,
+      "pitch_nm": 0.004750000000000032,
+      "modes": 3,
+      "representative_mode": 0,
+      "representative_energy_eV": 300000.1539606005,
+      "mode_diagnostics": [
+        {
+          "mode_id": 0,
+          "current_uA": 4.951171875,
+          "energy_eV": 300000.1539606005,
+          "wavelength_nm": 0.0019687482798255006,
+          "span_eV": 0.2246524882502854,
+          "rays": 338,
+          "effective_rays": 338.0,
+          "occupied_sectors_of_12": 12,
+          "sampled_edge_mrad": 26.334892803783394,
+          "center_inv_nm": [
+            -4.956545580220294e-09,
+            -4.879057595441604e-09
+          ],
+          "radius_inv_nm": 13.374919073106513,
+          "kde_sigma_inv_nm": 2.5338158620480633,
+          "max_phase_step_rad": 0.07961611437873595,
+          "phase_order": 4,
+          "condition": 9.899268516817331,
+          "scalar_powers_xy": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          "scalar_coefficients_nm": [
+            1.1118548327595249e-06,
+            -1.3092833034203935e-06,
+            0.01640369181941252,
+            8.239408119448748e-05,
+            0.017269791414331007,
+            -2.1129811733330423e-07,
+            3.2539204112188653e-07,
+            -3.561071254225614e-07,
+            2.822088307348387e-07,
+            -0.0013994673237470922,
+            0.0015457058904775937,
+            -0.007927327618359792,
+            -0.000458478293922904,
+            -0.0032291202203041697
+          ],
+          "residual_rms_nm": 0.003636226991445563,
+          "holdout_rms_nm": 0.004033976739830375,
+          "holdout_vector_rms_nm": 0.004088241123311695,
+          "holdout_count": 67
+        },
+        {
+          "mode_id": 1,
+          "current_uA": 4.951171875,
+          "energy_eV": 300000.29901636555,
+          "wavelength_nm": 0.001968747695852038,
+          "span_eV": 0.11107229365734383,
+          "rays": 338,
+          "effective_rays": 338.0,
+          "occupied_sectors_of_12": 12,
+          "sampled_edge_mrad": 34.916801600778925,
+          "center_inv_nm": [
+            -9.625166092104563e-09,
+            -9.474807244336246e-09
+          ],
+          "radius_inv_nm": 17.73193543869044,
+          "kde_sigma_inv_nm": 3.3592322341379606,
+          "max_phase_step_rad": 0.03100820152376693,
+          "phase_order": 4,
+          "condition": 7.104830421985767,
+          "scalar_powers_xy": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          "scalar_coefficients_nm": [
+            -1.8200957542734725e-08,
+            2.739384904380462e-08,
+            0.004684298205338517,
+            0.00010488212318737064,
+            0.005016094937839737,
+            -1.1565579545151236e-08,
+            4.805082940226105e-08,
+            -4.2152360954645805e-08,
+            -2.6550976611842236e-09,
+            0.00013361153733861022,
+            -0.0006771568556993115,
+            -6.325221327439888e-05,
+            0.0017068868436316237,
+            -8.087470395877128e-05
+          ],
+          "residual_rms_nm": 0.0036653101936603622,
+          "holdout_rms_nm": 0.0038267405834265227,
+          "holdout_vector_rms_nm": 0.003804062938622664,
+          "holdout_count": 67
+        },
+        {
+          "mode_id": 2,
+          "current_uA": 4.951171875,
+          "energy_eV": 300000.43231553707,
+          "wavelength_nm": 0.001968747159209281,
+          "span_eV": 0.3011440950795077,
+          "rays": 338,
+          "effective_rays": 338.0,
+          "occupied_sectors_of_12": 12,
+          "sampled_edge_mrad": 37.174013623021295,
+          "center_inv_nm": [
+            -1.3914821801741525e-08,
+            -1.3697092671877128e-08
+          ],
+          "radius_inv_nm": 18.877717334433495,
+          "kde_sigma_inv_nm": 3.5762952553056055,
+          "max_phase_step_rad": 0.0879958191551693,
+          "phase_order": 4,
+          "condition": 8.410502580579848,
+          "scalar_powers_xy": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          "scalar_coefficients_nm": [
+            -9.648781686731268e-07,
+            1.113831083520176e-06,
+            -0.009679250711936142,
+            0.0003711297343142207,
+            -0.009480786947861905,
+            -3.985621480886653e-08,
+            4.086288111546099e-09,
+            -1.1391433691484884e-08,
+            9.637770514905049e-08,
+            -0.001953309107901597,
+            -0.0026189983742827424,
+            -0.003399866943213377,
+            -0.00025443391153921383,
+            -0.002916151354275325
+          ],
+          "residual_rms_nm": 0.008613792665944378,
+          "holdout_rms_nm": 0.008629984150690375,
+          "holdout_vector_rms_nm": 0.008628479370202674,
+          "holdout_count": 67
+        }
+      ],
+      "warnings": [
+        "Pupil support inferred from sampled directions. The physical aperture edge is unverified."
+      ],
+      "reliable": false,
+      "centroid_xy_nm": [
+        -1.1830571051698836e-05,
+        -1.1923139903453987e-05
+      ],
+      "peak_xy_nm": [
+        0.0,
+        0.0
+      ],
+      "boundary_fraction": 0.0003380593550191824,
+      "d50_nm": 0.03741704670624434,
+      "d80_nm": 0.060364615690367884,
+      "d95_nm": 0.10492664096330014,
+      "fwhm_nm": 0.03489284191427615,
+      "fwhm_min_nm": 0.03449805869742268,
+      "fwhm_max_nm": 0.0353247137124353,
+      "fwhm_x_nm": 0.034801479793306875,
+      "fwhm_y_nm": 0.03496806578387751,
+      "alpha50_mrad": 15.398400646155883,
+      "alpha95_mrad": 32.38637993925074,
+      "alpha99_mrad": 35.70737812175637,
+      "angular_axis_xyz": [
+        -1.753310170905681e-11,
+        -1.716282195338873e-11,
+        1.0
+      ],
+      "spectral_edge_mrad": 37.165115541948154,
+      "origin_xy_nm": [
+        -0.6400021133947293,
+        -0.6299975146615775
+      ],
+      "rays": 1014,
+      "effective_rays": 1014.0,
+      "include_residuals": true,
+      "gauge": "Local uniform Bz, symmetric gauge about the optical axis",
+      "axial_field_T": 0.0,
+      "pupil_edge_mrad": null,
+      "sampled_edge_mrad": 37.174013623021295,
+      "edge_definition": "Largest sampled radius about each mode's current centroid"
+    },
+    "rows": 1,
+    "projection": "finite",
+    "half_pair_nm": 0.068046279625,
+    "step_nm": 0.011341046604166667,
+    "slice_count": 52
+  },
+  "frame_us": 25.0,
+  "scan_axes": "x = [001], y = [1 -1 0]. Arrays indexed [y,x]. Zero is the vacuum peak.",
+  "column_pair_distance_pm": 136.09255925,
+  "pupil": "Phase order 4 from transmitted Thin Lens rays, current-weighted residual shifts.",
+  "model": "Point exit at the incident centroid. Thin transport of intensity on the angular grid.",
+  "dose": "Poisson counts per elastic exit bin. Unresolved is the numerical flux deficit.",
+  "accounting": "First hit only. Incident and df_plane are inclusive diagnostics, never added to stops.",
+  "test": "Raw [001] row at y=0. Two local extrema within one pixel of the CIF sites and each nominal site at least 5 Poisson standard errors from the midpoint, same polarity.",
+  "detectors": {
+    "haadf": {
+      "inserted": true,
+      "z_mm": 2594.15,
+      "inner_diameter_mm": 4.0,
+      "outer_width_mm": 22.0,
+      "geometry": "annulus"
+    },
+    "flu_screen": {
+      "inserted": false,
+      "z_mm": 2714.15,
+      "inner_diameter_mm": 0.0,
+      "outer_width_mm": 80.0,
+      "geometry": "disk"
+    },
+    "df": {
+      "inserted": true,
+      "z_mm": 2804.15,
+      "inner_diameter_mm": 2.0,
+      "outer_width_mm": 14.0,
+      "geometry": "annulus"
+    },
+    "bf": {
+      "inserted": true,
+      "z_mm": 2874.15,
+      "inner_diameter_mm": 0.0,
+      "outer_width_mm": 1.5,
+      "geometry": "disk"
+    },
+    "camera": {
+      "inserted": false,
+      "z_mm": 2986.6499999999996,
+      "inner_diameter_mm": 0.0,
+      "outer_width_mm": 57.344,
+      "geometry": "square"
+    }
+  },
+  "silicon": {
+    "counts": {
+      "free_exit": 407312757,
+      "bf": 1284056352,
+      "df": 616366141,
+      "haadf": 8644015,
+      "projection_chamber_dpa_aperture": 9075,
+      "unresolved": 1304112,
+      "incident": 2317692452,
+      "df_plane": 2307735250,
+      "flu_screen": 0,
+      "camera": 0,
+      "column_wall": 0
+    },
+    "mean_current_uA": {
+      "free_exit": 2.6103479279820796,
+      "bf": 8.229140335654716,
+      "df": 3.9501097163957968,
+      "haadf": 0.05539695542778203,
+      "projection_chamber_dpa_aperture": 5.81590118142e-05,
+      "unresolved": 0.008357671098076032,
+      "incident": 14.853410765570265,
+      "df_plane": 14.789597980032593,
+      "flu_screen": 0.0,
+      "camera": 0.0,
+      "column_wall": 0.0
+    },
+    "lines": {
+      "df": {
+        "site_counts": [
+          14225183,
+          14277869
+        ],
+        "midpoint": 30453685,
+        "brighter_by_sigma": [
+          -2427.8807560219293,
+          -2418.5730270896765
+        ],
+        "nominal_distance_pm": 136.09255925,
+        "bright": {
+          "resolved": false,
+          "contrast": -0.5328912412405921,
+          "extrema_pm": null,
+          "separation_pm": null
+        },
+        "dark": {
+          "resolved": true,
+          "contrast": 0.5311612043008916,
+          "extrema_pm": [
+            -68.046279625,
+            68.046279625
+          ],
+          "separation_pm": 136.09255925
+        }
+      },
+      "bf": {
+        "site_counts": [
+          70662521,
+          71307580
+        ],
+        "midpoint": 41107840,
+        "brighter_by_sigma": [
+          2795.522224810659,
+          2848.3297126530756
+        ],
+        "nominal_distance_pm": 136.09255925,
+        "bright": {
+          "resolved": true,
+          "contrast": 0.4182511546679746,
+          "extrema_pm": [
+            -68.046279625,
+            68.046279625
+          ],
+          "separation_pm": 136.09255925
+        },
+        "dark": {
+          "resolved": false,
+          "contrast": -0.42351374145637816,
+          "extrema_pm": null,
+          "separation_pm": null
+        }
+      },
+      "haadf": {
+        "site_counts": [
+          789409,
+          770066
+        ],
+        "midpoint": 147310,
+        "brighter_by_sigma": [
+          663.4333953314898,
+          650.1959102134487
+        ],
+        "nominal_distance_pm": 136.09255925,
+        "bright": {
+          "resolved": true,
+          "contrast": 0.8087047084275893,
+          "extrema_pm": [
+            -68.046279625,
+            68.046279625
+          ],
+          "separation_pm": 136.09255925
+        },
+        "dark": {
+          "resolved": false,
+          "contrast": -0.8133920439214652,
+          "extrema_pm": null,
+          "separation_pm": null
+        }
+      }
+    }
+  },
+  "blank": {
+    "counts": {
+      "free_exit": 437175824,
+      "bf": 1119424940,
+      "df": 761046009,
+      "haadf": 0,
+      "projection_chamber_dpa_aperture": 0,
+      "unresolved": 0,
+      "incident": 2317646773,
+      "df_plane": 2317646773,
+      "flu_screen": 0,
+      "camera": 0,
+      "column_wall": 0
+    },
+    "mean_current_uA": {
+      "free_exit": 2.8017315606499857,
+      "bf": 7.174065929539407,
+      "df": 4.877320532075014,
+      "haadf": 0.0,
+      "projection_chamber_dpa_aperture": 0.0,
+      "unresolved": 0.0,
+      "incident": 14.853118022264407,
+      "df_plane": 14.853118022264407,
+      "flu_screen": 0.0,
+      "camera": 0.0,
+      "column_wall": 0.0
+    },
+    "lines": {
+      "df": {
+        "site_counts": [
+          30441434,
+          30438880
+        ],
+        "midpoint": 30442068,
+        "brighter_by_sigma": [
+          -0.0812530075877747,
+          -0.40858047551644844
+        ],
+        "nominal_distance_pm": 136.09255925,
+        "bright": {
+          "resolved": false,
+          "contrast": -0.00010472350301562955,
+          "extrema_pm": [
+            -102.0694194375,
+            124.75151264583334
+          ],
+          "separation_pm": 226.82093208333333
+        },
+        "dark": {
+          "resolved": false,
+          "contrast": 2.0826443196960207e-05,
+          "extrema_pm": [
+            -90.72837283333334,
+            68.046279625
+          ],
+          "separation_pm": 158.77465245833332
+        }
+      },
+      "bf": {
+        "site_counts": [
+          44768045,
+          44770350
+        ],
+        "midpoint": 44787738,
+        "brighter_by_sigma": [
+          -2.0809663771464453,
+          -1.8373725548292543
+        ],
+        "nominal_distance_pm": 136.09255925,
+        "bright": {
+          "resolved": false,
+          "contrast": -0.00043969624007356655,
+          "extrema_pm": [
+            -102.0694194375,
+            22.682093208333335
+          ],
+          "separation_pm": 124.75151264583334
+        },
+        "dark": {
+          "resolved": false,
+          "contrast": 0.00038823126097593943,
+          "extrema_pm": [
+            -11.341046604166667,
+            68.046279625
+          ],
+          "separation_pm": 79.38732622916666
+        }
+      },
+      "haadf": {
+        "site_counts": [
+          0,
+          0
+        ],
+        "midpoint": 0,
+        "brighter_by_sigma": [
+          0.0,
+          0.0
+        ],
+        "nominal_distance_pm": 136.09255925,
+        "bright": {
+          "resolved": false,
+          "contrast": 0.0,
+          "extrema_pm": null,
+          "separation_pm": null
+        },
+        "dark": {
+          "resolved": false,
+          "contrast": -0.0,
+          "extrema_pm": null,
+          "separation_pm": null
+        }
+      }
+    }
+  }
+}

@@ -127,6 +127,11 @@ def select_optics_mode(state, mode):
         state.simulation_mode == "ideal_thin" or
         (state.simulation_mode == "unified" and state.round_lens_field_model == "copper_coil")
     ) else None
+    target = "ideal_thin" if mode == "thin" else "unified"
+    controls = model_defaults = None
+    if previous is not None and previous != target:
+        from temsim.editable_controls import exchange_controls
+        controls, model_defaults = exchange_controls(state, target)
     if mode == "thin":
         # Resolve these before switching, including currently disabled lenses.
         defaults = {lens.key: _initial_plane(lens, _lens(state, lens.key)[1]) for lens in state.lenses
@@ -135,7 +140,7 @@ def select_optics_mode(state, mode):
         if state.simulation_mode == "unified":
             set_gaussian_geometry_coupling(state, "fixed_calibration")
             set_round_lens_field_model(state, "gaussian")
-        switch_mode(state, "ideal_thin")
+        switch_mode(state, "ideal_thin", model_defaults=model_defaults)
         _switch_steering(state, previous)
         state.thin_lens_planes.update(defaults)
         from temsim.editable_auxiliary import initialize_thin_stations
@@ -145,11 +150,14 @@ def select_optics_mode(state, mode):
             from temsim.thin_working_points import apply_current_thin_working_point
             apply_current_thin_working_point(state)
     else:
-        switch_mode(state, "unified")
+        switch_mode(state, "unified", model_defaults=model_defaults)
         set_gaussian_geometry_coupling(state, "fixed_calibration")
         set_round_lens_field_model(state, "copper_coil")
         _switch_steering(state, previous)
         discard_imported_fem_currents(state)
+    if controls is not None:
+        state.simulation_mode_profiles[previous]["optical_controls"] = controls
+        state.simulation_mode_profiles.get(target, {}).pop("optical_controls", None)
     _reset_caches(state)
 
 

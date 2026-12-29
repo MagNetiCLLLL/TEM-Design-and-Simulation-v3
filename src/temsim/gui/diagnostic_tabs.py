@@ -4436,6 +4436,7 @@ class TransverseBeamView(QWidget):
         self._fit_coordinates = None
         self._projection_angle_deg = 0.0
         self._view_scale_initialized = False
+        self._manual_position_view = False
         self._view_change_guard = False
         self._view_ranges = (
             (-self.DEFAULT_HALF_RANGE_DISPLAY, self.DEFAULT_HALF_RANGE_DISPLAY),
@@ -4472,8 +4473,7 @@ class TransverseBeamView(QWidget):
         self.fit_beam = QPushButton("Fit beam")
         self.fit_beam.setStyleSheet(BUTTON_STYLE)
         self.fit_beam.setToolTip(
-            "Fit all surviving rays while keeping beam (0, 0) at the plot "
-            "centre. This is the only automatic scale reset."
+            "Centre the view on the displayed beam. Axes retain the physical offsets."
         )
 
         heading_row = QHBoxLayout()
@@ -4618,18 +4618,20 @@ class TransverseBeamView(QWidget):
         self,
         x_half_range: float,
         y_half_range: float,
+        centre=(0., 0.),
     ) -> None:
-        """Apply a finite origin-centred X-Y view in display micrometres."""
+        """Apply a finite X-Y viewport without modifying the physical coordinates."""
 
         x_half = max(float(x_half_range), self.MIN_HALF_RANGE_DISPLAY)
         y_half = max(float(y_half_range), self.MIN_HALF_RANGE_DISPLAY)
-        if not (math.isfinite(x_half) and math.isfinite(y_half)):
+        x, y = centre
+        if not all(map(math.isfinite, (x_half, y_half, x, y))):
             return
         self._view_change_guard = True
         try:
             self.plot.getViewBox().setRange(
-                xRange=(-x_half, x_half),
-                yRange=(-y_half, y_half),
+                xRange=(x-x_half, x+x_half),
+                yRange=(y-y_half, y+y_half),
                 padding=0.0,
                 disableAutoRange=True,
             )
@@ -4646,6 +4648,7 @@ class TransverseBeamView(QWidget):
         self._apply_centered_view_ranges(
             0.5 * (x_range[1] - x_range[0]),
             0.5 * (y_range[1] - y_range[0]),
+            (sum(x_range)*.5, sum(y_range)*.5),
         )
 
     def _settle_panel_layout(self) -> None:
@@ -4655,7 +4658,7 @@ class TransverseBeamView(QWidget):
         self.section_beam_panel.layout().activate()
 
     def _manual_view_range_changed(self, _axis_mask) -> None:
-        """Keep a user-selected scale but reject transverse panning."""
+        """Retain both the user's zoom and the selected physical centre."""
 
         if self._view_change_guard:
             return
@@ -4667,13 +4670,11 @@ class TransverseBeamView(QWidget):
             return
         x_range, y_range = self.plot.getViewBox().viewRange()
         self._view_scale_initialized = True
-        self._apply_centered_view_ranges(
-            0.5 * float(x_range[1] - x_range[0]),
-            0.5 * float(y_range[1] - y_range[0]),
-        )
+        self._manual_position_view = True
+        self._view_ranges = (tuple(x_range), tuple(y_range))
 
     def _fit_beam_view(self) -> None:
-        """Fit current surviving rays symmetrically about physical zero."""
+        """Frame the measured spot, including spots displaced from the column axis."""
 
         if self.analysis.wave is not None:
             self.analysis.wave.fit()
@@ -4690,20 +4691,13 @@ class TransverseBeamView(QWidget):
         finite_y = finite_y[np.isfinite(finite_y)]
         if finite_x.size == 0 or finite_y.size == 0:
             return
-        x_half = max(
-            float(np.max(np.abs(finite_x))) * self.FIT_PADDING_FACTOR,
-            self.MIN_HALF_RANGE_DISPLAY,
-        )
-        y_half = max(
-            float(np.max(np.abs(finite_y))) * self.FIT_PADDING_FACTOR,
-            self.MIN_HALF_RANGE_DISPLAY,
-        )
-        if x_half <= self.MIN_HALF_RANGE_DISPLAY:
-            x_half = self.DEFAULT_HALF_RANGE_DISPLAY
-        if y_half <= self.MIN_HALF_RANGE_DISPLAY:
-            y_half = self.DEFAULT_HALF_RANGE_DISPLAY
+        centre = tuple(float(.5 * (np.min(axis) + np.max(axis))) for axis in (finite_x, finite_y))
+        half = max(float(np.ptp(finite_x)), float(np.ptp(finite_y))) * self.FIT_PADDING_FACTOR * .5
+        if half <= self.MIN_HALF_RANGE_DISPLAY:
+            half = max(abs(centre[0]), abs(centre[1]), self.DEFAULT_HALF_RANGE_DISPLAY)
         self._view_scale_initialized = True
-        self._apply_centered_view_ranges(x_half, y_half)
+        self._manual_position_view = False
+        self._apply_centered_view_ranges(half, half, centre)
 
     @staticmethod
     def _interpolate(values, z_values, z_mm):
@@ -4758,6 +4752,17 @@ class TransverseBeamView(QWidget):
             self._deactivate_wave()
         self.analysis.invalidate()
         self.hardware.invalidate()
+        if result is None:
+            self._plane_z_mm = self._focused_component_key = None
+            self._view_scale_initialized = self._manual_position_view = False
+        elif result is not self._result and not self._manual_position_view:
+            # An image and a diffraction pattern at the same Z can have
+            # radically different scales. Refit only an automatically
+            # framed panel when the captured projection actually changes.
+            before = getattr(self._result, "state_snapshot", None)
+            after = getattr(result, "state_snapshot", None)
+            if getattr(before, "projector_mode", None) != getattr(after, "projector_mode", None):
+                self._view_scale_initialized = False
         self._result = result
         self._inputs_stale = bool(inputs_stale)
         if focus is not None:
@@ -4914,6 +4919,8 @@ class TransverseBeamView(QWidget):
             return
         changed = self._plane_z_mm != float(z_mm)
         self._plane_z_mm = float(z_mm)
+        if changed and not self._manual_position_view:
+            self._view_scale_initialized = False
         if redraw and changed and self.coherent_wave_toggle.isChecked():
             self._request_selected_wave()
         if redraw and (changed or force_redraw) and (self._result is not None or self.analysis.wave is not None):

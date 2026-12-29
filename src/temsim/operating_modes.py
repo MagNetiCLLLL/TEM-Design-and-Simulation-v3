@@ -166,8 +166,29 @@ class OperatingModeCatalog:
     method: str | None = None
 
 
+@input_io.scoped_lru_cache(maxsize=2)
+def _editor_defaults(method):
+    with input_io.open_input(OPERATING_MODE_CONFIG_ROOT / "catalog.toml") as stream:
+        return tomllib.load(stream).get("editor_defaults", {}).get(method, {})
+
+
+def initialize_editor_settings(state):
+    """Apply only on a fresh editor, before selecting its operating point."""
+    settings = _editor_defaults(operating_catalog_key(state))
+    if settings:
+        illumination = settings["illumination"]
+        state.illumination_mode = {"micro_probe": "TEM", "nano_probe": "STEM",
+                                   "nano_probe_large_angle": "STEM"}[illumination]
+        state.nanoprobe_range = "large_angle" if illumination == "nano_probe_large_angle" else "normal"
+        state.projector_mode = {"imaging": "image", "diffraction": "diffraction"}[settings["projection"]]
+    step = float(settings.get("step_mm", .05))
+    if not math.isfinite(step) or step <= 0:
+        raise ValueError("The initial editor step must be finite and positive")
+    state.step_mm = step
+
+
 def _editable_catalog(catalog, method):
-    """Keep shared mechanical apertures and mode labels, never percent drives.
+    """Keep shared mode labels with independent optical drives and stops.
 
     Thin points are column-specific. A missing point retains the editable
     settings and must not advertise measurements from a different model.
@@ -175,14 +196,20 @@ def _editable_catalog(catalog, method):
     if method not in ("ideal_thin", "ideal_coil") or catalog.method == method:
         return catalog
     label = "Thin lens" if method == "ideal_thin" else "Ideal coil"
+    settings = _editor_defaults(method)
 
-    def uncalibrated(mode):
-        return replace(mode, devices={}, targets={}, calibration_status="retained_not_recomputed_" + method,
+    def uncalibrated(mode, column=None):
+        apertures = {key: dict(values) for key, values in mode.apertures.items()}
+        if settings and mode.family == "condenser":
+            diameter = (settings["two_condenser_c2_mm"] if column == "C2" and mode.key == "nano_probe"
+                        else settings["c2_diameter_mm"][mode.key])
+            apertures["condenser_aperture_2"] = dict(enabled=True, diameter_mm=float(diameter))
+        return replace(mode, devices={}, apertures=apertures, targets={}, calibration_status="retained_not_recomputed_" + method,
                        calibration_reference=f"{label} has no stored {mode.name} excitation for this assembly. "
                                              "Existing settings are retained.")
 
     modes = tuple(uncalibrated(mode) for mode in catalog.modes)
-    overrides = {column: {key: uncalibrated(value) for key, value in rows.items()}
+    overrides = {column: {key: uncalibrated(value, column) for key, value in rows.items()}
                  for column, rows in catalog.column_overrides.items()}
     if method == "ideal_thin":
         from temsim.thin_working_points import load_thin_working_points
@@ -229,6 +256,8 @@ class AppliedOperatingModes:
         )
         if self.image_projection is not None:
             details.append(self.image_projection.summary)
+        if self.projector and self.projector.calibration_status.startswith("thin_normal_"):
+            details.append(self.projector.calibration_reference)
         suffix = "; ".join(details)
         return (
             (f"{self.condenser.name} + {self.projector.name}" if self.projector
@@ -248,7 +277,7 @@ class AppliedProjectorMode:
         if self.image_projection is not None:
             return (self.image_projection.summary + " Scan controls retained; use "
                     "Calibrate Descan (keep AC) for the new target optics.")
-        if not self.projector.devices:
+        if not self.projector.devices or self.projector.calibration_status.startswith("thin_normal_"):
             return self.projector.calibration_reference
         return (f"Stored {self.projector.name} projector strengths applied. "
                 "Current objective and recording-plane conjugacy are unqualified; "
@@ -718,6 +747,23 @@ def _apply_operating_mode_pair(
         point = apply_thin_working_point(state, condenser.key, column_name=column_name)
         if point is not None:
             changed += tuple(point.lenses) + point.hexapoles_off
+        from temsim.thin_projector import (
+            POSTFIELD, PROJECTOR_KEYS, apply_thin_projector, supports_thin_projector,
+        )
+        if projector is not None and supports_thin_projector(state):
+            preset = "camera_imaging" if projector.key == "imaging" else "stem_diffraction"
+            changed += apply_thin_projector(state, preset)
+            projector = _thin_projection_description(projector, preset)
+        elif POSTFIELD in state.thin_lens_planes and not supports_thin_projector(state):
+            # Do not carry Normal's coupled post-field and relay into an
+            # uncalibrated column. Restore the independent thin defaults.
+            from temsim.editable_optics import _initial_thin_fields, _reset_caches
+            defaults = _initial_thin_fields()
+            del state.thin_lens_planes[POSTFIELD]
+            for key in PROJECTOR_KEYS:
+                state.thin_lens_planes[key]["field_t"] = defaults.get(key, 0.)
+            changed += (POSTFIELD, *PROJECTOR_KEYS)
+            _reset_caches(state)
     image_projection = None
     return AppliedOperatingModes(condenser, projector, changed, image_projection)
 
@@ -760,6 +806,8 @@ def apply_operating_mode_pair(
         (state, "projector_mode", state.projector_mode),
         (state.condenser_aperture_3, "radius_mm", state.condenser_aperture_3.radius_mm),
     ))
+    if getattr(state, "descan_deflector", None) is not None:
+        saved.append((state.descan_deflector, "scan_enabled", state.descan_deflector.scan_enabled))
     for device in (*getattr(state, "stem_detectors", ()),
                    state.fluorescent_screen, state.camera):
         for field in ("inserted", "readout_enabled"):
@@ -795,6 +843,13 @@ def apply_condenser_mode(
     )
 
 
+def _thin_projection_description(projector, preset):
+    receiver = preset.split("_")[0]
+    target = "100,000× image, 4 intermediate real images" if projector.key == "imaging" else "50 mm camera length"
+    return replace(projector, calibration_status="thin_normal_" + preset,
+                   calibration_reference=f"Thin Normal · {receiver} · {target} · illumination retained")
+
+
 def apply_projector_mode(
     state, projector_key: str, *, column_name: str | None = None,
     recording_name: str | None = None, catalog: OperatingModeCatalog | None = None,
@@ -817,6 +872,14 @@ def apply_projector_mode(
     allowed = {"diffraction_lens", "intermediate_lens", "projector_lens_1", "projector_lens_2"}
     if set(projector.devices) - allowed or projector.apertures:
         raise ValueError("A projector-only preset may change only D/I/P1/P2")
+    from temsim.thin_projector import applied_receiver, apply_thin_projector, supports_thin_projector
+    if supports_thin_projector(state):
+        receiver = applied_receiver(state) if focus_at_receiver else "stem"
+        if projector_key == "imaging" and receiver == "stem":
+            receiver = "camera"
+        preset = receiver + "_" + projector_key
+        changed = apply_thin_projector(state, preset)
+        return AppliedProjectorMode(_thin_projection_description(projector, preset), changed)
     from temsim.runtime_parameters import runtime_targets
     targets = runtime_targets(state)
     saved = [(targets[key].obj, dict(vars(targets[key].obj))) for key in projector.devices]

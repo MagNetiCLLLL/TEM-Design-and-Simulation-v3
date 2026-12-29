@@ -129,6 +129,10 @@ def capture_thin_actions(state, events=(), *, include_hexapole=True, diagnostic_
         actions.append(ThinOpticalAction(lens.key, lens.key, z_mm*1e-3,
             lens_pose_registration(state, lens.key), (charge/(2*momentum))**2*square,
             -charge/(2*momentum)*integral, native_reference_z_mm=z_mm))
+        if lens.key == "objective_lens":
+            from temsim.thin_projector import POSTFIELD, objective_exit_action
+            if POSTFIELD in getattr(state, "thin_lens_planes", {}):
+                actions.append(objective_exit_action(state, lens.key, charge, momentum))
     from temsim.editable_auxiliary import _STATIONS, thin_station_actions
     if _STATIONS in getattr(state, "thin_lens_planes", {}):
         stations, remaining = thin_station_actions(state, events, include_hexapole=include_hexapole,

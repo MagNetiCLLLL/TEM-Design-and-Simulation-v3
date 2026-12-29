@@ -6,6 +6,7 @@ import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import Qt
 
+from temsim.gui.ray_plane_labels import label_options, short_name
 from temsim.lens_pose import (
     ComponentDatums, PlaneDatum, PHYSICAL_POSE_FIELDS, component_datums_mm,
 )
@@ -117,8 +118,8 @@ def add_datum_line(view, part, point, normal, role, label, tooltip, *,
         pos=(point[2], 0.), angle=90,
         pen=pg.mkPen(colour, width=width,
                      style=Qt.PenStyle.DotLine if normal is None else Qt.PenStyle.DashLine),
-        label=label,
-        labelOpts={"position": label_position, "color": colour, "rotateAxis": (1, 0)},
+        label=short_name(part.key, label),
+        labelOpts=label_options(colour, position=label_position),
     )
     line.component_key = str(part.key)
     line.datum_role = role

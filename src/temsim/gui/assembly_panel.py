@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, Signal, QSignalBlocker
 from PySide6.QtWidgets import (
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
     QLayout,
+    QMenu,
     QPushButton,
     QScrollArea,
     QTabWidget,
@@ -40,6 +41,7 @@ class AssemblyPanel(QWidget):
     configuration_requested = Signal()
     operating_mode_requested = Signal(str, str)
     image_projection_requested = Signal()
+    thin_projection_requested = Signal(str)
     condenser_mode_requested = Signal(str)
     direct_alignment_requested = Signal(str, float)
     component_selected = Signal(object)
@@ -103,13 +105,35 @@ class AssemblyPanel(QWidget):
         self.focus_image_button = QPushButton("Focus Image at receiver")
         self.focus_image_button.setObjectName("focusImageReceiverButton")
         self.focus_image_button.setToolTip(
-            "Refocus Image projection at the inserted screen or Camera while keeping "
-            "illumination, Objective and receiver insertion unchanged. "
-            "When both are retracted, use the Camera optical reference."
+            "Focus at the screen or camera while keeping illumination fixed. "
+            "Thin Normal loads the matching objective exit field and relay, "
+            "and selects the camera if no image receiver is inserted."
         )
         self.focus_image_button.setEnabled(False)
         self.focus_image_button.clicked.connect(self.image_projection_requested)
-        mode_form.addRow(self.focus_image_button)
+        receiver_row = QHBoxLayout()
+        receiver_row.addWidget(self.focus_image_button, 1)
+        self.thin_receiver = QPushButton("Receiver…")
+        self.thin_receiver.setObjectName("thinNormalReceiver")
+        self.thin_receiver.setToolTip(
+            "Apply a calibrated Thin Normal projection and move the detectors. "
+            "Keep the incident beam and all mechanical dimensions."
+        )
+        receiver_menu = QMenu(self.thin_receiver)
+        for key, label in (
+            ("stem_diffraction", "HAADF / DF / BF · 50 mm"),
+            ("camera_diffraction", "Camera · 50 mm"),
+            ("camera_imaging", "Camera · 100,000×"),
+            ("screen_diffraction", "Fluorescent screen · 50 mm"),
+            ("screen_imaging", "Fluorescent screen · 100,000×"),
+        ):
+            action = receiver_menu.addAction(label)
+            action.setData(key)
+        receiver_menu.triggered.connect(lambda a: self.thin_projection_requested.emit(a.data()))
+        self.thin_receiver.setMenu(receiver_menu)
+        self.thin_receiver.hide()
+        receiver_row.addWidget(self.thin_receiver)
+        mode_form.addRow(receiver_row)
         self.operating_mode_status = QLabel()
         self.operating_mode_status.setObjectName("operatingModeStatus")
         self.operating_mode_status.setWordWrap(True)
@@ -262,6 +286,19 @@ class AssemblyPanel(QWidget):
             except OSError as exc:
                 QMessageBox.warning(self, "Export assembly map", str(exc))
 
+    def set_structure_only(self, active: bool) -> None:
+        """Keep mechanical navigation available without showing another method's controls."""
+        self.setup_scroll_area.setVisible(not active)
+        tabs = self.component_pages
+        with QSignalBlocker(tabs):
+            if active:
+                self._editor_page = tabs.currentIndex()
+                tabs.setCurrentIndex(self.assembly_tree_index)
+            tabs.setTabVisible(0, not active)
+            tabs.setTabVisible(tabs.indexOf(self.direct_alignment_panel), not active)
+            if not active:
+                tabs.setCurrentIndex(self._editor_page)
+
     def set_selection(self, selection: AssemblySelection) -> None:
         selection = self.catalog.normalise_selection(selection)
         self._operating_column_name = selection.column
@@ -393,6 +430,11 @@ class AssemblyPanel(QWidget):
         self.operating_mode_status.setText(text)
 
     def set_direct_alignment_state(self, state) -> None:
+        from temsim.thin_projector import supports_thin_projector
+        self._thin_normal_available = supports_thin_projector(state)
+        self.thin_receiver.setVisible(self._thin_normal_available)
+        if self._thin_normal_available:
+            self.projector_mode.setToolTip(self.thin_receiver.toolTip())
         condenser = condenser_mode_key(state)
         self._image_focus_modes = (condenser, "imaging" if state.projector_mode == "image" else "diffraction")
         self._update_image_focus_button()
@@ -413,6 +455,7 @@ class AssemblyPanel(QWidget):
     def set_direct_alignment_busy(self, key: str | None) -> None:
         self.direct_alignment_panel.set_busy(key)
         self._image_focus_busy = key is not None
+        self.thin_receiver.setEnabled(key is None)
         self._update_image_focus_button()
 
     def _update_image_focus_button(self) -> None:
@@ -475,10 +518,14 @@ class AssemblyPanel(QWidget):
             action = "Keep lens settings" if retained else "Apply thin working point"
             aperture_um = 1000 * float(condenser.apertures["condenser_aperture_2"]["diameter_mm"])
             self.apply_operating_mode_button.setText("Apply mode and aperture" if retained else action)
-            self.projector_mode.setToolTip("Projection mode changes retain the current lens settings.")
+            calibrated = (self._catalog_key == "ideal_thin" and condenser_key == "nano_probe"
+                          and getattr(self, "_thin_normal_available", False))
+            projection_tip = (self.thin_receiver.toolTip() if calibrated else
+                              "Projection mode changes retain the current lens settings.")
+            self.projector_mode.setToolTip(projection_tip)
             self.operating_mode_status.setText(f"{label} | {action} | C2 aperture {aperture_um:.0f} µm")
             self.operating_mode_status.setToolTip(
-                condenser.calibration_reference + ("\n\n" + projector.calibration_reference if projector else "")
+                condenser.calibration_reference + ("\n\n" + projection_tip if projector else "")
             )
             return
         c2 = float(devices["condenser_lens_2"]["percent"])

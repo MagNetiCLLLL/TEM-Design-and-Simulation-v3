@@ -233,6 +233,8 @@ def checked_section_archive_info(result, path, *, maximum_unpacked_bytes,
             or (expected_package_digest is not None and index.digest != expected_package_digest)):
         raise ValueError("Existing section archive belongs to a different calculation")
     if verify_payload:
+        index.snapshot._verify_implementation()
+        index.snapshot._verify_external_inputs(result.state_snapshot)
         # Current section writers store C-order arrays. Hash bounded byte chunks
         # rather than allocating or decoding a second particle result for reuse.
         with ZipFile(path) as archive:
@@ -266,9 +268,16 @@ def archive_section_result(result, directory, *, maximum_unpacked_bytes=8*1024**
     quality = summary["quality"].lower().replace(" ", "-")
     path = directory / f"section-{quality}-{summary['identity']}.temsection"
     if path.exists():
-        info = checked_section_archive_info(result, path,
-            maximum_unpacked_bytes=maximum_unpacked_bytes, verify_payload=True)
-        return dict(info, reused=True)
+        from uuid import uuid4
+        from zipfile import BadZipFile
+        try:
+            info = checked_section_archive_info(result, path,
+                maximum_unpacked_bytes=maximum_unpacked_bytes, verify_payload=True)
+            return dict(info, reused=True)
+        except (ValueError, BadZipFile, EOFError, KeyError, OSError):
+            # A stale or damaged file must not prevent every future automatic
+            # save of the same request. Preserve the original for inspection.
+            path = path.with_name(f"{path.stem}-{uuid4().hex[:12]}{path.suffix}")
     # Internal automatic archives favour low save latency. Explicit exports
     # use the compact default without altering any result or restart field.
     package = save_section_result(result, path, maximum_unpacked_bytes=maximum_unpacked_bytes,
@@ -789,6 +798,9 @@ def _load_section_result(path, *, maximum_unpacked_bytes, expected_package_diges
         raise ValueError("Result file changed while waiting to load; open the file again")
     if index.metadata.get("package_kind") != SECTION_PACKAGE_SCHEMA:
         raise ValueError("Unsupported particle-section schema; calculate and save a current section")
+    # Reject an obsolete solver before unpacking the potentially multi-GiB
+    # particle histories. The detached snapshot is checked again at restore.
+    index.snapshot._verify_implementation()
     package = index.load()
     metadata = thaw_json(package.metadata)
     if metadata.get("package_kind") != SECTION_PACKAGE_SCHEMA:

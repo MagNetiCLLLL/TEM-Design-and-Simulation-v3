@@ -320,6 +320,8 @@ class WorkspaceLayouts(QObject):
                 title = "EELS spectrum"
             if name == "rayResultTabs" and title == "Rays":
                 title = "Column Rays"
+            if name == "rayBeamAnalysisTabs" and title == "Classical rays":
+                title = "Position X-Y"
             tabs = self.tabs.get(name)
             if tabs is not None:
                 for index in range(tabs.count()):

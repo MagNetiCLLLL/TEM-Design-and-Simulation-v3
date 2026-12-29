@@ -32,7 +32,15 @@ In **Projector**, use **Installed · linear, no saturation** and select **Lens f
 
 In **Ray Diagram → Column Rays**, select a calculation method and illumination mode. Use **Apply mode…** and **Beam & crossovers…** to compare the measured beam. Hard-Edge Lens FEM also offers **Si [110] HAADF…** for a two-dimensional detector scan and **Single electron** for a symmetric launch check. See the [three-mode validation, limits and reproduction commands](docs/nanoprobe/illumination_validation.md).
 
-The FEM [full ray diagram](docs/nanoprobe/data/project_b8/Ray-Diagram.png) follows the open beam from the emitting tip through the specimen, image corrector, DL, IL, P1 and P2 to the fluorescent screen. Compare the [measured beam waists and conjugate planes](docs/nanoprobe/data/project_b8/crossovers.png). Amber markers show intermediate specimen images. The lower plot enlarges the illumination path. The [imaging view](docs/nanoprobe/data/project_b8/Ray-Diagram-Imaging.png) follows the beam to the camera. The **Projector** selector also recalibrates for camera diffraction, camera imaging or HAADF diffraction. **Si [110] HAADF…** shows integer HAADF counts and **Scattered paths** shows the corresponding transport and landing radii. See [reproduction commands, calibration and detector checks](docs/nanoprobe/projector_validation.md).
+Thin lens and ideal coil each have their own initial settings under `editor_defaults` in [catalog.toml](configs/operating_modes/catalog.toml). Switching methods in the same assembly restores that method's live optical controls. FEM uses its own illumination and projector settings. The **Mechanical** and **Assembly** views remain available across methods.
+
+All three methods share the **Ray Diagram** navigation and **Position X-Y** panel. **Tip**, **Specimen** and **Receiver** use the selected method's own coordinates. **Specimen arrivals only** filters the drawing. Measurements use the original weighted population. The full Thin Lens Normal calculation opens at the specimen. See the [illumination and local startup checks](docs/thin_normal_startup.md).
+
+For the default 300 kV Thin Lens Normal column, use **Optical operating preset → Receiver…** to select the STEM stack, camera or fluorescent screen without retuning illumination. The 100,000× image relay has four intermediate specimen images. The 50 mm diffraction relay feeds the inserted receiver. See [full GUI ray diagrams, current accounting and the Si [110] scan](docs/thin_projector/README.md).
+
+The FEM [full ray diagram](docs/nanoprobe/fem-position-xy.png) follows the open beam from the emitting tip through the specimen, image corrector, DL, IL, P1 and P2 to the fluorescent screen. Click the diagram or drag the cursor to inspect a plane in **Position X-Y**. **Angle** preserves the zoom. Choose **Fit rays** to see the entire column again. Compare the [measured beam waists and conjugate planes](docs/nanoprobe/data/project_b8/crossovers.png). Amber markers show intermediate specimen images.
+
+The **Projector** selector also recalibrates for camera diffraction, camera imaging or HAADF diffraction. **Si [110] HAADF…** shows integer HAADF counts and **Scattered paths** shows the corresponding transport and landing radii. See [reproduction commands, calibration and detector checks](docs/nanoprobe/projector_validation.md).
 
 For [full-bandwidth Nanoprobe Normal](docs/nanoprobe/normal_geometry.md), choose **Hard-Edge Lens FEM → Nanoprobe Normal → Apply mode… → Load reference designs… → Experimental · Higher-order geometry · 100 µm C2**. This uses the original C1, C2 and objective geometry, the full C2 opening and four column crossovers. The separate 128-channel wave comparison uses the same transmitted rays for the relay reference and the revised excitation.
 
@@ -47,6 +55,10 @@ Open **Help → Instrument mechanics** for the [full mechanical register](docs/m
 ## Run from a Windows checkout
 
 Use Python 3.11–3.13. Run `python setup.py` to create or repair the environment, then launch [Start.cmd](Start.cmd). The optional STEP geometry worker has a separate interpreter installed by `python setup.py --cad-only`.
+
+A new environment prepares a local 1,024-electron Thin Lens preview during installation. This adds one full calculation to setup. Use `python setup.py --skip-preview` to defer it or `.venv\Scripts\python.exe -m temsim.gui.prepare_preview` to prepare the current checkout separately. No results are downloaded. **File → Startup result → Automatic** first tries the last completed particle result, then the locally prepared preview. A named startup result takes priority. Selecting **None** requests a fresh calculation on launch.
+
+An incompatible solver, changed optical defaults, failed external input check or damaged package prevents automatic reuse. Plot styling alone does not invalidate the beam. High-accuracy controls retain their own ray count and integration step across automatic preview restores.
 
 To run the tests from PowerShell, start at the repository root.
 

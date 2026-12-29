@@ -96,6 +96,12 @@ def install() -> int:
                      help="omit the optional CUDA packages from this installation")
     gpu.add_argument("--cad-only", action="store_true", help="install or repair only the separate STEP CAD environment")
     parser.add_argument("--cad", action="store_true", help="include STEP CAD (already included by default)")
+    preview = parser.add_mutually_exclusive_group()
+    preview.add_argument("--prepare-preview", dest="preview", action="store_true",
+                         help="calculate the first local Thin Lens preview now, also on an existing installation")
+    preview.add_argument("--skip-preview", dest="preview", action="store_false",
+                         help="defer first-launch particle transport until the GUI is opened")
+    parser.set_defaults(preview=None)
     parser.set_defaults(gpu=None)
     args = parser.parse_args(sys.argv[2:] if sys.argv[1:2] == ["install"] else sys.argv[1:])
     supported_python = (3, 11) <= sys.version_info[:2] < (3, 14)
@@ -106,19 +112,26 @@ def install() -> int:
             parser.error("Run setup.py from the source checkout for a full installation, or use --cad-only here.")
         use_gpu = nvidia_gpu_present() if args.gpu is None else args.gpu
         print(f"Installing the simulator ({'CUDA 12' if use_gpu else 'CPU'}) and STEP CAD.", flush=True)
+        new_install = not (ROOT / ".venv" / "pyvenv.cfg").is_file()
         runtime = environment_python(ROOT / ".venv")
         install_packages(runtime, "--editable", ".[gpu]" if use_gpu else ".", repair_qt=True)
     cad = environment_python(ROOT / "environment" / "cad")
     install_packages(cad, *CAD_PACKAGES)
     print(f"STEP CAD environment ready: {cad}", flush=True)
     if not args.cad_only:
+        if args.preview or (new_install and args.preview is None):
+            print("Preparing the first Thin Lens preview locally. This one-time calculation may take several minutes.", flush=True)
+            result = subprocess.run([str(runtime), "-m", "temsim.gui.prepare_preview"], cwd=ROOT)
+            if result.returncode:
+                print("Preview unavailable. The GUI will calculate on first use.", file=sys.stderr, flush=True)
         print(f"Installation complete. Start the simulator with: \"{runtime}\" \"{ROOT / 'main.py'}\"")
     return 0
 
 
 if __name__ == "__main__":
     # PEP 517 and PEP 660 invoke setuptools here for metadata, wheels and editable installs.
-    install_args = {"install", "--gpu", "--cpu-only", "--all", "--cad", "--cad-only", "--help", "-h"}
+    install_args = {"install", "--gpu", "--cpu-only", "--all", "--cad", "--cad-only",
+                    "--skip-preview", "--prepare-preview", "--help", "-h"}
     if len(sys.argv) > 1 and sys.argv[1] not in install_args:
         from setuptools import setup
 

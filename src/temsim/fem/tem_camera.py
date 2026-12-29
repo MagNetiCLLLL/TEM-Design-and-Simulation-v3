@@ -70,7 +70,7 @@ def camera_axes(profile):
 def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=4721,
              exposure_ms=None, objective_um=None, underfocus_nm=None, nonlinear=False,
              compact=False, baseline=False, previous=False, equivalent=False, original_insert=False,
-             prior_joint=False, prior_band=False, pitch_um=None):
+             prior_joint=False, prior_band=False, prior_chromatic=False, pitch_um=None):
     """A single exposure. Electrons are counted after coherent transfer and pixel integration."""
     from temsim.fem.projector import solve_projector, trial_trace
     from temsim.fem.tem_exit import si110_exit
@@ -78,7 +78,7 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=
     imaging = mode == "imaging"
     if mode not in ("imaging","diffraction"):
         raise ValueError("Select TEM imaging or diffraction")
-    if sum((previous, baseline, equivalent, original_insert, prior_joint, prior_band)) > 1:
+    if sum((previous, baseline, equivalent, original_insert, prior_joint, prior_band, prior_chromatic)) > 1:
         raise ValueError("Choose either the active projector or one historical projection")
     source = Path(illumination) if illumination else bundled_illumination()
     report, rays = trial_trace(source,profile)
@@ -105,7 +105,7 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=
     tracer, pr = solve_projector(profile,report,mode,"camera",target=target,
                                  objective_um=objective_um or None,nonlinear=nonlinear,compact=compact,
                                  baseline=baseline, previous=previous, equivalent=equivalent,
-                                 original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band)
+                                 original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band, prior_chromatic=prior_chromatic)
     if previous and pr["calibration"].get("branch") != "normal-b-projection-v1":
         raise ValueError("The previous Normal B projection is unavailable for these settings")
     if equivalent and pr["calibration"].get("branch") != "normal-b-projection-v2":
@@ -143,7 +143,7 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=
                 objective_um=objective_um,underfocus_nm=underfocus_nm,current_pa=current,
                 thickness_nm=specimen["thickness_nm"],specimen=specimen,projection=pr,transfer=transfer,
                 exit_wave_sha256=wave_hash, baseline=baseline, previous=previous, equivalent=equivalent,
-                original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band, convergent=convergent,
+                original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band, prior_chromatic=prior_chromatic, convergent=convergent,
                 counts=stats["counts"],stats=stats,audit=audit,
                 scope="Simulated integer camera landings. Static elastic Si, coherent transfer per source state, "
                       "isoplanatic transfer, ideal pixel response with Poisson dose. No phonons, "
@@ -187,6 +187,9 @@ def load_camera(directory, profile, *, repeat_draw=False):
                 or (meta.get("prior_joint") and (not joint or cal.get("band_optimized")))
                 or (cal.get("band_optimized") and not joint)
                 or (meta.get("prior_band") and (not cal.get("band_optimized") or cal.get("chromatic_trim")))
+                or (bool(cal.get("physical_objective")) != ("cartridge_A" in insert))
+                or (cal.get("physical_objective") and (meta.get("prior_chromatic") or meta.get("prior_band")
+                    or cal.get("chromatic_trim") or not insert.get("local_sha256")))
                 or (bool(cal.get("chromatic_trim")) != ("post_axis_T" in insert))
                 or (joint and (not insert.get("dodecapole")
                                or not np.isfinite(insert.get("rotation_rad", {}).get("DP", np.nan))))

@@ -1,5 +1,7 @@
 # Normal B imaging with lower energy sensitivity
 
+This historical study uses the prescribed post-specimen field at `d49c807`. See the [installed wound objective](project_b8.md) for the current joint solve, leakage and camera verification. Use the historical revision to run the commands below unchanged.
+
 [Operating currents](../../configs/physics/normal_projector_chromatic.json) · [Previous setting](project_b6.md) · [Optical audit](data/project_b7/correction.json) · [Joint magnetic solve](data/project_b7/joint.json) · [Recorded events](data/project_b7/tem/events.npz) · [Reproduction](#reproduction)
 
 At 30 mrad the current-weighted RMS object displacement falls from **71.82 to 58.67 pm** in the matched energy groups. It falls from **68.60 to 57.23 pm** for the actual ungrouped open-beam hits near 30 mrad. The **25-position Si [110] reconstruction resolves two maxima** after normalising by independent vacuum exposures. The stationary 1 ms frame, the unnormalised coaddition and the 1 ms matched-dose reconstruction all fail the full peak test. This is a result for the simulated specimen and exposure protocol. Source quadrature and the physical realisation of the downstream objective correction remain open.

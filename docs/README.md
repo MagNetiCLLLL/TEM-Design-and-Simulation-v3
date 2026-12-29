@@ -14,7 +14,7 @@ The [Hard-Edge window survey](nanoprobe/data/window_survey.json) compares the th
 
 ## Nanoprobe Normal
 
-The [Normal B image corrector](nanoprobe/project_b7.md) includes two iron hexapoles and two air-core trims, a dodecapole, five round lenses, joint 3D FEM leakage and crossover measurements, three full GUI ray diagrams and a separate 128-group reconstruction from 25 Si and 25 vacuum exposures.
+The [Normal B image corrector](nanoprobe/project_b8.md) includes 42 post-specimen winding packs with seven pole discs and a return sleeve, two iron hexapoles and two air-core trims, a dodecapole, five round lenses, joint 3D FEM leakage and crossover measurements, three full GUI ray diagrams and a separate 128-group reconstruction from 25 Si and 25 vacuum exposures.
 
 The [earlier post-objective study](nanoprobe/project_b3.md) compares the original four-image relay, an isolated round-field trim and an equivalent multipole map. It includes independent integration, mesh and energy tests, full GUI trajectories and new Si [110] camera counts.
 

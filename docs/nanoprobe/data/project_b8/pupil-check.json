@@ -1,0 +1,123 @@
+{
+  "schema": "normal-b-si-camera-energy-edges-v1",
+  "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+  "source_sha256": "fc864168e7bcd63bd243074d25795e6027330c2c103acdc935a275c9622c9883",
+  "basis_sha256": {
+    "imaging": "72ed8c487f6c4b42ed1a1be520bbfe54ae23a7c044526cb8ba0c00648e94f375",
+    "diffraction": "9ee743f1885b1f3fdeb053a36513d3b7f8aa345c6d42a8d0857a929c88aa63ea"
+  },
+  "groups": 128,
+  "specimen_rays": 3214080,
+  "emitted": 4194304,
+  "population": {
+    "emitted": 4194304,
+    "specimen_rays": 3214080,
+    "high_statistics": true,
+    "source_method": "pooled-angular-quadrature-v1",
+    "azimuths": 16,
+    "base_launches": 262144,
+    "base_arrivals": 200880,
+    "distinct_parents": 1348,
+    "runs": [
+      {
+        "seed": 29041,
+        "launches": 2097152,
+        "sample": 1607520,
+        "base_gun_exit": 114902,
+        "base_arrivals": 100470,
+        "gun_cache_sha256": "5747a2a8fe76f908cf5860a045014fde75771f8d6a6d80ba7c3184b058eca8cd",
+        "sample_pA": 775.5392052262658
+      },
+      {
+        "seed": 36960,
+        "launches": 2097152,
+        "sample": 1606560,
+        "base_gun_exit": 114874,
+        "base_arrivals": 100410,
+        "gun_cache_sha256": "e70322eb1ba5e20a05baef14789475050b27755076842e14d3a23be8b4d57689",
+        "sample_pA": 772.1523268010963
+      }
+    ],
+    "scope": "The angular quadrature is correlated within each base ray. The complete launches contribute their mean source current."
+  },
+  "group_centre_range_eV": [
+    300000.20162419416,
+    300002.034611025
+  ],
+  "pixel_tolerance": 0.001,
+  "aperture_tolerance_mrad": 1e-05,
+  "scope": "Direct ray traces at the current-weighted minimum and maximum group centres. Zero-based group index. The central check is stored in scan.json. Errors compare angular ray maps, not image intensities.",
+  "edges": [
+    {
+      "group_index": 0,
+      "energy_eV": 300000.20162419416,
+      "rays": 24576,
+      "current_pA": 6.065680557054248,
+      "ray_range_eV": [
+        300000.2004348583,
+        300000.20304953464
+      ],
+      "imaging": {
+        "energy_eV": 300000.20162419416,
+        "knots_eV": [
+          300000.0,
+          300001.5,
+          300004.25
+        ],
+        "axis_error_px": 4.798423194794407e-07,
+        "aperture_error_mrad": 2.0804652445249872e-07,
+        "polar_xy_error_px": 5.887036917269869e-07,
+        "held_xy_error_px": 4.7418768576907686e-07,
+        "field_test_xy_error_px": 4.1910875010579496e-07,
+        "pixel_um": 2.5
+      },
+      "diffraction": {
+        "energy_eV": 300000.20162419416,
+        "knots_eV": [
+          300000.0,
+          300001.5,
+          300004.25
+        ],
+        "axis_error_px": 5.726722855283006e-07,
+        "aperture_error_mrad": 2.669510446029477e-07,
+        "pixel_um": 28.0
+      }
+    },
+    {
+      "group_index": 127,
+      "energy_eV": 300002.034611025,
+      "rays": 22560,
+      "current_pA": 6.0506272566224535,
+      "ray_range_eV": [
+        300001.75739495084,
+        300002.24700280884
+      ],
+      "imaging": {
+        "energy_eV": 300002.034611025,
+        "knots_eV": [
+          300000.0,
+          300001.5,
+          300004.25
+        ],
+        "axis_error_px": 3.739518370203976e-07,
+        "aperture_error_mrad": 1.1136119804078248e-07,
+        "polar_xy_error_px": 5.339066760667498e-07,
+        "held_xy_error_px": 4.789086044299378e-07,
+        "field_test_xy_error_px": 4.2473476968322875e-07,
+        "pixel_um": 2.5
+      },
+      "diffraction": {
+        "energy_eV": 300002.034611025,
+        "knots_eV": [
+          300000.0,
+          300001.5,
+          300004.25
+        ],
+        "axis_error_px": 1.8984102212977817e-07,
+        "aperture_error_mrad": 8.863992873031634e-08,
+        "pixel_um": 28.0
+      }
+    }
+  ],
+  "status": "PASS"
+}

@@ -22,14 +22,21 @@ PIXEL_TOLERANCE = 1.e-3
 APERTURE_TOLERANCE_MRAD = 1.e-5
 
 
-def column(profile,report,mode):
+def column(profile,report,mode,*,prior_chromatic=False):
     if mode not in MODES or not matches_relay(report,profile) or report["illumination"]["geometry"]!="split_return":
         raise ValueError("This exposure requires the installed Normal B column")
     im = mode=="imaging"
     tr,pr = solve_projector(profile,report,mode,"camera",target=100000. if im else 50.,
-                            objective_um=100. if im else 280.)
+                            objective_um=100. if im else 280.,prior_chromatic=prior_chromatic)
     sensor(tr,pr)
     cal = pr["calibration"]
+    if not prior_chromatic:
+        corrector = cal.get("image_corrector",{})
+        if (not cal.get("physical_objective") or not corrector.get("joint_sha256")
+                or not corrector.get("cartridge_A") or cal.get("chromatic_trim")):
+            raise ValueError("A verified joint physical post-objective solution is required")
+    elif cal.get("physical_objective") or (im and not cal.get("chromatic_trim")):
+        raise ValueError("The prior setting requires the historical post-objective field")
     if (pr["validation"]["status"]!="PASS" or im and (len(cal["intermediate_planes"]["images"])!=4
             or not pr.get("fine_sensor"))):
         raise ValueError("Camera calibration failed")
@@ -38,7 +45,12 @@ def column(profile,report,mode):
 
 def trace(tr,pr,energy,spec):
     channel = dict(spec,energy_eV=energy,wavelength_nm=wavelength_nm(energy))
-    table = sample_projector(tr,pr,channel,spacing_mrad=.08,channel_energy_ev=energy)
+    # The physical imaging stop crosses the 503rd radial sample of a
+    # 1638-interval grid as energy changes. One extra interval keeps the
+    # same interior nodes across all energies. Still retrace the true edge.
+    physical_image = pr["calibration"].get("physical_objective") and pr["calibration"]["mode"]=="imaging"
+    spacing = .07995 if physical_image else .08
+    table = sample_projector(tr,pr,channel,spacing_mrad=spacing,channel_energy_ev=energy)
     if pr["calibration"]["mode"]=="imaging":
         table.update(angular_table(tr,pr,channel,table))
         fit_field(table,pr["calibration"],channel["wavelength_nm"],0.)
@@ -62,10 +74,14 @@ def interpolate(tables,energy):
     return output
 
 
-def build(profile,illumination,output,mode,spec):
+def build(profile,illumination,output,mode,spec,*,prior_chromatic=False,high_statistics=False):
     """Save only fresh field samples, tied to one phase space and one optical design."""
-    report,_ = trial_trace(illumination,profile)
-    tr,pr = column(profile,report,mode)
+    report,rays = trial_trace(illumination,profile)
+    del rays
+    if high_statistics:
+        from .tem_scan import population
+        population(report,high_statistics=True)
+    tr,pr = column(profile,report,mode,prior_chromatic=prior_chromatic)
     data = {}
     for i,e in enumerate(KNOTS):
         table = trace(tr,pr,e,spec)
@@ -86,10 +102,10 @@ def read_table(path):
     return tables,json.loads(str(data["projection_json"])),json.loads(str(data["spec_json"]))
 
 
-def verify(profile,report,mode,path,energy,spec):
+def verify(profile,report,mode,path,energy,spec,*,prior_chromatic=False):
     """Repeat on the actual column. Hold an entire energy group out of the fit."""
     tables,reference,original = read_table(path)
-    tr,pr = column(profile,report,mode)
+    tr,pr = column(profile,report,mode,prior_chromatic=prior_chromatic)
     current = json.loads(json.dumps(pr,allow_nan=False))
     if (current["incident_sha256"]!=reference["incident_sha256"] or current["geometry"]!=reference["geometry"]
             or current["calibration"]!=reference["calibration"] or original!=spec):

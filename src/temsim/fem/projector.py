@@ -112,7 +112,7 @@ def verify_projector(tracer, solution):
                 canonical_step=size, xy_blocks=blocks.tolist())
 
 
-def _normal_settings(profile, report, mode, detector, target, ol, energy, *, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False):
+def _normal_settings(profile, report, mode, detector, target, ol, energy, *, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False, prior_chromatic=False):
     """Use the dedicated settings only on the matching installed Normal B column."""
     from temsim.fem.normal_default import DUAL_GAP, matches_relay
     from temsim.paths import project_root
@@ -125,7 +125,8 @@ def _normal_settings(profile, report, mode, detector, target, ol, energy, *, pre
                     ("normal_projector_cs.json", "normal-b-projection-v2") if equivalent else
                     ("normal_projector_3d.json" if original_insert else
                      "normal_projector_joint.json" if prior_joint else
-                     "normal_projector_band.json" if prior_band else "normal_projector_chromatic.json",
+                     "normal_projector_band.json" if prior_band else "normal_projector_chromatic.json" if prior_chromatic else
+                     "normal_projector_cartridge.json",
                      "normal-b-projection-v3"))
     config = load_profile(project_root()/"configs/physics"/name)
     if config["schema"] != schema:
@@ -140,18 +141,18 @@ def _normal_settings(profile, report, mode, detector, target, ol, energy, *, pre
     return None
 
 
-def normal_projection_drives(profile, report, mode, detector, target, ol, energy, *, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False):
+def normal_projection_drives(profile, report, mode, detector, target, ol, energy, *, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False, prior_chromatic=False):
     """Select by the gun high tension in volts, independent of the imaging reference energy."""
     settings = _normal_settings(profile, report, mode, detector, target, ol, energy,
-                                previous=previous, equivalent=equivalent, original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band)
+                                previous=previous, equivalent=equivalent, original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band, prior_chromatic=prior_chromatic)
     return settings[1]["drives_A"] if settings else None
 
 
 def solve_projector(profile, report, mode, detector, *, target=None, objective_um=None,
                     selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False,
-                    include_profiles=False, baseline=False, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False):
+                    include_profiles=False, baseline=False, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False, prior_chromatic=False):
     """Calibrate at one reference energy and hold every winding fixed during transport."""
-    if sum((baseline, previous, equivalent, original_insert, prior_joint, prior_band)) > 1:
+    if sum((baseline, previous, equivalent, original_insert, prior_joint, prior_band, prior_chromatic)) > 1:
         raise ValueError("Select only one historical Normal B calibration")
     ol = objective_current(profile, report)
     plan = report.get("illumination") or {}
@@ -173,11 +174,11 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
     drives = corrector = insert = settings = None
     if not (baseline or compact or use_coils or nonlinear):
         settings = _normal_settings(profile, report, mode, detector, target, ol, energy,
-                                    previous=previous, equivalent=equivalent, original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band)
+                                    previous=previous, equivalent=equivalent, original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band, prior_chromatic=prior_chromatic)
     if settings:
         config, entry = settings
         drives = entry["drives_A"]
-    elif previous or equivalent or original_insert or prior_joint or prior_band:
+    elif previous or equivalent or original_insert or prior_joint or prior_band or prior_chromatic:
         raise ValueError("Historical Normal B calibration unavailable at this setting")
     if settings and not (previous or equivalent):
         from temsim.fem import image_column
@@ -185,10 +186,13 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
             raise ValueError("The data do not describe the selected image corrector")
         geometry = image_column.geometry(profile, detector, objective_um, selected_area_um,
                                          shield=not original_insert, auxiliary="trim_rad" in entry)
+        if 'cartridge_A' in entry:
+            from .image_cartridge import aperture
+            geometry = aperture(geometry)
         if "trim_rad" in entry:
             # One fixed optical setting for the whole incident energy distribution.
             # Do not shift individual particle energies or the gun high voltage.
-            energy = float(entry["reference_energy_eV"])
+            energy = float(entry.get("reference_energy_eV",energy))
             if not abs(energy-config["voltage_V"]) < 2.:
                 raise ValueError("Imaging calibration lies outside the source band")
         field, insert = image_column.assemble(profile, geometry, ol, entry, step_mm, pitch_mm)
@@ -225,6 +229,8 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
             if not original_insert and not prior_joint:
                 cal["band_optimized"] = True
                 cal["high_tension_V"] = config["voltage_V"]
+                if 'cartridge_A' in entry:
+                    cal['physical_objective'] = True
                 if "post_axis_T" in entry:
                     cal["chromatic_trim"] = True
             if mode == "imaging" and len(cal["intermediate_planes"]["images"]) != 4:
@@ -289,7 +295,7 @@ def _specimen(profile, directory):
 
 def project_bundle(profile, directory, mode, detector, *, target=None, objective_um=None,
                    selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False,
-                   baseline=False, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False):
+                   baseline=False, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False, prior_chromatic=False):
     """Continue the open-beam diagram. Si scattering is evaluated separately for each dwell."""
     report, ids, end, current, energy = _specimen(profile, directory)
     if (len(ids) != report["sample"] or len(np.unique(ids)) != len(ids) or len(ids) == 0
@@ -301,7 +307,7 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
                                       objective_um=objective_um, selected_area_um=selected_area_um,
                                       step_mm=step_mm, pitch_mm=pitch_mm, nonlinear=nonlinear, compact=compact,
                                       include_profiles=True, baseline=baseline, previous=previous,
-                                      equivalent=equivalent, original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band)
+                                      equivalent=equivalent, original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band, prior_chromatic=prior_chromatic)
     if directory is not None and "illumination" in report:
         # The field identity alone cannot distinguish launches with different seeds or energies.
         receipt["incident_landings_sha256"] = report["landings_sha256"]

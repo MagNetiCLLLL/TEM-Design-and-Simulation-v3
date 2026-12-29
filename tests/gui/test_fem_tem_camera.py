@@ -292,8 +292,8 @@ class TEMCameraDialogTests(unittest.TestCase):
         self.assertIn("earlier calibration", ui.status.text())
         meta["prior_band"] = False
         ui._show(target, "Calculated")
-        self.assertEqual(ui.output, target)
-        self.assertIn("HP + DP off", ui.status.text())
+        self.assertIsNone(ui.output)
+        self.assertIn("earlier calibration", ui.status.text())
         ui.mode.setCurrentIndex(ui.mode.findData("imaging"))
         meta.update(ui._settings())
         p["calibration"]["mode"] = "imaging"
@@ -315,12 +315,36 @@ class TEMCameraDialogTests(unittest.TestCase):
         profile["after_t"] = (profile["before_t"] + trim).tolist()
         ui._show(target, "Calculated")
         self.assertIsNone(ui.output)
+        self.assertIn("earlier calibration", ui.status.text())
+        from temsim.fem.image_cartridge import CENTRE, hardware
+        body = hardware()
+        stage.pop("post_axis_T")
+        stage.update(cartridge_A=dict.fromkeys(body["packs"], .1), local_sha256="shared")
+        p["calibration"].pop("chromatic_trim")
+        p["calibration"].update(physical_objective=True, currents_a=dict(OL=-12.))
+        p["field"]["transfer_fem"].update(hardware=body, local_sha256="shared")
+        p["geometry"].update(sample_z_mm=CENTRE-.0000025, stops=[
+            dict(key="ol_cartridge", start_mm=CENTRE+body["start_mm"],
+                 end_mm=CENTRE+body["stop_mm"], radius_mm=body["inner_mm"])])
+        p["field"]["post_objective"] = dict(
+            schema="ol-cartridge-v1", main_A=-12., hardware=body, local_sha256="shared",
+            bore_radius_mm=body["inner_mm"], z_mm=[CENTRE-.0000025, CENTRE+.5, CENTRE+1.],
+            before_t=[2., 1., 0.], after_t=[2., .75, 0.],
+            peak_axis_trim_T=.25, leakage=dict(sample_T=0., upstream_peak_T=.02, upstream_rms_T=.02/np.sqrt(2),
+                                              z_mm=[-1., 0.], bz_T=[.02, 0.]))
+        meta["prior_chromatic"] = True
+        ui._show(target, "Calculated")
+        self.assertIsNone(ui.output)
+        self.assertIn("earlier calibration", ui.status.text())
+        meta["prior_chromatic"] = False
+        ui._show(target, "Calculated")
+        self.assertIsNone(ui.output)
         self.assertIn("pitch differ", ui.status.text())
         p["geometry"]["pitch_um"] = 2.5
         ui._show(target, "Calculated")
         self.assertEqual(ui.output, target)
         self.assertIn("HX1 + HX2 installed", ui.status.text())
-        self.assertIn("OL chromatic trim", ui.status.text())
+        self.assertIn("Wound OL cartridge", ui.status.text())
         ui.chip.setCurrentIndex(ui.chip.findData(28.))
         self.assertIsNone(ui.output)
         self.assertFalse(ui.folder.isEnabled())

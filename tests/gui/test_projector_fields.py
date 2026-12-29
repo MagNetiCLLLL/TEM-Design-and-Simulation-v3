@@ -315,6 +315,104 @@ class ProjectorFieldDialogTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identity"):
             post_field_caption(self.data)
 
+    def cartridge_projection(self):
+        from temsim.fem.image_cartridge import CENTRE, hardware
+
+        stage = self.imaging_projection()
+        body = hardware()
+        stage["cartridge_A"] = {name: i-.5 for i, name in enumerate(body["packs"])}
+        stage["local_sha256"] = "shared"
+        cal = self.data["calibration"]
+        cal["physical_objective"] = True
+        cal["currents_a"]["OL"] = -12.
+        origin = CENTRE-.0000025
+        self.data["geometry"].update(sample_z_mm=origin, stops=[
+            dict(key="ol_cartridge", start_mm=CENTRE+body["start_mm"],
+                 end_mm=CENTRE+body["stop_mm"], radius_mm=body["inner_mm"])])
+        self.data["field"]["transfer_fem"].update(hardware=body, local_sha256="shared")
+        self.data["field"]["post_objective"].update(
+            schema="ol-cartridge-v1", hardware=body, main_A=-12., local_sha256="shared",
+            bore_radius_mm=body["inner_mm"],
+            z_mm=[origin, origin+1., origin+2.], after_t=[-2.+1.e-5, -1.1, .0],
+            peak_axis_trim_T=.1, leakage=dict(sample_T=1.e-5, upstream_peak_T=1.e-5,
+                                             upstream_rms_T=np.sqrt(104./3.)*1.e-6,
+                                             z_mm=[-2., -1., 0.], bz_T=[0., 2.e-6, 1.e-5]))
+        return stage
+
+    def test_physical_objective_shows_wound_hardware_and_unwindowed_field(self):
+        from tempfile import TemporaryDirectory
+        from tools.nanoprobe_total_field.whole_ray_diagram import capture_corrector
+
+        stage = self.cartridge_projection()
+        self.finish()
+        self.assertIn("Wound OL cartridge", self.bar.info.text())
+        self.assertIn("Upstream peak", self.bar.info.toolTip())
+        self.assertNotIn("ideal isolation", self.bar.info.toolTip())
+        self.bar.fields.click()
+        view = self.bar._field_dialog
+        view.objective.click()
+        physical, axial, currents, upstream = view.canvas.figure.axes
+        hardware = self.data["field"]["post_objective"]["hardware"]
+        self.assertEqual(len(physical.patches), 2*(len(hardware["iron"])+len(hardware["packs"])))
+        np.testing.assert_allclose(axial.lines[-1].get_ydata(), [-2.+1.e-5, -1.1, 0.])
+        self.assertEqual({t.get_text() for t in currents.texts},
+                         {f"{k}\n{v:+.3g}" for k, v in stage["cartridge_A"].items()})
+        self.assertIn("(A)", currents.get_xlabel())
+        np.testing.assert_allclose(upstream.lines[-2].get_ydata(), [0., 2., 10.])
+        self.assertIn("Incremental field", view.detail.text())
+        with patch.dict(stage["cartridge_A"], {k: -.000151 for k in stage["cartridge_A"]}):
+            view._draw()
+            legend = view.canvas.figure.axes[2]
+            self.assertIn("(mA)", legend.get_xlabel())
+            self.assertTrue(all(t.get_text().endswith("-0.151") for t in legend.texts))
+        with TemporaryDirectory() as folder:
+            output = Path(folder)/"cartridge.png"
+            capture_corrector(self.app, self.data, output, objective=True)
+            self.assertEqual(output.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+        view.insert.click()
+        self.assertFalse(view.objective.isChecked())
+        self.assertEqual(len(view.canvas.figure.axes), 6)
+
+    def test_winding_labels_fit_milliampere_and_kiloampere_ranges(self):
+        from temsim.gui.objective_cartridge_view import _short_ampere
+        for value in (1.e-7, -.00249, .4321, 18.07, 999.99, -1243.1, 37151.48):
+            label = _short_ampere(value)
+            self.assertLessEqual(len(label), 6)
+            self.assertEqual(np.sign(float(label)), np.sign(value))
+            self.assertAlmostEqual(float(label), value, delta=.25*abs(value))
+
+    def test_cartridge_handoff_and_aperture_cannot_mix_with_legacy_fields(self):
+        stage = self.cartridge_projection()
+        cal, geometry = self.data["calibration"], self.data["geometry"]
+        profile = self.data["field"]["post_objective"]
+        cal["mode"] = "diffraction"
+        stage["currents_a"].update(HP1=0., HP2=0., DP=0., HX1=0., HX2=0.)
+        self.assertIn("HP + DP off", post_field_caption(self.data))
+        with patch.dict(stage["currents_a"], HX1=.1):
+            with self.assertRaisesRegex(ValueError, "clocking"):
+                post_field_caption(self.data)
+        with patch.dict(geometry, stops=[]):
+            with self.assertRaisesRegex(ValueError, "aperture"):
+                post_field_caption(self.data)
+        with patch.dict(cal, physical_objective=False):
+            with self.assertRaisesRegex(ValueError, "identity"):
+                post_field_caption(self.data)
+        with patch.dict(stage, post_axis_T=[1.]):
+            with self.assertRaisesRegex(ValueError, "identity"):
+                post_field_caption(self.data)
+        with patch.dict(stage, local_sha256="changed"):
+            with self.assertRaisesRegex(ValueError, "cartridge"):
+                post_field_caption(self.data)
+        with patch.dict(profile["leakage"], sample_T=0.):
+            with self.assertRaisesRegex(ValueError, "handoff"):
+                post_field_caption(self.data)
+        with patch.dict(profile["hardware"], inner_mm=1.e3):
+            with self.assertRaisesRegex(ValueError, "cartridge"):
+                post_field_caption(self.data)
+        stage["cartridge_A"].pop(next(iter(stage["cartridge_A"])))
+        with self.assertRaisesRegex(ValueError, "cartridge"):
+            post_field_caption(self.data)
+
     def test_imaging_air_core_hexapoles_follow_calibrated_clocking_and_joint_fem(self):
         from temsim.fem.image_column import BAND_CENTRES
 

@@ -140,6 +140,22 @@ def reconstruct(si, blank, moves, settings):
     match = geometry["matched"]
     passed = (match != "none" and match == half_a["matched"] == half_b["matched"]
               and null["ratio_extrema"] == "none")
+    # Different stage coordinates provide a stronger holdout against an
+    # illumination artefact than thinning the same Poisson draw twice.
+    # Keep this check distinct from the pre-existing resolution criterion.
+    by_position = {}
+    for first_index, name in enumerate(("even", "odd")):
+        take = slice(first_index, None, 2)
+        subset, _ = register(si[take], moves[take])
+        reference, _ = register(blank[take], moves[take])
+        by_position[name] = dict(indices=list(range(first_index, len(si), 2)),
+                                 si_hits=int(subset.sum()), vacuum_hits=int(reference.sum()),
+                                 result=measure(subset, reference, settings))
+        del subset, reference
+    by_position["consistent"] = (match != "none" and
+                                 all(row["result"]["matched"] == match for row in by_position.values()))
+    by_position["scope"] = ("Independent shots at alternating zero-based positions in acquisition order. "
+                            "Both subsets use their own registered vacuum controls. Secondary check only.")
     result = dict(
         status="RESOLVED" if passed else "NOT DEMONSTRATED",
         estimator="Ratio of mechanically registered native Si and vacuum sums at equal dose. "
@@ -157,7 +173,7 @@ def reconstruct(si, blank, moves, settings):
         si_hits=int(sample.sum()), vacuum_hits=int(control.sum()),
         si_split_hits=[int(first.sum()), int(second.sum())],
         vacuum_split_hits=[int(a.sum()), int(b.sum())],
-        stationary=measure(si[single], blank[single], settings),
+        stationary=measure(si[single], blank[single], settings), position_split=by_position,
         registered=geometry, half_a=half_a, half_b=half_b, blank_split=null, matched_dose=match_one)
     arrays = dict(si=sample, vacuum=control, coverage=coverage, si_a=first, vacuum_a=a,
                   ratio=flat_field(sample, control))

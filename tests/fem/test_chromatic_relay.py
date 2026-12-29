@@ -29,7 +29,7 @@ class ChromaticRelayTests(unittest.TestCase):
         with patch("temsim.fem.normal_default.matches_relay",return_value=True):
             args = self.profile,dict(illumination=dict(geometry="split_return")),"imaging","camera"
             for old,cfg in ((True,self.previous),(False,self.current)):
-                found = pj._normal_settings(*args,1.e5,trim.CURRENT_A,300000.,prior_band=old)
+                found = pj._normal_settings(*args,1.e5,trim.CURRENT_A,300000.,prior_band=old,prior_chromatic=not old)
                 self.assertEqual(found[1],cfg["branches"][0])
             with self.assertRaisesRegex(ValueError,"historical"):
                 pj.solve_projector(*args,prior_band=True,prior_joint=True)

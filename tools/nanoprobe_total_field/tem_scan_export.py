@@ -28,8 +28,15 @@ def match(meta,audit):
         raise ValueError("The camera and ray audit energy partitions differ")
     optics = meta["projection"]["imaging"]["calibration"]
     tested = audit["new"]["calibration"]
-    if (not optics.get("chromatic_trim") or optics["image_corrector"]!=tested["image_corrector"]
+    physical = bool(optics.get("physical_objective"))
+    if (physical != bool(tested.get("physical_objective"))
+            or physical == bool(optics.get("chromatic_trim"))
+            or physical == bool(tested.get("chromatic_trim"))
+            or physical and (not optics["image_corrector"].get("cartridge_A")
+                             or not optics["image_corrector"].get("joint_sha256"))
+            or optics["image_corrector"]!=tested["image_corrector"]
             or optics["energy_ev"]!=tested["energy_ev"]
+            or optics["currents_a"].keys()!=tested["currents_a"].keys()
             or any(abs(optics["currents_a"][k]-a)>1.e-6 for k,a in tested["currents_a"].items())):
         raise ValueError("The image corrector or camera drives differ")
     return float(np.max(np.abs(energy-audit["energy_eV"])))

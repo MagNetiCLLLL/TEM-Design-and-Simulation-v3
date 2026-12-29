@@ -76,7 +76,17 @@ def _projection_tooltip(data, model):
                 count = len(cal["image_corrector"]["post_axis_T"])
                 lines.append(f"OL chromatic trim · {count} fixed axial coefficients for all ray energies")
             lines.append("The open beam uses the original camera. Select the Si imaging sensor in Si [110] TEM.")
-        lines.append("The illumination and OL current stay fixed. The post-field assumes ideal isolation.")
+        if cal.get("physical_objective"):
+            profile = data["field"]["post_objective"]
+            leak = profile["leakage"]
+            lines.append(f"OL cartridge   ·   Sample increment {leak['sample_T']:+.5g} T"
+                         f"   ·   Upstream peak {leak['upstream_peak_T']:.5g} T")
+            lines.append("The incident illumination and main OL current stay fixed during the projection check.")
+            for tag, current in cal["image_corrector"]["cartridge_A"].items():
+                turns = profile["hardware"]["packs"][tag]["turns"]
+                lines.append(f"{tag}   {turns} turns   {current:+.7g} A")
+        else:
+            lines.append("The illumination and OL current stay fixed. The post-field assumes ideal isolation.")
         lines.append("Select Lens fields → Show OL post-field to compare axial profiles.")
         if "image_corrector" in cal:
             stage = cal["image_corrector"]

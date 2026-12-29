@@ -93,6 +93,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("illumination",type=Path)
     parser.add_argument("output",type=Path)
+    parser.add_argument("--cartridge",action="store_true",help="Compare physical OL against the previous prescribed field")
     args = parser.parse_args()
     limit_worker()
     profile = load_profile(default_fem_profile())
@@ -107,18 +108,22 @@ def main():
                scope="Same 128 current-quantile energy bins as TEM, 12 azimuths on axis and at four sites "
                      "per field radius. Equal-population comparison uses 24 azimuths. Additional field "
                      "displacement is relative to the corresponding on-axis pencil at fixed energy.")
-    for key in ("new","prior","shape_only"):
+    if args.cartridge:
+        out.update(schema="normal-cartridge-audit-v1",emitted=report["emitted"])
+    for key in (("new","prior") if args.cartridge else ("new","prior","shape_only")):
         if key=="shape_only":
             previous = load_profile(project_root()/"configs/physics/normal_projector_band.json")
             entry = next(v for v in previous["branches"] if v["mode"]=="imaging")
             tr,rec = controlled(profile,report,dict(entry,post_axis_T=out["new"]["post_objective"]["axis_coefficients_T"]))
         else:
-            tr,rec = pj.solve_projector(profile,report,"imaging","camera",prior_band=key=="prior")
+            tr,rec = pj.solve_projector(profile,report,"imaging","camera",
+                                        prior_band=not args.cartridge and key=="prior",
+                                        prior_chromatic=(key=="prior" if args.cartridge else key=="new"))
         row = check(tr,rec,landings,energies,mass)
         print(key,row["axis_pm"],row["1.536"],row["fits"]["9"],flush=True)
         out[key] = row
         del tr
-    tr,rec = pj.solve_projector(profile,report,"imaging","camera",step_mm=.025)
+    tr,rec = pj.solve_projector(profile,report,"imaging","camera",step_mm=.025,prior_chromatic=not args.cartridge)
     cal = rec["calibration"]
     phi = np.arange(72)*np.pi/36
     err = rays(tr,cal,np.sin(.030),phi,cal["energy_ev"],np.array([0.,1.536,1.536j])[:,None])[0]

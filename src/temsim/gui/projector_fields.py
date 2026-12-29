@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 
 from temsim.fem.projector_options import check_projector_model
 from temsim.fem.image_column import BAND_CENTRES, CENTRES, DODECA, JOINT_CENTRES, REVISION, ROUND
+from temsim.gui.objective_cartridge_view import check_cartridge
 
 LENSES = ("DL", "IL", "P1", "P2")
 HEADERS = ("Lens", "Drive\nA", "Peak Bz\nT", "FWHM\nmm", "Gap\nmm", "Upper bore\nradius (mm)",
@@ -56,7 +57,8 @@ def post_field_caption(data):
     field = data.get("field", {})
     physical = cal.get("branch") == "normal-b-projection-v3"
     if (physical != ("image_corrector" in cal) or physical != ("image_insert" in field)
-            or (physical and "cs_corrector" in cal) or (not physical and cal.get("chromatic_trim"))):
+            or (physical and "cs_corrector" in cal)
+            or (not physical and (cal.get("chromatic_trim") or cal.get("physical_objective")))):
         raise ValueError("Inconsistent image corrector identity")
     if not physical and cal.get("branch") != "normal-b-projection-v2":
         if "post_objective" in field or "cs_corrector" in cal:
@@ -68,9 +70,11 @@ def post_field_caption(data):
     if (z.ndim != 1 or len(z) < 3 or old.shape != z.shape or new.shape != z.shape
             or not np.isfinite([z, old, new]).all() or not np.all(np.diff(z) > 0)
             or not math.isclose(z[0], geometry["sample_z_mm"], abs_tol=1.e-7, rel_tol=0.)
-            or not math.isclose(old[0], new[0], abs_tol=1.e-9, rel_tol=0.)
             or z[-1] >= geometry["detector_z_mm"]):
         raise ValueError("Invalid post-field profile or specimen handoff")
+    cartridge = check_cartridge(cal, geometry, profile, new-old)
+    if not cartridge and not math.isclose(old[0], new[0], abs_tol=1.e-9, rel_tol=0.):
+        raise ValueError("Invalid specimen handoff for ideal post-field")
     if ("main_A" in profile and profile["main_A"] != cal["currents_a"]["OL"]
             or "peak_axis_trim_T" in profile and not math.isclose(
                 np.max(np.abs(new-old)), profile["peak_axis_trim_T"], abs_tol=1.e-10)):
@@ -81,6 +85,8 @@ def post_field_caption(data):
         centres, drives = correction["z_mm"], correction["currents_a"]
         installed = field["image_insert"]
         keys = image_stages(correction)
+        if cartridge and "HX1" not in keys:
+            raise ValueError("Cartridge requires the complete joint magnetic solve")
         if set(keys) != centres.keys() or drives.keys() != centres.keys():
             raise ValueError("Inconsistent image corrector position or current")
         positions = [z[-1], *[centres[k] for k in keys], geometry["detector_z_mm"]]
@@ -103,16 +109,20 @@ def post_field_caption(data):
                 raise ValueError("Dodecapole excitation differs from the projection mode")
             auxiliary = "HX1" in keys
             if (auxiliary != bool(joint.get("auxiliary"))
-                    or auxiliary and (not cal.get("band_optimized") or not active[0])):
+                    or auxiliary and (not cal.get("band_optimized") or not (active[0] or cartridge))
+                    or cartridge and (joint.get("hardware") != profile["hardware"]
+                                      or not joint.get("local_sha256")
+                                      or profile.get("local_sha256") != joint["local_sha256"])):
                 raise ValueError("Auxiliary hexapoles disagree with the magnetic solve or imaging mode")
             if auxiliary:
                 if (centres != BAND_CENTRES or correction["auxiliary_hexapoles"] != DODECA
-                        or any(not drives[k] or not math.isfinite(correction["rotation_rad"].get(k, np.nan))
+                        or any(bool(drives[k]) != active[0] or not math.isfinite(correction["rotation_rad"].get(k, np.nan))
                                for k in ("HX1", "HX2"))):
                     raise ValueError("Invalid auxiliary hexapole geometry, current or clocking")
-                field_label = "OL chromatic trim" if chromatic else "Shaped OL post-field"
-                return field_label + " · TL11 shield · HP + DP on · HX1 + HX2 installed"
-            return "Shaped OL post-field · TL11 shield · " + ("HP + DP on" if active[0] else "HP + DP off")
+            field_label = ("Wound OL cartridge" if cartridge else
+                           "OL chromatic trim" if chromatic else "Shaped OL post-field")
+            poles = "HP + DP on" if active[0] else "HP + DP off"
+            return f"{field_label} · TL11 shield · {poles}" + (" · HX1 + HX2 installed" if auxiliary else "")
         return "Shaped OL post-field · " + ("Image hexapoles on" if active[0] else "Image hexapoles off")
     corrector = cal.get("cs_corrector")
     if cal["mode"] == "imaging":
@@ -174,6 +184,7 @@ class ProjectorFieldsDialog(QDialog):
 
         self.profiles = data["lens_profiles"]
         self.post = data["field"].get("post_objective")
+        self.cartridge = data["calibration"].get("physical_objective", False)
         self.correction = data["calibration"].get("cs_corrector")
         self.image_corrector = data["calibration"].get("image_corrector")
         self.setWindowTitle("Installed projector fields · Hard-Edge Lens FEM")
@@ -184,7 +195,8 @@ class ProjectorFieldsDialog(QDialog):
                    else f"Diffraction at {cal['target']:g} mm")
         detector = {"haadf": "HAADF", "camera": "camera", "flu_screen": "fluorescent screen"}[
             data["geometry"]["detector"]]
-        trim = "   ·   OL chromatic trim" if cal.get("chromatic_trim") else ""
+        trim = ("   ·   Wound OL cartridge" if self.cartridge else
+                "   ·   OL chromatic trim" if cal.get("chromatic_trim") else "")
         self.title = title = QLabel(f"Installed poles   ·   Fixed permeability   ·   {setting}   ·   {detector}{trim}")
         font = title.font()
         font.setBold(True)
@@ -192,7 +204,8 @@ class ProjectorFieldsDialog(QDialog):
         layout.addWidget(title)
         tools = QHBoxLayout()
         self.objective = QCheckBox("Show OL post-field")
-        self.objective.setToolTip("Compare shaped and unmodified objective fields downstream of the specimen.")
+        self.objective.setToolTip("Inspect the post-specimen cartridge geometry, currents and reverse leakage."
+                                  if self.cartridge else "Compare shaped and unmodified objective fields downstream of the specimen.")
         self.objective.setVisible(self.post is not None)
         tools.addWidget(self.objective)
         self.insert = QCheckBox("Image corrector")
@@ -271,6 +284,11 @@ class ProjectorFieldsDialog(QDialog):
         insert = self.image_corrector is not None and self.insert.isChecked()
         for control in (self.table, self.hint, self.full, self.normalize):
             control.setVisible(not post and not insert)
+        if post and self.cartridge:
+            from temsim.gui.objective_cartridge_view import draw_cartridge
+            self.detail.setText(draw_cartridge(fig, self.post, self.image_corrector, ink, colors))
+            self.canvas.draw_idle()
+            return
         if insert:
             from temsim.gui.image_corrector_view import draw_insert
             try:

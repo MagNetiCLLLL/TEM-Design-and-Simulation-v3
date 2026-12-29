@@ -26,6 +26,7 @@ def main(argv=None):
     version.add_argument("--previous", action="store_true", help="Use the untrimmed Normal B four-image relay")
     version.add_argument("--equivalent", action="store_true", help="Use the historical equivalent Cs map")
     version.add_argument("--original-insert", action="store_true", help="Use the initial unshielded doublet")
+    version.add_argument('--prior-chromatic', action='store_true', help='Use the prescribed harmonic OL trim')
     version.add_argument("--prior-band", action="store_true", help="Use the earlier field-optimised B relay")
     version.add_argument("--prior-joint", action="store_true", help="Use the first shielded joint calibration")
     add_projector_options(parser)
@@ -62,7 +63,7 @@ def main(argv=None):
         profile, incident, args.mode, args.detector, target=args.target,
         objective_um=args.objective_um, selected_area_um=args.selected_area_um,
         baseline=args.baseline, previous=args.previous, equivalent=args.equivalent,
-        original_insert=args.original_insert, prior_joint=args.prior_joint, prior_band=args.prior_band, **optics)
+        original_insert=args.original_insert, prior_joint=args.prior_joint, prior_band=args.prior_band, prior_chromatic=args.prior_chromatic, **optics)
     save_projection(args.output, receipt, arrays)
     result = receipt["validation"]
     scale = (f"{result['a_norm']:,.6g}x magnification" if args.mode == "imaging"

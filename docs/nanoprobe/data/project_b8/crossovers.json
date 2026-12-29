@@ -1,0 +1,673 @@
+{
+  "schema": "normal-b-post-crossovers-v1",
+  "method": "Same positive-current receiver hits on every observation plane. Centred radial RMS minimum, transverse covariance growth in both directions at both neighbouring peaks, specified minimum radius ratio and axial span. Specimen and receiver endpoints excluded. Positions interpolate local RMS squared. Inversions independently track signed covariance with specimen canonical direction in the design-energy Larmor frame. No single-coordinate sign count.",
+  "regions": [
+    "post_objective",
+    "corrector_relay",
+    "DL_to_receiver"
+  ],
+  "scope": "z in mm from the emitting tip. Region boundaries are the specimen, TL11 shield entrance, DL field entrance and selected receiver. Direction inversions use a signed beam moment and can differ from both conjugate planes and 2D crossovers. Sign changes within one measured step of either endpoint are recorded separately.",
+  "modes": [
+    {
+      "mode": "imaging",
+      "receiver": "camera",
+      "target": 100000.0,
+      "band_optimized": true,
+      "a_norm": 99999.99813732997,
+      "b_norm_mm": 0.0037478946846688944,
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "projection_sha256": "8a9c85547a01c13699aef2ec8b625c9c99fd2b298a09a557c4b65ae95dec6153",
+      "incident_landings_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+      "receiver_ids_sha256": "4b7b5fc9b211eb9a9557abed8a4fbec6aa9351c5f64be64190df08be46d68f00",
+      "interval_edges_mm": [
+        1599.1999974999999,
+        1810.5,
+        2356.108956434732,
+        3586.65
+      ],
+      "counts": {
+        "waist": 4,
+        "image_B0": 4,
+        "angular_A0": 5,
+        "direction_inversion": 4
+      },
+      "z_mm": {
+        "waist": [
+          1711.73324214875,
+          2159.744243500705,
+          2693.7846431442,
+          2993.2982749446805
+        ],
+        "image_B0": [
+          1715.1201606707168,
+          2159.986910306419,
+          2693.7562750408933,
+          2960.8271333799516
+        ],
+        "angular_A0": [
+          1601.4555909385194,
+          2100.806598682134,
+          2278.2597164556237,
+          2719.8482844998202,
+          2993.7859290046167
+        ],
+        "direction_inversion": [
+          1711.745871904632,
+          2159.5142654519914,
+          2693.784815701451,
+          2969.8314663630267
+        ]
+      },
+      "endpoint_direction_candidates_mm": [
+        1599.1999984894578
+      ],
+      "by_region_mm": {
+        "post_objective": {
+          "waist": [
+            1711.73324214875
+          ],
+          "image_B0": [
+            1715.1201606707168
+          ],
+          "angular_A0": [
+            1601.4555909385194
+          ],
+          "direction_inversion": [
+            1711.745871904632
+          ]
+        },
+        "corrector_relay": {
+          "waist": [
+            2159.744243500705
+          ],
+          "image_B0": [
+            2159.986910306419
+          ],
+          "angular_A0": [
+            2100.806598682134,
+            2278.2597164556237
+          ],
+          "direction_inversion": [
+            2159.5142654519914
+          ]
+        },
+        "DL_to_receiver": {
+          "waist": [
+            2693.7846431442,
+            2993.2982749446805
+          ],
+          "image_B0": [
+            2693.7562750408933,
+            2960.8271333799516
+          ],
+          "angular_A0": [
+            2719.8482844998202,
+            2993.7859290046167
+          ],
+          "direction_inversion": [
+            2693.784815701451,
+            2969.8314663630267
+          ]
+        }
+      },
+      "sampling": {
+        "half_sampling_z_shift_mm": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            4.547473508864641e-13
+          ],
+          [
+            1.3337134078028612e-05,
+            2.062365638266783e-06
+          ],
+          [
+            -7.958517471706728e-06,
+            -4.550083394860849e-05
+          ]
+        ],
+        "count_if_shoulder_ratio_at_least_2": 4,
+        "scope": "Within each measured basin, repeat the RMS-squared vertex estimate using even and odd samples independently. Signed shifts relative to the original estimate. This tests observation spacing, with the integration mesh and rays held fixed."
+      },
+      "rays": 76584,
+      "current_pA": 770.2469719046791,
+      "max_step_mm": 1.4749628949371072,
+      "min_shoulder_ratio": 1.25,
+      "min_half_span_mm": 1.0,
+      "waists": [
+        {
+          "z_mm": 1711.73324214875,
+          "from_specimen_mm": 112.53324464875004,
+          "bracket_mm": [
+            1711.1971800308174,
+            1713.197129718868
+          ],
+          "measured_z_mm": 1712.1971548748427,
+          "measured_rms_um": 0.39734120114882765,
+          "shoulder_mm": [
+            1604.7061089849133,
+            1998.714947059151
+          ],
+          "shoulder_ratio": 80.3280147602972,
+          "inversion_z_mm": 1711.745871904632
+        },
+        {
+          "z_mm": 2159.744243500705,
+          "from_specimen_mm": 560.5442460007052,
+          "bracket_mm": [
+            2159.185910154088,
+            2161.1858598421386
+          ],
+          "measured_z_mm": 2160.185884998113,
+          "measured_rms_um": 7.268109408469663,
+          "shoulder_mm": [
+            1998.714947059151,
+            2289.7076266704717
+          ],
+          "shoulder_ratio": 5.97608464670826,
+          "inversion_z_mm": 2159.5142654519914
+        },
+        {
+          "z_mm": 2693.7846431442,
+          "from_specimen_mm": 1094.5846456442,
+          "bracket_mm": [
+            2693.222475605723,
+            2694.2224504497485
+          ],
+          "measured_z_mm": 2693.722463027736,
+          "measured_rms_um": 0.030741558264388277,
+          "shoulder_mm": [
+            2289.7076266704717,
+            2715.221922174277
+          ],
+          "shoulder_ratio": 59.67239195089691,
+          "inversion_z_mm": 2693.784815701451
+        },
+        {
+          "z_mm": 2993.2982749446805,
+          "from_specimen_mm": 1394.0982774446807,
+          "bracket_mm": [
+            2992.714941391258,
+            2993.7149162352835
+          ],
+          "measured_z_mm": 2993.2149288132705,
+          "measured_rms_um": 0.12567296421515367,
+          "shoulder_mm": [
+            2969.215532556667,
+            3586.65
+          ],
+          "shoulder_ratio": 4.221574115712479,
+          "inversion_z_mm": 2969.8314663630267
+        }
+      ],
+      "other_minima": [
+        {
+          "z_mm": 2950.1975092442494,
+          "from_specimen_mm": 1350.9975117442496,
+          "bracket_mm": [
+            2949.7160230981763,
+            2950.7159979422013
+          ],
+          "measured_z_mm": 2950.216010520189,
+          "measured_rms_um": 0.5161129451320301,
+          "shoulder_mm": [
+            2715.221922174277,
+            2969.215532556667
+          ],
+          "shoulder_ratio": 1.0279488971931001,
+          "inversion_z_mm": null,
+          "reason": "shallow minimum"
+        }
+      ]
+    },
+    {
+      "mode": "diffraction",
+      "receiver": "camera",
+      "target": 50.0,
+      "band_optimized": true,
+      "a_norm": 2.426645445859033e-06,
+      "b_norm_mm": 49.99999882469694,
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "projection_sha256": "112245def6ef0e964f51c4980f818a8bf3f9ccf68ed4b13dd08199439f0c55bb",
+      "incident_landings_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+      "receiver_ids_sha256": "4b7b5fc9b211eb9a9557abed8a4fbec6aa9351c5f64be64190df08be46d68f00",
+      "interval_edges_mm": [
+        1599.1999974999999,
+        1810.5,
+        2356.108956434732,
+        3586.65
+      ],
+      "counts": {
+        "waist": 5,
+        "image_B0": 5,
+        "angular_A0": 5,
+        "direction_inversion": 5
+      },
+      "z_mm": {
+        "waist": [
+          1709.9520918471728,
+          2169.754842115048,
+          2321.7613583607576,
+          2885.5070114125233,
+          3099.256254704205
+        ],
+        "image_B0": [
+          1711.9872345557148,
+          2169.9775572413887,
+          2321.9098728597737,
+          2885.572857527795,
+          3099.2211914370123
+        ],
+        "angular_A0": [
+          1601.9040323885376,
+          2089.797287026193,
+          2249.7627940023854,
+          2445.219929479975,
+          2919.8680001566727
+        ],
+        "direction_inversion": [
+          1709.956974142347,
+          2169.754837102521,
+          2321.7613321665413,
+          2885.506988361892,
+          3099.256356419505
+        ]
+      },
+      "endpoint_direction_candidates_mm": [
+        1599.1999984894678
+      ],
+      "by_region_mm": {
+        "post_objective": {
+          "waist": [
+            1709.9520918471728
+          ],
+          "image_B0": [
+            1711.9872345557148
+          ],
+          "angular_A0": [
+            1601.9040323885376
+          ],
+          "direction_inversion": [
+            1709.956974142347
+          ]
+        },
+        "corrector_relay": {
+          "waist": [
+            2169.754842115048,
+            2321.7613583607576
+          ],
+          "image_B0": [
+            2169.9775572413887,
+            2321.9098728597737
+          ],
+          "angular_A0": [
+            2089.797287026193,
+            2249.7627940023854
+          ],
+          "direction_inversion": [
+            2169.754837102521,
+            2321.7613321665413
+          ]
+        },
+        "DL_to_receiver": {
+          "waist": [
+            2885.5070114125233,
+            3099.256254704205
+          ],
+          "image_B0": [
+            2885.572857527795,
+            3099.2211914370123
+          ],
+          "angular_A0": [
+            2445.219929479975,
+            2919.8680001566727
+          ],
+          "direction_inversion": [
+            2885.506988361892,
+            3099.256356419505
+          ]
+        }
+      },
+      "sampling": {
+        "half_sampling_z_shift_mm": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ],
+          [
+            -9.342929843114689e-07,
+            4.038311089971103e-07
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "count_if_shoulder_ratio_at_least_2": 5,
+        "scope": "Within each measured basin, repeat the RMS-squared vertex estimate using even and odd samples independently. Signed shifts relative to the original estimate. This tests observation spacing, with the integration mesh and rays held fixed."
+      },
+      "rays": 76584,
+      "current_pA": 770.2469719046791,
+      "max_step_mm": 1.4499635238366864,
+      "min_shoulder_ratio": 1.25,
+      "min_half_span_mm": 1.0,
+      "waists": [
+        {
+          "z_mm": 1709.9520918471728,
+          "from_specimen_mm": 110.75209434717294,
+          "bracket_mm": [
+            1709.1972303427672,
+            1711.1971800308174
+          ],
+          "measured_z_mm": 1710.1972051867924,
+          "measured_rms_um": 0.3044041742315598,
+          "shoulder_mm": [
+            1603.7061341408883,
+            2000.0
+          ],
+          "shoulder_ratio": 137.56713442985202,
+          "inversion_z_mm": 1709.956974142347
+        },
+        {
+          "z_mm": 2169.754842115048,
+          "from_specimen_mm": 570.5548446150483,
+          "bracket_mm": [
+            2169.1856585943397,
+            2171.1856082823897
+          ],
+          "measured_z_mm": 2170.1856334383647,
+          "measured_rms_um": 0.526647330532513,
+          "shoulder_mm": [
+            2000.0,
+            2215.234500161698
+          ],
+          "shoulder_ratio": 91.82415820013107,
+          "inversion_z_mm": 2169.754837102521
+        },
+        {
+          "z_mm": 2321.7613583607576,
+          "from_specimen_mm": 722.5613608607578,
+          "bracket_mm": [
+            2321.2318336283647,
+            2322.23180847239
+          ],
+          "measured_z_mm": 2321.731821050377,
+          "measured_rms_um": 0.09277910335929695,
+          "shoulder_mm": [
+            2215.234500161698,
+            2704.22219889
+          ],
+          "shoulder_ratio": 521.2267207112254,
+          "inversion_z_mm": 2321.7613321665413
+        },
+        {
+          "z_mm": 2885.5070114125233,
+          "from_specimen_mm": 1286.3070139125234,
+          "bracket_mm": [
+            2885.2176456585535,
+            2886.217620502579
+          ],
+          "measured_z_mm": 2885.717633080566,
+          "measured_rms_um": 0.6393966411088216,
+          "shoulder_mm": [
+            2704.22219889,
+            2977.7153187308804
+          ],
+          "shoulder_ratio": 402.3226639507102,
+          "inversion_z_mm": 2885.506988361892
+        },
+        {
+          "z_mm": 3099.256254704205,
+          "from_specimen_mm": 1500.056257204205,
+          "bracket_mm": [
+            3098.162288693711,
+            3100.162238381761
+          ],
+          "measured_z_mm": 3099.162263537736,
+          "measured_rms_um": 0.30894338228187646,
+          "shoulder_mm": [
+            2977.7153187308804,
+            3586.65
+          ],
+          "shoulder_ratio": 832.6566443081502,
+          "inversion_z_mm": 3099.256356419505
+        }
+      ],
+      "other_minima": []
+    },
+    {
+      "mode": "diffraction",
+      "receiver": "flu_screen",
+      "target": 50.0,
+      "band_optimized": true,
+      "a_norm": 1.5758690186610665e-06,
+      "b_norm_mm": 49.999999342073046,
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "projection_sha256": "9b4e672c6009a59b32635cfc3cc47dd9f4d3c3ce0621f0ad8913c8a80e569fa5",
+      "incident_landings_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+      "receiver_ids_sha256": "4b7b5fc9b211eb9a9557abed8a4fbec6aa9351c5f64be64190df08be46d68f00",
+      "interval_edges_mm": [
+        1599.1999974999999,
+        1810.5,
+        2356.108956434732,
+        3314.15
+      ],
+      "counts": {
+        "waist": 5,
+        "image_B0": 5,
+        "angular_A0": 5,
+        "direction_inversion": 5
+      },
+      "z_mm": {
+        "waist": [
+          1709.952092398822,
+          2169.75484212045,
+          2324.4670310412776,
+          2906.0669888417774,
+          3034.7622151677247
+        ],
+        "image_B0": [
+          1711.9872351066715,
+          2169.9775572454037,
+          2324.6415734040065,
+          2906.1234852102853,
+          3034.79994257361
+        ],
+        "angular_A0": [
+          1601.904032388537,
+          2089.797287027469,
+          2249.762794003652,
+          2522.1002179795946,
+          2941.9871417621503
+        ],
+        "direction_inversion": [
+          1709.9569746940804,
+          2169.7548371079233,
+          2324.4670093068366,
+          2906.066979314744,
+          3034.7622195669232
+        ]
+      },
+      "endpoint_direction_candidates_mm": [
+        1599.1999984894678
+      ],
+      "by_region_mm": {
+        "post_objective": {
+          "waist": [
+            1709.952092398822
+          ],
+          "image_B0": [
+            1711.9872351066715
+          ],
+          "angular_A0": [
+            1601.904032388537
+          ],
+          "direction_inversion": [
+            1709.9569746940804
+          ]
+        },
+        "corrector_relay": {
+          "waist": [
+            2169.75484212045,
+            2324.4670310412776
+          ],
+          "image_B0": [
+            2169.9775572454037,
+            2324.6415734040065
+          ],
+          "angular_A0": [
+            2089.797287027469,
+            2249.762794003652
+          ],
+          "direction_inversion": [
+            2169.7548371079233,
+            2324.4670093068366
+          ]
+        },
+        "DL_to_receiver": {
+          "waist": [
+            2906.0669888417774,
+            3034.7622151677247
+          ],
+          "image_B0": [
+            2906.1234852102853,
+            3034.79994257361
+          ],
+          "angular_A0": [
+            2522.1002179795946,
+            2941.9871417621503
+          ],
+          "direction_inversion": [
+            2906.066979314744,
+            3034.7622195669232
+          ]
+        }
+      },
+      "sampling": {
+        "half_sampling_z_shift_mm": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ],
+          [
+            2.6007000997196883e-09,
+            -1.181524567073211e-08
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "count_if_shoulder_ratio_at_least_2": 5,
+        "scope": "Within each measured basin, repeat the RMS-squared vertex estimate using even and odd samples independently. Signed shifts relative to the original estimate. This tests observation spacing, with the integration mesh and rays held fixed."
+      },
+      "rays": 76584,
+      "current_pA": 770.2469719046791,
+      "max_step_mm": 1.4499154564737182,
+      "min_shoulder_ratio": 1.25,
+      "min_half_span_mm": 1.0,
+      "waists": [
+        {
+          "z_mm": 1709.952092398822,
+          "from_specimen_mm": 110.75209489882218,
+          "bracket_mm": [
+            1709.1935838531674,
+            1711.1934672414068
+          ],
+          "measured_z_mm": 1710.1935255472872,
+          "measured_rms_um": 0.303940847852373,
+          "shoulder_mm": [
+            1603.7059847591267,
+            2000.0
+          ],
+          "shoulder_ratio": 137.77681761830394,
+          "inversion_z_mm": 1709.9569746940804
+        },
+        {
+          "z_mm": 2169.75484212045,
+          "from_specimen_mm": 570.5548446204502,
+          "bracket_mm": [
+            2169.166763148232,
+            2171.166646536471
+          ],
+          "measured_z_mm": 2170.1667048423515,
+          "measured_rms_um": 0.5043204172366655,
+          "shoulder_mm": [
+            2000.0,
+            2215.214078162444
+          ],
+          "shoulder_ratio": 95.88938030176799,
+          "inversion_z_mm": 2169.7548371079233
+        },
+        {
+          "z_mm": 2324.4670310412776,
+          "from_specimen_mm": 725.2670335412777,
+          "bracket_mm": [
+            2324.207722821492,
+            2325.2076645156117
+          ],
+          "measured_z_mm": 2324.7076936685517,
+          "measured_rms_um": 0.34445663047018305,
+          "shoulder_mm": [
+            2215.214078162444,
+            2705.2355053658057
+          ],
+          "shoulder_ratio": 140.39204940355762,
+          "inversion_z_mm": 2324.4670093068366
+        },
+        {
+          "z_mm": 2906.0669888417774,
+          "from_specimen_mm": 1306.8669913417775,
+          "bracket_mm": [
+            2905.7238150368066,
+            2906.723756730926
+          ],
+          "measured_z_mm": 2906.223785883866,
+          "measured_rms_um": 0.4986719679125446,
+          "shoulder_mm": [
+            2705.2355053658057,
+            2976.2197044722457
+          ],
+          "shoulder_ratio": 416.54865565167006,
+          "inversion_z_mm": 2906.066979314744
+        },
+        {
+          "z_mm": 3034.7622151677247,
+          "from_specimen_mm": 1435.5622176677248,
+          "bracket_mm": [
+            3034.1163285617768,
+            3036.116211950016
+          ],
+          "measured_z_mm": 3035.1162702558963,
+          "measured_rms_um": 1.3523970569424593,
+          "shoulder_mm": [
+            2976.2197044722457,
+            3314.15
+          ],
+          "shoulder_ratio": 153.59478695906478,
+          "inversion_z_mm": 3034.7622195669232
+        }
+      ],
+      "other_minima": []
+    }
+  ]
+}

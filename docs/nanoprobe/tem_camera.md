@@ -1,6 +1,6 @@
 # Si [110] on the TEM camera
 
-For the default **Current Normal B probe**, see [convergent Si imaging at 100,000× and diffraction at 50 mm](project_b7.md). The camera runs a fresh exposure from the matching specimen arrivals. The 2.5 µm sensor samples a 51.2 nm object field at 25 pm per pixel. Use `--pitch-um 28` for the wide imaging chip. Diffraction retains the 28 µm pitch. The single-exposure GUI uses three energy groups. The [128-group multi-position run](project_b7.md#reproduction) uses the same projector with a dedicated command-line workflow. The [Si and vacuum check](data/project_b7/tem/reconstruction.png) measures the fixed column positions in the actual integer frames.
+For the default **Current Normal B probe**, see [convergent Si imaging at 100,000× and diffraction at 50 mm](project_b8.md). The camera runs a fresh exposure from the matching specimen arrivals. The 2.5 µm sensor samples a 51.2 nm object field at 25 pm per pixel. Use `--pitch-um 28` for the wide imaging chip. Diffraction retains the 28 µm pitch. The single-exposure GUI uses three energy groups. The [128-group multi-position run](project_b8.md#reproduction) uses the same projector with a dedicated command-line workflow. The [Si and vacuum check](data/project_b8/tem/reconstruction.png) measures the fixed column positions in the actual integer frames.
 
 ## Parallel Microprobe examples
 

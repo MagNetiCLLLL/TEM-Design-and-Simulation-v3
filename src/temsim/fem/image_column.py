@@ -64,7 +64,7 @@ def transfer_profiles(pitch=.5, shield=False):
     return tuple(CubicSpline(z-CENTRES[k], radial[:, :, i].T) for i,k in enumerate(ROUND)), info
 
 
-def extend(field, g, ol, *, coefficients=None):
+def extend(field, g, ol, *, coefficients=None, untrimmed=False):
     """Make room after the original housing, preserving the OL field and shifting downstream poles."""
     meta = deepcopy(field.meta)
     meta["projection_shift_mm"] = SHIFT
@@ -87,12 +87,16 @@ def extend(field, g, ol, *, coefficients=None):
     base = replace(field, z_mm=z, bz_t_per_a_r=bore, bz_t_per_a=bore[:,0,:].copy(), meta=meta)
     meta["basis_sha256"] = hashlib.sha256(base.bz_t_per_a).hexdigest()
     meta["radial_basis_sha256"] = hashlib.sha256(bore).hexdigest()
+    if untrimmed:
+        if coefficients is not None:
+            raise ValueError('Cannot add prescribed harmonics to the physical cartridge')
+        return base
     return apply_trim(base, ol, coefficients=coefficients)
 
 
-def blank(profile, g, ol, step_mm=.05, pitch_mm=.5, *, coefficients=None):
+def blank(profile, g, ol, step_mm=.05, pitch_mm=.5, *, coefficients=None, untrimmed=False):
     raw = projector_field(profile, g.detector_z_mm-SHIFT, step_mm=step_mm, pitch_mm=pitch_mm)
-    return extend(raw,g,ol,coefficients=coefficients)
+    return extend(raw,g,ol,coefficients=coefficients,untrimmed=untrimmed)
 
 
 def local_profiles(z, pitch=.5, shield=False):
@@ -183,9 +187,12 @@ def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5):
     rotations = dict(HP1=0., HP2=phase)
     if shield:
         rotations["DP"] = entry["dp_rad"]
+    cartridge = 'cartridge_A' in entry
+    if cartridge and ('trim_rad' not in entry or 'post_axis_T' in entry):
+        raise ValueError('A wound OL requires the shared mesh without a prescribed trim')
     auxiliary = "trim_rad" in entry
     if auxiliary:
-        if not shield or set(entry["trim_rad"]) != set(AUX) or entry["mode"] != "imaging":
+        if not shield or set(entry["trim_rad"]) != set(AUX) or (entry["mode"] != "imaging" and not cartridge):
             raise ValueError("Unexpected imaging trim winding")
         centres = BAND_CENTRES
         rotations.update(entry["trim_rad"])
@@ -201,7 +208,13 @@ def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5):
     joint = None
     if shield:
         from .image_bore import basis, SCALE
-        joint = basis(phase,entry.get("joint_scale", SCALE),auxiliary)
+        if cartridge:
+            from . import image_cartridge as mc
+            fields,info,local = mc.basis(phase)
+            joint = fields,info
+            spec.update(cartridge_A=entry['cartridge_A'], local_sha256=info['local_sha256'])
+        else:
+            joint = basis(phase,entry.get("joint_scale", SCALE),auxiliary)
         spec.update(revision=REVISION, dodecapole=DODECA.copy(), joint_sha256=joint[1]["bore_sha256"],
                     joint_scale=joint[1]["scale"],
                     scope="Joint 3D FEM of shielded TL11, two clocked hexapoles, air-core dodecapole, "
@@ -214,7 +227,12 @@ def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5):
         if not auxiliary or entry["mode"] != "imaging":
             raise ValueError("Chromatic trim requires the complete imaging insert")
         spec["post_axis_T"] = list(coefficients)
-    fixed = blank(profile, g, ol, step_mm, pitch_mm, coefficients=coefficients)
+    fixed = blank(profile, g, ol, step_mm, pitch_mm, coefficients=coefficients, untrimmed=cartridge)
+    if cartridge:
+        fixed = mc.apply(fixed,ol,entry['cartridge_A'],local)
+        spec['scope'] = 'Joint 3D solution with both main OL packs, the wound cartridge, TL11 shield and full image relay.'
     field = with_transfer(fixed, ol, {k: currents[k] for k in ROUND}, pitch_mm, shield, joint=joint)
+    if cartridge:
+        field.meta['scope'] = spec['scope']
     field.meta["image_insert"] = spec
     return field, spec

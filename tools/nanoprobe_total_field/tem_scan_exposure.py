@@ -18,7 +18,8 @@ from temsim.fem.si110 import _scan_source
 from temsim.fem.tem_camera import camera_axes, digest
 from temsim.fem.tem_exit import silicon_110_unit
 from temsim.fem.tem_field_camera import fine_image
-from temsim.fem.tem_scan import BINS, GRID, Counter, save_scan, shifts, verify_scan
+from temsim.fem.tem_scan import (BINS, GRID, Counter, illumination_statistics, population,
+                                 save_scan, shifts, verify_scan)
 from temsim.fem.tem_transfer import _diffraction_pixels
 from temsim.paths import BUNDLED_SI_CIF
 
@@ -113,21 +114,54 @@ def source_check(ordinary,finer):
                 silicon=describe(ordinary[len(GRID)//2],finer[0]),vacuum=describe(ordinary[-1],finer[-1]))
 
 
-def run(profile,illumination,fields,output,*,gpu,ms,seed):
+def quadrature_check(group,energy,images,refined,diffraction,fine_diffraction):
+    """Compare probability transport before counting, without fitting any object sites."""
+    if (images.shape!=refined.shape or len(images)!=len(GRID)+1 or len(diffraction)!=2
+            or diffraction.shape!=fine_diffraction.shape):
+        raise ValueError("Unmatched transverse quadrature comparison")
+    delta = np.sum(np.abs(images-refined),axis=(1,2))
+    change = np.sum(np.abs(diffraction-fine_diffraction),axis=(1,2))
+
+    def ratio(frames):
+        # Sum the same central 200 pm square in specimen coordinates after
+        # undoing the measured integer detector shifts. Retain the blank gradient.
+        centre = frames.shape[1]//2
+        total = np.zeros(2)
+        for i,(dx,dy) in enumerate(GRID):
+            y,x = centre+dy,centre+dx
+            total += frames[[i,-1],y-4:y+4,x-4:x+4].sum(axis=(1,2))
+        if total[1]<=0.:
+            raise ValueError("Missing vacuum reference")
+        return float(total[0]/total[1])
+
+    return dict(group_index=group,energy_eV=energy,
+                imaging_si_l1_mean=float(delta[:-1].mean()),imaging_si_l1_max=float(delta[:-1].max()),
+                imaging_vacuum_l1=float(delta[-1]),diffraction_si_l1=float(change[0]),
+                diffraction_vacuum_l1=float(change[1]),central_ratio_8=ratio(images),
+                central_ratio_32=ratio(refined),
+                scope="Zero-based group. Eight versus 32 source nodes on all 25 positions. "
+                      "Central ratio uses a registered 8 by 8 pixel square. Probability check "
+                      "before the dose draw, excluded from all images and resolution tests.")
+
+
+def run(profile,illumination,fields,output,*,gpu,ms,seed,high_statistics=False,prior_chromatic=False):
     """Produce the final counter stack from a fresh trace and independently checked lens samples."""
     tic = time.perf_counter()
     xp,ndi = transfer.backend(gpu)
     report,rays = trial_trace(illumination,profile)
+    sample = population(report,high_statistics=high_statistics)
     modes,_,_,_,_,total,metrics = _scan_source(
         rays,silicon_110_unit,17,BINS,N,PITCH,register_peak=True,tem_scan=True)
-    if len(modes)!=BINS or report["emitted"]!=100000:
-        raise ValueError("Use the complete 100,000 ray launch and all 128 energy components")
+    summary = illumination_statistics(rays,[mode[1] for mode in modes])
+    del rays
     print("Reconstructed",len(modes),"pupils",modes[0][1]["energy_eV"],modes[-1][1]["energy_eV"],flush=True)
+    print("Specimen arrivals",sample["specimen_rays"],summary,flush=True)
     centre = BINS//2
     basis,projection,checks = {},{},{}
     for mode in calibration.MODES:
         basis[mode],projection[mode],checks[mode] = calibration.verify(
-            profile,report,mode,fields/FILENAMES[mode],modes[centre][1]["energy_eV"],SPEC)
+            profile,report,mode,fields/FILENAMES[mode],modes[centre][1]["energy_eV"],SPEC,
+            prior_chromatic=prior_chromatic)
         print("Verified",mode,checks[mode],flush=True)
     active = projection["imaging"]
     stage = shifts(active["calibration"],active["geometry"]["pitch_um"])
@@ -144,10 +178,20 @@ def run(profile,illumination,fields,output,*,gpu,ms,seed):
             raise ValueError("Stage or source translation reaches the specimen edge")
         images,diff,flux,detail,support = simulate_mode(
             xp,ndi,spec,pupil,info,nodes,fractions,stage,potential,tables,projection,check=k==centre)
+        wide_check = high_statistics and k in (0,centre,BINS-1)
+        if support or wide_check:
+            extra,mass = source_nodes(residual,weights,32)
+            positions = stage if wide_check else np.zeros((1,2))
+            if np.max(abs(extra))+.5+np.max(abs(positions))>=spec["illumination_radius_nm"]:
+                raise ValueError("Refined source translation reaches the specimen edge")
+            finer,other,_,_,_ = simulate_mode(xp,ndi,spec,pupil,info,extra,mass,positions,potential,tables,projection)
+            if wide_check:
+                record = quadrature_check(k,energy,images,finer,diff,other)
+                checks.setdefault("quadrature_by_energy",[]).append(record)
+                finer = finer[[len(stage)//2,-1]]
+                print("Source quadrature",record,flush=True)
         if support:
             checks["single_frame"] = support
-            extra,mass = source_nodes(residual,weights,32)
-            finer = simulate_mode(xp,ndi,spec,pupil,info,extra,mass,np.zeros((1,2)),potential,tables,projection)[0]
             checks["source_quadrature"] = source_check(images,finer)
         current = info["current_uA"]*1.e6
         for frame,fraction in zip(images[:-1],flux[:-1],strict=True):
@@ -163,6 +207,7 @@ def run(profile,illumination,fields,output,*,gpu,ms,seed):
               f"TEM {images[len(stage)//2].sum():.8f}, diffraction {diff[0].sum():.8f}, "
               f"elapsed {time.perf_counter()-tic:.1f} s",flush=True)
     metadata = dict(projection=projection,channels=channels,representative_group=centre,exposure_ms=ms,
+                    population=sample,energy_statistics=summary,
                     checks=checks,source_sha256=report["landings_sha256"],field_sha256=report["field_sha256"],
                     axes=camera_axes(profile),emitted=report["emitted"],specimen_rays=report["sample"],
                     specimen=dict(spec,cif_sha256=digest(BUNDLED_SI_CIF)),current_pa=total*1.e6,
@@ -183,16 +228,16 @@ def run(profile,illumination,fields,output,*,gpu,ms,seed):
     print("PASS, all camera arrivals recounted",flush=True)
 
 
-def check_edges(profile,illumination,fields,output):
+def check_edges(profile,illumination,fields,output,*,high_statistics=False,prior_chromatic=False):
     """Check both extreme group centres with fresh, independent ray propagation."""
     report,rays = trial_trace(illumination,profile)
-    if report["emitted"]!=100000:
-        raise ValueError("A full source trace is required")
+    sample = population(report,high_statistics=high_statistics)
     groups = calibration.endpoint_groups(rays,BINS)
+    del rays
     basis = {mode:fields/FILENAMES[mode] for mode in calibration.MODES}
     checks = dict(schema="normal-b-si-camera-energy-edges-v1",field_sha256=report["field_sha256"],
                   source_sha256=report["landings_sha256"],basis_sha256={m:digest(p) for m,p in basis.items()},
-                  groups=BINS,specimen_rays=report["sample"],emitted=report["emitted"],
+                  groups=BINS,specimen_rays=report["sample"],emitted=report["emitted"],population=sample,
                   group_centre_range_eV=[v["energy_eV"] for v in groups],
                   pixel_tolerance=calibration.PIXEL_TOLERANCE,
                   aperture_tolerance_mrad=calibration.APERTURE_TOLERANCE_MRAD,
@@ -201,7 +246,8 @@ def check_edges(profile,illumination,fields,output):
                         "Errors compare angular ray maps, not image intensities.",edges=groups)
     for row in groups:
         for mode,path in basis.items():
-            _,pr,row[mode] = calibration.verify(profile,report,mode,path,row["energy_eV"],SPEC)
+            _,pr,row[mode] = calibration.verify(profile,report,mode,path,row["energy_eV"],SPEC,
+                                                prior_chromatic=prior_chromatic)
             row[mode].update(pixel_um=pr["geometry"]["pitch_um"])
             print("Verified",mode,row[mode],flush=True)
     with output.open("x",encoding="utf8") as stream:
@@ -217,6 +263,10 @@ def main():
     action.add_argument("--calibrate",choices=calibration.MODES)
     action.add_argument("--check-edges",action="store_true",help="Verify the two extreme group centres and write JSON")
     parser.add_argument("--gpu",action="store_true",help="Use CuPy for wave propagation")
+    parser.add_argument("--high-statistics",action="store_true",
+                        help="Require more than 2,000,000 specimen arrivals")
+    parser.add_argument("--prior-chromatic",action="store_true",
+                        help="Use the historical isolated post-field for an explicit comparison")
     parser.add_argument("--seed",type=int,default=47210)
     parser.add_argument("--exposure-ms",type=float,default=1.)
     args = parser.parse_args()
@@ -226,12 +276,14 @@ def main():
     validate_active_fem_profile(profile)
     if args.calibrate:
         args.fields.mkdir(exist_ok=True,parents=True)
-        calibration.build(profile,args.illumination,args.fields/FILENAMES[args.calibrate],args.calibrate,SPEC)
+        calibration.build(profile,args.illumination,args.fields/FILENAMES[args.calibrate],args.calibrate,SPEC,
+                          prior_chromatic=args.prior_chromatic,high_statistics=args.high_statistics)
         return
     if args.output is None or args.output.exists():
         parser.error("Specify a fresh output path")
     if args.check_edges:
-        check_edges(profile,args.illumination,args.fields,args.output)
+        check_edges(profile,args.illumination,args.fields,args.output,high_statistics=args.high_statistics,
+                    prior_chromatic=args.prior_chromatic)
         return
     if args.gpu:
         if devices is None:
@@ -240,7 +292,8 @@ def main():
             os.environ["CUDA_VISIBLE_DEVICES"] = devices
     import abtem
     with abtem.config.set({"fft":"numpy","device":"cpu","precision":"float64","diagnostics.progress_bar":False}):
-        run(profile,args.illumination,args.fields,args.output,gpu=args.gpu,ms=args.exposure_ms,seed=args.seed)
+        run(profile,args.illumination,args.fields,args.output,gpu=args.gpu,ms=args.exposure_ms,seed=args.seed,
+            high_statistics=args.high_statistics,prior_chromatic=args.prior_chromatic)
 
 
 if __name__=="__main__":

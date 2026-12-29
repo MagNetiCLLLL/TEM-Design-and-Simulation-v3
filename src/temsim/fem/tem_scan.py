@@ -19,6 +19,58 @@ LABELS = ("incident","unresolved","blocked","missed","detected")
 SCHEMA = "normal-b-si-stage-exposure-v1"
 
 
+def population(report, *, high_statistics=False):
+    """Check actual specimen arrivals, keeping the emission and dose ledgers distinct."""
+    n, arrivals = report["emitted"], report["sample"]
+    if n < 100_000 or not 0 < arrivals <= n:
+        raise ValueError("A complete source trace of at least 100,000 launches is required")
+    if high_statistics and arrivals <= 2_000_000:
+        raise ValueError("The high-statistics exposure needs over 2,000,000 specimen arrivals")
+    sampling = report.get("source_sampling",{})
+    info = dict(emitted=n,specimen_rays=arrivals,high_statistics=bool(high_statistics),
+                source_method=sampling.get("method"))
+    if report.get("schema")=="dual-normal-pool-v1":
+        runs = sampling["runs"]
+        sectors = sampling["azimuths"]
+        if (not runs or sectors < 1 or len({r["seed"] for r in runs})!=len(runs)
+                or sum(r["launches"] for r in runs)!=n
+                or sum(r["sample"] for r in runs)!=arrivals
+                or sampling["base_count"]*sectors!=n
+                or sampling["base_arrivals"]*sectors!=arrivals
+                or not np.isclose(np.mean([r["sample_pA"] for r in runs]),
+                                  report["sample_nA"]*1000.,rtol=1.e-10,atol=0.)):
+            raise ValueError("Inconsistent sampling or current among the pooled launches")
+        info.update(azimuths=sectors,base_launches=sampling["base_count"],
+                    base_arrivals=sampling["base_arrivals"],distinct_parents=sampling["distinct_parents"],
+                    runs=runs,scope="The angular quadrature is correlated within each base ray. "
+                                    "The complete launches contribute their mean source current.")
+    return info
+
+
+def illumination_statistics(rays,channels):
+    """Measure energy grouping error and the range of effective ray counts."""
+    w,energy = rays["current_uA"], rays["energy_eV"]
+    current = np.array([c["current_uA"] for c in channels])
+    centres = np.array([c["energy_eV"] for c in channels])
+    if (len(channels)!=BINS or not np.all(current>0.) or not np.all(np.diff(centres)>0.)
+            or sum(c["rays"] for c in channels)!=len(w)
+            or not np.isclose(current.sum(),w.sum(),rtol=1.e-12,atol=0.)):
+        raise ValueError("The energy groups do not account for all specimen arrivals")
+    mean = np.average(energy,weights=w)
+    if abs(np.average(centres,weights=current)-mean)>2.e-8:
+        raise ValueError("Mean kinetic energy changed during grouping")
+    variance = np.average((energy-mean)**2,weights=w)
+    between = np.average((centres-mean)**2,weights=current)
+    if not 0.<between<=variance+1.e-9:
+        raise ValueError("Invalid grouped energy variance")
+    counts = [ch["rays"] for ch in channels]
+    effective = [ch["effective_rays"] for ch in channels]
+    return dict(mean_eV=float(mean),sd_eV=float(np.sqrt(variance)),grouped_sd_eV=float(np.sqrt(between)),
+                within_group_sd_eV=float(np.sqrt(max(0.,variance-between))),
+                rays_range=[min(counts),max(counts)],effective_range=[min(effective),max(effective)],
+                scope="Current-weighted ray statistics. Effective counts measure weight concentration only.")
+
+
 def shifts(calibration,pitch_um):
     """Signed nominal specimen displacement producing a positive lab displacement."""
     scale = calibration["a"]*np.exp(1j*calibration["rotation_rad"])
@@ -153,6 +205,12 @@ def verify_scan(folder):
             or len(meta["channels"])!=BINS):
         raise ValueError("Invalid or incomplete exposure series")
     pr = meta["projection"]
+    if "population" in meta:
+        info = meta["population"]
+        if (info["emitted"] != meta["emitted"] or info["specimen_rays"] != meta["specimen_rays"]
+                or not 0 < meta["specimen_rays"] <= meta["emitted"]
+                or info["high_statistics"] and meta["specimen_rays"] <= 2_000_000):
+            raise ValueError("Mismatched ray population")
     cal = pr["imaging"]["calibration"]
     coords = shifts(cal,pr["imaging"]["geometry"]["pitch_um"])
     energies = np.array([v["energy_eV"] for v in meta["channels"]])
@@ -172,13 +230,24 @@ def verify_scan(folder):
         raise ValueError("Repeated shot seeds")
     with np.load(folder/"events.npz",allow_pickle=False) as raw:
         events = dict(raw)
+    rebuilt = recount(events,rows)
     counts = events["counts"]
     for j,row in enumerate(rows):
         for k,current in enumerate(masses):
             expected = current*meta["exposure_ms"]*(1.e-15/elementary_charge)
-            if np.random.default_rng(row["seed"]+k).poisson(expected)!=counts[k,j,0]:
+            rng = np.random.default_rng(row["seed"]+k)
+            incident = rng.poisson(expected)
+            if incident!=counts[k,j,0]:
                 raise ValueError("Wrong source dose for this energy and exposure")
-    rebuilt = recount(events,rows)
+            # Reproduce the physical loss draw from the recorded probabilities
+            # independently of the pixel ID replay. The largest category is
+            # last in the sampler so impossible outcomes remain exactly zero.
+            p = events["probability"][k,j]
+            order = np.arange(len(p))
+            largest = int(np.argmax(p))
+            order[[largest,-1]] = order[[-1,largest]]
+            if not np.array_equal(rng.multinomial(incident,p[order]),counts[k,j,1:][order]):
+                raise ValueError("Camera losses or hits disagree with the recorded transfer probabilities")
     with np.load(folder/"scan.npz",allow_pickle=False) as data:
         arrays = dict(data)
     i = 0

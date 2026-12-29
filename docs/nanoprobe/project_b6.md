@@ -1,6 +1,6 @@
 # Normal B projection at the specimen energy distribution
 
-[Current chromatic setting and 25-position reconstruction](project_b7.md) · [Historical drives](../../configs/physics/normal_projector_band.json) · [Previous joint design](project_b5.md) · [Three-way comparison](data/project_b6/correction.json) · [128-group field check](data/project_b6/sites.json) · [Si and vacuum](data/project_b6/tem/doublet.json) · [Reproduction](#reproduction)
+[Current chromatic setting and 25-position reconstruction](project_b8.md) · [Historical drives](../../configs/physics/normal_projector_band.json) · [Previous joint design](project_b5.md) · [Three-way comparison](data/project_b6/correction.json) · [128-group field check](data/project_b6/sites.json) · [Si and vacuum](data/project_b6/tem/doublet.json) · [Reproduction](#reproduction)
 
 At **30 mrad**, the new image relay reduces the current-weighted axial RMS displacement from **133.43 to 71.78 pm**. Changing the focus of the earlier insert alone gives **69.68 pm**. The new multipoles help most off axis. At a field radius of 1.536 nm the additional RMS error falls from **50.04 to 36.64 pm**. At 25 pm per pixel the two Si [110] sites span 5.44 pixels. The recorded TEM image still has one central peak.
 

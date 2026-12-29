@@ -12,6 +12,60 @@ from temsim.fem.tem_transfer import _diffraction_pixels, _fourier_patch
 
 
 class StageScanTests(unittest.TestCase):
+    @patch.object(cal,"sensor")
+    @patch.object(cal,"matches_relay",return_value=True)
+    @patch.object(cal,"solve_projector")
+    def test_physical_post_field_required_by_default(self,solve,_matches,_sensor):
+        report = dict(illumination=dict(geometry="split_return"))
+        setting = dict(intermediate_planes=dict(images=[{}]*4),physical_objective=True,
+                       image_corrector=dict(joint_sha256="test",cartridge_A={"I1":.1}))
+        result = dict(calibration=setting,validation=dict(status="PASS"),fine_sensor=True)
+        solve.return_value = object(),result
+        for mode in cal.MODES:
+            self.assertIs(cal.column({},report,mode)[1],result)
+        setting["image_corrector"]["cartridge_A"] = {}
+        with self.assertRaisesRegex(ValueError,"physical"):
+            cal.column({},report,"imaging")
+        setting.pop("physical_objective")
+        setting["chromatic_trim"] = True
+        with self.assertRaisesRegex(ValueError,"physical"):
+            cal.column({},report,"imaging")
+        self.assertIs(cal.column({},report,"imaging",prior_chromatic=True)[1],result)
+        self.assertTrue(solve.call_args.kwargs["prior_chromatic"])
+
+    def test_large_pool_dose_uses_mean_current_and_specimen_survivors(self):
+        runs = [dict(seed=i,launches=2_097_152,sample=1_600_000,sample_pA=p)
+                for i,p in enumerate((760.,780.))]
+        sampling = dict(runs=runs,azimuths=16,base_count=262144,base_arrivals=200_000,
+                        distinct_parents=2500)
+        report = dict(schema="dual-normal-pool-v1",source_sampling=sampling,emitted=4194304,
+                      sample=3_200_000,sample_nA=.770)
+        measured = sc.population(report,high_statistics=True)
+        self.assertEqual(measured["base_arrivals"],200_000)
+        with self.assertRaisesRegex(ValueError,"current"):
+            sc.population(dict(report,sample_nA=1.540))
+        with self.assertRaisesRegex(ValueError,"2,000,000"):
+            sc.population(dict(report,sample=2_000_000),high_statistics=True)
+        self.assertFalse(sc.population(dict(emitted=100_000,sample=76_584))["high_statistics"])
+        runs[1]["seed"] = runs[0]["seed"]
+        with self.assertRaisesRegex(ValueError,"pooled"):
+            sc.population(report)
+
+    @patch.object(sc,"BINS",2)
+    def test_group_measurement_preserves_mean_energy_and_current(self):
+        rays = dict(energy_eV=np.arange(4.)+300000.,current_uA=np.array([1.,1.,1.,3.]))
+        channels = [dict(energy_eV=300000.5,current_uA=2.,effective_rays=2.,rays=2),
+                    dict(energy_eV=300002.75,current_uA=4.,effective_rays=1.6,rays=2)]
+        stats = sc.illumination_statistics(rays,channels)
+        self.assertAlmostEqual(stats["mean_eV"],300002.)
+        self.assertAlmostEqual(stats["within_group_sd_eV"]**2,(.5+.75)/6.)
+        channels[0]["energy_eV"] += .05
+        with self.assertRaisesRegex(ValueError,"Mean kinetic"):
+            sc.illumination_statistics(rays,channels)
+        channels[1]["current_uA"] -= 1.
+        with self.assertRaisesRegex(ValueError,"arrivals"):
+            sc.illumination_statistics(rays,channels)
+
     def test_camera_128_energy_path_preserves_ordinary_limit_and_current(self):
         k = np.arange(128)
         z = .03*np.sqrt((k+.5)/len(k))*np.exp(1j*k*np.pi*(np.sqrt(5.)-1.))
@@ -31,6 +85,23 @@ class StageScanTests(unittest.TestCase):
         lab = (x+1j*y)*setting["a"]*np.exp(1j*setting["rotation_rad"])/2500.
         np.testing.assert_allclose(lab,[complex(i,j) for i,j in sc.GRID],atol=1.e-14)
         self.assertEqual(lab[len(lab)//2],0.)
+
+    def test_quadrature_limit_uses_registered_stage_and_repeated_blank(self):
+        from tools.nanoprobe_total_field.tem_scan_exposure import quadrature_check
+        images = np.zeros((len(sc.GRID)+1,24,24))
+        images[-1] = 1.e-3
+        for i,(dx,dy) in enumerate(sc.GRID):
+            images[i,12+dy-4,12+dx-4] = .128
+        refined = images.copy()
+        refined[0] *= 2.
+        diff = np.ones((2,4,4))*.03
+        row = quadrature_check(64,300000.55,images,refined,diff,diff)
+        self.assertAlmostEqual(row["central_ratio_8"],2.)
+        self.assertAlmostEqual(row["central_ratio_32"],2.+2./len(sc.GRID))
+        self.assertAlmostEqual(row["imaging_si_l1_max"],.128)
+        self.assertEqual(row["diffraction_si_l1"],0.)
+        with self.assertRaisesRegex(ValueError,"Unmatched"):
+            quadrature_check(64,300000.55,images,refined[:-1],diff,diff)
 
     def test_translate_the_crystal_and_restore_the_exit_axis(self):
         n = 32
@@ -80,6 +151,24 @@ class StageScanTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             cal.interpolate(tables,299999.)
 
+    @patch.object(cal,"fit_field")
+    @patch.object(cal,"angular_table",return_value={})
+    @patch.object(cal,"sample_projector",return_value={})
+    def test_changing_objective_stop_does_not_cross_a_radial_node(self,sample,_angular,_fit):
+        setup = dict(mode="imaging",physical_objective=True)
+        spec = dict(cutoff_mrad=131.)
+        cal.trace(None,dict(calibration=setup),300000.,spec)
+        step = sample.call_args.kwargs["spacing_mrad"]
+        self.assertLessEqual(step,.08)
+        n = int(np.ceil(spec["cutoff_mrad"]/step))
+        samples = np.linspace(0.,spec["cutoff_mrad"],n+1)
+        # The physical objective opening changes over the calibrated energy range.
+        self.assertEqual(np.searchsorted(samples,40.22760),np.searchsorted(samples,40.22782))
+        for mode,physical in (("diffraction",True),("imaging",False)):
+            setup.update(mode=mode,physical_objective=physical)
+            cal.trace(None,dict(calibration=setup),300000.,spec)
+            self.assertEqual(sample.call_args.kwargs["spacing_mrad"],.08)
+
     def test_extreme_group_checks_use_current_weighted_centres(self):
         rays = dict(current_uA=np.array([1.,1.,3.,3.]),energy_eV=np.array([3.,4.,1.,5.]))
         low,high = cal.endpoint_groups(rays,2)
@@ -126,6 +215,17 @@ class StageScanTests(unittest.TestCase):
             meta,arrays = sc.verify_scan(output)
             self.assertEqual(arrays["si"].shape,(25,16,16))
             self.assertEqual(meta["vacuum"][3]["counts"]["detected"],arrays["vacuum"][3].sum())
+            # The event totals and their pixel replay still agree after this
+            # change. Replaying the loss partition must catch it separately.
+            import json
+            with np.load(output/"events.npz") as saved:
+                events = dict(saved)
+            events["probability"][0,0] = [.1,.8,0.,.1]
+            np.savez_compressed(output/"events.npz",**events)
+            meta["files"]["events.npz"] = sc.digest(output/"events.npz")
+            (output/"scan.json").write_text(json.dumps(meta),encoding="utf8")
+            with self.assertRaisesRegex(ValueError,"Camera losses"):
+                sc.verify_scan(output)
             with (output/"events.npz").open("ab") as stream:
                 stream.write(b"!")
             with self.assertRaisesRegex(ValueError,"incomplete"):

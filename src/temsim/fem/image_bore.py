@@ -77,7 +77,13 @@ def components(nodes, fields):
 def multipoles(nodes, spec, fields=None):
     """Both angular quadratures, including variation through the fringes."""
     if fields is None:
-        fields, _ = basis(spec["rotation_rad"]["HP2"],spec["joint_scale"],"auxiliary_hexapoles" in spec)
+        if 'cartridge_A' in spec:
+            from .image_cartridge import basis as mounted
+            fields, info, _ = mounted(spec['rotation_rad']['HP2'])
+            if spec['local_sha256'] != info['local_sha256']:
+                raise ValueError('Mismatched cartridge and insert solutions')
+        else:
+            fields, _ = basis(spec["rotation_rad"]["HP2"],spec["joint_scale"],"auxiliary_hexapoles" in spec)
     if spec["joint_sha256"] != field_digest(fields):
         raise ValueError("The round and multipole fields require the same joint solve")
     currents = spec["currents_a"]

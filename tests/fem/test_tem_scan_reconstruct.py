@@ -62,7 +62,13 @@ class ScanTests(unittest.TestCase):
             self.assertEqual(report["blank_split"]["matched"], "none")
             self.assertEqual(report["registered"][polarity]["positions_pm"], [-62.5, 62.5])
             self.assertEqual(report["registered"][polarity]["midpoint_pm"], 0.)
+            positions = report["position_split"]
+            self.assertTrue(positions["consistent"])
+            self.assertEqual(positions["even"]["indices"], list(range(0,25,2)))
+            self.assertEqual(positions["odd"]["indices"], list(range(1,25,2)))
             for name in ("si", "vacuum"):
+                self.assertEqual(sum(positions[k][name+"_hits"] for k in ("even","odd")),
+                                 report[name+"_hits"])
                 self.assertEqual(sum(report[name+"_split_hits"]), report[name+"_hits"])
                 self.assertEqual(arrays[name].sum(), report[name+"_hits"])
                 self.assertTrue(np.all(arrays[name] >= arrays[name+"_a"]))
@@ -73,6 +79,7 @@ class ScanTests(unittest.TestCase):
         for scenario in (dict(sign=0), dict(sign=1, single=True), dict(sign=1, stationary=True)):
             report, _ = self.setup_scan(**scenario)
             self.assertEqual(report["status"], "NOT DEMONSTRATED")
+            self.assertFalse(report["position_split"]["consistent"])
 
     def test_rotation_and_moves(self):
         motion, settings = scan.displacements(self.meta)

@@ -109,12 +109,12 @@ class ImageTransferTests(TestCase):
         with self.assertRaisesRegex(ValueError,"winding"):
             col.assemble(None,None,None,dict(entry,mode="diffraction"))
 
-    def test_band_default_at_specimen_mean(self):
+    def test_previous_chromatic_setting_at_specimen_mean(self):
         profile = load_profile(default_fem_profile())
         report = dict(illumination=dict(geometry="split_return"),field_sha256="synthetic-source")
         with (patch.object(pj,"objective_current", return_value=self.controls["objective_A"]),
               patch("temsim.fem.normal_default.matches_relay",return_value=True)):
-            tr, rec = pj.solve_projector(profile,report,"imaging","camera")
+            tr, rec = pj.solve_projector(profile,report,"imaging","camera", prior_chromatic=True)
         cal = rec["calibration"]
         self.assertTrue(cal["band_optimized"])
         self.assertTrue(cal["chromatic_trim"])

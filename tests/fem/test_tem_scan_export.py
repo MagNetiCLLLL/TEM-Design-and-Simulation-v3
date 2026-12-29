@@ -37,6 +37,23 @@ class ScanIdentityTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "drives"):
             writer.match(self.meta, self.audit)
 
+    def test_physical_marker_and_joint_winding_identity(self):
+        active = self.meta["projection"]["imaging"]["calibration"]
+        active.pop("chromatic_trim")
+        active.update(physical_objective=True,image_corrector=dict(
+            joint_sha256="solved",cartridge_A={"ring":4.}))
+        with self.assertRaisesRegex(ValueError, "drives"):
+            writer.match(self.meta, self.audit)
+        self.audit["new"]["calibration"] = dict(active)
+        self.assertEqual(writer.match(self.meta,self.audit),0.)
+        active["image_corrector"] = dict(active["image_corrector"],cartridge_A={"ring":4.5})
+        with self.assertRaisesRegex(ValueError, "drives"):
+            writer.match(self.meta,self.audit)
+        active["image_corrector"] = dict(active["image_corrector"],joint_sha256=None)
+        self.audit["new"]["calibration"] = dict(active)
+        with self.assertRaisesRegex(ValueError, "drives"):
+            writer.match(self.meta,self.audit)
+
     def test_different_energy_or_mass(self):
         for key, delta in (("energy_eV", .001), ("current_uA", 1.e-9)):
             first = self.meta["channels"][0]

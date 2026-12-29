@@ -68,7 +68,7 @@ def angular_grid(d, centres, scale):
     return np.deg2rad(subdivide(edges, 4./scale))
 
 
-def sector(theta, d, centres, which, anti, auxiliary=False):
+def sector(theta, d, centres, which, anti, auxiliary=False, extra=0):
     """Return angular eigenvalues, forward/inverse transforms and winding factors."""
     n = len(theta)-1
     t, w = np.polynomial.legendre.leggauss(6)
@@ -96,7 +96,7 @@ def sector(theta, d, centres, which, anti, auxiliary=False):
         if auxiliary:
             functions.extend([np.sin(3.*x), -np.cos(3.*x)]*len(AUX))
     else:
-        functions = [np.ones_like(x)]*len(ROUND)+[np.sin(6.*x), -np.cos(6.*x)]
+        functions = [np.ones_like(x)]*(len(ROUND)+extra)+[np.sin(6.*x), -np.cos(6.*x)]
     load = v.T @ ((shape.T*wt) @ np.array(functions).T)
     return values, v, v.T @ m, load
 
@@ -115,10 +115,14 @@ class Grid:
     auxiliary: bool
 
 
-def grid(scale, padding, hp2_rad, shield, angular_scale, *, radial_pitch=None, dense_fringe=False, auxiliary=False):
+def grid(scale, padding, hp2_rad, shield, angular_scale, *, radial_pitch=None, dense_fringe=False, auxiliary=False,
+         cartridge=None):
     from matplotlib.path import Path as Boundary
     blocks, packs, sample = layout(shield)
     d = design()
+    if cartridge is not None:
+        from .image_cartridge import mount
+        mount(blocks, packs, sample, cartridge)
     centres = dict(HP1=PERIOD/2., HP2=PERIOD/2.+hp2_rad)
     theta = angular_grid(d, centres, angular_scale)
     r, _, local = _axes(d, scale, padding)
@@ -139,19 +143,34 @@ def grid(scale, padding, hp2_rad, shield, angular_scale, *, radial_pitch=None, d
     for key in HP:
         z.extend(CENTRES[key]+np.r_[-local[:0:-1], local])
     for key, p in packs.items():
-        z.extend([p["start"], CENTRES[key], p["stop"]])
+        z.extend([p["start"], .5*(p["start"]+p["stop"]), p["stop"]])
     z.extend(TRIM_CENTRE+np.array([-DODECA["end"], -DODECA["half"], 0., DODECA["half"], DODECA["end"]]))
     if dense_fringe:
         z.extend(TRIM_CENTRE+np.arange(-28.,29.,1.))
     if auxiliary:
         for centre in AUX.values():
             z.extend(centre+np.arange(-27.,28.,1.))
+    if cartridge is not None:
+        pitch = cartridge["pitch"]
+        edges = [v[k] for v in packs.values() for k in ("inner", "outer")]
+        r = np.unique(np.round(np.r_[r, edges, .375], 9))
+        r = np.r_[subdivide(r[r<=2.88], 1.6*pitch), r[r>2.88]]
+        # Merge the tip-coordinate rounding difference of the original sample limits.
+        z = list(1599.2+np.round(np.asarray(z)-1599.2, 5))
+        z.extend([1599.2-8.,1599.2+15.])
     z = np.unique(np.round(z, 10))
     mid = .5*(z[:-1]+z[1:])
     step = np.where(abs(mid-sample)<12., .75, 8.)
     for c in [CENTRES[k] for k in ROUND]+[TRIM_CENTRE]:
         step = np.where(abs(mid-c)<=16., .65, step)
-    inner = subdivide(z, step/scale)
+    step = step/scale
+    if cartridge is not None:
+        if cartridge.get("dense_tail"):
+            distance = abs(mid-1599.2)
+            step = np.where(distance < 80., np.minimum(step, 1.), step)
+            step = np.where(distance < 45., np.minimum(step, .30), step)
+        step = np.where((mid>1591.2)&(mid<1614.2), cartridge['pitch'], step)
+    inner = subdivide(z, step)
     extra = [0.]
     h = .75
     while extra[-1]+1.4*h < padding:
@@ -212,7 +231,7 @@ def meridian(mesh, region_id, names):
     rhs = np.zeros((n,len(names)))
     d = design()
     for q, key in enumerate(names):
-        if key in ROUND:
+        if key in mesh.packs:
             pack = mesh.packs[key]
             c, e = pack["start"], pack["stop"]
             inner, outer = pack["inner"], pack["outer"]
@@ -246,7 +265,7 @@ def condensed(mesh, region_id, anti, names):
     key = (None, *HP)[region_id]
     edge = np.concatenate(list(mesh.border.values())) if key is None else mesh.border[key]
     n = len(mesh.theta)-1
-    vals, v, inv, factors = sector(mesh.theta, design(), mesh.centres, key, anti, mesh.auxiliary)
+    vals, v, inv, factors = sector(mesh.theta, design(), mesh.centres, key, anti, mesh.auxiliary, len(mesh.packs)-len(ROUND))
     k, t, load, nodes = meridian(mesh, region_id, names)
     nz = len(mesh.z)
     used = (nodes//nz < len(mesh.r)-1) & (nodes%nz > 0) & (nodes%nz < nz-1)
@@ -275,9 +294,9 @@ def condensed(mesh, region_id, anti, names):
     return assembled, out, dof, solves, v, inv
 
 
-def sector_solve(mesh, anti):
+def sector_solve(mesh, anti, *, witness=None):
     """Eliminate all interior degrees of freedom, preserving the shared shell interfaces."""
-    names = (HP+TRIMS if mesh.auxiliary else HP) if anti else ROUND+DP
+    names = (HP+TRIMS if mesh.auxiliary else HP) if anti else tuple(mesh.packs)+DP
     angular = len(mesh.theta)-1
     n = angular*sum(len(a) for a in mesh.border.values())
     matrix, rhs, size, solves, v, inv = condensed(mesh, 0, anti, names)
@@ -298,11 +317,18 @@ def sector_solve(mesh, anti):
     ring = np.flatnonzero(mesh.r == BORE).item()
     trace = np.zeros((angular, nz, len(names)))
     axis = np.zeros((nz, len(names)))
+    if witness is not None:
+        test_ring = np.flatnonzero(mesh.r == witness['radius']).item()
     for m,(idx, lu, block, load) in enumerate(solves):
         sol = lu.solve(load-block @ modes[m])
         target = idx//nz == ring
         trace[m,idx[target]%nz] = sol[target]
         if not anti and m==0:
+            if witness is not None:
+                near = idx//nz == test_ring
+                surface = np.zeros_like(axis)
+                surface[idx[near]%nz] = sol[near]*v[0,0]
+                witness['potential'] = surface
             target = idx < nz
             axis[idx[target]] = sol[target]*v[0,0]
     psi = np.einsum("im,mjk->ijk",v,trace)

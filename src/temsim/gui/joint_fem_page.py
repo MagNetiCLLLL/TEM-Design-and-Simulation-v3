@@ -454,6 +454,17 @@ class JointFEMPage(QWidget):
             stage = data["calibration"].get("image_corrector")
             if stage:
                 self._mark_image_corrector(stage)
+            if data["calibration"].get("physical_objective"):
+                aperture = next(s for s in geometry["stops"] if s["key"] == "ol_cartridge")
+                start, end = aperture["start_mm"], aperture["end_mm"]
+                marker = pg.InfiniteLine(pos=.5*(start+end), angle=90, movable=False, label="OL cartridge",
+                                         pen=pg.mkPen("#f69a5f", style=Qt.PenStyle.DashDotLine),
+                                         labelOpts={"position": .78, "color": "#f69a5f",
+                                                    "fill": pg.mkBrush(5, 8, 22, 185),
+                                                    "anchors": [(.5, 0)]*2})
+                marker.setToolTip(f"Objective cartridge from {start:.4f} to {end:.4f} mm from tip\n"
+                                  f"{len(stage['cartridge_A'])} windings · {2*aperture['radius_mm']:g} mm bore")
+                self.plot.addItem(marker, ignoreBounds=True)
             correction = data["calibration"].get("cs_corrector")
             if correction:
                 z = correction["z_mm"]

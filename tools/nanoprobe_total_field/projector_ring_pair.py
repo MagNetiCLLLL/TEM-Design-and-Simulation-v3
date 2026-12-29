@@ -18,7 +18,7 @@ else:
     from projector_open_ring import RING_MRAD, displacements_pm, statistics
 
 
-def pair(beam):
+def pair(beam, *, cartridge=False):
     profile = load_profile(default_fem_profile())
     report, rays = pj.trial_trace(beam, profile)
     theta = np.arctan(np.hypot(*rays["end"][:, 2:].T))*1000.
@@ -39,7 +39,8 @@ def pair(beam):
               "Per-ray vector differences isolate the downstream energy-dependent shift.")
     data = dict(ray_ids=rays["ray_ids"][index], energy_eV=energy, current_uA=weights, theta_mrad=theta[index])
     for tag in ("prior", "new"):
-        tracer, rec = pj.solve_projector(profile, report, "imaging", "camera", prior_band=tag=="prior")
+        tracer, rec = pj.solve_projector(profile, report, "imaging", "camera", prior_band=not cartridge and tag=="prior",
+                                         prior_chromatic=(tag=="prior" if cartridge else tag=="new"))
         cal = rec["calibration"]
         if rec["validation"]["status"] != "PASS" or len(cal["intermediate_planes"]["images"]) != 4:
             raise ValueError("Invalid imaging conjugate")
@@ -64,12 +65,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("beam", type=Path)
     parser.add_argument("destination", type=Path)
+    parser.add_argument("--cartridge", action="store_true", help="Use the new physical lens versus the historical trim")
     args = parser.parse_args()
     limit_worker()
     dest = args.destination
     if dest.with_suffix(".json").exists() or dest.with_suffix(".npz").exists():
         parser.error("Choose a fresh output stem")
-    results, arrays = pair(args.beam)
+    results, arrays = pair(args.beam, cartridge=args.cartridge)
     np.savez_compressed(dest.with_suffix(".npz"), **arrays)
     results["sha256"] = sha256(dest.with_suffix(".npz").read_bytes()).hexdigest()
     with dest.with_suffix(".json").open("x", encoding="utf8") as stream:

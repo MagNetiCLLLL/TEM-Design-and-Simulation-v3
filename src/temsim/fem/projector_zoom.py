@@ -28,14 +28,15 @@ def _table(illumination_mode="nano_probe"):
         raise ValueError("Unsupported B illumination for imaging")
     rows = config["settings"]
     micro = config["microprobe_settings"]
-    if set(micro) != {"10000", "20000"}:
+    if (set(micro) != {str(m) for m in (*BANDS["SA"], *BANDS["Mh"])}
+            or any(row.get("multipoles_enabled") is not False for row in micro.values())):
         raise ValueError("Incomplete small-angle Microprobe correction")
     if illumination_mode == "micro_probe":
         rows = rows | micro
     lm = config["lm_cartridge_A"]
     if set(lm) != set(COILS) or not np.isfinite(list(lm.values())).all():
         raise ValueError("Invalid LM post-objective currents")
-    if (config["schema"] != "normal-b-zoom-v4" or config["orientation_deg"] != ANGLE_DEG
+    if (config["schema"] != "normal-b-zoom-v5" or config["orientation_deg"] != ANGLE_DEG
             or set(rows) != {str(m) for m in TARGETS}):
         raise ValueError("Incomplete Normal B magnification series")
     for mag, band in TARGETS.items():
@@ -70,7 +71,7 @@ def setting(reference, target, *, illumination_mode="nano_probe"):
         insert.update(dict.fromkeys(MULTIPOLES, 0.))
     return dict(reference, target=target, insert_A=insert, zoom_band=row["band"],
                 cartridge_A=dict(lm if row["band"] == "LM" else reference["cartridge_A"]),
-                camera_adapter=True,
+                camera_adapter=True, wide_exit=illumination_mode == "micro_probe",
                 multipoles_enabled=row["multipoles_enabled"],
                 drives_A={k: currents[k] for k in PROJECTORS})
 

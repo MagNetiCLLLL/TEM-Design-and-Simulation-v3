@@ -200,7 +200,7 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
             from .camera_adapter import camera_adapter
             if mode != "imaging" or "zoom_band" not in entry:
                 raise ValueError("The camera adapter requires a Normal B imaging preset")
-            geometry = camera_adapter(profile, geometry)
+            geometry = camera_adapter(profile, geometry, wide=entry["wide_exit"])
         if 'cartridge_A' in entry:
             from .sa_mount import install, mount_manifest
             geometry = install(profile, geometry)
@@ -237,10 +237,10 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         if settings and "zoom_band" in entry:
             from .projector_zoom import ANGLE_DEG
             rotation_deg = ANGLE_DEG
-        # Mh is the existing high-angle reference. Its four projector currents were
+        # Nanoprobe Mh is the high-angle reference. Its four projector currents were
         # fitted on the standard grid. Refining the OL integration for the SA check
         # must not refit them and undo that branch's finite-angle correction.
-        reference_fit = check_sa and entry.get("zoom_band") == "Mh"
+        reference_fit = check_sa and entry.get("zoom_band") == "Mh" and not entry["wide_exit"]
         solution = calibrate(field, geometry, mode, target=target, objective_a=ol, energy_ev=energy,
                              drives=drives, rotation_deg=rotation_deg,
                              sa_plane=check_sa and not reference_fit)
@@ -262,7 +262,7 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         cal = receipt["calibration"]
         if entry.get("camera_adapter"):
             from .camera_adapter import adapter_manifest
-            receipt["camera_adapter"] = adapter_manifest()
+            receipt["camera_adapter"] = adapter_manifest(wide=entry["wide_exit"])
         if mount:
             receipt["sa_mount"] = mount
         if check_sa:

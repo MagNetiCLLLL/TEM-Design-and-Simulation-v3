@@ -71,16 +71,18 @@ def survey(tracer, receipt, *, azimuths=16, radial_tolerance=.01, angular_tolera
     Diameters in specimen micrometres use the last contiguous passing sample. An absent
     upper failure means the test reached the sensor limit. The finite grid cannot certify
     unsampled rays. Probe the Microprobe at its measured specimen alpha95. Reserve
-    the 30 mrad stress test for Nanoprobe. Use a denser pupil in the SA range.
+    the 30 mrad stress test for Nanoprobe. Use a denser pupil in SA and TEM Mh.
     """
     g = tracer.geometry
     cal = receipt["calibration"]
     if cal["mode"] != "imaging" or g.detector != "camera" or g.summary() != receipt["geometry"]:
         raise ValueError("The survey requires the same calibrated imaging camera")
-    sa = cal["zoom"].get("band") == "SA"
-    if refinements is None:
-        refinements = 8 if cal["zoom"].get("band") in ("LM", "SA") else 4
     mode, tilt = illumination_cone(receipt)
+    band = cal["zoom"].get("band")
+    high_tem = mode == "micro_probe" and cal["target"] in (50000, 100000)
+    dense = band == "SA" or high_tem
+    if refinements is None:
+        refinements = 8 if band == "LM" or dense else 4
     target = float(cal["target"])
     theta = float(cal["zoom"]["target_rotation_deg"])
     energy = float(cal["energy_ev"])
@@ -91,6 +93,11 @@ def survey(tracer, receipt, *, azimuths=16, radial_tolerance=.01, angular_tolera
         raise ValueError("Invalid field sampling or geometry")
     measured = _axis(receipt["validation"], theta)
     phi = np.arange(azimuths)*2*np.pi/azimuths
+    if high_tem:
+        # The circular rim is tangent to a square sensor at four points.
+        # A grid aligned only to the specimen can miss every one after rotation.
+        phi = np.r_[phi, np.arange(4)*np.pi/2-np.deg2rad(theta)]
+        azimuths = len(phi)
     direction = np.column_stack((np.cos(phi), np.sin(phi)))
     ideal = np.exp(1j*(phi + np.radians(theta)))
     rings, centres = {}, {}
@@ -123,7 +130,8 @@ def survey(tracer, receipt, *, azimuths=16, radial_tolerance=.01, angular_tolera
 
     # The two explicit radii permit comparisons across magnifications and camera pitches.
     start = min(target*2.5e-8, g.outer_mm*.01)  # 25 pm object radius
-    trace_rings([*np.geomspace(start, g.outer_mm, 18), *(r for r in (.2, 2.) if r <= g.outer_mm)])
+    extra = np.linspace(0., g.outer_mm, 65)[1:-1] if high_tem else ()
+    trace_rings([*np.geomspace(start, g.outer_mm, 18), *extra, *(r for r in (.2, 2.) if r <= g.outer_mm)])
     for _ in range(refinements):
         ranges = [_bounds(rings, key) for key in ("usable", "transmitted")]
         trace_rings([(lo+hi)/2 for lo, hi in ranges if hi is not None])
@@ -132,7 +140,7 @@ def survey(tracer, receipt, *, azimuths=16, radial_tolerance=.01, angular_tolera
     transmission, lost = _bounds(rings, "transmitted")
     accepted = [row for r, row in rings.items() if r <= radius]
 
-    pupil_count = 32 if sa else 4
+    pupil_count = 32 if dense else 4
     angles = np.arange(pupil_count)*2*np.pi/pupil_count
     offsets = np.column_stack((np.cos(angles), np.sin(angles)))
 
@@ -155,7 +163,7 @@ def survey(tracer, receipt, *, azimuths=16, radial_tolerance=.01, angular_tolera
     rim = probe_rim(tilt)
     # A multipole can pass a marginal ray while intercepting an interior one.
     # Test the inner pupil at every refinement, including the chief-field rim.
-    tilts = [tilt/3., 2.*tilt/3., tilt] if sa else [tilt]
+    tilts = [tilt/3., 2.*tilt/3., tilt] if dense else [tilt]
 
     def clear_states(at):
         return np.vstack([cone_states(at, t) for t in tilts])

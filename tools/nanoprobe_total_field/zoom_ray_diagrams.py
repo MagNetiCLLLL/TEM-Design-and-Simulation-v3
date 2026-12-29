@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from temsim.fem import normal_default
-from temsim.fem.camera_adapter import validate_adapter
+from temsim.fem.camera_adapter import DPA, validate_adapter
 from temsim.fem.profiles import default_fem_profile, load_profile, validate_active_fem_profile
 from temsim.fem.projector import project_bundle, save_projection, trial_trace
 from temsim.fem.projector_turns import TURNED
@@ -43,7 +43,7 @@ def arrival_record(report, rays, receipt, paths):
     hits = paths["all_hit"][order]
     stop = paths["all_stop_index"][order]
     g = receipt["geometry"]
-    if (g["detector"] != "camera" or hits.dtype != np.bool_
+    if (g["detector"] != "camera" or hits.dtype != np.bool_ or np.any(stop >= len(g["stops"]))
             or not np.isfinite(end[stop == -1]).all()
             or not np.array_equal(hits, (stop == -1) & (np.abs(end) <= g["outer_mm"]).all(axis=1))):
         raise ValueError("Recorded hits disagree with the active camera")
@@ -51,9 +51,13 @@ def arrival_record(report, rays, receipt, paths):
     if not np.all(sum(masks.values(), np.zeros_like(stop, dtype=int)) == 1):
         raise ValueError("Unaccounted camera trajectory")
     losses = []
+    groups = {k: np.zeros_like(hits) for k in ("liner", "dpa", "other_stop")}
     for i in np.unique(stop[stop >= 0]):
         element = g["stops"][i]
         mask = stop == i
+        key = element["key"]
+        group = "liner" if key in ("grounded_liner", "camera_adapter") else "dpa" if key == DPA else "other_stop"
+        groups[group] |= mask
         losses.append(f"{element['key']} [{element['start_mm']:g} mm] {mask.sum()} rays")
     row = dict(target=survey["target"], illumination_mode=survey["illumination_mode"],
                emitted=report["emitted"], gun_exit=report["gun_exit"], C2=report["C2_transmitted"],
@@ -64,6 +68,13 @@ def arrival_record(report, rays, receipt, paths):
                 or not np.isclose(receipt[key+"_pA"], current, rtol=1.e-10, atol=1.e-10)):
             raise ValueError(f"Wrong {key} count or current")
         row[key], row[key+"_pA"] = count, current
+    for key, mask in groups.items():
+        row[key], row[key+"_pA"] = int(mask.sum()), float(weights[mask].sum()*1.e6)
+    radius_um = np.linalg.norm(rays["end"][upstream, :2], axis=1)*1.e6
+    inside = radius_um <= survey["clear_diameter_um"]/2.
+    row.update(inside_clear=int(inside.sum()), inside_clear_hits=int((inside & hits).sum()),
+               inside_clear_blocked=int((inside & masks["blocked"]).sum()),
+               min_blocked_radius_um=(float(radius_um[masks["blocked"]].min()) if masks["blocked"].any() else None))
     # Keep the nominal scale, rotation and optical axis. Refitting to the surviving
     # particles would hide distortion and falsely improve a clipped high-mag field.
     m = survey["target"]
@@ -117,6 +128,8 @@ def export_series(out, projections):
                    survey_cone_mrad=tilt, clear_diameter_um=field["clear_diameter_um"],
                    sa_aperture_um=2000.*foil["radius_mm"] if foil else None,
                    adapter_inner_radius_mm=receipt["camera_adapter"]["inner_radius_mm"],
+                   dpa_radius_mm=next((s["radius_mm"] for s in receipt["geometry"]["stops"]
+                                       if s["key"] == DPA), None),
                    sa_plane_z_mm=sa["aperture_z_mm"], sa_image_z_mm=sa["image_z_mm"],
                    sa_magnification=sa["magnification"], sa_pencil_error_nm=sa["pencil_error_mm"]*1.e6,
                    post_crossovers=receipt["post_crossovers"]["count"])

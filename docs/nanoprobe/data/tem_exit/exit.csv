@@ -1,0 +1,3 @@
+target,specimen,before_exit,entered,aim_on_chip,aim_off_chip,stock_would_hit,stock_would_hit_pA,lost_on_chip,lost_on_chip_pA,dpa_required_radius_mm,sensor_required_radius_mm,detector,detector_pA,grid_points,rays_per_point,grid_full_hits,grid_usable,corners_full_hits,corners_usable,grid_intercepted,grid_off_chip
+50000.0,87500,0,87500,85550,1950,55516,291.80276301317747,0,0.0,11.882178589704713,38.57313613658779,85550,1647.3339150770566,1089,49,1089,1089,4,4,0,0
+100000.0,87500,7266,80234,67874,12360,20218,71.9265524183661,0,0.0,11.799900735194042,40.136530563943445,67874,495.1431275685337,1089,49,1089,1089,4,4,0,0

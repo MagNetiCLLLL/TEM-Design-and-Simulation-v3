@@ -101,6 +101,30 @@ class ZoomSurveyTests(unittest.TestCase):
         self.assertAlmostEqual(data["rim_cone"]["max_offset_nm"], 1.e5*np.tan(.001))
         self.assertLessEqual(data["chief_rays"] + data["rim_cone"]["rays"], 512)
 
+    def test_high_tem_includes_tangencies_to_the_square_sensor(self):
+        for m, band in ((50000, "SA"), (100000, "Mh")):
+            data = receipt(self.g, m)
+            data.update(illumination_mode="micro_probe", illumination_alpha95_mrad=.42)
+            data["calibration"]["zoom"]["band"] = band
+
+            def rotated(states, energy, **kwargs):
+                adjusted = states.copy()
+                adjusted[:, :2] *= m/100.
+                return self.trace(adjusted, energy, **kwargs)
+
+            def edge(radius, ideal, hit, stop):
+                # Outside the acceptance only at the four rotated tangencies.
+                hit[np.maximum(abs(ideal.real), abs(ideal.imag)) > 4.99] = False
+
+            self.tracer.trace = rotated
+            self.change = edge
+            result = survey(self.tracer, data)
+            self.assertEqual(result["azimuths"], 20)
+            self.assertEqual(result["pupil_directions"], 32)
+            np.testing.assert_allclose(result["clear_tilts_mrad"], [.14, .28, .42])
+            self.assertAlmostEqual(result["effective_image_radius_mm"], 4.99, places=3)
+            self.assertNotIn("normal_cone", result)
+
     def test_sa_tem_uses_only_the_measured_microprobe_cone(self):
         self.data.update(illumination_mode="micro_probe", illumination_alpha95_mrad=.44)
         self.data["calibration"]["zoom"]["band"] = "SA"

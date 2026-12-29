@@ -58,9 +58,11 @@ class ProjectorZoomTests(unittest.TestCase):
                 zoom.readout(cal, result)
 
     def test_small_angle_lens_fit_cannot_replace_the_nanoprobe_fit(self):
-        for m in (10000, 20000):
+        for m in (10000, 20000, 50000, 100000):
             tem = zoom.setting(self.ref, m, illumination_mode="micro_probe")
             nano = zoom.setting(self.ref, m)
+            self.assertTrue(tem["wide_exit"])
+            self.assertFalse(nano["wide_exit"])
             self.assertEqual(tem["cartridge_A"], nano["cartridge_A"])
             self.assertFalse(tem["multipoles_enabled"])
             self.assertTrue(nano["multipoles_enabled"])

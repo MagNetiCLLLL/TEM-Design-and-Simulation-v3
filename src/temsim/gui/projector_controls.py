@@ -93,6 +93,9 @@ def _projection_tooltip(data, model):
         if adapter := data.get("camera_adapter"):
             lines.append(f"Camera tube {adapter['start_mm']:.2f}–{adapter['end_mm']:.2f} mm"
                          f" · Wall {adapter['wall_mm']:.2f} mm · {adapter['scope']}")
+            if "dpa_radius_mm" in adapter:
+                lines.append(f"Fixed DPA Ø {2*adapter['dpa_radius_mm']:g} mm at {adapter['dpa_z_mm']:.2f} mm"
+                             f" · Plate Ø {2*adapter['dpa_plate_radius_mm']:g} × {adapter['dpa_thickness_mm']:g} mm")
         if "zoom_survey" in data:
             survey = data["zoom_survey"]
             lines.append(f"Chief-ray field diameter at specimen {survey['effective_diameter_um']:.5g} µm"
@@ -181,6 +184,8 @@ def load_projection(folder, profile, result, upstream, mode, detector, target, *
             raise ValueError("Projection lacks a matching Normal B magnification calibration. Recalibrate.")
         if preset:
             from temsim.fem.camera_adapter import validate_adapter
+            if data.get("illumination_mode", "nano_probe") != source_mode:
+                raise ValueError("Camera outlet differs from the active illumination mode")
             validate_adapter(data)
         survey = data.get("zoom_survey")
         if survey is not None and (not preset or survey["target"] != target
@@ -509,7 +514,12 @@ class ProjectorBar(QWidget):
         if "zoom" in cal:
             value += f" · {_orientation(cal)}"
             if adapter := data.get("camera_adapter"):
-                value += f" · BF → camera tube Ø {2*adapter['inner_radius_mm']:g} mm"
+                if "dpa_radius_mm" in adapter:
+                    value += (f" · TEM exit Ø {2*adapter['throat_radius_mm']:g} mm"
+                              f" · DPA Ø {2*adapter['dpa_radius_mm']:g} mm"
+                              f" · Camera tube Ø {2*adapter['inner_radius_mm']:g} mm")
+                else:
+                    value += f" · BF → camera tube Ø {2*adapter['inner_radius_mm']:g} mm"
             if "zoom_survey" in data:
                 value += f" · Chief-ray Ø {data['zoom_survey']['effective_diameter_um']:.4g} µm"
                 field = data["zoom_survey"]

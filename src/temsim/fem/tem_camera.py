@@ -212,6 +212,11 @@ def load_camera(directory, profile, *, repeat_draw=False):
         powered = meta["mode"] == "imaging"
         if "zoom" in cal:
             from .projector_zoom import readout
+            if tem_b:
+                from .camera_adapter import validate_adapter
+                if pr.get("illumination_mode") != "micro_probe":
+                    raise ValueError("Expected the TEM Microprobe imaging outlet")
+                validate_adapter(pr)
             if cal["zoom"] != readout(cal, pr["validation"],
                                       illumination_mode="micro_probe" if tem_b else "nano_probe"):
                 raise ValueError("Inconsistent camera magnification preset")

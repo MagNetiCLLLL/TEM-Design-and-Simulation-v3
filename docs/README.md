@@ -14,7 +14,7 @@ The [Hard-Edge window survey](nanoprobe/data/window_survey.json) compares the th
 
 ## Parallel TEM and Nanoprobe Normal
 
-The [B projector calibration and full GUI ray diagrams](nanoprobe/sa_multipoles.md) cover ten magnifications, a fixed SA station, separate Microprobe and Nanoprobe launches, actual camera counts and the field-dependent multipole correction.
+The [TEM Microprobe exit study](nanoprobe/tem_exit.md) covers the fixed SA station, vignetting and camera counts with full GUI ray diagrams for ten magnifications. The [Nanoprobe and previous TEM calibration](nanoprobe/sa_multipoles.md) documents the other outlet and the field-dependent multipole correction.
 
 The [Normal B image corrector](nanoprobe/project_b8.md) includes 42 post-specimen winding packs with seven pole discs and a return sleeve, two iron hexapoles and two air-core trims, a dodecapole, five round lenses, joint 3D FEM leakage and crossover measurements, three full GUI ray diagrams and a separate 128-group reconstruction from 25 Si and 25 vacuum exposures.
 

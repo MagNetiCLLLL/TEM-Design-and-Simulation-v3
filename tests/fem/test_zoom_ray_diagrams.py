@@ -50,7 +50,7 @@ class ZoomRayDiagramTests(unittest.TestCase):
         result = _receipt("micro_probe")
         result["zoom_survey"].update(target=1000., target_rotation_deg=90.)
         result["geometry"].update(detector="camera", outer_mm=2.,
-                                  stops=[dict(key="liner", start_mm=1.)])
+                                  stops=[dict(key="grounded_liner", start_mm=1.)])
         result.update(incident_sha256="b", detector_rays=1, detector_pA=3., blocked=1, blocked_pA=1.,
                       missed=1, missed_pA=4., turned=1, turned_pA=2.)
         perm = [2, 3, 0, 1]
@@ -62,6 +62,11 @@ class ZoomRayDiagramTests(unittest.TestCase):
         self.assertAlmostEqual(row["hit_weighted_rms_nm"], 2.)
         self.assertEqual(row["detector_pA"], 3.)
         self.assertIn("liner", row["stops"])
+        self.assertEqual((row["liner"], row["liner_pA"], row["dpa_pA"]), (1, 1., 0.))
+        self.assertEqual((row["inside_clear"], row["inside_clear_hits"], row["inside_clear_blocked"]), (3, 0, 1))
+        result["geometry"]["stops"][0]["key"] = diagrams.DPA
+        row = diagrams.arrival_record(report, rays, result, paths)
+        self.assertEqual((row["liner"], row["dpa"], row["dpa_pA"]), (0, 1, 1.))
         paths["current_uA"] = paths["current_uA"][::-1]
         with self.assertRaisesRegex(ValueError, "identities"):
             diagrams.arrival_record(report, rays, result, paths)

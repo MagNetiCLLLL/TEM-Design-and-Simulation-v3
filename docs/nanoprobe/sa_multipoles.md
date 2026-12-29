@@ -1,5 +1,7 @@
 # Fixed SA aperture and magnification-dependent image correction
 
+The Microprobe measurements below predate the [wider TEM imaging outlet and high-magnification settings](tem_exit.md). The Nanoprobe settings are unchanged.
+
 For conventional TEM in **Ray Diagram → Column Rays → Hard-Edge Lens FEM**, choose **B · Dual-gap · Microprobe · Parallel TEM**. With the installed linear model, choose **Imaging · camera** and a calibrated magnification. The initial TEM setting is 10,000×. The separate default **B · Dual-gap · Normal** is a convergent Nanoprobe. The Si [110] TEM dialog offers a new Microprobe launch when needed. The convergent diagnostic remains available explicitly.
 
 ## Two illuminations

@@ -25,10 +25,11 @@ def _table():
     from .image_cartridge import COILS
     config = load_profile(project_root()/"configs/physics/normal_projector_zoom.json")
     rows = config["settings"]
-    lm = config["lm_cartridge_A"]
-    if set(lm) != set(COILS) or not np.isfinite(list(lm.values())).all():
-        raise ValueError("Invalid low-magnification post-objective currents")
-    if (config["schema"] != "normal-b-zoom-v1" or config["orientation_deg"] != ANGLE_DEG
+    coils = {key: config[key.lower()+"_cartridge_A"] for key in ("LM", "SA")}
+    for band, values in coils.items():
+        if set(values) != set(COILS) or not np.isfinite(list(values.values())).all():
+            raise ValueError(f"Invalid {band} post-objective currents")
+    if (config["schema"] != "normal-b-zoom-v2" or config["orientation_deg"] != ANGLE_DEG
             or set(rows) != {str(m) for m in TARGETS}):
         raise ValueError("Incomplete Normal B magnification series")
     for mag, band in TARGETS.items():
@@ -37,16 +38,16 @@ def _table():
                 or set(row["currents_A"]) != set(ROUND + PROJECTORS)
                 or not np.all(np.isfinite(list(row["currents_A"].values())))):
             raise ValueError(f"Invalid {band} preset at {mag}x")
-    return rows, lm
+    return rows, coils
 
 
 def setting(reference, target):
-    """Keep the main OL and geometry fixed. LM retunes the post-specimen coils."""
+    """Keep the main OL fixed. LM and SA retune the post-specimen coils."""
     if (reference["mode"], reference["detector"], reference["target"]) != ("imaging", "camera", 100000):
         raise ValueError("Expected the physical Normal B imaging reference")
     if target not in TARGETS:
         raise ValueError("Unsupported imaging magnification")
-    rows, lm = _table()
+    rows, coils = _table()
     row = rows[str(int(target))]
     currents = row["currents_A"]
     insert = dict(reference["insert_A"])
@@ -54,7 +55,8 @@ def setting(reference, target):
     if not row["multipoles_enabled"]:
         insert.update(dict.fromkeys(MULTIPOLES, 0.))
     return dict(reference, target=target, insert_A=insert, zoom_band=row["band"],
-                cartridge_A=dict(lm if row["band"] == "LM" else reference["cartridge_A"]),
+                cartridge_A=dict(coils.get(row["band"], reference["cartridge_A"])),
+                camera_adapter=True,
                 multipoles_enabled=row["multipoles_enabled"],
                 drives_A={k: currents[k] for k in PROJECTORS})
 
@@ -70,10 +72,10 @@ def readout(calibration, validation):
             or max(abs(axis[k]/target-1.) for k in ("magnification", "min_magnification")) > .001):
         raise ValueError("Imaging orientation or scale outside the calibrated range")
     drives = calibration["image_corrector"]["currents_a"]
-    rows, lm = _table()
+    rows, coils = _table()
     row = rows[str(int(target))]
-    if row["band"] == "LM" and calibration["image_corrector"]["cartridge_A"] != lm:
-        raise ValueError("Mismatched low-magnification post-objective currents")
+    if row["band"] in coils and calibration["image_corrector"]["cartridge_A"] != coils[row["band"]]:
+        raise ValueError("Mismatched post-objective currents")
     active = row["multipoles_enabled"]
     if (not np.isfinite(list(drives.values())).all()
             or any((drives[k] != 0.) != active for k in MULTIPOLES)

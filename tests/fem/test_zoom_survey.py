@@ -11,6 +11,7 @@ from temsim.fem.projector_transport import ProjectorTransport
 from temsim.fem.projector_turns import TURNED
 from temsim.fem.zoom_survey import survey
 from tests.fem.test_projector_transport import uniform_field
+from tools.nanoprobe_total_field.zoom_pupil import measure, sweep
 
 
 def camera():
@@ -49,6 +50,40 @@ class ZoomSurveyTests(unittest.TestCase):
         xy = np.column_stack((ideal.real, ideal.imag)) + 10*states[:, 2:]
         xy[stop != -1] = np.nan
         return SimpleNamespace(final_mm=xy, hit=hit, stop_index=stop, stop_z_mm=np.ones(len(states)))
+
+    def test_dense_pupil_uses_mechanical_slopes_and_only_pairs_surviving_chiefs(self):
+        target = self.data["calibration"]
+        expected = 10.*np.tan(.03)*1.e6/100
+        result = measure(self.tracer, target, 10.)
+        self.assertEqual(result["paired"], 256)
+        for k in ("peak_nm", "rms_nm", "ideal_peak_nm", "ideal_rms_nm"):
+            self.assertAlmostEqual(result[k], expected)
+        self.assertAlmostEqual(result["angle_error_deg"], 0.)
+
+        def intercept(radius, ideal, hit, stop):
+            hit[[0, -1]] = False
+            stop[[0, -1]] = 0
+
+        self.change = intercept
+        result = measure(self.tracer, target, 0.)
+        self.assertEqual((result["chief_hits"], result["hits"], result["paired"]), (15, 255, 239))
+        self.assertIsNone(result["radial_error_pct"])
+        self.assertAlmostEqual(result["rms_nm"], expected)
+        with self.assertRaises(ValueError):
+            measure(self.tracer, target, -1.)
+
+    def test_field_sweep_separates_inner_vignetting_by_radius(self):
+        def intercept(radius, ideal, hit, stop):
+            mask = np.isclose(radius, .25)
+            hit[mask] = False
+            stop[mask] = 0
+
+        self.change = intercept
+        rows = sweep(self.tracer, self.data["calibration"], 10.)
+        self.assertEqual(len(rows), 12)
+        self.assertEqual([r["tilt_mrad"] for r in rows[:3]], [10, 20, 30])
+        for row in rows:
+            self.assertEqual(row["hits"], 0 if row["radius_um"] == 2.5 else 256)
 
     def test_wrapped_camera_angle_sensor_limit_and_four_direction_offset(self):
         self.data["calibration"]["zoom"]["target_rotation_deg"] += 360.

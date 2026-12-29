@@ -251,7 +251,8 @@ class ProjectorTransport:
             self.set_corrector(corrector["energy_ev"], corrector["strengths"])
         self.z = z
         self.radii = limits = geometry.radii_mm(z)
-        if np.max(limits) > r[-1]+1.e-9:
+        adapter = any(s[3] == "camera_adapter" for s in geometry.stops)
+        if np.max(limits) > r[-1]+1.e-9 and not adapter:
             raise ValueError("Bore exceeds the computed radial field")
         self.owners = owners = np.full(len(limits), -1, dtype=np.int32)
         mid = (z[:-1]+z[1:])*.5
@@ -269,7 +270,8 @@ class ProjectorTransport:
         axis = field.bz_t if fixed else field.bz_t_per_a @ amps
         if not np.allclose(bz[:, 0], axis, atol=1.e-10, rtol=1.e-10):
             raise ValueError("Radial field differs from projector calibration on axis")
-        self.coeff = _flux_coefficients(r, CubicSpline(knots, bz)(nodes))
+        spline = CubicSpline(knots, bz)
+        self.coeff = _flux_coefficients(r, spline(nodes))
         self.field_samples = knots, r, bz
         self.dr = float(r[1])
         self.sample_bz_t = float(bz[0, 0])
@@ -282,6 +284,9 @@ class ProjectorTransport:
         elif physical:
             from .image_column import hex_samples
             self.hexes = hex_samples(nodes, physical)
+        if adapter:
+            from .camera_adapter import check_adapter_drift
+            check_adapter_drift(geometry, field, spline, nodes, self.hexes, self.cs_index)
 
     def set_corrector(self, energy_ev, strengths):
         """Set fixed equivalent strengths in mm^-3, mm^-5 and mm^-7 at design energy."""

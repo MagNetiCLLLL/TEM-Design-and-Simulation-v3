@@ -79,6 +79,12 @@ def _projection_tooltip(data, model):
     lines = []
     if "zoom" in cal:
         lines.append(f"{_orientation(cal)} from {cal['zoom']['target_rotation_deg']:+.5f}°")
+        if adapter := data.get("camera_adapter"):
+            lines.append(f"Camera tube {adapter['start_mm']:.2f}–{adapter['end_mm']:.2f} mm"
+                         f" · Wall {adapter['wall_mm']:.2f} mm · {adapter['scope']}")
+        if sa := cal.get("sa_plane"):
+            lines.append(f"SA aperture plane {sa['aperture_z_mm']:.4f} mm · First image {sa['image_z_mm']:.6f} mm"
+                         f" · Δz {sa['error_mm']*1.e3:+.4g} µm · Pencil Δz {sa['pencil_error_mm']*1.e3:+.4g} µm")
         if "zoom_survey" in data:
             survey = data["zoom_survey"]
             lines.append(f"Chief-ray field diameter at specimen {survey['effective_diameter_um']:.5g} µm"
@@ -163,6 +169,12 @@ def load_projection(folder, profile, result, upstream, mode, detector, target, *
         if (preset != ("zoom" in cal)
                 or preset and (cal["target"] != target or cal["zoom"] != readout(cal, data["validation"]))):
             raise ValueError("Projection lacks a matching Normal B magnification calibration. Recalibrate.")
+        if preset:
+            from temsim.fem.camera_adapter import validate_adapter
+            validate_adapter(data)
+            if cal["zoom"]["band"] == "SA":
+                from temsim.fem.sa_plane import validate_sa
+                validate_sa(cal, data["geometry"]["planes_mm"])
         survey = data.get("zoom_survey")
         if survey is not None and (not preset or survey["target"] != target
                                    or survey["target_rotation_deg"] != cal["zoom"]["target_rotation_deg"]):
@@ -444,6 +456,8 @@ class ProjectorBar(QWidget):
         cal = data["calibration"]
         if "zoom" in cal:
             value += f" · {_orientation(cal)}"
+            if adapter := data.get("camera_adapter"):
+                value += f" · BF → camera tube Ø {2*adapter['inner_radius_mm']:g} mm"
             if "zoom_survey" in data:
                 value += f" · Chief-ray Ø {data['zoom_survey']['effective_diameter_um']:.4g} µm"
                 if "clear_30mrad_diameter_um" in data["zoom_survey"]:

@@ -1,0 +1,149 @@
+{
+  "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+  "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+  "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+  "landings_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+  "paths_sha256": "635cb1855a895621698ddfad14b94eefa05dbbb43f46b792fd87c9383498d688",
+  "emitted": 100000,
+  "emitted_nA": 15000.000000000002,
+  "gun_exit": 87662,
+  "gun_exit_nA": 196.24155773822832,
+  "C2_transmitted": 76584,
+  "C2_transmitted_nA": 0.7702469719046791,
+  "sample": 76584,
+  "sample_nA": 0.7702469719046791,
+  "alpha95_mrad": 29.558226877457127,
+  "calibration_sha256": "065a21e3ef1b454c8bf1d7bb15deebf74a72511da2e41fb156cce4d2f21fee45",
+  "runs": [
+    {
+      "filename": "LM-100x.png",
+      "sha256": "4851e0c04fe6dc62a29e7c5491eed0bc9d45715f33acaedda89f79815d91a365",
+      "paths_sha256": "326a3a4f3e7f3561720ea9775073070e531a29c9b2e75eadce25ff061e9b6d9c",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "camera_rays": 76584,
+      "current_pA": 770.2469719046791
+    },
+    {
+      "filename": "LM-200x.png",
+      "sha256": "9aedfd366ccd50160139fae81c2b24acc9cbd42bcd62f37adced23bbbe095641",
+      "paths_sha256": "4cf980cd83856da77a356fdd09e6c95d2826efbd051d001c3eed1fce841b4dc9",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "camera_rays": 76584,
+      "current_pA": 770.2469719046791
+    },
+    {
+      "filename": "LM-500x.png",
+      "sha256": "871faf239cf86e47d8331fa40a2ca08b378f57d3e5cb5f2780d1833cd5c2fc5d",
+      "paths_sha256": "444ceca287bd81684de7e1867717192f8477e47166e387d97e8c39babf17c8fa",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "camera_rays": 76584,
+      "current_pA": 770.2469719046791
+    },
+    {
+      "filename": "Mi-1000x.png",
+      "sha256": "0f33fe72662283b03f35510f702ebccf8a35724b308df2dda64f1e083aa0d45d",
+      "paths_sha256": "68f786eebcb42d0dd4a53ae071c870ff1c4534aae4573f20c0458fc0b973b009",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "camera_rays": 76584,
+      "current_pA": 770.2469719046791
+    },
+    {
+      "filename": "Mi-2000x.png",
+      "sha256": "100b280281d20e45249c84c0011f99f6c28dfc32574cd8aa388dacc2c3f3ac3a",
+      "paths_sha256": "bedb547c4c58cbf26c13d912663d59ac02813f3196b8a303ee893024756312cb",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "camera_rays": 76584,
+      "current_pA": 770.2469719046791
+    },
+    {
+      "filename": "Mi-5000x.png",
+      "sha256": "137f6c3cbef2bfa5fc721c46e43ec6afdd5668e4933f13041cdbabe52152401c",
+      "paths_sha256": "940bc1ba1c4d4b8c241aef6b16dd571b6202c06b9a1fd1bffe2f3671b6d95cf9",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "camera_rays": 76584,
+      "current_pA": 770.2469719046791
+    },
+    {
+      "filename": "SA-10000x.png",
+      "sha256": "15a722f242c12196e19d268006b11cd4dda7f77a358dac0746d5aeafa90b9ea7",
+      "paths_sha256": "d7ca4381303e685bebbda89328c9ff7e42ab2250e6be059e37d19d4bd964dcb2",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "camera_rays": 76584,
+      "current_pA": 770.2469719046791
+    },
+    {
+      "filename": "SA-20000x.png",
+      "sha256": "1f62bd8b4d80f4417584c36a65946356b848e0e1f723e27f7a15ab39c756b88a",
+      "paths_sha256": "df4ace64f537c45450ddaa872991ef3ba221f2e69b22fd7699dec2cbe36b4cd4",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "camera_rays": 76584,
+      "current_pA": 770.2469719046791
+    },
+    {
+      "filename": "SA-50000x.png",
+      "sha256": "0b36d73d4a6199baa4abe1de8866e2c9bc11184be6c0d2ac03a327d10eeb80f3",
+      "paths_sha256": "f7a7593808db3dab470cbccc8f37970d91a1dd23b2f76a437cd6ffdbac8a54b8",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "camera_rays": 76584,
+      "current_pA": 770.2469719046791
+    },
+    {
+      "filename": "Mh-100000x.png",
+      "sha256": "8b95166ba0bb5df2f3b8a9d98129f5fb7b0c9bcf9cee655cd409fe2d62732b73",
+      "paths_sha256": "631a9570e440cbe613cb04be6e7ccf189fc25c4ccbd3b4e0cc6a9c8ee2b697b7",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "camera_rays": 76584,
+      "current_pA": 770.2469719046791
+    },
+    {
+      "filename": "SA-10000x-SA200.png",
+      "sha256": "6141c20a6f3b12bb0767d1828ad7bbeed38f47ab35075a5dc75b8ffe8cb0d5b9",
+      "paths_sha256": "7aa18b1971921f5142f61f95490fa623eb2dc510b27c0914a2e1ba72dd4bb6ae",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "camera_rays": 76584,
+      "current_pA": 770.2469719046791
+    },
+    {
+      "filename": "SA-20000x-SA200.png",
+      "sha256": "d8599a8f3776650aec782d3c049d6a29e48dbb574c01fac7ee829a937724977e",
+      "paths_sha256": "f32811261f729233e771e6633d09c0255d1badc5344a24407978971613c7509c",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "camera_rays": 76584,
+      "current_pA": 770.2469719046791
+    },
+    {
+      "filename": "SA-50000x-SA200.png",
+      "sha256": "d972c071add209a0e6f09ff2128b010612b5c6c06a4c916822e1e2e3012f2c33",
+      "paths_sha256": "0693c7e354e47293fb417e76cb9620423e33a647fb9c88e756ba69b77bcf034b",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "camera_rays": 76584,
+      "current_pA": 770.2469719046791
+    }
+  ]
+}

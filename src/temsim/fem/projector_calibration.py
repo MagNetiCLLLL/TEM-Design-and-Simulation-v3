@@ -144,7 +144,7 @@ def resolve_window_edges(grid, field):
     return np.unique(np.r_[grid,local.ravel()])
 
 
-def _nodes(field, geometry, energy_ev, *, refine=False):
+def _nodes(field, geometry, energy_ev, *, refine=False, sa_plane=False):
     z = np.asarray(field.z_mm, dtype=float)
     fixed = hasattr(field, "bz_t")
     basis = np.asarray(field.bz_t[:,None] if fixed else field.bz_t_per_a, dtype=float)
@@ -157,6 +157,13 @@ def _nodes(field, geometry, energy_ev, *, refine=False):
     spline = CubicSpline(z, basis*scale, axis=0)
     grid = np.unique(np.r_[z, geometry.boundaries_mm])
     grid = resolve_window_edges(grid,field)
+    if sa_plane:
+        # A specimen-referred integration error in B shifts a highly magnified
+        # intermediate image by A² times that error. Resolve the powered OL
+        # and cartridge on a finer axial grid without moving any plate face.
+        local = grid[:-1] < geometry.sample_z_mm + 40.
+        extra = grid[:-1][local, None] + np.diff(grid)[local, None]*np.arange(1, 4)/4.
+        grid = np.unique(np.r_[grid, extra.ravel()])
     if refine:
         grid = np.unique(np.r_[grid, .5*(grid[:-1]+grid[1:])])
     mid, h = .5*(grid[:-1]+grid[1:]), np.diff(grid)
@@ -370,7 +377,7 @@ def refine_branch(nodes, mode, target, objective_a, drives, *, rotation_deg=None
 
 
 def calibrate(field, geometry, mode, *, objective_a=None, energy_ev=300000., target=None, drives=None,
-              rotation_deg=None):
+              rotation_deg=None, sa_plane=False):
     """Fit DL, IL, P1 and P2 at a fixed OL. Target is magnification or camera length in mm."""
     if hasattr(field,"bz_t"):
         raise ValueError("A nonlinear field must be solved again at each trial current")
@@ -384,23 +391,25 @@ def calibrate(field, geometry, mode, *, objective_a=None, energy_ev=300000., tar
     ol = float(field.currents_a[0] if objective_a is None else objective_a)
     if not math.isfinite(ol) or not ol or not math.isfinite(target) or target <= 0.:
         raise ValueError("Need a powered objective and a positive finite projector target")
-    nodes = _nodes(field, geometry, energy_ev)
+    nodes = _nodes(field, geometry, energy_ev, sa_plane=sa_plane)
     amps = (_settings(nodes, field, geometry, mode, float(target), ol, energy_ev)
             if drives is None else refine_branch(nodes, mode, float(target), ol, drives, rotation_deg=rotation_deg))
-    return validate_setting(field, geometry, mode, target, energy_ev, amps, nodes, rotation_deg=rotation_deg)
+    return validate_setting(field, geometry, mode, target, energy_ev, amps, nodes, rotation_deg=rotation_deg,
+                            sa_plane=sa_plane)
 
 
-def validate_setting(field, geometry, mode, target, energy_ev, amps, nodes=None, *, rotation_deg=None):
+def validate_setting(field, geometry, mode, target, energy_ev, amps, nodes=None, *, rotation_deg=None,
+                     sa_plane=False):
     """Reintegrate a proposed setting at double axial resolution."""
     from temsim.physics.scan_geometry import (
         DIFFRACTION_CONJUGACY_TOLERANCE, IMAGE_CONJUGACY_TOLERANCE_M_PER_RAD,
     )
     diff = mode == "diffraction"
     if nodes is None:
-        nodes = _nodes(field, geometry, energy_ev)
+        nodes = _nodes(field, geometry, energy_ev, sa_plane=sa_plane)
     if hasattr(field, "bz_t"):
         field.require_currents(amps)
-    fine = _nodes(field, geometry, energy_ev, refine=True)
+    fine = _nodes(field, geometry, energy_ev, refine=True, sa_plane=sa_plane)
     history, rotation, _ = _path(fine, np.ones(1) if hasattr(field, "bz_t") else amps)
     a, b = map(float, history[-1, :2])
     tolerance = DIFFRACTION_CONJUGACY_TOLERANCE if diff else 1000.*IMAGE_CONJUGACY_TOLERANCE_M_PER_RAD

@@ -6,10 +6,12 @@ import csv
 from pathlib import Path
 
 from temsim.fem import normal_default
+from temsim.fem.camera_adapter import validate_adapter
 from temsim.fem.profiles import default_fem_profile, load_profile, validate_active_fem_profile
 from temsim.fem.projector import project_bundle, save_projection
 from temsim.fem.projector_zoom import PROJECTORS, ROUND, TARGETS, readout
 from temsim.fem.resources import limit_worker
+from temsim.fem.sa_plane import validate_sa
 
 if __package__:
     from .illumination import run_dual_gap
@@ -34,7 +36,18 @@ def export_series(out, projections):
                 or zoom != cal["zoom"] or field["target"] != aim
                 or field["rotation_deg"] != zoom["rotation_deg"]):
             raise ValueError("Disconnected or inconsistent imaging series")
-        row = dict(band=zoom["band"], target=aim)
+        validate_adapter(receipt)
+        if zoom["band"] == "SA":
+            validate_sa(cal, receipt["geometry"]["planes_mm"])
+        sa = cal.get("sa_plane", {})
+        foil = next((s for s in receipt["geometry"]["stops"] if s["key"] == "selected_area_aperture"), None)
+        row = dict(band=zoom["band"], target=aim,
+                   sa_aperture_um=2000.*foil["radius_mm"] if foil else None,
+                   adapter_inner_radius_mm=receipt["camera_adapter"]["inner_radius_mm"],
+                   sa_plane_z_mm=sa.get("aperture_z_mm"), sa_image_z_mm=sa.get("image_z_mm"),
+                   sa_magnification=sa.get("magnification"),
+                   sa_pencil_error_nm=sa["pencil_error_mm"]*1.e6 if sa else None,
+                   post_crossovers=receipt["post_crossovers"]["count"])
         for key in ("magnification", "min_magnification", "rotation_deg", "angle_error_deg",
                     "effective_diameter_um", "transmitted_diameter_um", "clear_30mrad_diameter_um", "max_radial_error",
                     "max_angle_error_deg", "chief_rays"):
@@ -73,6 +86,7 @@ def main(argv=None):
     parser.add_argument("output", type=Path, help="New directory for the camera projections and screenshots")
     parser.add_argument("--targets", type=int, choices=TARGETS, nargs="+", default=list(TARGETS),
                         help="Imaging magnifications to run in order (default: all)")
+    parser.add_argument("--sa-aperture-um", type=float, help="Insert a selected-area aperture of this diameter")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--incident", type=Path, help="Continue a matching Normal B run at the specimen")
     source.add_argument("--count", type=int, default=normal_default.COUNT,
@@ -102,7 +116,8 @@ def main(argv=None):
         band = TARGETS[target]
         name = f"{band}-{target}x"
         print(f"Tracing {name} from {result['sample']:,} specimen arrivals", flush=True)
-        receipt, arrays = project_bundle(profile, incident, "imaging", "camera", target=target)
+        receipt, arrays = project_bundle(profile, incident, "imaging", "camera", target=target,
+                                         selected_area_um=args.sa_aperture_um)
         if receipt["calibration"].get("zoom", {}).get("band") != band:
             raise ValueError(f"Missing calibrated Normal B imaging branch for {name}")
         save_projection(out / name, receipt, arrays)

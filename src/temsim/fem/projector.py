@@ -195,6 +195,11 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         if 'cartridge_A' in entry:
             from .image_cartridge import aperture
             geometry = aperture(geometry)
+        if entry.get("camera_adapter"):
+            from .camera_adapter import camera_adapter
+            if mode != "imaging" or "zoom_band" not in entry:
+                raise ValueError("The camera adapter requires a Normal B imaging preset")
+            geometry = camera_adapter(profile, geometry)
         if "trim_rad" in entry:
             # One fixed optical setting for the whole incident energy distribution.
             # Do not shift individual particle energies or the gun high voltage.
@@ -226,7 +231,8 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
             from .projector_zoom import ANGLE_DEG
             rotation_deg = ANGLE_DEG
         solution = calibrate(field, geometry, mode, target=target, objective_a=ol, energy_ev=energy,
-                             drives=drives, rotation_deg=rotation_deg)
+                             drives=drives, rotation_deg=rotation_deg,
+                             sa_plane=bool(settings and entry.get("zoom_band") == "SA"))
     tracer = ProjectorTransport(field, geometry, solution.currents_a,
                                 subdivide=2 if mode=="imaging" else 1, corrector=corrector)
     receipt = dict(reference=reference(profile), incident_sha256=report["field_sha256"],
@@ -234,6 +240,9 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
                    validation=verify_projector(tracer, solution))
     if drives is not None:
         cal = receipt["calibration"]
+        if entry.get("camera_adapter"):
+            from .camera_adapter import adapter_manifest
+            receipt["camera_adapter"] = adapter_manifest()
         cal["branch"] = config["schema"]
         if insert is not None:
             cal["image_corrector"] = insert
@@ -249,6 +258,9 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
             if "zoom_band" in entry:
                 from .projector_zoom import readout
                 cal["zoom"] = readout(cal, receipt["validation"])
+                if cal["zoom"]["band"] == "SA":
+                    from .sa_plane import sa_check
+                    cal["sa_plane"] = sa_check(tracer, cal)
         if corrector is not None:
             centre = [field.meta["peak_z_mm"][k] for k in field.names]
             images = cal["intermediate_planes"]["images"]

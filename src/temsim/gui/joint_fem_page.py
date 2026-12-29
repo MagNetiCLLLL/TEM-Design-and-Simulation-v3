@@ -553,7 +553,8 @@ class JointFEMPage(QWidget):
     def _position_plane_labels(self):
         entries = ((item.label, item.value(), True) for item in self.plot.plotItem.items
                    if isinstance(item, pg.InfiniteLine) and getattr(item, "label", None) is not None)
-        position_plane_labels(self.plot.getViewBox(), entries)
+        # The retracted OL and SA foils can both flank a nearby real image.
+        position_plane_labels(self.plot.getViewBox(), entries, bottom_rows=4)
 
     def _mark_apertures(self, geometry):
         for key, name, z, diameter, faces in _aperture_planes(self.profile, self.result, geometry):

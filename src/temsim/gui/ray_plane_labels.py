@@ -79,7 +79,7 @@ def label_options(colour, *, bottom=False, position=None):
             "fill": pg.mkBrush(5, 8, 22, 185), "anchors": [(.5, int(bottom))]*2}
 
 
-def position_plane_labels(view, entries):
+def position_plane_labels(view, entries, *, bottom_rows=2):
     """Allocate rows in plot pixels. Skip crowded captions without removing their lines."""
     lo, hi = view.viewRange()[0]
     if hi <= lo or view.height() <= 0:
@@ -102,7 +102,7 @@ def position_plane_labels(view, entries):
         if x + (1-anchor)*width > view.width() and width <= view.width():
             anchor = 1. - (view.width()-x)/width
         left, right = x-anchor*width-2., x+(1-anchor)*width+2.
-        rows = min(2 if bottom else 4, max(1, int(view.height()*.32/height)))
+        rows = min(bottom_rows if bottom else 4, max(1, int(view.height()*.32/height)))
         start, end = label.line.span
         for row in range(rows if end > start and width <= view.width() else 0):
             spans = occupied.setdefault((bottom, row), [])

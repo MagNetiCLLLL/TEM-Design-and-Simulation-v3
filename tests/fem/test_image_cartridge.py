@@ -39,7 +39,8 @@ class CartridgeTests(unittest.TestCase):
             self.assertEqual(set(entry["cartridge_A"]),set(mc.COILS))
             self.assertNotIn("post_axis_T",entry)
             self.assertTrue(all(np.isfinite(v) for v in entry["cartridge_A"].values()))
-        self.assertEqual(self.config["branches"][1]["cartridge_A"],self.config["branches"][2]["cartridge_A"])
+            self.assertEqual(entry["cartridge_A"],self.config["branches"][0]["cartridge_A"])
+            self.assertEqual(entry["reference_energy_eV"],self.config["branches"][0]["reference_energy_eV"])
 
     def test_incompatible_excitation(self):
         im=self.config["branches"][0]

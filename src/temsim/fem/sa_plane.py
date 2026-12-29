@@ -13,11 +13,12 @@ TOLERANCE_MM = .001
 def _station(cal, planes):
     images = cal["intermediate_planes"]["images"]
     z = planes["selected_area_aperture"]
-    if (len(images) != 4 or not np.isfinite(z)
+    imaging = cal.get("mode") != "diffraction"
+    if (not images or (imaging and len(images) != 4) or not np.isfinite(z)
             or not np.all(np.diff([cal["sample_z_mm"], *(p["z_mm"] for p in images),
                                     cal["detector_z_mm"]]) > 0.)
             or any(not np.isfinite(p["a"]) or p["a"] == 0. for p in images)):
-        raise ValueError("SA imaging requires four ordered internal images with nonzero gain")
+        raise ValueError("Expected ordered images with nonzero gain and four for SA imaging")
     first = images[0]
     error = first["z_mm"] - z
     if abs(error) > TOLERANCE_MM:
@@ -68,6 +69,8 @@ def validate_sa(cal, planes):
     """Reject an archived SA overlay with no conjugacy check or a different station."""
     record = cal.get("sa_plane", {})
     if (record.get("status") != "PASS"
+            or not all(np.isfinite(record.get(k, np.nan)) for k in
+                       ("pencil_error_mm", "pencil_magnification", "pencil_b_norm_mm"))
             or any(record.get(k) != v for k, v in _station(cal, planes).items())
             or not abs(record["pencil_error_mm"]) <= TOLERANCE_MM
             or not abs(record["pencil_magnification"]/record["magnification"]-1.) <= .001

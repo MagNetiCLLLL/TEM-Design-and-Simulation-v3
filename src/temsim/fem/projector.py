@@ -177,7 +177,8 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
     if mode == "imaging" and target is None:
         target = imaging_default(report)
     energy = load_profile(input_file(profile, "electrodes"))["request"]["high_tension_v"]
-    drives = corrector = insert = settings = None
+    drives = corrector = insert = settings = mount = None
+    check_sa = False
     if not (baseline or compact or use_coils or nonlinear):
         settings = _normal_settings(profile, report, mode, detector, target, ol, energy,
                                     previous=previous, equivalent=equivalent, original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band, prior_chromatic=prior_chromatic)
@@ -200,6 +201,14 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
             if mode != "imaging" or "zoom_band" not in entry:
                 raise ValueError("The camera adapter requires a Normal B imaging preset")
             geometry = camera_adapter(profile, geometry)
+        if 'cartridge_A' in entry:
+            from .sa_mount import install, mount_manifest
+            if selected_area_um is not None and entry.get("zoom_band") == "LM":
+                raise ValueError("The LM first image is outside the SA slide travel. Retract the aperture.")
+            geometry = install(profile, geometry)
+            mount = mount_manifest()
+            check_sa = (entry.get("zoom_band") == "SA" or mode == "diffraction"
+                        or selected_area_um is not None)
         if "trim_rad" in entry:
             # One fixed optical setting for the whole incident energy distribution.
             # Do not shift individual particle energies or the gun high voltage.
@@ -232,7 +241,7 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
             rotation_deg = ANGLE_DEG
         solution = calibrate(field, geometry, mode, target=target, objective_a=ol, energy_ev=energy,
                              drives=drives, rotation_deg=rotation_deg,
-                             sa_plane=bool(settings and entry.get("zoom_band") == "SA"))
+                             sa_plane=check_sa)
     tracer = ProjectorTransport(field, geometry, solution.currents_a,
                                 subdivide=2 if mode=="imaging" else 1, corrector=corrector)
     receipt = dict(reference=reference(profile), incident_sha256=report["field_sha256"],
@@ -243,6 +252,11 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         if entry.get("camera_adapter"):
             from .camera_adapter import adapter_manifest
             receipt["camera_adapter"] = adapter_manifest()
+        if mount:
+            receipt["sa_mount"] = mount
+        if check_sa:
+            from .sa_plane import sa_check
+            cal["sa_plane"] = sa_check(tracer, cal)
         cal["branch"] = config["schema"]
         if insert is not None:
             cal["image_corrector"] = insert
@@ -258,9 +272,6 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
             if "zoom_band" in entry:
                 from .projector_zoom import readout
                 cal["zoom"] = readout(cal, receipt["validation"])
-                if cal["zoom"]["band"] == "SA":
-                    from .sa_plane import sa_check
-                    cal["sa_plane"] = sa_check(tracer, cal)
         if corrector is not None:
             centre = [field.meta["peak_z_mm"][k] for k in field.names]
             images = cal["intermediate_planes"]["images"]

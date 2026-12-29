@@ -11,6 +11,7 @@ from temsim.fem.profiles import default_fem_profile, load_profile, validate_acti
 from temsim.fem.projector import project_bundle, save_projection
 from temsim.fem.projector_zoom import PROJECTORS, ROUND, TARGETS, readout
 from temsim.fem.resources import limit_worker
+from temsim.fem.sa_mount import validate_mount
 from temsim.fem.sa_plane import validate_sa
 
 if __package__:
@@ -37,6 +38,7 @@ def export_series(out, projections):
                 or field["rotation_deg"] != zoom["rotation_deg"]):
             raise ValueError("Disconnected or inconsistent imaging series")
         validate_adapter(receipt)
+        validate_mount(receipt)
         if zoom["band"] == "SA":
             validate_sa(cal, receipt["geometry"]["planes_mm"])
         sa = cal.get("sa_plane", {})
@@ -94,6 +96,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if len(set(args.targets)) != len(args.targets):
         parser.error("Specify each target only once")
+    if args.sa_aperture_um is not None and any(TARGETS[m] == "LM" for m in args.targets):
+        parser.error("The selected-area slide does not reach the LM first image. Choose non-LM targets.")
     if args.count < 16 or args.count % 16:
         parser.error("Use a positive multiple of 16 tip launches")
     limit_worker()

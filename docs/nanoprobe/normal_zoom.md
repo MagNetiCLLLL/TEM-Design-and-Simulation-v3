@@ -1,70 +1,59 @@
-# Normal B camera imaging from 100× to 100,000×
+# Normal B imaging and selected-area diffraction
 
-In **Hard-Edge Lens FEM**, select **Default | B · Dual-gap · Normal**, **Projector → Imaging · camera** and **Installed · linear, no saturation**. Choose a magnification in the adjacent selector. Hover over the result for stage gains, the camera tube, field limits and the SA image check. Custom targets, diffraction and the Si [110] exposure panel have separate controls.
+In **Hard-Edge Lens FEM** use **Default | B · Dual-gap · Normal** and **Installed · linear, no saturation**. Choose **Imaging · camera** to select one of ten magnifications. At SA magnifications or in 50 mm camera or screen diffraction, choose **SA aperture** to retract the strip or insert a 20, 50, 100, 200 or 400 µm hole. The readout gives the nominal selected diameter at the specimen. The tooltip includes the physical plane, first-image gain and independent focus check. The LM first image lies outside the holder, so LM uses the retracted aperture.
 
-## Full-column validation
+## One physical aperture and one selected area
 
-The links below open the native FEM widget from the emitting tip to the camera at 3,586.65 mm. All ten settings use one new Normal B launch at seed 1249. Of **100,000 weighted particles**, 87,662 exited the gun and 76,584 passed the 100 µm C2 aperture and reached the specimen. Illumination had four crossovers, α95 = 29.5582 mrad and 770.246972 pA. The main OL stayed at −11.961822103 A. Every setting transported all 76,584 specimen arrivals with their individual energies and currents. All arrived at the camera, with zero stops, misses or reversals. The plots show 64 matched paths each.
+The [post-objective currents](../../configs/physics/normal_projector_cartridge.json) are identical in SA imaging and both 50 mm diffraction settings. The relay currents downstream are specific to the receiver and optical mode. This keeps the first real image and its gain fixed while the final detector switches from a specimen image to an angular distribution. The common reference energy is 300,000.55108 eV. Each specimen arrival still retains its own energy.
 
-The 13 runs including the three inserted-aperture controls were checked by sorting the source IDs and comparing every weight at the specimen and camera. The [run record](data/normal_zoom/run.json) contains file and field hashes. The results describe open-beam transport. There is no specimen scattering in this check. The Si [110] geometric warning visible in the GUI concerns the incident probe. These data do not establish Si resolution.
+The thin foil centre is fixed at **1,715.120346 mm from the tip**, 115.92035 mm after the specimen entrance. Only the strip moves transversely. The ray tracer enforces the actual 0.2 mm foil thickness and bore. The previous 2,424.400 mm station becomes an empty spacer. The original 80 mm diameter holder would collide with the lower OL assembly. The proposed grounded nonmagnetic slide has a 36 mm outer diameter, 6 mm length and a 5.76 mm through bore matching the liner. It sits in the 59.2 mm ID sleeve between the deflector end at 1,706.9 mm and the stigmator start at 1,731.9 mm. This is an envelope and transport model for the Normal B FEM presets. The strip drive, liner slot, feedthrough, vacuum seal, positioning tolerances and CAD fit remain unverified. Other methods and the base assembly manifests retain their original layout.
 
-The central magnifications below are measured from the larger singular value of the lab-frame position map. The maximum relative error across both singular values is 2.30 × 10⁻⁸. The angular span is 0.00000679° around a target of −105.3373595°. The eight near-axis rays for this check are independent of the finite beam. The displayed digits indicate numerical agreement within the model, without mechanical tolerance or field uncertainty estimates.
+The solver finds internal zeros of the angular transfer B(z). The first one must coincide with the fixed mechanical plane within 1 µm. It repeats the integration at twice the density after refining the initial 40 mm. An independent eight-ray canonical pencil interpolates the transfer across the foil centre. These are numerical residuals in the model. They do not establish nanometre mechanical accuracy.
 
-| GUI ray diagram | Measured × | Angle (°) | Usable chief Ø (µm) | Previous → new 30 mrad clear Ø (µm) | Peak at new clear rim (nm) | 30 mrad hits at chief rim |
-|---|---:|---:|---:|---:|---:|---:|
-| [LM 100×](images/normal_zoom/LM-100x.png) | 99.999999 | -105.3373613 | 20.03195 | 18.77909 → 20.03195 | 665.41 | 64/64 |
-| [LM 200×](images/normal_zoom/LM-200x.png) | 199.999998 | -105.3373614 | 21.62225 | 20.00000 → 21.62225 | 654.25 | 64/64 |
-| [LM 500×](images/normal_zoom/LM-500x.png) | 499.999995 | -105.3373619 | 20.47473 | 20.47473 → 20.47473 | 616.55 | 64/64 |
-| [Mi 1,000×](images/normal_zoom/Mi-1000x.png) | 999.999977 | -105.3373616 | 13.75660 | 11.99032 → 13.75660 | 123.54 | 64/64 |
-| [Mi 2,000×](images/normal_zoom/Mi-2000x.png) | 1,999.999956 | -105.3373619 | 11.80917 | 8.24995 → 11.80917 | 92.18 | 64/64 |
-| [Mi 5,000×](images/normal_zoom/Mi-5000x.png) | 4,999.999971 | -105.3373649 | 4.83266 | 3.40056 → 4.75715 | 40.95 | 44/64 |
-| [SA 10,000×](images/normal_zoom/SA-10000x.png) | 9,999.999966 | -105.3373581 | 2.44184 | 1.90040 → 2.36553 | 39.39 | 44/64 |
-| [SA 20,000×](images/normal_zoom/SA-20000x.png) | 19,999.999944 | -105.3373581 | 1.23690 | 0.92336 → 1.15960 | 32.73 | 36/64 |
-| [SA 50,000×](images/normal_zoom/SA-50000x.png) | 50,000.000084 | -105.3373583 | 0.49366 | 0.19499 → 0.42424 | 31.92 | 28/64 |
-| [Mh 100,000×](images/normal_zoom/Mh-100000x.png) | 99,999.998137 | -105.3373634 | 0.12532 | 0.12532 → 0.12532 | 2.00 | 64/64 |
-
-All fields are centred specimen diameters. The [chief-ray survey](data/normal_zoom/rings.csv) launches 16 azimuths per ring at zero mechanical slope and 300,000.55108 eV. It stops accepting rings at the first loss, radial error above 1% or angular error above 0.1°. **30 mrad clear** also requires four pupil directions at 16 field azimuths at the centre, quarter, half, three-quarter and full radius, with four bisections on the first failing interval. The last column tests the larger chief-ray rim, where clipping can still occur.
-
-The [independent pupil check](data/normal_zoom/pupil.csv) uses 16 field azimuths × 16 directions at exactly 30 mrad. All ten clear rims passed 256/256. The [interior sweep](data/normal_zoom/sweep.csv) rotates the pupil sampling by another 11.25° and tests 10, 20 and 30 mrad at 25%, 50%, 75% and 100% of each clear radius. All 39,936 probes passed across ten open settings and three SA insertions. These are sampled bounds at reference energy. They do not cover every ray in a continuous pupil or imply uniform illumination, resolution or use of the whole 2,048 × 2,048 sensor with 28 µm pixels.
-
-## LM and Mi residuals at fixed object positions
-
-The control recomputes the excitation table from [9c6afa6](https://github.com/MagNetiCLLLL/TEM-Design-and-Simulation-v3/commit/9c6afa6b4eb468ea108f6d30a404631078da262b) with the original straight liner. Both cases use the same newly solved basis. The [comparison](data/normal_zoom/comparison.csv) includes the axis, half the previous chief radius and the previous chief rim. Peak and RMS are distances from the corresponding chief hit divided by target magnification. The pupil CSV also gives distances to the ideal rotated image. Offsets are geometric distances in the object plane.
-
-| × | Fixed radius (µm) | Peak before → after (nm) | RMS before → after (nm) | Max radial error over each usable field (%) | Fixed-rim angular error (°) |
-|---:|---:|---:|---:|---:|---:|
-| 100 | 9.38955 | 1169.35 → 606.99 | 726.71 → 445.24 | 0.5922 → 0.4687 | 0.08838 → 0.07140 |
-| 200 | 10.00000 | 758.55 → 590.80 | 555.13 → 451.70 | 0.2415 → 0.1832 | 0.08400 → 0.06044 |
-| 500 | 10.23737 | 639.43 → 616.55 | 489.63 → 469.78 | 0.3457 → 0.0995 | 0.08928 → 0.07872 |
-| 1,000 | 5.99516 | 153.41 → 106.79 | 114.22 → 79.19 | 0.6436 → 0.4449 | 0.00908 → 0.00688 |
-| 2,000 | 4.12498 | 96.35 → 64.74 | 76.96 → 49.83 | 0.7145 → 0.2491 | 0.09299 → 0.00240 |
-| 5,000 | 1.70028 | 48.99 → 31.68 | 42.44 → 29.45 | 0.9767 → 0.5392 | 0.04198 → 0.00046 |
-
-All six field-wide radial maxima decreased. At the old rim alone, radial error increased from 0.4269% to 0.4446% at 100× and from 0.0510% to 0.0827% at 200×. At 500× the sampled diameter did not grow. The optimisation reduced the peak and RMS at that radius.
-
-## SA aperture and clipping controls
-
-The previous first image at about 1,715 mm was upstream of TL11. Re-energising the 42 existing post-objective windings allows the first internal zero of B(z) to reach the aperture at **2,424.400 mm** in the SA band. The other bands retain their own first conjugates. The SA solve refines the first 40 mm of the downstream field fourfold and verifies it again at twice that density. A separate symmetric canonical pencil measures near-axis angle independence by interpolation across the physical aperture station. The axial acceptance limit is 1 µm. This checks first-order conjugacy and does not remove the finite-angle blur.
-
-The proposed grounded adapter expands only the 112 mm drift between the downstream face of the retracted BF station at 3,474.65 mm and the camera. The bore steps from 20 to 28 mm, with a 0.75 mm wall and 29.5 mm outer diameter. The existing upstream liner, 12 mm DPA bore and detector are unchanged. Transport checks the field and spline support for a zero-field drift before permitting the larger radius. The adapter is a modelled design change for these ten camera presets. Housing fit and mechanical approval remain open.
-
-| GUI with Ø200 µm SA aperture | First image z (mm) | First gain × | Pencil Δz (nm) | Hits at old rim with retuned optics, straight → stepped | 30 mrad clear Ø with retuned optics, straight → stepped (µm) |
+| GUI with Ø200 µm inserted | First image from tip (mm) | First gain × | Pencil Δz (nm) | Ø20 µm hole at specimen (nm) | Camera length (mm) |
 |---|---:|---:|---:|---:|---:|
-| [10,000×](images/normal_zoom/SA-10000x-SA200.png) | 2424.400000 | 77.95849 | +1.714 | 144 → 256 / 256 | 1.93156 → 2.36553 |
-| [20,000×](images/normal_zoom/SA-20000x-SA200.png) | 2424.400000 | 113.59921 | +3.633 | 176 → 256 / 256 | 0.92336 → 1.15960 |
-| [50,000×](images/normal_zoom/SA-50000x-SA200.png) | 2424.400000 | 84.34466 | +2.005 | 256 → 256 / 256 | 0.33292 → 0.42424 |
+| [SA 10,000×](images/normal_zoom/SA-10000x-SA200.png) | 1715.120345789 | 70.552933 | +1.176 | 283.4751 | — |
+| [SA 20,000×](images/normal_zoom/SA-20000x-SA200.png) | 1715.120345789 | 70.552933 | +1.176 | 283.4751 | — |
+| [SA 50,000×](images/normal_zoom/SA-50000x-SA200.png) | 1715.120345789 | 70.552933 | +1.176 | 283.4751 | — |
+| [Diffraction · screen](images/normal_zoom/Diff-flu_screen-SA200.png) | 1715.120466238 | 70.553014 | +121.624 | 283.4748 | 49.99999950 |
+| [Diffraction · camera](images/normal_zoom/Diff-camera-SA200.png) | 1715.120345789 | 70.552933 | +1.176 | 283.4751 | 49.99999907 |
 
-The [tube controls](data/normal_zoom/sa_control.csv) isolate the effect of the adapter. Inserting the 0.2 mm thick [200 µm aperture](data/normal_zoom/sa_inserted.csv) in a second run retained all 76,584 weighted camera hits and all 256 edge probes at each SA setting. The ordinary zoom presets leave the objective and SA foils retracted. At the outer chief-only radius the remaining SA losses occur in the 10 mm radius liner between 3,422 and 3,474 mm, upstream of the adapter. Those radii are excluded from the clear field.
+The [20 µm foil test](data/normal_zoom/sa_station.csv) traces two rings at 90% and 110% of the predicted specimen radius. In each of the five cases, all 16 inner chief rays reached the receiver and all 16 outer rays stopped on the SA foil. The nominal selected diameter is the opening divided by the magnitude of the first image gain. The usable field can be smaller. See the [200 µm insertion measurements](data/normal_zoom/sa_inserted.csv) and [clear-rim test](data/normal_zoom/sa_control.csv).
 
-At 50,000× the 30 mrad peak offset at the previous chief rim increased from **3.13 to 31.40 nm** as the multipoles were switched off for the new conjugate relay. The larger clear field comes with a loss in finite-angle image quality. At 10,000× and 20,000× the old rim lost rays, so the old peaks are conditional on transmission and cannot represent a full pupil.
+## Full-column verification
 
-## Excitation and real images
+One fresh 100,000-particle launch at seed 1249 produced 87,662 gun exits and 76,584 arrivals at both the 100 µm C2 aperture exit and the specimen. The main OL stayed at −11.961822103 A. Normal B illumination retained four crossovers, α95 = 29.5582 mrad and 770.246972 pA. All 76,584 weighted rays reached the selected receiver in each of the ten retracted and five inserted runs, without stops, misses or turns. The [run record](data/normal_zoom/run.json) lists the field and file hashes. Each GUI capture shows 64 matched trajectories. The Si [110] geometric warning in the GUI concerns the incident probe. Open-beam transport does not test Si scattering or resolution.
 
-The band names follow [Tecnai imaging modes, p. 4](https://www.dartmouth.edu/emlab/docs/fei_tecnai_f20_modes_doc.pdf#page=4). The boundaries and drives are model-specific. [JEOL describes coordinated excitation for rotation-free imaging](https://www.jeol.com/words/emterms/20121023.102457.php). The model keeps the signed magnetic rotation including each image inversion, with no digital rotation.
+Both singular values of the central two-dimensional image map were measured using near-axis rays. The maximum relative magnification error is 2.3e-08. The central signed angle spans 4.286e-06° around the target −105.3373595°, including inversions, without digital rotation.
 
-The [current table](../../configs/physics/normal_projector_zoom.json) sets TL11, TL12, TL21, TL22, image ADL and starting values for DL, IL, P1 and P2. The last four are refined on the calibrated mesh. LM and SA use separate post-objective currents constrained by the upstream field and signed field integral. The SA incremental leakage relative to the bare OL is −6.99 nT at the sample and 52.93 µT peak upstream. The original Normal B illumination is held fixed at the specimen handoff. HX1, HX2, HP1, HP2 and DP remain installed and are energised only at 100,000×. A common linear 3D FEM basis for the OL cartridge and image relay is combined with the downstream projector fields. Saturation and heating are excluded.
+| GUI with SA out | Measured × | Angle (°) | Chief Ø (µm) | 30 mrad clear Ø (µm) | Peak offset at clear rim (nm) | 30 mrad hits at chief rim |
+|---|---:|---:|---:|---:|---:|---:|
+| [LM 100×](images/normal_zoom/LM-100x.png) | 99.999999 | -105.3373613 | 20.03195 | 20.03195 | 665.41 | 64/64 |
+| [LM 200×](images/normal_zoom/LM-200x.png) | 199.999998 | -105.3373614 | 21.62225 | 21.62225 | 654.25 | 64/64 |
+| [LM 500×](images/normal_zoom/LM-500x.png) | 499.999995 | -105.3373619 | 20.47473 | 20.47473 | 616.55 | 64/64 |
+| [Mi 1,000×](images/normal_zoom/Mi-1000x.png) | 999.999977 | -105.3373616 | 13.75660 | 13.75660 | 123.54 | 64/64 |
+| [Mi 2,000×](images/normal_zoom/Mi-2000x.png) | 1,999.999956 | -105.3373619 | 11.80917 | 11.80917 | 92.18 | 64/64 |
+| [Mi 5,000×](images/normal_zoom/Mi-5000x.png) | 4,999.999971 | -105.3373649 | 4.83266 | 4.75715 | 40.95 | 44/64 |
+| [SA 10,000×](images/normal_zoom/SA-10000x.png) | 10,000.000224 | -105.3373649 | 2.44184 | 2.37268 | 34.24 | 28/64 |
+| [SA 20,000×](images/normal_zoom/SA-20000x.png) | 20,000.000416 | -105.3373656 | 1.22294 | 1.16084 | 32.08 | 36/64 |
+| [SA 50,000×](images/normal_zoom/SA-50000x.png) | 50,000.000382 | -105.3373628 | 0.41396 | 0.41396 | 6.79 | 64/64 |
+| [Mh 100,000×](images/normal_zoom/Mh-100000x.png) | 99,999.998137 | -105.3373634 | 0.12532 | 0.12532 | 2.00 | 64/64 |
 
-Each row has **four internal real specimen images** at successive zeros of B. The five gains are absolute ratios of cumulative A, starting at unity and ending at the camera. Their product is the requested magnification. The cyan RMS beam waists are measured separately from the amber images. The [series CSV](data/normal_zoom/series.csv) includes the winding currents, image locations, gains and both singular values.
+Field diameters are measured at the specimen. The [chief-ray survey](data/normal_zoom/rings.csv) uses 16 azimuths per ring at reference energy. A ring fails on a lost chief ray, radial error over 1% or angular error over 0.1°. The clear diameter also requires four pupil directions at 30 mrad per azimuth, sampled at the centre, quarter, half, three-quarter and full radii. The survey bisects the first failing interval eight times in SA and four times elsewhere. It is a sampled bound. The last column can show clipping outside the clear field. The camera retains the earlier 112 mm long, 28 mm bore stepped adapter downstream of BF. The upstream liner and DPA still limit the field.
+
+The [dense pupil check](data/normal_zoom/pupil.csv) traces 16 field azimuths × 16 pupil directions per ring. Offsets are distances to the corresponding chief ray divided by target magnification. All 256 rays reached the camera at each reported clear rim. The [sweep](data/normal_zoom/sweep.csv) changes the pupil azimuths by 11.25° and uses four field radii with 10, 20 and 30 mrad tilts. All 39,936 probes passed in ten open and three inserted imaging runs.
+
+## SA comparison with the previous fixed station
+
+The [comparison](data/normal_zoom/comparison.csv) uses the [previous revision](https://github.com/MagNetiCLLLL/TEM-Design-and-Simulation-v3/commit/5d6ce6c3b7ce44e4e48d6fc14536d6023763dc38) as a historical control. The same old field radius is tested in both cases. The increase in radial sampling density affects the resolution of the reported diameter.
+
+| × | Previous → current clear Ø (µm) | Peak at previous clear rim before → after (nm) | Current hits at previous rim |
+|---:|---:|---:|---:|
+| 10,000 | 2.365530 → 2.372684 | 39.392 → 34.225 | 256/256 |
+| 20,000 | 1.159597 → 1.160836 | 32.731 → 32.079 | 256/256 |
+| 50,000 | 0.424243 → 0.413964 | 31.924 → 6.950 | 256/256 |
+
+At 50,000× the full HX, HP and DP excitation is restored. At the old 0.42424 µm diameter the polar error is 0.10401°, just outside the retained 0.1° limit. All 256 rays pass. The new diameter is limited by distortion. At 0.30 µm diameter the peak is 4.949 nm. LM, Mi and Mh retain their imaging drives. The [zoom table](../../configs/physics/normal_projector_zoom.json) supplies the relay currents and initial DL, IL, P1 and P2 drives. The [series](data/normal_zoom/series.csv) gives the calibrated currents and four real images. Consecutive absolute gain ratios multiply to the final magnification. Cyan RMS waists and amber image planes describe distinct measurements.
 
 | × | I1, I2, I3, I4 from tip (mm) | Successive gains through the camera | Post-specimen RMS waists |
 |---:|---|---|---:|
@@ -74,24 +63,32 @@ Each row has **four internal real specimen images** at successive zeros of B. Th
 | 1,000 | 1715.120, 2122.552, 2651.742, 2925.173 | 70.553 × 1.1261 × 1.3257 × 0.8107 × 11.711 | 5 |
 | 2,000 | 1715.120, 2227.753, 2418.235, 2949.137 | 70.553 × 0.65591 × 2.058 × 0.97659 × 21.504 | 5 |
 | 5,000 | 1715.120, 2222.824, 2327.713, 2972.581 | 70.553 × 0.47979 × 0.56196 × 3.2828 × 80.068 | 5 |
-| 10,000 | 2424.400, 2589.355, 2805.477, 2952.180 | 77.958 × 3.1416 × 0.83787 × 2.0288 × 24.019 | 5 |
-| 20,000 | 2424.400, 2597.890, 2810.215, 2952.984 | 113.6 × 3.3522 × 0.94656 × 2.239 × 24.782 | 5 |
-| 50,000 | 2424.400, 2682.496, 2779.225, 2955.192 | 84.345 × 5.4438 × 2.8884 × 1.3893 × 27.138 | 5 |
+| 10,000 | 1715.120, 2197.258, 2604.689, 2971.739 | 70.553 × 0.98134 × 0.8793 × 2.1919 × 74.939 | 5 |
+| 20,000 | 1715.120, 2260.769, 2687.699, 2972.622 | 70.553 × 0.29613 × 1.1242 × 10.6 × 80.331 | 5 |
+| 50,000 | 1715.120, 2160.045, 2700.355, 2938.336 | 70.553 × 0.29611 × 6.3302 × 24.181 × 15.635 | 5 |
 | 100,000 | 1715.120, 2159.987, 2693.756, 2960.827 | 70.553 × 0.32511 × 6.9973 × 17.497 × 35.61 | 4 |
 
 ## Reproduction
 
-Use a fresh output directory in a Windows checkout with native Qt and the project environment. The first command launches the source once. Subsequent commands use those same landings. The ten diameter arguments are fixed object-space control points in µm.
+Use the project environment and native Qt. The [band names](https://www.dartmouth.edu/emlab/docs/fei_tecnai_f20_modes_doc.pdf#page=4) are based on Tecnai nomenclature. The settings and field limits here apply to this simulation. The [rotation compensation principle](https://www.jeol.com/words/emterms/20121023.102457.php) is realised by coordinated physical lens excitation. The model uses linear FEM with the joint 3D OL and relay basis, ignoring saturation and heating.
 
 ~~~powershell
 $env:PYTHONPATH = 'src;.'
 $py = '.\.venv\Scripts\python.exe'
 $tools = 'tools/nanoprobe_total_field'
-$out = 'tmp/normal-zoom-check'
+$out = 'tmp/normal-sa-check'
 & $py -Bu "$tools/zoom_ray_diagrams.py" $out --count 100000
 & $py -Bu "$tools/zoom_ray_diagrams.py" "$out/foil" --incident "$out/illumination" --targets 10000 20000 50000 --sa-aperture-um 200
+& $py -Bu "$tools/sa_station_check.py" "$out/illumination" "$out/sa_station.csv"
+foreach ($receiver in @('camera','flu_screen')) {
+    & $py -Bu "$tools/projector_trace.py" "$out/$receiver" --incident "$out/illumination" --mode diffraction --target 50 --detector $receiver --selected-area-um 200
+}
+& $py -Bu "$tools/whole_ray_diagram.py" "$out/illumination" "$out/camera" "$out/camera.png" --diffraction-camera
+& $py -Bu "$tools/whole_ray_diagram.py" "$out/illumination" "$out/flu_screen" "$out/screen.png"
 & $py -Bu "$tools/zoom_pupil.py" "$out/illumination" "$out/pupil.csv" 18.779092663304734 20 20.474731608291233 11.990315823806451 8.24995120324715 3.4005598845392253 1.9938656467843594 0.9687710161150648 0.19498873112013473 0.1253224950022882 --sweep "$out/sweep.csv"
-& $py -Bu "$tools/zoom_pupil.py" "$out/illumination" "$out/foil/pupil.csv" 1.9938656467843594 0.9687710161150648 0.19498873112013473 --targets 10000 20000 50000 --sa-aperture-um 200 --sweep "$out/foil/sweep.csv"
+& $py -Bu "$tools/zoom_pupil.py" "$out/illumination" "$out/foil/pupil.csv" 2.3655303572312527 1.1595971068281241 0.42424272572365046 --targets 10000 20000 50000 --sa-aperture-um 200 --sweep "$out/foil/sweep.csv"
+& $py -Bu "$tools/zoom_pupil.py" "$out/illumination" "$out/previous.csv" 2.3655303572312527 1.1595971068281241 0.42424272572365046 --targets 10000 20000 50000
+& $py -Bu "$tools/zoom_pupil.py" "$out/illumination" "$out/300nm.csv" 0.30 --targets 50000
 ~~~
 
-The archived sweep combines both sweep files and adds the SA diameter column. The reference commands use the repository transport. This run used a local double-precision CUDA implementation of the same integration steps for the large projection batches. The first 16 paths of each of 65 batches were checked against CPU transport, including stops and endpoints. The 16 × 16 edge tests use CPU transport. The local accelerator is outside the repository. Compare the measured values and transport counts when reproducing the results, since execution time, image rendering and binary hashes can vary by machine.
+The diameter arguments are fixed specimen-space comparison points in µm. The archived pupil table includes the last two controls under previous and test_300nm. The sweep combines both aperture states. The reference commands use the repository CPU transport. The recorded run used a local double-precision CUDA implementation of the same steps for large batches. The first 16 paths of each of 75 transport batches were cross-checked against CPU transport. The edge probes used CPU integration. The local accelerator is outside the repository. Compare physical values, individual weights and counts when reproducing this run. Timings, GUI rendering and file hashes may vary across machines.

@@ -11,7 +11,40 @@ from temsim.fem.projector_field import ProjectorField
 from temsim.fem.projector_geometry import ProjectorGeometry
 from temsim.fem.projector_transport import ProjectorTransport
 from temsim.fem.sa_plane import sa_check, validate_sa
+from temsim.fem import image_column, sa_mount
+from temsim.fem.profiles import default_fem_profile, load_profile
 from temsim.physics.fei_tip_transport import REST_EV
+
+
+class MountTests(unittest.TestCase):
+    def test_fixed_mount_includes_thickness_and_preserves_other_parts(self):
+        profile = load_profile(default_fem_profile())
+        centre = sa_mount.Z_MM
+        for detector in ("camera", "flu_screen"):
+            for diameter in (None, 200.):
+                original = image_column.geometry(profile, detector, selected_area_um=diameter)
+                g = sa_mount.install(profile, original)
+                self.assertEqual(g.planes_mm, original.planes_mm | {sa_mount.KEY: centre})
+                self.assertEqual([s for s in g.stops if s[3] != sa_mount.KEY],
+                                 [s for s in original.stops if s[3] != sa_mount.KEY])
+                stops = [s for s in g.stops if s[3] == sa_mount.KEY]
+                self.assertEqual(stops, [(centre-.1, centre+.1, .1, sa_mount.KEY)] if diameter else [])
+                record = dict(geometry=g.summary(), sa_mount=sa_mount.mount_manifest())
+                sa_mount.validate_mount(record)
+                with self.assertRaises(ValueError):
+                    sa_mount.validate_mount(dict(record, geometry=original.summary()))
+                with self.assertRaises(ValueError):
+                    sa_mount.install(profile, g)
+
+    def test_obstructed_slide_is_rejected(self):
+        profile = load_profile(default_fem_profile())
+        g = image_column.geometry(profile, "camera")
+        outside = replace(g, stops=g.stops+((1711., 1712., 1., "structure"),))
+        self.assertIn((1711., 1712., 1., "structure"), sa_mount.install(profile, outside).stops)
+        z = sa_mount.Z_MM
+        g = replace(g, stops=g.stops+((z-.5, z+.5, 1., "structure"),))
+        with self.assertRaisesRegex(ValueError, "Obstruction"):
+            sa_mount.install(profile, g)
 
 
 class SelectedAreaImageTests(unittest.TestCase):

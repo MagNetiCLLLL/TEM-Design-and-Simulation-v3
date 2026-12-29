@@ -29,7 +29,7 @@ class ProjectorZoomTests(unittest.TestCase):
             self.assertEqual(set(entry["drives_A"]), set(zoom.PROJECTORS))
             for key in ("detector", "hp2_rad", "dp_rad", "trim_rad", "reference_energy_eV"):
                 self.assertEqual(entry[key], self.ref[key])
-            self.assertEqual(entry["cartridge_A"] != self.ref["cartridge_A"], band in ("LM", "SA"))
+            self.assertEqual(entry["cartridge_A"] != self.ref["cartridge_A"], band == "LM")
             self.assertTrue(entry["camera_adapter"])
             for key in zoom.MULTIPOLES:
                 self.assertEqual(entry["insert_A"][key] != 0., entry["multipoles_enabled"])

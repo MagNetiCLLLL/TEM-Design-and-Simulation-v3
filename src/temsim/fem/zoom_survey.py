@@ -48,7 +48,7 @@ def _bounds(rings, condition):
 
 
 def survey(tracer, receipt, *, azimuths=16, radial_tolerance=.01, angular_tolerance_deg=.1,
-           cone_mrad=1., refinements=4):
+           cone_mrad=1., refinements=None):
     """Measure a centred field with a calibrated ProjectorTransport and solve_projector receipt.
 
     Launch zero mechanical slope chief rays at the reference energy. Sample the inscribed
@@ -64,6 +64,8 @@ def survey(tracer, receipt, *, azimuths=16, radial_tolerance=.01, angular_tolera
     cal = receipt["calibration"]
     if cal["mode"] != "imaging" or g.detector != "camera" or g.summary() != receipt["geometry"]:
         raise ValueError("The survey requires the same calibrated imaging camera")
+    if refinements is None:
+        refinements = 8 if cal["zoom"].get("band") == "SA" else 4
     target = float(cal["target"])
     theta = float(cal["zoom"]["target_rotation_deg"])
     energy = float(cal["energy_ev"])

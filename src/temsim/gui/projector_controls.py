@@ -77,14 +77,17 @@ def _projection_tooltip(data, model):
     else:
         groups = [("Signed currents (A)", cal["currents_a"])]
     lines = []
+    if mount := data.get("sa_mount"):
+        lines.append(f"Fixed SA station {mount['centre_mm']:.6f} mm"
+                     f" · {mount['scope']}")
+    if sa := cal.get("sa_plane"):
+        lines.append(f"First image {sa['image_z_mm']:.6f} mm · {sa['magnification']:.4f}×"
+                     f" · Δz {sa['error_mm']*1.e3:+.4g} µm · Pencil Δz {sa['pencil_error_mm']*1.e3:+.4g} µm")
     if "zoom" in cal:
         lines.append(f"{_orientation(cal)} from {cal['zoom']['target_rotation_deg']:+.5f}°")
         if adapter := data.get("camera_adapter"):
             lines.append(f"Camera tube {adapter['start_mm']:.2f}–{adapter['end_mm']:.2f} mm"
                          f" · Wall {adapter['wall_mm']:.2f} mm · {adapter['scope']}")
-        if sa := cal.get("sa_plane"):
-            lines.append(f"SA aperture plane {sa['aperture_z_mm']:.4f} mm · First image {sa['image_z_mm']:.6f} mm"
-                         f" · Δz {sa['error_mm']*1.e3:+.4g} µm · Pencil Δz {sa['pencil_error_mm']*1.e3:+.4g} µm")
         if "zoom_survey" in data:
             survey = data["zoom_survey"]
             lines.append(f"Chief-ray field diameter at specimen {survey['effective_diameter_um']:.5g} µm"
@@ -172,13 +175,17 @@ def load_projection(folder, profile, result, upstream, mode, detector, target, *
         if preset:
             from temsim.fem.camera_adapter import validate_adapter
             validate_adapter(data)
-            if cal["zoom"]["band"] == "SA":
-                from temsim.fem.sa_plane import validate_sa
-                validate_sa(cal, data["geometry"]["planes_mm"])
         survey = data.get("zoom_survey")
         if survey is not None and (not preset or survey["target"] != target
                                    or survey["target_rotation_deg"] != cal["zoom"]["target_rotation_deg"]):
             raise ValueError("The field survey differs from the selected imaging calibration")
+    if cal.get("physical_objective") or "zoom" in cal:
+        from temsim.fem.sa_mount import KEY, validate_mount
+        from temsim.fem.sa_plane import validate_sa
+        validate_mount(data)
+        if (mode == "diffraction" or cal.get("zoom", {}).get("band") == "SA"
+                or any(s["key"] == KEY for s in data["geometry"]["stops"])):
+            validate_sa(cal, data["geometry"]["planes_mm"])
     path = folder / "paths.npz"
     if (data["reference"] != reference(profile) or data["incident_sha256"] != result["field_sha256"]
             or ("illumination" in result and (not result.get("landings_sha256")
@@ -247,11 +254,18 @@ class ProjectorBar(QWidget):
         self.zoom.setToolTip("Select an imaging preset to retrace the current specimen arrivals. "
                              "Custom targets use the general projector without a common orientation constraint.")
         self._normal_b = False
+        self.sa = WheelSafeComboBox()
+        self.sa.setAccessibleName("Selected-area aperture")
+        self.sa.setToolTip("Insert a physical foil at the first specimen image. "
+                           "The same axial station serves SA imaging and 50 mm diffraction.")
+        self.sa.addItem("SA aperture · out", None)
+        for diameter in (20, 50, 100, 200, 400):
+            self.sa.addItem(f"SA aperture · {diameter} µm", diameter)
         self.material = ProjectorModelBox()
         self.apply = QPushButton("Calibrate")
         self.folder = QPushButton("Projection files")
         self.folder.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.output))))
-        for widget in (self.mode, self.zoom, self.scale, self.apply, self.folder):
+        for widget in (self.mode, self.zoom, self.scale, self.sa, self.apply, self.folder):
             row.addWidget(widget)
         row.addStretch()
         model = QHBoxLayout()
@@ -277,6 +291,7 @@ class ProjectorBar(QWidget):
         self._switch()
         self.mode.currentIndexChanged.connect(self._switch)
         self.zoom.currentIndexChanged.connect(self._select_zoom)
+        self.sa.currentIndexChanged.connect(self.run)
         self.scale.valueChanged.connect(self._edit)
         self.material.currentIndexChanged.connect(self._model_changed)
         self.apply.clicked.connect(self.run)
@@ -296,12 +311,22 @@ class ProjectorBar(QWidget):
                 index = self.zoom.findData(int(self.scale.value()))
                 self.zoom.setCurrentIndex(self.zoom.count()-1 if index < 0 else index)
         self.scale.setVisible(not visible or self.zoom.currentData() is None)
+        self._sync_sa()
+
+    def _sync_sa(self):
+        from temsim.fem.projector_zoom import BANDS
+        option = self.mode.currentData()
+        image = option == ("imaging", "camera") and self.zoom.currentData() in BANDS["SA"]
+        diff = (option in (("diffraction", "flu_screen"), ("diffraction", "camera"))
+                and self.scale.value() == 50.)
+        self.sa.setVisible(self._normal_b and self.material.currentData() == "linear" and (image or diff))
 
     def _select_zoom(self):
         if self.zoom.isHidden():
             return
         target = self.zoom.currentData()
         if target is None:
+            self._sync_sa()
             self.scale.show()
             self.scale.setFocus()
             self.scale.selectAll()
@@ -350,6 +375,8 @@ class ProjectorBar(QWidget):
         if self.mode.currentData() == ("imaging", "camera"):
             self._image_targets[self._image_key()] = self.scale.value()
             self._sync_zoom()
+        else:
+            self._sync_sa()
         self.cancel()
         self.changed.emit(None)
         general = not self.zoom.isHidden() and self.zoom.currentData() is None
@@ -411,6 +438,8 @@ class ProjectorBar(QWidget):
 
     def reset(self):
         self.cancel()
+        with QSignalBlocker(self.sa):
+            self.sa.setCurrentIndex(0)
         self.inputs = None
         self._normal_b = False
         self._sync_zoom()
@@ -441,6 +470,15 @@ class ProjectorBar(QWidget):
         mode, detector = self.mode.currentData()
         model = self.material.currentData()
         data, projected = load_projection(out, profile, result, paths, mode, detector, self.scale.value(), model=model)
+        if not self.sa.isHidden():
+            foil = next((s for s in data["geometry"]["stops"] if s["key"] == "selected_area_aperture"), None)
+            with QSignalBlocker(self.sa):
+                diameter = 2000.*foil["radius_mm"] if foil else None
+                index = self.sa.findData(diameter) if foil else 0
+                if index < 0:
+                    self.sa.addItem(f"SA aperture · {diameter:g} µm", diameter)
+                    index = self.sa.count()-1
+                self.sa.setCurrentIndex(index)
         measured = data["validation"]
         value = (f"|A| {measured['a_norm']:,.2f} × · |B| {measured['b_norm_mm']:.4g} mm"
                  if mode == "imaging" else
@@ -451,6 +489,10 @@ class ProjectorBar(QWidget):
         if planes is not None:
             count = len(planes["images"])
             images = f" · {count} intermediate image{'s' if count != 1 else ''}"
+        if sa := data["calibration"].get("sa_plane"):
+            images += f" · SA at image 1 · {sa['aperture_z_mm']:.6f} mm"
+            if not self.sa.isHidden() and self.sa.currentData() is not None:
+                images += f" · Selected Ø {self.sa.currentData()/sa['magnification']:.4g} µm at specimen"
         caption = post_field_caption(data)
         correction = f" · {caption}" if caption else ""
         cal = data["calibration"]
@@ -516,6 +558,8 @@ class ProjectorBar(QWidget):
         beam = ["--incident", str(incident)] if incident else ["--reference"]
         args = ["-u", str(script), str(out), "--profile", str(manifest), "--mode", mode,
                 "--detector", detector, "--target", str(target), *beam, *self.material.arguments()]
+        if not self.sa.isHidden() and self.sa.currentData() is not None:
+            args.extend(["--selected-area-um", str(self.sa.currentData())])
         self.worker = worker = QProcess(self)
         worker.setProcessChannelMode(QProcess.MergedChannels)
 

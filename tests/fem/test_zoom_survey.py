@@ -101,6 +101,42 @@ class ZoomSurveyTests(unittest.TestCase):
         self.assertAlmostEqual(data["rim_cone"]["max_offset_nm"], 1.e5*np.tan(.001))
         self.assertLessEqual(data["chief_rays"] + data["rim_cone"]["rays"], 512)
 
+    def test_sa_tem_uses_only_the_measured_microprobe_cone(self):
+        self.data.update(illumination_mode="micro_probe", illumination_alpha95_mrad=.44)
+        self.data["calibration"]["zoom"]["band"] = "SA"
+        def measured(states, *args, **kwargs):
+            self.assertLessEqual(np.hypot(*states[:, 2:].T).max(), np.tan(.00044)+1.e-12)
+            return self.trace(states, *args, **kwargs)
+        self.tracer.trace = measured
+        result = survey(self.tracer, self.data)
+        self.assertEqual(result["survey_cone"]["hits"], 512)
+        np.testing.assert_allclose(result["clear_tilts_mrad"], np.array([1., 2., 3.])*.44/3.)
+        self.assertAlmostEqual(result["survey_cone"]["max_offset_nm"], 1.e5*np.tan(.00044))
+        self.assertEqual(result["clear_diameter_um"], result["effective_diameter_um"])
+        self.assertNotIn("clear_30mrad_diameter_um", result)
+        self.assertNotIn("normal_cone", result)
+        for bad in (0, None, True, np.nan):
+            self.data["illumination_alpha95_mrad"] = bad
+            with self.assertRaisesRegex(ValueError, "alpha95"):
+                survey(self.tracer, self.data)
+
+    def test_staggered_interior_slope_limits_sa_even_when_marginal_rays_pass(self):
+        self.data["calibration"]["zoom"]["band"] = "SA"
+        def vignette(states, *args, **kwargs):
+            result = self.trace(states, *args, **kwargs)
+            slope = states[:, 2]+1j*states[:, 3]
+            mask = ((np.hypot(*states[:, :2].T) > .03)
+                    & np.isclose(abs(slope), np.tan(.020))
+                    & np.isclose(np.angle(slope), np.pi/16))
+            result.hit[mask] = False
+            result.stop_index[mask] = 0
+            return result
+        self.tracer.trace = vignette
+        field = survey(self.tracer, self.data)
+        self.assertEqual(field["normal_cone"]["hits"], field["normal_cone"]["rays"])
+        self.assertAlmostEqual(field["effective_diameter_um"], 100.)
+        self.assertAlmostEqual(field["clear_diameter_um"], 60., delta=.1)
+
     def test_first_failed_ring_limits_field_even_if_angles_recover(self):
         def distort(r, xy, hit, stop):
             xy[(r > .42) & (r < 1.3)] *= np.exp(1j*np.radians(-.15))

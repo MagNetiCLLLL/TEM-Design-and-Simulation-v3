@@ -9,7 +9,7 @@ from .profiles import input_file, load_profile, validate_gun_handoff
 
 
 KEY = "selected_area_aperture"
-Z_MM = 1715.120346  # Mechanical set point shared by the three SA magnifications.
+Z_MM = 1715.120346  # Mechanical set point shared by all calibrated B magnifications.
 HALF_MM = .1
 PREVIOUS_MM = 2424.4
 SLIDE_LENGTH_MM = 6.

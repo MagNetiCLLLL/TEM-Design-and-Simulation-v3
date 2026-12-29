@@ -1,4 +1,5 @@
 """The initial FEM view, retrace and downstream tools must describe the same population."""
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -133,6 +134,44 @@ class FEMDefaultTests(unittest.TestCase):
             verify.assert_called_once()
             self.assertIn("wrong current", page.status.text())
             self.assertEqual(page.trial_directory, directory)
+
+    def test_tem_b_reference_rejects_mismatches_and_retraces_parallel_microprobe(self):
+        page = self.page
+        page.working_point.setCurrentIndex(page.working_point.findData("tem_b"))
+        self.assertEqual(page.illumination_mode, "micro_probe")
+        self.finish_load()
+        opts = ["--mode", "micro_probe", "--tem-b", "--count", "100000", "--seed", "1249"]
+        self.assertEqual(self.launch.call_args.args[1][3:], ["--profile", str(default_fem_profile()), *opts])
+        directory, mode, options = page._trial
+        self.assertEqual((mode, options), ("micro_probe", opts))
+        report = make_trace(directory, page.profile, dual_gap=True)
+        with self.assertRaisesRegex(ValueError, "Microprobe"):
+            page._show_illumination(*page._trial)
+        plan = report["illumination"]
+        plan.update(mode="micro_probe", geometry="split", tem_b=True, round_only=True)
+        report["microprobe_crossovers"] = report.pop("relative_crossovers")
+        del report["geometric_screen"]
+        (directory / "proposal.json").write_text(json.dumps(plan), encoding="utf-8")
+        (directory / "result.json").write_text(json.dumps(report), encoding="utf-8")
+        with patch.object(normal_default, "matches_tem_b", return_value=False) as eligible:
+            with self.assertRaisesRegex(ValueError, "Microprobe"):
+                page._show_illumination(*page._trial)
+            eligible.assert_called_once_with(report, page.profile)
+            eligible.return_value = True
+            with self.assertRaisesRegex(ValueError, "Microprobe"):
+                page._show_illumination(directory, mode, [*opts[:-1], "99"])
+            page._finished(0, QProcess.NormalExit)
+        self.assertEqual(page.trial_directory, directory, page.status.text())
+        self.assertEqual(self.workspace.illumination_bar.mode.currentData(), "micro_probe")
+        self.assertIn("Parallel TEM", page.working_point.currentText())
+        self.assertIn("Microprobe", page.status.text())
+        self.assertNotIn("Normal", page.status.text())
+        self.assertIn("Angular spread", page.probe_details.text())
+        self.assertEqual(page.projector.inputs[-1], directory)
+        self.launch.assert_called_once()
+        page.retrace.click()
+        self.assertEqual(page._trial[1:], (mode, opts))
+        self.assertNotEqual(page._trial[0], directory)
 
     def test_named_tecnai_cartridge_runs_a_new_trace_and_restores_dual_gap(self):
         page = self.page

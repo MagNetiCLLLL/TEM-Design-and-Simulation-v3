@@ -17,6 +17,12 @@ from temsim.paths import BUNDLED_SI_CIF, bundled_root
 
 
 SCHEMA = "temsim-fem-tem-camera-v1"
+TEM_B_MAGNIFICATION = 10_000
+TEM_B_LENGTH_MM = 50.
+# Limit the scattered pupil inside the Si exit-wave bandwidth. Neither opening
+# sets the incident Microprobe convergence or changes the C2 foil.
+TEM_B_IMAGE_APERTURE_UM = 30.
+TEM_B_DIFFRACTION_APERTURE_UM = 100.
 
 
 def digest(path):
@@ -72,9 +78,11 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=
              compact=False, baseline=False, previous=False, equivalent=False, original_insert=False,
              prior_joint=False, prior_band=False, prior_chromatic=False, pitch_um=None):
     """A single exposure. Electrons are counted after coherent transfer and pixel integration."""
+    from temsim.fem.normal_default import matches_tem_b
     from temsim.fem.projector import solve_projector, trial_trace
+    from temsim.fem.tem_angular import BRANCH, angular_table
     from temsim.fem.tem_exit import si110_exit
-    from temsim.fem.tem_transfer import sample_projector, transfer_wave
+    from temsim.fem.tem_transfer import sample_projector, transfer_wave, wide_image_map
     imaging = mode == "imaging"
     if mode not in ("imaging","diffraction"):
         raise ValueError("Select TEM imaging or diffraction")
@@ -84,16 +92,25 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=
     report, rays = trial_trace(source,profile)
     plan = report["illumination"]
     convergent = plan.get("mode") == "nano_probe" and plan.get("geometry") == "split_return"
+    tem_b = matches_tem_b(report, profile)
+    if plan.get("tem_b") and not tem_b:
+        raise ValueError("Inconsistent B Microprobe illumination")
     if cells is None:
         cells = 2 if convergent else 16
     if exposure_ms is None:
         exposure_ms = 1. if convergent else 10000.
     if target is None:
-        target = (100000. if imaging else 50.) if convergent else (400000. if imaging else 500.)
+        if tem_b:
+            target = TEM_B_MAGNIFICATION if imaging else TEM_B_LENGTH_MM
+        else:
+            target = (100000. if imaging else 50.) if convergent else (400000. if imaging else 500.)
     if underfocus_nm is None:
         underfocus_nm = 70. if imaging and not convergent else 0.
     if objective_um is None:
-        objective_um = (100. if imaging else 280.) if convergent else (30. if imaging else 0.)
+        if tem_b:
+            objective_um = TEM_B_IMAGE_APERTURE_UM if imaging else TEM_B_DIFFRACTION_APERTURE_UM
+        else:
+            objective_um = (100. if imaging else 280.) if convergent else (30. if imaging else 0.)
     if (not np.isfinite([target,underfocus_nm,objective_um,exposure_ms]).all() or target<=0
             or exposure_ms<=0 or seed<0 or objective_um<0 or (imaging and not objective_um)
             or (not imaging and underfocus_nm!=0.) or type(cells) is not int or not 1<=cells<=64):
@@ -116,7 +133,9 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=
     if prior_joint and (pr["calibration"].get("image_corrector", {}).get("revision") != INSERT_REVISION
                         or pr["calibration"].get("band_optimized")):
         raise ValueError("The prior joint calibration is unavailable for these settings")
-    sensor(tracer, pr, STANDARD_UM if original_insert and pitch_um is None else pitch_um)
+    if tem_b and pitch_um not in (None, STANDARD_UM):
+        raise ValueError("The parallel B Microprobe uses the standard camera")
+    sensor(tracer, pr, STANDARD_UM if (original_insert or tem_b) and pitch_um is None else pitch_um)
     if (not np.isclose(tracer.sample_bz_t,float(rays["axial_field_T"]),rtol=1.e-6,atol=1.e-9)
             or not np.isclose(report["sample_z_mm"],tracer.geometry.sample_z_mm,rtol=0,atol=1.e-7)):
         raise ValueError("Illumination and camera objective fields or specimen positions differ")
@@ -132,8 +151,12 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=
         current = density["density_pA_nm2"]*specimen["effective_area_nm2"]
         print("Tracking the angular pupil through OL, DL, IL, P1 and P2",flush=True)
         radial = sample_projector(tracer,pr,specimen)
+        image_map = None
+        if imaging and pr["calibration"].get("branch") == BRANCH:
+            radial.update(angular_table(tracer, pr, specimen, radial))
+            image_map = wide_image_map(radial, pr["calibration"], specimen, underfocus_nm)
         print("Integrating the projected wave on camera pixels",flush=True)
-        prob, losses, transfer = transfer_wave(wave,specimen,pr,radial,underfocus_nm=underfocus_nm)
+        prob, losses, transfer = transfer_wave(wave,specimen,pr,radial,underfocus_nm=underfocus_nm, image_map=image_map)
     del tracer
     image, events, stats = count_camera(prob,current_pa=current,exposure_ms=exposure_ms,seed=seed,**losses)
     audit = audit_camera(image,events,stats)
@@ -144,7 +167,7 @@ def exposure(profile, mode, *, target=None, illumination=None, cells=None, seed=
                 thickness_nm=specimen["thickness_nm"],specimen=specimen,projection=pr,transfer=transfer,
                 exit_wave_sha256=wave_hash, baseline=baseline, previous=previous, equivalent=equivalent,
                 original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band, prior_chromatic=prior_chromatic, convergent=convergent,
-                counts=stats["counts"],stats=stats,audit=audit,
+                tem_b=tem_b, counts=stats["counts"],stats=stats,audit=audit,
                 scope="Simulated integer camera landings. Static elastic Si, coherent transfer per source state, "
                       "isoplanatic transfer, ideal pixel response with Poisson dose. No phonons, "
                       "readout, saturation, scintillator blur or measured detector calibration.")
@@ -164,6 +187,16 @@ def load_camera(directory, profile, *, repeat_draw=False):
     pr = meta["projection"]
     cal, geom = pr["calibration"], pr["geometry"]
     fine = pr.get("fine_sensor", False)
+    tem_b = meta.get("tem_b", False)
+    if tem_b:
+        density = meta["source_density"]
+        if (tem_b is not True or meta.get("convergent") or fine or meta.get("source") != "trial"
+                or not density["effective_rays"] >= 10. or not 0. <= density["rms_slope_mrad"] <= .2
+                or not np.isclose(density["density_pA_nm2"]*meta["specimen"]["effective_area_nm2"],
+                                  meta["current_pa"], rtol=1.e-10, atol=0.)
+                or (cal.get("branch") == "normal-b-projection-v3" and meta["mode"] == "imaging"
+                    and not meta["transfer"].get("angular_model"))):
+            raise ValueError("Invalid parallel B Microprobe exposure")
     if (geom.get("pitch_um") != (FINE_UM if fine else STANDARD_UM)
             or (fine and (cal.get("branch") != "normal-b-projection-v3" or meta["mode"] != "imaging"
                           or meta["target"] != 100000. or geom["pixels"] != 2048 or geom["outer_mm"] != 2.56
@@ -179,7 +212,8 @@ def load_camera(directory, profile, *, repeat_draw=False):
         powered = meta["mode"] == "imaging"
         if "zoom" in cal:
             from .projector_zoom import readout
-            if cal["zoom"] != readout(cal, pr["validation"]):
+            if cal["zoom"] != readout(cal, pr["validation"],
+                                      illumination_mode="micro_probe" if tem_b else "nano_probe"):
                 raise ValueError("Inconsistent camera magnification preset")
             powered = cal["zoom"]["multipoles_enabled"]
         for key in ("HX1", "HX2"):
@@ -187,7 +221,7 @@ def load_camera(directory, profile, *, repeat_draw=False):
                                                      insert["rotation_rad"][key]]).all()
                                     or (meta["mode"] == "diffraction" and currents[key] != 0.)):
                 raise ValueError("Inconsistent camera corrector trim")
-        if (not meta.get("convergent") or meta.get("previous") or meta.get("baseline")
+        if (not (meta.get("convergent") or tem_b) or meta.get("previous") or meta.get("baseline")
                 or insert.get("revision") not in (None, INSERT_REVISION)
                 or ("original_insert" in meta and meta["original_insert"] == joint)
                 or (meta.get("prior_joint") and (not joint or cal.get("band_optimized")))

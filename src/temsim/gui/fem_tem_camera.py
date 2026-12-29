@@ -15,7 +15,12 @@ from PySide6.QtWidgets import (
 )
 
 from temsim.branding import application_cache_root
+from temsim.fem import normal_default
 from temsim.fem.projector_options import check_projector_model
+from temsim.fem.tem_camera import (
+    TEM_B_MAGNIFICATION, TEM_B_LENGTH_MM, TEM_B_IMAGE_APERTURE_UM, TEM_B_DIFFRACTION_APERTURE_UM,
+)
+from temsim.gui.illumination_controls import TEM_B, supports_tem_b, tem_b_options
 from temsim.gui.input_policy import WheelSafeComboBox, WheelSafeDoubleSpinBox, WheelSafeSpinBox
 from temsim.gui.projector_controls import ProjectorModelBox
 from temsim.gui.projector_fields import post_field_caption
@@ -32,30 +37,35 @@ class _CameraSource:
     digest: str
     field: str
     installed: bool
-    coordinated: bool
     normal: bool
+    tem_b: bool
 
 
-def _camera_source(trial, profile):
+def _camera_source(trial, profile, *, require_default_launch=False):
     """Match the original landings to a Microprobe or current Normal B trial."""
     if trial is None:
         return None
-    from temsim.fem import normal_default
     from temsim.fem.profiles import load_profile
     from temsim.fem.relay import reference
     try:
         report = load_profile(trial / "result.json")
         plan = report["illumination"]
+        if require_default_launch and (report.get("emitted") != normal_default.COUNT
+                                       or plan.get("count") != normal_default.COUNT
+                                       or plan.get("seed") != normal_default.SEED):
+            return None
         normal = (plan.get("geometry") == normal_default.DUAL_GAP
                   and normal_default.matches_relay(report, profile))
+        tem_b = normal_default.matches_tem_b(report, profile)
+        if plan.get("tem_b") and not tem_b:
+            return None
         if ((normal or plan["mode"] == "micro_probe") and plan["reference"] == reference(profile)
                 and plan["field_sha256"] == report["field_sha256"]):
             with (trial / "landings.npz").open("rb") as stream:
                 digest = hashlib.file_digest(stream, "sha256").hexdigest()
             if digest == report["landings_sha256"]:
                 installed = plan.get("geometry") == "installed" and not plan.get("split")
-                return _CameraSource(trial, digest, plan["field_sha256"], installed,
-                                     installed and bool(plan.get("coupled")), normal)
+                return _CameraSource(trial, digest, plan["field_sha256"], installed, normal, tem_b)
     except (OSError, TypeError, ValueError, KeyError):
         pass
     return None
@@ -90,6 +100,7 @@ class TEMCameraDialog(QDialog):
         self.resize(1020, 760)
         self.manifest, self.profile = manifest, profile
         self.output = self.destination = self._plot = None
+        self._tracing = False
         self._log = ""
         self.process = QProcess(self)
         self.process.setProcessChannelMode(QProcess.MergedChannels)
@@ -109,17 +120,20 @@ class TEMCameraDialog(QDialog):
         self.source.setAccessibleName("Illumination")
         self.sources = {}
         self.data_root = bundled_root() / "docs/nanoprobe/data"
+        current = _camera_source(trial, profile)
+        if current:
+            self.sources["current"] = current
+            label = ("Diagnostic · Nanoprobe Normal B" if current.normal else
+                     "Current B Microprobe · Parallel TEM" if current.tem_b else "Current Microprobe trial")
+            self.source.addItem(label, "current")
+        if not (current and current.tem_b) and supports_tem_b(manifest, profile):
+            self.source.addItem("B Microprobe · Trace 100,000 for TEM", TEM_B)
         installed = _camera_source(self.data_root / "installed_c12/micro_probe", profile)
         if installed and installed.installed:
             self.sources["installed"] = installed
             self.source.addItem("Installed C1/C2 · Microprobe", "installed")
         self.split_index = self.source.count()
         self.source.addItem("Split C1/C2 · reference", None)
-        current = _camera_source(trial, profile)
-        if current:
-            self.sources["current"] = current
-            self.source.addItem("Current Normal B probe" if current.normal else "Current Microprobe trial", "current")
-        self.prefer_current = bool(current and (current.normal or current.coordinated))
         self.source.setCurrentIndex(self._default_source(projector_model))
         self.defaults = QPushButton("Restore defaults")
         self.defaults.clicked.connect(self._defaults)
@@ -154,7 +168,7 @@ class TEMCameraDialog(QDialog):
         self.magnification = _field(rows[0], "Magnification", (10000, 400000), 400000, 10000, " ×")
         self.magnification.setToolTip(
             "Si [110] exposures have their own magnification, independent of the open-beam ray diagram. "
-            "The Normal B fine-pitch camera requires installed linear optics at 100,000×.")
+            "The convergent Nanoprobe diagnostic supports a fine-pitch sensor at 100,000×.")
         self.underfocus = _field(rows[0], "Underfocus", (-200., 200.), 70., 1., " nm", 2)
         self.image_aperture = _field(rows[0], "OL aperture Ø", (1., 34.), 30., 1., " µm", 2)
         self.chip_label = QLabel("Pixel pitch")
@@ -195,7 +209,10 @@ class TEMCameraDialog(QDialog):
         self._normal_defaults = {self.exposure: 1., self.seed: 4721, self.cells: 2,
                                  self.magnification: 100000, self.underfocus: 0., self.image_aperture: 100.,
                                  self.length: 50., self.diffraction_aperture: 280.}
-        self._normal = None
+        self._tem_defaults = {**self._initial, self.magnification: TEM_B_MAGNIFICATION,
+                              self.length: TEM_B_LENGTH_MM, self.image_aperture: TEM_B_IMAGE_APERTURE_UM,
+                              self.diffraction_aperture: TEM_B_DIFFRACTION_APERTURE_UM}
+        self._family = None
         self._saved = {}
         for field in self._initial:
             field.valueChanged.connect(self._reset)
@@ -206,27 +223,38 @@ class TEMCameraDialog(QDialog):
         self._select_source()
 
     def _default_source(self, model):
-        if self.prefer_current:
+        current = self.sources.get("current")
+        if current and not current.normal:
             return self.source.findData("current")
+        if model == "linear" and self.source.findData(TEM_B) >= 0:
+            return self.source.findData(TEM_B)
         if model == "linear" and "installed" in self.sources:
             return self.source.findData("installed")
         return self.split_index
 
+    @property
+    def _normal(self):
+        return self._family == "nano"
+
+    def _preset(self):
+        return {"nano": self._normal_defaults, TEM_B: self._tem_defaults, "legacy": self._initial}[self._family]
+
     def _select_source(self):
-        source = self.sources.get(self.source.currentData())
+        key = self.source.currentData()
+        source = self.sources.get(key)
         normal = bool(source and source.normal)
-        if self._normal != normal:
-            if self._normal is not None:
-                self._saved[self._normal] = {field: field.value() for field in self._initial}
-            self._normal = normal
-            # Keep independent exposure settings for parallel and convergent illumination.
-            values = self._saved.get(normal, self._normal_defaults if normal else self._initial)
+        family = "nano" if normal else TEM_B if key == TEM_B or (source and source.tem_b) else "legacy"
+        if self._family != family:
+            if self._family is not None:
+                self._saved[self._family] = {field: field.value() for field in self._initial}
+            self._family = family
+            values = self._saved.get(family, self._preset())
             for field in self._initial:
                 field.blockSignals(True)
             self.image_aperture.setMaximum(100. if normal else 34.)
             self.diffraction_aperture.setRange(*((1., 280.) if normal else (0., 500.)))
             self.diffraction_aperture.setSpecialValueText("" if normal else "Out")
-            self.length.setMinimum(50. if normal else 150.)
+            self.length.setMinimum(150. if family == "legacy" else 50.)
             self.exposure.setSingleStep(.1 if normal else 100.)
             for field, value in values.items():
                 field.setValue(value)
@@ -235,7 +263,7 @@ class TEMCameraDialog(QDialog):
 
     def _defaults(self):
         self._saved.clear()
-        self._normal = None
+        self._family = None
         self.chip.blockSignals(True)
         self.chip.setCurrentIndex(0)
         self.chip.blockSignals(False)
@@ -256,20 +284,27 @@ class TEMCameraDialog(QDialog):
         selectable = self._selectable_chip()
         self.chip_label.setVisible(selectable)
         self.chip.setVisible(selectable)
+        if self._family == TEM_B:
+            launch = self.source.currentData() == TEM_B and TEM_B not in self.sources
+            note = ("Run exposure first traces 100,000 particles from the tip." if launch else
+                    "Using the measured central current density of this beam.")
+            sampling = (f" · {28_000 / self.magnification.value():.4g} nm/pixel at specimen"
+                        if self.mode.currentData() == "imaging" else "")
+            return f"B Microprobe · parallel TEM · 28 µm camera{sampling}. {note}"
         if not self._normal:
             return ("Coherent parallel illumination · static Si [110] · ideal camera. "
                     "Some settings may exceed the projector or wave sampling limits.")
         if self.mode.currentData() == "diffraction":
-            return "Current Normal B probe · convergent illumination · overlapping diffraction disks · 28 µm camera"
+            return "Nanoprobe diagnostic · convergent illumination · overlapping diffraction disks · 28 µm camera"
         pitch = self.chip.currentData() if selectable else CHIP_PITCHES_UM[-1]
         step_pm = pitch*1.e6/self.magnification.value()
         setting = "Mh · 100,000×" if selectable else "Trial exposure"
-        return (f"Normal B · {setting} · convergent illumination · {pitch*CAMERA_SIDE/1000:g} mm sensor width · "
+        return (f"Nanoprobe diagnostic · {setting} · convergent illumination · {pitch*CAMERA_SIDE/1000:g} mm sensor width · "
                 f"Nominal object sampling {step_pm:.5g} pm/pixel · {step_pm*CAMERA_SIDE/1000:.5g} nm field")
 
     def _settings(self, *, defaults=False):
         image = self.mode.currentData() == "imaging"
-        preset = self._normal_defaults if self._normal else self._initial
+        preset = self._preset()
 
         def get(widget):
             return preset[widget] if defaults else widget.value()
@@ -318,6 +353,10 @@ class TEMCameraDialog(QDialog):
             if any(meta[key] != value for key, value in self._settings().items()):
                 raise ValueError("Camera settings differ from the displayed controls")
             source = self.sources.get(self.source.currentData())
+            if self._family == TEM_B and (not source or not meta.get("tem_b") or meta.get("convergent")):
+                raise ValueError("Exposure lacks the selected parallel B Microprobe")
+            if self._normal and (not meta.get("convergent") or meta.get("tem_b")):
+                raise ValueError("The Nanoprobe diagnostic requires a convergent exposure")
             if meta["source"] != ("trial" if source else "bundled"):
                 raise ValueError("Exposure and selected illumination differ")
             if source and (source.digest != meta["source_sha256"]
@@ -333,9 +372,9 @@ class TEMCameraDialog(QDialog):
                        or cal.get("physical_objective") is not True)
             history = ("baseline", "previous", "equivalent", "original_insert", "prior_joint", "prior_band",
                        "prior_chromatic")
-            if source and source.normal and (old or any(meta.get(key) for key in history)):
+            if source and (source.normal or source.tem_b) and (old or any(meta.get(key) for key in history)):
                 raise ValueError("An earlier calibration cannot replace the current camera exposure")
-            if source and source.normal:
+            if source and (source.normal or source.tem_b):
                 geometry = meta["projection"]["geometry"]
                 pitch = self.chip.currentData() if self._selectable_chip() else CHIP_PITCHES_UM[-1]
                 if geometry["pitch_um"] != pitch or geometry["pixels"] != CAMERA_SIDE:
@@ -368,6 +407,8 @@ class TEMCameraDialog(QDialog):
         self._fit_plot()
 
     def arguments(self):
+        if self.source.currentData() == TEM_B and TEM_B not in self.sources:
+            return ["--profile", str(self.manifest), *tem_b_options()]
         settings = self._settings()
         args = ["--profile", str(self.manifest), "--mode", settings["mode"],
                 "--target", str(settings["target"]), "--cells", str(settings["cells"]),
@@ -376,7 +417,9 @@ class TEMCameraDialog(QDialog):
             args.extend(["--underfocus-nm", str(settings["underfocus_nm"])])
         if self._selectable_chip():
             args.extend(["--pitch-um", str(self.chip.currentData())])
-        if settings["objective_um"]:
+        elif self._family == TEM_B and settings["mode"] == "imaging":
+            args.extend(["--pitch-um", "28.0"])
+        if settings["objective_um"] or self._family == TEM_B:
             args.extend(["--objective-um", str(settings["objective_um"])])
         source = self.sources.get(self.source.currentData())
         if source:
@@ -399,6 +442,12 @@ class TEMCameraDialog(QDialog):
         self.destination = application_cache_root("fem_tem_camera") / uuid4().hex
         self._log = ""
         self._busy(True)
+        self._tracing = self.source.currentData() == TEM_B and source is None
+        if self._tracing:
+            self.status.setText("Tracing 100,000 particles for parallel B Microprobe illumination…")
+            script = bundled_root() / "tools/nanoprobe_total_field/illumination.py"
+            self.process.start(sys.executable, ["-u", str(script), str(self.destination), *self.arguments()])
+            return
         self.status.setText("Preparing the Si exit wave and camera projection…")
         script = bundled_root() / "tools/nanoprobe_total_field/tem_camera.py"
         self.process.start(sys.executable, ["-u", str(script), str(self.destination), *self.arguments()])
@@ -418,10 +467,20 @@ class TEMCameraDialog(QDialog):
             return
         self._read()
         out, self.destination = self.destination, None
+        tracing, self._tracing = self._tracing, False
         self._busy(False)
         if code or status != QProcess.NormalExit:
             detail = self._log.strip().splitlines()[-1] if self._log.strip() else self.process.errorString()
             self.status.setText(f"Exposure stopped. {detail}")
+        elif tracing:
+            source = _camera_source(out / "micro_probe", self.profile, require_default_launch=True)
+            if not source or not source.tem_b:
+                self.status.setText("No matching B Microprobe arrivals. Exposure stopped.")
+                return
+            self.sources[TEM_B] = source
+            self.source.setItemText(self.source.findData(TEM_B), "B Microprobe · Traced for TEM")
+            self.note.setText(self._sampling_note())
+            self.start()
         else:
             self._show(out, "Calculated")
 

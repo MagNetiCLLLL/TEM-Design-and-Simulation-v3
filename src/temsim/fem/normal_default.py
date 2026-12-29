@@ -148,10 +148,9 @@ def dual_gap_settings(profile, path=None):
                 **{key: profile[key] for key in APERTURE_ELECTRODES})
 
 
-def check_dual_gap(plan):
+def _check_insert(spec):
     """Reject a missing return, wrong mesh or incomplete pair of unit responses."""
-    spec = plan.get("split")
-    if (plan.get("geometry") != DUAL_GAP or not isinstance(spec, dict)
+    if (not isinstance(spec, dict)
             or spec.get("schema") != "split-condenser-v2"
             or spec.get("return_plate") is not True or spec.get("pitch_mm") != DUAL_PITCH_MM
             or not isinstance(spec.get("section_local_zr_mm"), dict)
@@ -160,6 +159,12 @@ def check_dual_gap(plan):
             or not all(isinstance(h, str) and len(h) == 64 for h in spec["basis_sha256"])
             or spec["basis_sha256"][0] == spec["basis_sha256"][1]):
         raise ValueError("Dual-gap Normal requires both FEM unit fields and the central magnetic return")
+
+
+def check_dual_gap(plan):
+    if plan.get("geometry") != DUAL_GAP:
+        raise ValueError("Dual-gap Normal requires the calibrated split-return geometry")
+    _check_insert(plan.get("split"))
 
 
 def matches_relay(report, profile):
@@ -177,6 +182,37 @@ def matches_relay(report, profile):
     except (KeyError, OSError, ValueError):
         # An explicitly selected alternative may have different hardware or no Normal settings.
         return False
+
+
+def matches_tem_b(report, profile):
+    """Accept a separately collimated Microprobe on the same dual-gap hardware and OL."""
+    from .illumination import LENSES, read_lenses
+
+    plan = report.get("illumination") or {}
+    if (plan.get("tem_b") is not True or plan.get("mode") != "micro_probe"
+            or plan.get("geometry") != "split" or plan.get("round_only") is not True
+            or plan.get("foil_diameter_um") != APERTURE_UM or plan.get("focus_calibration") is not None
+            or not plan.get("field_sha256") or plan["field_sha256"] != report.get("field_sha256")):
+        return False
+    try:
+        _check_insert(plan.get("split"))
+        currents = plan["current_A"]
+        normal = dual_gap_drives(profile)
+        return (plan["reference"] == reference(profile)
+                and set(currents) == set(normal)
+                and all(math.isfinite(v) and (not v or k.partition("/")[0] in LENSES.values())
+                        for k, v in currents.items())
+                and read_lenses(currents) == plan["lenses_A"]
+                and plan["lenses_A"]["OL"] == read_lenses(normal)["OL"]
+                and 0. <= plan["pencil"]["edge_mrad"] < .001)
+    except (KeyError, OSError, TypeError, ValueError):
+        return False
+
+
+def matches_b_projector(report, profile):
+    """Only the projector and fixed objective are common to these two illuminations."""
+    return (((report.get("illumination") or {}).get("geometry") == DUAL_GAP
+             and matches_relay(report, profile)) or matches_tem_b(report, profile))
 
 
 def launch_records(profile):

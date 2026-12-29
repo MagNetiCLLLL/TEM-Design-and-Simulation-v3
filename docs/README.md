@@ -12,7 +12,9 @@ The [mechanical register](mechanical/instrument/README.md) links the [part defin
 
 The [Hard-Edge window survey](nanoprobe/data/window_survey.json) compares the three illumination references, checks the signed current response of each supported lens group and measures the specimen-plane probe on 100,000 launches.
 
-## Nanoprobe Normal
+## Parallel TEM and Nanoprobe Normal
+
+The [B projector calibration and full GUI ray diagrams](nanoprobe/sa_multipoles.md) cover ten magnifications, a fixed SA station, separate Microprobe and Nanoprobe launches, actual camera counts and the field-dependent multipole correction.
 
 The [Normal B image corrector](nanoprobe/project_b8.md) includes 42 post-specimen winding packs with seven pole discs and a return sleeve, two iron hexapoles and two air-core trims, a dodecapole, five round lenses, joint 3D FEM leakage and crossover measurements, three full GUI ray diagrams and a separate 128-group reconstruction from 25 Si and 25 vacuum exposures.
 

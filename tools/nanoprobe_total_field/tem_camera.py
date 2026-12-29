@@ -53,7 +53,17 @@ def reflections(frame, meta, radial):
     return records
 
 
-def _window(meta):
+def _window(meta, frame=None):
+    if meta.get("tem_b"):
+        # Centre on the physical camera axis. Include even a single far hit.
+        if frame is None:
+            return meta["projection"]["geometry"]["pixels"]//2
+        mid = len(frame)//2
+        rows, cols = np.nonzero(frame)
+        if not rows.size:
+            return mid
+        reach = max(mid-rows.min(), mid-cols.min(), rows.max()+1-mid, cols.max()+1-mid)
+        return min(mid, max(8, int(np.ceil(1.16*reach))))
     if meta.get("convergent"):
         if meta["mode"]=="imaging":
             if meta["projection"].get("fine_sensor"):
@@ -92,6 +102,9 @@ def _panel(ax, frame, meta, half, *, scale=True, labels=False, linear_range=None
     for edge in ax.spines.values():
         edge.set_visible(False)
     outline = [patheffects.withStroke(linewidth=2.2,foreground="#061424")]
+    if meta.get("tem_b") and not frame.any():
+        ax.text(.5,.5,"No camera hits",ha="center",va="center",transform=ax.transAxes,color="white")
+        return pixels
     if scale:
         step = meta["transfer"]["object_pixel_nm" if imaging else "reciprocal_pixel_nm_inv"]
         units = "nm" if imaging else "nm⁻¹"
@@ -100,12 +113,24 @@ def _panel(ax, frame, meta, half, *, scale=True, labels=False, linear_range=None
         ax.plot([x,x+length/step],[y,y],color="white",lw=2.3,solid_capstyle="butt",path_effects=outline)
         ax.text(x,y+.07*half,f"{length:g} {units}",color="white",fontsize=10,path_effects=outline)
     if labels and not meta.get("convergent"):
-        for row,name in zip(meta["reflections"],("1 −1 1","2 −2 0","0 0 4"),strict=True):
+        names = ("1 −1 1","2 −2 0","0 0 4")
+        anchors = ((.06,.74),(.06,.27),(.78,.87))
+        if meta.get("tem_b"):
+            iy,ix = np.nonzero(square)
+            hits = (ix+.5-half)+1j*(iy+.5-half)
+        for row,name,anchor in zip(meta["reflections"],names,anchors,strict=True):
             if not row.get("electrons"):
                 continue
             x,y = row["predicted_px"]
             radius = row["roi_radius_px"]
+            if meta.get("tem_b") and not np.any(abs(hits-complex(x,y)) <= radius):
+                continue
             ax.add_patch(Circle((x,y),radius,fill=False,lw=.95,color="#86eee5"))
+            if meta.get("tem_b"):
+                ax.annotate(f"({name})",(x,y),xytext=anchor,textcoords="axes fraction",
+                            color="#bef5ec",fontsize=10,path_effects=outline,
+                            arrowprops=dict(arrowstyle="-",color="#86eee5",lw=.65,shrinkB=5))
+                continue
             ax.annotate(f"({name})",(x+radius,y),xytext=(6,2),textcoords="offset points",
                         color="#bef5ec",fontsize=10,va="center",path_effects=outline)
     return pixels
@@ -132,14 +157,17 @@ def _heading(fig,meta):
     name = "TEM image" if imaging else "Electron diffraction"
     if meta.get("convergent"):
         name = "Image plane · convergent probe" if imaging else "Convergent beam diffraction"
+    elif meta.get("tem_b"):
+        name += " · B Microprobe"
     scale = f"{meta['target']:,.0f}×" if imaging else f"{meta['target']:g} mm camera length"
     fig.text(.04,.919,f"Si [110]   /   {name}",size=18,color=INK,weight="bold")
     fig.text(.96,.922,f"{meta['counts']['detected']:,} camera hits",ha="right",
              size=15,color=ACCENT,weight="bold")
     voltage = meta["specimen"]["energy_eV"]/1000
     model = _optics_label(meta)
-    if meta.get("convergent"):
-        model += f"   ·   OL aperture Ø {meta['objective_um']:g} µm"
+    if meta.get("convergent") or meta.get("tem_b"):
+        model += (f"   ·   OL aperture Ø {meta['objective_um']:g} µm" if meta["objective_um"]
+                  else "   ·   OL aperture out")
     elif not model:
         model = " in the illuminated area"
     fig.text(.04,.858,f"{voltage:g} kV     ·     {scale}     ·     {meta['thickness_nm']:.3f} nm Si"
@@ -159,7 +187,7 @@ def plot_frame(path,frame,meta):
     from matplotlib.figure import Figure
     fig = Figure(figsize=(11.1,6.),facecolor="white")
     _heading(fig,meta)
-    half = _window(meta)
+    half = _window(meta,frame)
     ax = fig.add_axes([.034,.095,.388,.718])
     pixels = _panel(ax,frame,meta,half,labels=meta["mode"]=="diffraction")
     cb = fig.colorbar(pixels,cax=fig.add_axes([.437,.115,.012,.68]))
@@ -226,10 +254,14 @@ def plot_pair(path, frames):
             _panel(ax,frame,meta,32)
             display = "Central 64 × 64   ·   25 pm / px   ·   Log counts"
         else:
-            _panel(ax,frame,meta,_window(meta),labels=not imaging)
+            _panel(ax,frame,meta,_window(meta,frame),labels=not imaging)
             display = "Linear counts" if imaging and not meta.get("convergent") else "Log counts"
+            if imaging and meta.get("tem_b"):
+                display += f"   ·   {meta['transfer']['object_pixel_nm']:.3g} nm / px"
         fig.text(left,.066,f"{meta['counts']['detected']:,} hits   ·   "+display,fontsize=11,color=NOTE)
     title = "Si [110]   ·   Normal B convergent probe" if frames[0][1].get("convergent") else "Si [110]"
+    if frames[0][1].get("tem_b"):
+        title += "   ·   B Microprobe   ·   Parallel TEM"
     if frames[0][1]["projection"]["calibration"].get("branch") == "normal-b-projection-v3":
         revision = frames[0][1]["projection"]["calibration"]["image_corrector"].get("revision")
         title += ("   ·   Joint correction" if revision == INSERT_REVISION

@@ -1,4 +1,6 @@
-# Normal B imaging and selected-area diffraction
+# Previous Normal B imaging and selected-area diffraction study
+
+The measurements below use the former projector currents and convergent Nanoprobe illumination. For current controls, parallel TEM, all ten conjugacy checks and the latest GUI captures see [the updated B calibration](sa_multipoles.md).
 
 In **Hard-Edge Lens FEM** use **Default | B · Dual-gap · Normal** and **Installed · linear, no saturation**. Choose **Imaging · camera** to select one of ten magnifications. At SA magnifications or in 50 mm camera or screen diffraction, choose **SA aperture** to retract the strip or insert a 20, 50, 100, 200 or 400 µm hole. The readout gives the nominal selected diameter at the specimen. The tooltip includes the physical plane, first-image gain and independent focus check. The LM first image lies outside the holder, so LM uses the retracted aperture.
 

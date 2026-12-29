@@ -1,4 +1,4 @@
-"""Capture the Normal B FEM page from the emitting tip to the selected receiver."""
+"""Capture a B Nanoprobe Normal or parallel TEM Microprobe from tip to receiver."""
 from __future__ import annotations
 
 import argparse
@@ -9,7 +9,21 @@ from PySide6.QtGui import QFontMetrics
 
 from temsim.fem import normal_default
 from temsim.fem.profiles import default_fem_profile, load_profile, validate_active_fem_profile
+from temsim.gui.illumination_controls import tem_b_options
 from temsim.gui.joint_fem_page import JointFEMPage
+
+
+def _launch(plan):
+    """Reconstruct the GUI options for this launch without starting another trace."""
+    mode = plan["mode"]
+    if mode == "micro_probe" and plan.get("tem_b") is True:
+        options = tem_b_options(count=plan["count"], seed=plan["seed"])
+    elif (mode == normal_default.MODE and not plan.get("tem_b")
+          and plan["geometry"] == normal_default.DUAL_GAP):
+        options = normal_default.dual_gap_options(count=plan["count"], seed=plan["seed"])
+    else:
+        raise ValueError("Expected a B Nanoprobe Normal or B Microprobe TEM launch")
+    return mode, options
 
 
 def select_receiver(bar, *, imaging=False, diffraction_camera=False):
@@ -75,16 +89,18 @@ def capture(incident, projection, output, *, imaging=False, diffraction_camera=F
         mode, receiver = select_receiver(page.projector, imaging=imaging, diffraction_camera=diffraction_camera)
         if imaging:
             page.projector.scale.setValue(load_profile(projection / "projection.json")["calibration"]["target"])
-        plan = load_profile(incident / "proposal.json")
-        options = normal_default.dual_gap_options(count=plan["count"], seed=plan["seed"])
+        illumination, options = _launch(load_profile(incident / "proposal.json"))
         page.resize(2460, 1160)
         page.show()
-        page._show_illumination(incident, normal_default.MODE, options, projection=projection)
+        page._show_illumination(incident, illumination, options, projection=projection)
         page._set_job_controls(True)
         if (page.projection is None or page.projection[0]["geometry"]["detector"] != receiver
                 or page.projection[0]["calibration"]["mode"] != mode
                 or abs(page.ray_paths.z_mm[0]) > 1.e-9 or not {3, 4} <= page._curves.keys()):
-            raise ValueError(f"No continuous tip-to-{receiver} paths. Retrace Normal and its projection.")
+            raise ValueError(f"No continuous tip-to-{receiver} paths. Retrace the beam and its projection.")
+        survey = page.projection[0].get("zoom_survey")
+        if survey is not None and survey.get("illumination_mode", normal_default.MODE) != illumination:
+            raise ValueError("The projected field survey does not match the displayed illumination")
         page.beam_panel.receiver.click()
         for width in (2460, 3100, 3840):
             page.resize(width, 1160)
@@ -120,7 +136,7 @@ def capture(incident, projection, output, *, imaging=False, diffraction_camera=F
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("incident", type=Path, help="Completed Normal B replay")
+    parser.add_argument("incident", type=Path, help="Completed B Nanoprobe Normal or B Microprobe TEM replay")
     parser.add_argument("projection", type=Path, help="Matching 50 mm diffraction or camera imaging projection")
     parser.add_argument("output", type=Path, help="Output PNG")
     parser.add_argument("--image-corrector", type=Path, metavar="PNG",

@@ -6,16 +6,34 @@ from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
 from temsim.fem.profiles import default_fem_profile, load_profile
 from temsim.fem.projector import trial_trace
-from temsim.fem.tem_camera import bundled_illumination, illumination_density, load_camera
+from temsim.fem.tem_camera import bundled_illumination, exposure, illumination_density, load_camera
 from temsim.fem.tem_transfer import _fourier_patch, _integrate_pixels, image_pupil, transfer_wave
 
 
 class CameraTransferTests(unittest.TestCase):
+    def test_parallel_camera_plot_keeps_far_hits_and_never_marks_empty_spots(self):
+        from matplotlib.figure import Figure
+        from tools.nanoprobe_total_field.tem_camera import _panel, _window
+        frame = np.zeros((128,128), dtype=np.uint32)
+        row = dict(predicted_px=[1.5, 2.5], roi_radius_px=.9, electrons=1)
+        meta = dict(tem_b=True, mode="diffraction", reflections=[row, {}, {}])
+        for location, labels in ((None, 0), ((127,24), 0), ((66,65), 1)):
+            frame.fill(0)
+            if location:
+                frame[location] = 1
+            half = _window(meta,frame)
+            self.assertEqual(half, 8 if labels else 64)
+            ax = Figure().subplots()
+            pixels = _panel(ax,frame,meta,half,labels=True,scale=False)
+            self.assertEqual(len(ax.patches), labels)
+            self.assertEqual(pixels.get_array().filled(0).sum(), frame.sum())
+
     def test_integrate_angular_shift_into_rotated_physical_pixel(self):
         # +x maps to +y. A ray beyond the bore and beyond the active face
         # must be assigned to its first terminal condition only.
@@ -90,6 +108,26 @@ class CameraTransferTests(unittest.TestCase):
             illumination_density(rays,report)
         with self.assertRaises(ValueError):
             illumination_density(rays,dict(illumination=dict(mode="nano_probe")))
+
+    def test_tem_b_uses_parallel_density_and_camera_presets(self):
+        profile = load_profile(default_fem_profile())
+        report = dict(illumination=dict(mode="micro_probe", geometry="split", tem_b=True))
+        rays = dict(end=np.zeros((16,4)),current_uA=np.full(16,1.e-6))
+        with (patch("temsim.fem.projector.trial_trace", return_value=(report, rays)),
+              patch("temsim.fem.normal_default.matches_tem_b", return_value=True) as valid,
+              patch("temsim.fem.projector.solve_projector", side_effect=RuntimeError("stop")) as solve):
+            for mode, target, opening in (("imaging", 10000, 30.), ("diffraction", 50., 100.)):
+                with self.assertRaisesRegex(RuntimeError, "stop"):
+                    exposure(profile, mode, illumination="test")
+                self.assertEqual(solve.call_args.kwargs["target"], target)
+                self.assertEqual(solve.call_args.kwargs["objective_um"], opening)
+            rays["end"][9:,0] = 2.e-7
+            with self.assertRaisesRegex(ValueError, "sparsely"):
+                exposure(profile, "imaging", illumination="test")
+            valid.return_value = False
+            with self.assertRaisesRegex(ValueError, "Inconsistent B Microprobe"):
+                exposure(profile, "imaging", illumination="test")
+            self.assertEqual(solve.call_count, 2)
 
 
 class CameraExampleTests(unittest.TestCase):

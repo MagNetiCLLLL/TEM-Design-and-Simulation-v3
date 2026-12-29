@@ -89,7 +89,8 @@ class IlluminationControlsTests(unittest.TestCase):
             with self.subTest(mode=mode):
                 ui = FEMIlluminationDialog(mode, self.profile, self.path)
                 self.addCleanup(ui.close)
-                self.assertEqual(ui.design.currentData(), "split_return" if mode == "nano_probe" else "coupled")
+                default = {"nano_probe": "split_return", "micro_probe": "tem_b"}.get(mode, "coupled")
+                self.assertEqual(ui.design.currentData(), default)
                 ui.design.setCurrentIndex(ui.design.findData("coupled"))
                 spot, second, gain, aperture = coupled_defaults(mode)
                 args = ui.arguments()
@@ -223,8 +224,7 @@ class IlluminationControlsTests(unittest.TestCase):
             other = FEMIlluminationDialog(mode, self.profile, self.path)
             self.addCleanup(other.close)
             self.assertEqual(other.design.findData("high_order_large"), -1)
-            if mode == "nano_probe":
-                other.design.setCurrentIndex(other.design.findData("installed"))
+            other.design.setCurrentIndex(other.design.findData("installed"))
             self.assertFalse(other.seed.isEnabled())
             self.assertNotIn("--seed", other.arguments())
         ui = FEMIlluminationDialog("nano_probe_large_angle", self.profile, self.path)
@@ -383,11 +383,52 @@ class IlluminationControlsTests(unittest.TestCase):
         self.addCleanup(dialog.close)
         self.assertFalse(dialog.focus.isEnabled())
         self.assertFalse(dialog.zoom.isEnabled())
+        self.assertEqual(dialog.design.currentData(), "tem_b")
+        dialog.design.setCurrentIndex(dialog.design.findData("coupled"))
         self.assertIn("--coupled", dialog.arguments())
         self.assertFalse({"--relay", "--focus-lens", "--angle-mrad", "--split"}.intersection(dialog.arguments()))
         dialog.design.setCurrentIndex(dialog.design.findData("split"))
         self.assertIn("--split", dialog.arguments())
         self.assertFalse({"--relay", "--focus-lens", "--angle-mrad"}.intersection(dialog.arguments()))
+
+    def test_tem_b_microprobe_keeps_parallel_launch_separate_from_trial_controls(self):
+        dialog = FEMIlluminationDialog("micro_probe", self.profile, self.path)
+        self.addCleanup(dialog.close)
+        self.assertEqual(dialog.arguments(), ["--mode", "micro_probe", "--tem-b", "--count", "100000",
+                                              "--seed", "1249"])
+        self.assertIn("Parallel TEM", dialog.design.currentText())
+        self.assertNotIn("30 mrad", dialog.note.text())
+        for widget in (dialog.c1, dialog.c2, dialog.spot, dialog.aperture, dialog.angle, dialog.focus):
+            self.assertFalse(dialog.layout().isRowVisible(widget))
+        dialog.design.setCurrentIndex(dialog.design.findData("coupled"))
+        self.assertIn("--coupled", dialog.arguments())
+        self.assertNotIn("--tem-b", dialog.arguments())
+        self.assertEqual(dialog.count.currentText(), "4096")
+        dialog.select_normal_trial(dict(mode="micro_probe", tem_b=True, count=16384, seed=27))
+        self.assertEqual(dialog.arguments(), ["--mode", "micro_probe", "--tem-b", "--count", "16384",
+                                              "--seed", "27"])
+        for mode in ("nano_probe", "nano_probe_large_angle"):
+            probe = FEMIlluminationDialog(mode, self.profile, self.path)
+            self.addCleanup(probe.close)
+            self.assertEqual(probe.design.findData("tem_b"), -1)
+
+    def test_microprobe_keeps_explicit_trials_and_requires_compatible_b_configuration(self):
+        dialog = FEMIlluminationDialog("micro_probe", self.profile, self.path)
+        self.addCleanup(dialog.close)
+        dialog.select_normal_trial(dict(mode="micro_probe", geometry="installed", count=1024,
+                                        coupled=dict(spot_mm=550., second_mm=710.), foil_diameter_um=80.))
+        self.assertEqual(dialog.design.currentData(), "coupled")
+        self.assertEqual(dialog.count.currentText(), "1024")
+        self.assertEqual(dialog.second.value(), 710.)
+        self.assertEqual(dialog.aperture.value(), 80.)
+        for choice in ("split", "installed"):
+            dialog.select_normal_trial(dict(mode="micro_probe", geometry=choice))
+            self.assertEqual(dialog.design.currentData(), choice)
+        with patch("temsim.fem.normal_default.dual_gap_drives", side_effect=ValueError("unknown insert")):
+            old = FEMIlluminationDialog("micro_probe", self.profile, self.path)
+        self.addCleanup(old.close)
+        self.assertEqual(old.design.currentData(), "coupled")
+        self.assertEqual(old.design.findData("tem_b"), -1)
 
     def test_scan_defaults_and_reference_identity(self):
         dialog = Si110Dialog(self.path, self.profile)

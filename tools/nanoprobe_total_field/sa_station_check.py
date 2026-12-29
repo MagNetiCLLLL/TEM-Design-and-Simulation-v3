@@ -9,7 +9,7 @@ import numpy as np
 
 from temsim.fem.profiles import default_fem_profile, load_profile, validate_active_fem_profile
 from temsim.fem.projector import solve_projector, trial_trace
-from temsim.fem.projector_zoom import BANDS
+from temsim.fem.projector_zoom import TARGETS
 from temsim.fem.resources import limit_worker
 from temsim.fem.sa_mount import KEY, validate_mount
 from temsim.fem.sa_plane import validate_sa
@@ -29,7 +29,10 @@ def probe(tracer, receipt):
     states[0, :, :2] = .9*xy
     states[1, :, :2] = 1.1*xy
     rays = tracer.trace(states.reshape(-1, 4), cal["energy_ev"], keep=0, check_turns=True)
-    if not (rays.hit[:16].all() and (rays.stop_index[16:] == index).all()
+    # At high magnification the camera tube can be narrower than the selected
+    # object. Test transmission through the foil separately from detector hits.
+    passed = rays.stop_z_mm[:16] > tracer.geometry.stops[index][1]
+    if not (passed.all() and (rays.stop_index[16:] == index).all()
             and not rays.hit[16:].any()):
         raise ValueError("The selected-area stop did not separate the two specimen rings")
     return dict(mode=cal["mode"], detector=cal["detector"], target=cal["target"],
@@ -37,12 +40,13 @@ def probe(tracer, receipt):
                 aperture_z_mm=sa["aperture_z_mm"], image_z_mm=sa["image_z_mm"],
                 pencil_error_nm=sa["pencil_error_mm"]*1.e6, magnification=sa["magnification"],
                 foil_um=2000*radius, selected_um=2000*radius/sa["magnification"],
-                inner_hits=int(rays.hit[:16].sum()), outer_hits=int(rays.hit[16:].sum()),
+                inner_passed_foil=int(passed.sum()), inner_hits=int(rays.hit[:16].sum()),
+                outer_hits=int(rays.hit[16:].sum()),
                 outer_foil_stops=int((rays.stop_index[16:] == index).sum()))
 
 
 def run(profile, report, output):
-    cases = [("imaging", "camera", m) for m in BANDS["SA"]]
+    cases = [("imaging", "camera", m) for m in TARGETS]
     cases.extend(("diffraction", name, 50) for name in ("flu_screen", "camera"))
     rows = []
     for mode, detector, target in cases:
@@ -58,7 +62,7 @@ def run(profile, report, output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("incident", type=Path, help="Normal B illumination directory")
+    parser.add_argument("incident", type=Path, help="B Microprobe or Nanoprobe Normal illumination directory")
     parser.add_argument("output", type=Path, help="New selected-area check CSV file")
     args = parser.parse_args()
     limit_worker()

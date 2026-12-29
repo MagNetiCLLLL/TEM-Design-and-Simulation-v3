@@ -169,6 +169,10 @@ def run(args, *, flat_output=False):
                               foil_mm=500*(foil["start_m"]+foil["stop_m"]), radius_mm=diameter*.0005,
                               surface_mm=profile["specimen_upper_surface_z_mm"])
             model.nominal = read_lenses(settings)
+            if args.tem_b:
+                # Collimate with the actual shared objective powered. Changing OL
+                # after the condenser solve would invalidate the Mini setting.
+                model.nominal["OL"] = read_lenses(normal_default.dual_gap_drives(profile))["OL"]
             if args.coupled:
                 design, coupled = coordinated_currents(model, mode, spot_mm=args.spot_mm,
                                                       second_mm=args.second_mm, foil_gain=args.foil_gain)
@@ -216,6 +220,8 @@ def run(args, *, flat_output=False):
                     pencil=model.predict(excitation) if model else None)
         if coupled is not None:
             plan["coupled"] = coupled
+        if args.tem_b:
+            plan["tem_b"] = True
         if correction is not None:
             plan["large_angle_correction"] = correction
         print(mode, excitation, plan["pencil"], flush=True)
@@ -265,6 +271,8 @@ def parse_args(argv=None):
     parser.add_argument("--mode", nargs="+", choices=MODE_REPORT, default=[normal_default.MODE])
     parser.add_argument("--reference", action="store_true",
                         help="Start from the uncorrected installed excitation instead of the default Normal relay")
+    parser.add_argument("--tem-b", action="store_true",
+                        help="Parallel dual-gap Microprobe with the shared B imaging objective")
     parser.add_argument("--count", type=int)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--gun-cache", type=Path)
@@ -313,6 +321,21 @@ def parse_args(argv=None):
     parser.add_argument("--relay", type=Path, help="Validated downstream trial for installed geometry")
     parser.add_argument("--propose-only", action="store_true")
     args = parser.parse_args(argv)
+    if args.tem_b:
+        if (args.mode != ["micro_probe"] or not normal_default.is_reference_profile(args.profile)
+                or args.reference or args.coupled or args.split_return
+                or args.tecnai or args.manual or args.current or args.relay or args.angle_mrad is not None
+                or args.focus_lens or args.spot_mm is not None
+                or args.pitch_mm not in (None, normal_default.DUAL_PITCH_MM)
+                or args.aperture_um not in (None, normal_default.APERTURE_UM)):
+            parser.error("Use --tem-b with --mode micro_probe and the standard B aperture and objective")
+        args.split = True
+        args.pitch_mm = normal_default.DUAL_PITCH_MM
+        args.aperture_um = normal_default.APERTURE_UM
+        if args.count is None:
+            args.count = normal_default.COUNT
+        if args.seed is None:
+            args.seed = normal_default.SEED
     folder, count, seed = _fixed_plan(args)
     if args.seed is None:
         args.seed = seed
@@ -365,6 +388,12 @@ def parse_args(argv=None):
 def run_normal(output, profile, *, count=normal_default.COUNT, seed=normal_default.SEED, gun_cache=None):
     """Explicit original Normal launch with the shared-gap cartridge."""
     return _run_flat(output, profile, normal_default.options(count, seed), gun_cache)
+
+
+def run_micro_b(output, profile, *, count=normal_default.COUNT, seed=normal_default.SEED, gun_cache=None):
+    """Launch a parallel TEM beam independently from the Normal nanoprobe."""
+    options = ["--mode", "micro_probe", "--tem-b", "--count", str(count), "--seed", str(seed)]
+    return _run_flat(output, profile, options, gun_cache)
 
 
 def run_dual_gap(output, profile, *, count=normal_default.COUNT, seed=normal_default.SEED, gun_cache=None):

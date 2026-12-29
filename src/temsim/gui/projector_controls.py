@@ -22,14 +22,19 @@ from temsim.paths import bundled_root
 
 
 def _normal_b(profile, result):
-    return ((result.get("illumination") or {}).get("geometry") == normal_default.DUAL_GAP
-            and normal_default.matches_relay(result, profile))
+    return normal_default.matches_b_projector(result, profile)
 
 
 def _orientation(cal):
     zoom = cal["zoom"]
     return (f"{zoom['band']} · Image rotation {zoom['rotation_deg']:+.5f}°"
             f" · Δ {zoom['angle_error_deg']:+.3g}°")
+
+
+def _cone_label(survey):
+    if survey.get("illumination_mode") == "micro_probe":
+        return f"Microprobe α95 {survey['survey_cone_mrad']:.4g} mrad"
+    return "Nanoprobe 30 mrad"
 
 
 class ProjectorModelBox(WheelSafeComboBox):
@@ -93,8 +98,8 @@ def _projection_tooltip(data, model):
             lines.append(f"Chief-ray field diameter at specimen {survey['effective_diameter_um']:.5g} µm"
                          f" · {survey['azimuths']} azimuths · ≤ {survey['radial_tolerance']:.3%} radial error"
                          f" · ≤ {survey['angular_tolerance_deg']:g}° angular error")
-            if cone := survey.get("normal_cone"):
-                lines.append(f"Field edge at 30 mrad · {cone['hits']}/{cone['rays']} camera hits")
+            if cone := survey.get("survey_cone", survey.get("normal_cone")):
+                lines.append(f"Field edge at {_cone_label(survey)} · {cone['hits']}/{cone['rays']} camera hits")
                 if cone["hits"]:
                     lines.append(f"Maximum displacement from chief ray · {cone['max_offset_nm']:.5g} nm at specimen")
     if cal.get("branch") == "normal-b-projection-v1":
@@ -169,21 +174,26 @@ def load_projection(folder, profile, result, upstream, mode, detector, target, *
     if imaging or "zoom" in cal:
         from temsim.fem.projector_zoom import TARGETS, readout
         preset = imaging and target in TARGETS
+        source_mode = (result.get("illumination") or {}).get("mode", "nano_probe")
         if (preset != ("zoom" in cal)
-                or preset and (cal["target"] != target or cal["zoom"] != readout(cal, data["validation"]))):
+                or preset and (cal["target"] != target or cal["zoom"] != readout(
+                    cal, data["validation"], illumination_mode=source_mode))):
             raise ValueError("Projection lacks a matching Normal B magnification calibration. Recalibrate.")
         if preset:
             from temsim.fem.camera_adapter import validate_adapter
             validate_adapter(data)
         survey = data.get("zoom_survey")
         if survey is not None and (not preset or survey["target"] != target
+                                   or survey.get("illumination_mode", "nano_probe") != source_mode
+                                   or (survey.get("illumination_mode") == "micro_probe"
+                                       and survey["survey_cone_mrad"] != result["geometric_probe"]["alpha95_mrad"])
                                    or survey["target_rotation_deg"] != cal["zoom"]["target_rotation_deg"]):
             raise ValueError("The field survey differs from the selected imaging calibration")
     if cal.get("physical_objective") or "zoom" in cal:
         from temsim.fem.sa_mount import KEY, validate_mount
         from temsim.fem.sa_plane import validate_sa
         validate_mount(data)
-        if (mode == "diffraction" or cal.get("zoom", {}).get("band") == "SA"
+        if (mode == "diffraction" or "zoom" in cal
                 or any(s["key"] == KEY for s in data["geometry"]["stops"])):
             validate_sa(cal, data["geometry"]["planes_mm"])
     path = folder / "paths.npz"
@@ -257,7 +267,7 @@ class ProjectorBar(QWidget):
         self.sa = WheelSafeComboBox()
         self.sa.setAccessibleName("Selected-area aperture")
         self.sa.setToolTip("Insert a physical foil at the first specimen image. "
-                           "The same axial station serves SA imaging and 50 mm diffraction.")
+                           "All ten imaging presets and 50 mm diffraction share the same axial station.")
         self.sa.addItem("SA aperture · out", None)
         for diameter in (20, 50, 100, 200, 400):
             self.sa.addItem(f"SA aperture · {diameter} µm", diameter)
@@ -314,9 +324,9 @@ class ProjectorBar(QWidget):
         self._sync_sa()
 
     def _sync_sa(self):
-        from temsim.fem.projector_zoom import BANDS
+        from temsim.fem.projector_zoom import TARGETS
         option = self.mode.currentData()
-        image = option == ("imaging", "camera") and self.zoom.currentData() in BANDS["SA"]
+        image = option == ("imaging", "camera") and self.zoom.currentData() in TARGETS
         diff = (option in (("diffraction", "flu_screen"), ("diffraction", "camera"))
                 and self.scale.value() == 50.)
         self.sa.setVisible(self._normal_b and self.material.currentData() == "linear" and (image or diff))
@@ -502,8 +512,10 @@ class ProjectorBar(QWidget):
                 value += f" · BF → camera tube Ø {2*adapter['inner_radius_mm']:g} mm"
             if "zoom_survey" in data:
                 value += f" · Chief-ray Ø {data['zoom_survey']['effective_diameter_um']:.4g} µm"
-                if "clear_30mrad_diameter_um" in data["zoom_survey"]:
-                    value += f" · 30 mrad clear Ø {data['zoom_survey']['clear_30mrad_diameter_um']:.4g} µm"
+                field = data["zoom_survey"]
+                clear = field.get("clear_diameter_um", field.get("clear_30mrad_diameter_um"))
+                if clear is not None:
+                    value += f" · {_cone_label(field)} clear Ø {clear:.4g} µm"
         elif mode == "imaging" and self._normal_b and model == "linear":
             value += " · Custom projection (orientation unconstrained)"
         if cal.get("band_optimized") and mode == "imaging":

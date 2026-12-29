@@ -114,12 +114,11 @@ def verify_projector(tracer, solution):
 
 def _normal_settings(profile, report, mode, detector, target, ol, energy, *, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False, prior_chromatic=False):
     """Use the dedicated settings only on the matching installed Normal B column."""
-    from temsim.fem.normal_default import DUAL_GAP, matches_relay
+    from temsim.fem.normal_default import matches_b_projector
     from temsim.paths import project_root
 
     if (detector not in ("camera", "flu_screen")
-            or (report.get("illumination") or {}).get("geometry") != DUAL_GAP
-            or not matches_relay(report, profile)):
+            or not matches_b_projector(report, profile)):
         return None
     name, schema = (("normal_projector.json", "normal-b-projection-v1") if previous else
                     ("normal_projector_cs.json", "normal-b-projection-v2") if equivalent else
@@ -140,7 +139,8 @@ def _normal_settings(profile, report, mode, detector, target, ol, energy, *, pre
         if target in TARGETS:
             reference_entry, = (row for row in config["branches"]
                                 if (row["mode"], row["detector"], row["target"]) == (mode, detector, 100000))
-            return config, setting(reference_entry, target)
+            return config, setting(reference_entry, target,
+                                   illumination_mode=report["illumination"].get("mode", "nano_probe"))
     for entry in config["branches"]:
         if (entry["mode"], entry["detector"], entry["target"]) == (mode, detector, target):
             return config, entry
@@ -203,11 +203,9 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
             geometry = camera_adapter(profile, geometry)
         if 'cartridge_A' in entry:
             from .sa_mount import install, mount_manifest
-            if selected_area_um is not None and entry.get("zoom_band") == "LM":
-                raise ValueError("The LM first image is outside the SA slide travel. Retract the aperture.")
             geometry = install(profile, geometry)
             mount = mount_manifest()
-            check_sa = (entry.get("zoom_band") == "SA" or mode == "diffraction"
+            check_sa = ("zoom_band" in entry or mode == "diffraction"
                         or selected_area_um is not None)
         if "trim_rad" in entry:
             # One fixed optical setting for the whole incident energy distribution.
@@ -239,14 +237,27 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         if settings and "zoom_band" in entry:
             from .projector_zoom import ANGLE_DEG
             rotation_deg = ANGLE_DEG
+        # Mh is the existing high-angle reference. Its four projector currents were
+        # fitted on the standard grid. Refining the OL integration for the SA check
+        # must not refit them and undo that branch's finite-angle correction.
+        reference_fit = check_sa and entry.get("zoom_band") == "Mh"
         solution = calibrate(field, geometry, mode, target=target, objective_a=ol, energy_ev=energy,
                              drives=drives, rotation_deg=rotation_deg,
-                             sa_plane=check_sa)
+                             sa_plane=check_sa and not reference_fit)
+        if reference_fit:
+            from .projector_calibration import validate_setting
+            amps = np.array([solution.currents_a[key] for key in field.names])
+            solution = validate_setting(field, geometry, mode, target, energy, amps,
+                                        rotation_deg=rotation_deg, sa_plane=True)
     tracer = ProjectorTransport(field, geometry, solution.currents_a,
                                 subdivide=2 if mode=="imaging" else 1, corrector=corrector)
     receipt = dict(reference=reference(profile), incident_sha256=report["field_sha256"],
                    field=field.meta, geometry=geometry.summary(), calibration=solution.report(),
                    validation=verify_projector(tracer, solution))
+    if plan.get("mode"):
+        receipt["illumination_mode"] = plan["mode"]
+        if "alpha95_mrad" in (report.get("geometric_probe") or {}):
+            receipt["illumination_alpha95_mrad"] = report["geometric_probe"]["alpha95_mrad"]
     if drives is not None:
         cal = receipt["calibration"]
         if entry.get("camera_adapter"):
@@ -271,7 +282,8 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
                 raise ValueError("Expected four intermediate real images in Normal B imaging")
             if "zoom_band" in entry:
                 from .projector_zoom import readout
-                cal["zoom"] = readout(cal, receipt["validation"])
+                cal["zoom"] = readout(cal, receipt["validation"],
+                                      illumination_mode=plan.get("mode", "nano_probe"))
         if corrector is not None:
             centre = [field.meta["peak_z_mm"][k] for k in field.names]
             images = cal["intermediate_planes"]["images"]

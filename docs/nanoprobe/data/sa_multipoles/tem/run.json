@@ -1,0 +1,247 @@
+{
+  "source_sha256": "b16c5e12d3aa0b67385c21bbd156a9bb7e4cec585b4387084a8498e3d0a869eb",
+  "solution_sha256": "34c7123124c87691b40ec8bdabb38642e63a8b83ab377e9f714bb708bf835519",
+  "field_sha256": "cb5d0addf15c6a407fd8f28ec16203a7d34517b3daca5f288d9cac2426ab95c1",
+  "landings_sha256": "c4329c1f79e34592cd978ea5891e3af86daecfacd0d71479bc83fc193956cf7b",
+  "paths_sha256": "ab66b485a49237aa117d7315bf2bab0d5c518be87a082005722f5fa1fac68195",
+  "source_sampling": {
+    "method": "angular_quadrature",
+    "runs": [
+      {
+        "emitted": 65536,
+        "seed": 1249
+      },
+      {
+        "emitted": 32768,
+        "seed": 1250
+      },
+      {
+        "emitted": 1024,
+        "seed": 1251
+      },
+      {
+        "emitted": 512,
+        "seed": 1252
+      },
+      {
+        "emitted": 128,
+        "seed": 1253
+      },
+      {
+        "emitted": 32,
+        "seed": 1254
+      }
+    ]
+  },
+  "emitted": 100000,
+  "emitted_nA": 15000.000000000002,
+  "gun_exit": 87662,
+  "gun_exit_nA": 196.24155773822832,
+  "C2_transmitted": 87500,
+  "C2_transmitted_nA": 1.865737698804783,
+  "sample": 87500,
+  "sample_nA": 1.865737698804783,
+  "lenses_A": {
+    "C1": -7.622853234209771,
+    "C2": -7.184928108717162,
+    "C3": -3.3,
+    "ADL": -37.27586102836879,
+    "TL22": 0.0,
+    "TL21": 152.38250338727818,
+    "TL12": -171.0,
+    "Mini": 829.7490935892304,
+    "OL": -11.961822103187144
+  },
+  "illumination_mode": "micro_probe",
+  "foil_diameter_um": 100.0,
+  "geometric_probe": {
+    "sample": 87500,
+    "sample_pA": 1865.737698804783,
+    "effective_rays": 19957.104824096685,
+    "effective_source_pairs": 1148.6242135934676,
+    "rms_radius_nm": 464.2127582356058,
+    "d50_nm": 884.5002456291576,
+    "d95_nm": 1374.4636284548742,
+    "alpha95_mrad": 0.41732149924451784,
+    "linear_focus": null
+  },
+  "calibration_sha256": "050832999e380aeb0258690992673b0261337d5d2d25966e4b862e00854a7762",
+  "runs": [
+    {
+      "filename": "LM-100x.png",
+      "sha256": "1aca271273d0b3c5dec07ceffdbe3978355cec9c65dbf2bd08862b847ea45f28",
+      "paths_sha256": "b9262f8e23ccbb522e17766f34dcc33567e9e79098540b735f341efac60a1eb5",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "display_hits": 64,
+      "camera_rays": 87500,
+      "current_pA": 1865.737698804783,
+      "leakage_T": -6.987573441943486e-09,
+      "peak_upstream_T": 5.2932934341305606e-05,
+      "cone_mrad": [
+        0.41732149924451784
+      ],
+      "pupil_directions": 4
+    },
+    {
+      "filename": "LM-200x.png",
+      "sha256": "bd402100003277243f6ade5502be6a8f757f364484f2fb4f33063ec186745db6",
+      "paths_sha256": "24170cef7d9b84884b5525e735a66ca2f6f54361754f2e73b196bc7cecbb29d1",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "display_hits": 64,
+      "camera_rays": 87500,
+      "current_pA": 1865.737698804783,
+      "leakage_T": -6.987573441943486e-09,
+      "peak_upstream_T": 5.2932934341305606e-05,
+      "cone_mrad": [
+        0.41732149924451784
+      ],
+      "pupil_directions": 4
+    },
+    {
+      "filename": "LM-500x.png",
+      "sha256": "af9a119f605756920d3b54023721c0bab86c50b3828b7cb1ef7a7f6073b5c398",
+      "paths_sha256": "6df141ade19d00b0e274b8618ebeb4ae217a6e8f3668b298f7785e0101def183",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "display_hits": 64,
+      "camera_rays": 87500,
+      "current_pA": 1865.737698804783,
+      "leakage_T": -6.987573441943486e-09,
+      "peak_upstream_T": 5.2932934341305606e-05,
+      "cone_mrad": [
+        0.41732149924451784
+      ],
+      "pupil_directions": 4
+    },
+    {
+      "filename": "Mi-1000x.png",
+      "sha256": "983d11b2cabb526d89ee4a83eddd5f7a18f5ea199121416d7498803718322db2",
+      "paths_sha256": "98947954f64a433a8da6591f37b97fd323c4bb26d04742aa9ff423345ff7bf2d",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "display_hits": 64,
+      "camera_rays": 87500,
+      "current_pA": 1865.737698804783,
+      "leakage_T": -6.987590159352498e-09,
+      "peak_upstream_T": 5.293293421729402e-05,
+      "cone_mrad": [
+        0.41732149924451784
+      ],
+      "pupil_directions": 4
+    },
+    {
+      "filename": "Mi-2000x.png",
+      "sha256": "dcd1b905f073ab85894b88aa16f5c8645f009f94b84c202f2054a9c998e522f8",
+      "paths_sha256": "9a9aadc7805f5fe1d5bdf17f7868ee03c9d0c0d4f84ffe014ef82e86af9c6c1c",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "display_hits": 64,
+      "camera_rays": 87500,
+      "current_pA": 1865.737698804783,
+      "leakage_T": -6.987590159352498e-09,
+      "peak_upstream_T": 5.293293421729402e-05,
+      "cone_mrad": [
+        0.41732149924451784
+      ],
+      "pupil_directions": 4
+    },
+    {
+      "filename": "Mi-5000x.png",
+      "sha256": "851598a7ce2c6db4262925c06101b3c25f2d8afc7d98678473180de72465ac9f",
+      "paths_sha256": "8c72bbd430a2740b2265774ed7835c6784602d3e31edd7932f5e5510d8fbd558",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "display_hits": 64,
+      "camera_rays": 87500,
+      "current_pA": 1865.737698804783,
+      "leakage_T": -6.987590159352498e-09,
+      "peak_upstream_T": 5.293293421729402e-05,
+      "cone_mrad": [
+        0.41732149924451784
+      ],
+      "pupil_directions": 4
+    },
+    {
+      "filename": "SA-10000x.png",
+      "sha256": "f634af753efc265d259581589dd20679d71f6ff84c6b7c40899a302477988f15",
+      "paths_sha256": "2540fd3663cc8cc3a5bb4856cb24dce8bc20895620d493286375ba1a8b2a5638",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "display_hits": 64,
+      "camera_rays": 87500,
+      "current_pA": 1865.737698804783,
+      "leakage_T": -6.987590159352498e-09,
+      "peak_upstream_T": 5.293293421729402e-05,
+      "cone_mrad": [
+        0.13910716641483928,
+        0.27821433282967856,
+        0.41732149924451784
+      ],
+      "pupil_directions": 32
+    },
+    {
+      "filename": "SA-20000x.png",
+      "sha256": "9a3a437288f0cdf94926ce35750a162b6cd3591f685dbe1fd4c9bd1d473af57e",
+      "paths_sha256": "02102cfa8abe5f2d6508483548aea8587f0e42969015c07e53a707f31731a29a",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "display_hits": 63,
+      "camera_rays": 85212,
+      "current_pA": 1610.1201494086556,
+      "leakage_T": -6.987590159352498e-09,
+      "peak_upstream_T": 5.293293421729402e-05,
+      "cone_mrad": [
+        0.13910716641483928,
+        0.27821433282967856,
+        0.41732149924451784
+      ],
+      "pupil_directions": 32
+    },
+    {
+      "filename": "SA-50000x.png",
+      "sha256": "9268416a8ee54f794a9f0ef9497af3c505355d7bfd96c2ee04505b38f372cad6",
+      "paths_sha256": "aebb0fa95c4878c5ada654ec54053242a414dcd35102df9bf574eb690311369c",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "display_hits": 43,
+      "camera_rays": 55341,
+      "current_pA": 289.68065412260074,
+      "leakage_T": -6.987590159352498e-09,
+      "peak_upstream_T": 5.293293421729402e-05,
+      "cone_mrad": [
+        0.13910716641483928,
+        0.27821433282967856,
+        0.41732149924451784
+      ],
+      "pupil_directions": 32
+    },
+    {
+      "filename": "Mh-100000x.png",
+      "sha256": "73c65a6369914dd045c8abfe187d43b4fa3b4b23bd7e89dbf8a1effa26a94303",
+      "paths_sha256": "4444a24ec0ea453bbc1a00275dcb2ff485ed28ce9271b71117bdd27304bf1590",
+      "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+      "ids_and_weights_match": true,
+      "matched_display_rays": 64,
+      "display_hits": 16,
+      "camera_rays": 19644,
+      "current_pA": 69.65080661156287,
+      "leakage_T": -6.987590159352498e-09,
+      "peak_upstream_T": 5.293293421729402e-05,
+      "cone_mrad": [
+        0.41732149924451784
+      ],
+      "pupil_directions": 4
+    }
+  ]
+}

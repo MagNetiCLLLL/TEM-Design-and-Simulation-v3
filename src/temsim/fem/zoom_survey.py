@@ -47,6 +47,19 @@ def _bounds(rings, condition):
     return lower, None
 
 
+def illumination_cone(receipt):
+    """Measure TEM at the incoming beam's alpha95. Only Nanoprobe has a fixed stress angle."""
+    mode = receipt.get("illumination_mode", "nano_probe")
+    if mode == "nano_probe":
+        return mode, 30.
+    if mode != "micro_probe":
+        raise ValueError("Unknown zoom illumination mode")
+    tilt = receipt.get("illumination_alpha95_mrad")
+    if isinstance(tilt, bool) or not isinstance(tilt, (float, int)) or not 0 < tilt < 500*np.pi:
+        raise ValueError("Microprobe survey needs a measured specimen alpha95")
+    return mode, float(tilt)
+
+
 def survey(tracer, receipt, *, azimuths=16, radial_tolerance=.01, angular_tolerance_deg=.1,
            cone_mrad=1., refinements=None):
     """Measure a centred field with a calibrated ProjectorTransport and solve_projector receipt.
@@ -57,15 +70,17 @@ def survey(tracer, receipt, *, azimuths=16, radial_tolerance=.01, angular_tolera
     polar position to agree with the requested magnification and common image direction.
     Diameters in specimen micrometres use the last contiguous passing sample. An absent
     upper failure means the test reached the sensor limit. The finite grid cannot certify
-    unsampled rays. Four extra directions at both the requested inclination and 30 mrad
-    probe vignetting and blur independently of the chief-ray criterion.
+    unsampled rays. Probe the Microprobe at its measured specimen alpha95. Reserve
+    the 30 mrad stress test for Nanoprobe. Use a denser pupil in the SA range.
     """
     g = tracer.geometry
     cal = receipt["calibration"]
     if cal["mode"] != "imaging" or g.detector != "camera" or g.summary() != receipt["geometry"]:
         raise ValueError("The survey requires the same calibrated imaging camera")
+    sa = cal["zoom"].get("band") == "SA"
     if refinements is None:
-        refinements = 8 if cal["zoom"].get("band") == "SA" else 4
+        refinements = 8 if cal["zoom"].get("band") in ("LM", "SA") else 4
+    mode, tilt = illumination_cone(receipt)
     target = float(cal["target"])
     theta = float(cal["zoom"]["target_rotation_deg"])
     energy = float(cal["energy_ev"])
@@ -117,9 +132,12 @@ def survey(tracer, receipt, *, azimuths=16, radial_tolerance=.01, angular_tolera
     transmission, lost = _bounds(rings, "transmitted")
     accepted = [row for r, row in rings.items() if r <= radius]
 
+    pupil_count = 32 if sa else 4
+    angles = np.arange(pupil_count)*2*np.pi/pupil_count
+    offsets = np.column_stack((np.cos(angles), np.sin(angles)))
+
     def cone_states(at, tilt):
-        offsets = np.array([[1., 0.], [-1., 0.], [0., 1.], [0., -1.]])
-        states = np.empty((azimuths, 4, 4))
+        states = np.empty((azimuths, pupil_count, 4))
         states[:, :, :2] = direction[:, None, :]*(at/target)
         states[:, :, 2:] = offsets*np.tan(tilt*.001)
         return states.reshape(-1, 4)
@@ -129,30 +147,41 @@ def survey(tracer, receipt, *, azimuths=16, radial_tolerance=.01, angular_tolera
             return None
         paths = tracer.trace(cone_states(radius, tilt), energy, keep=0, check_turns=True)
         cone = _census(g, paths.stop_index, paths.stop_z_mm, paths.hit)
-        delta = paths.final_mm[paths.hit] - centres[radius].repeat(4, axis=0)[paths.hit]
+        delta = paths.final_mm[paths.hit] - centres[radius].repeat(pupil_count, axis=0)[paths.hit]
         cone.update(cone_mrad=tilt, max_offset_nm=(
             float(np.linalg.norm(delta, axis=1).max()*1.e6/target) if len(delta) else None))
         return cone
 
-    normal = probe_rim(30.)
-    # Separate vignetting of the 30 mrad pencil from field distortion. Bracket
+    rim = probe_rim(tilt)
+    # A multipole can pass a marginal ray while intercepting an interior one.
+    # Test the inner pupil at every refinement, including the chief-field rim.
+    tilts = [tilt/3., 2.*tilt/3., tilt] if sa else [tilt]
+
+    def clear_states(at):
+        return np.vstack([cone_states(at, t) for t in tilts])
+
+    # Separate vignetting of the illumination cone from field distortion. Bracket
     # the first loss at interior rings before tightening the lower bound.
     clear = 0.
-    if normal:
+    if rim:
         interior = np.array([0., .25, .5, .75])*radius
-        states = np.vstack([cone_states(r, 30.) for r in interior])
+        interior = np.r_[interior, radius]
+        states = np.vstack([clear_states(r) for r in interior])
         passed = tracer.trace(states, energy, keep=0, check_turns=True).hit.reshape(len(interior), -1).all(axis=1)
-        for r, ok in zip([*interior, radius], [*passed, normal["hits"] == normal["rays"]]):
+        for r, ok in zip(interior, passed, strict=True):
             if not ok:
                 for _ in range(refinements if r > 0. else 0):
                     mid = .5*(clear+r)
-                    if tracer.trace(cone_states(mid, 30.), energy, keep=0, check_turns=True).hit.all():
+                    if tracer.trace(clear_states(mid), energy, keep=0, check_turns=True).hit.all():
                         clear = mid
                     else:
                         r = mid
                 break
             clear = r
 
+    diameter = float(2000.*clear/target)
+    legacy = (dict(normal_cone=rim, clear_30mrad_diameter_um=diameter, rim_cone=probe_rim(cone_mrad))
+              if mode == "nano_probe" else {})
     return dict(schema="fem-zoom-survey-v1", target=target, target_rotation_deg=theta, **measured,
                 energy_ev=energy, azimuths=azimuths, radial_tolerance=radial_tolerance,
                 angular_tolerance_deg=angular_tolerance_deg, sensor_half_width_mm=g.outer_mm,
@@ -163,8 +192,8 @@ def survey(tracer, receipt, *, azimuths=16, radial_tolerance=.01, angular_tolera
                 max_radial_error=max((r["max_radial_error"] for r in accepted), default=None),
                 max_angle_error_deg=max((r["max_angle_error_deg"] for r in accepted), default=None),
                 chief_rays=len(rings)*azimuths, rings=[rings[r] for r in sorted(rings)],
-                rim_cone=probe_rim(cone_mrad), normal_cone=normal,
-                clear_30mrad_diameter_um=float(2000.*clear/target),
+                illumination_mode=mode, survey_cone_mrad=tilt, survey_cone=rim,
+                clear_diameter_um=diameter, pupil_directions=pupil_count, clear_tilts_mrad=tilts, **legacy,
                 scope="Sampled centred diameters at reference energy, zero mechanical slope. "
                       "Nominal image radii. Polar errors for hits only. First failure bounds the field. "
                       "Rim cone offsets relative to chief rays are a separate geometric check.")

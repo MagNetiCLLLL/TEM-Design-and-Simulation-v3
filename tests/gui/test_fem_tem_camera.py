@@ -86,6 +86,7 @@ class TEMCameraDialogTests(unittest.TestCase):
         base = self.add_installed_example()
         ui = self.dialog()
         for index, name in enumerate(("tem_imaging", "tem_diffraction")):
+            ui.source.setCurrentIndex(ui.source.findData("installed"))
             ui.mode.setCurrentIndex(index)
             self.assertEqual(ui.source.currentText(), "Installed C1/C2 · Microprobe")
             self.assertEqual(ui.arguments()[-2:], ["--illumination", str(base / "micro_probe")])
@@ -98,7 +99,8 @@ class TEMCameraDialogTests(unittest.TestCase):
             ui._show(base / name, "Calculated")
             self.assertIsNone(ui.output)
             ui.defaults.click()
-            self.assertEqual(ui.output, base / name)
+            self.assertEqual(ui.source.currentData(), "tem_b")
+            self.assertIsNone(ui.output)
         (base / "tem_diffraction/camera.npz").unlink()
         ui.defaults.click()
         self.assertIsNone(ui.output)
@@ -133,6 +135,7 @@ class TEMCameraDialogTests(unittest.TestCase):
     def test_installed_illumination_never_silently_switches_to_split_projector_examples(self):
         self.add_installed_example()
         ui = self.dialog()
+        ui.source.setCurrentIndex(ui.source.findData("installed"))
         self.read.reset_mock()
         for model in ("nonlinear", "compact", "compact_linear"):
             ui.material.setCurrentIndex(ui.material.findData(model))
@@ -145,6 +148,7 @@ class TEMCameraDialogTests(unittest.TestCase):
     def test_invalid_installed_geometry_removes_example_and_prevents_stale_run(self):
         base = self.add_installed_example()
         ui = self.dialog()
+        ui.source.setCurrentIndex(ui.source.findData("installed"))
         path = base / "micro_probe/result.json"
         report = json.loads(path.read_text(encoding="utf-8"))
         report["illumination"]["geometry"] = "split"
@@ -153,10 +157,13 @@ class TEMCameraDialogTests(unittest.TestCase):
             ui.run.click()
             worker.assert_not_called()
         self.assertIsNone(ui.output)
-        self.assertEqual(self.dialog().source.currentText(), "Split C1/C2 · reference")
+        self.assertEqual(self.dialog().source.findData("installed"), -1)
 
     def test_camera_modes_and_defaults(self):
         ui = self.dialog()
+        self.assertEqual(ui.source.currentData(), "tem_b")
+        self.assertIsNone(ui.output)
+        ui.source.setCurrentIndex(ui.split_index)
         self.assertIn("4 camera hits", ui.status.text())
         self.assertEqual(ui.output.name, "tem_imaging")
         self.assertEqual(ui.arguments(), [
@@ -177,7 +184,61 @@ class TEMCameraDialogTests(unittest.TestCase):
         self.assertEqual(ui.underfocus.value(), -30.)
         self.assertIsNone(ui.output)
         ui.defaults.click()
-        self.assertEqual(ui.output.name, "tem_imaging")
+        self.assertEqual(ui.source.currentData(), "tem_b")
+        self.assertIsNone(ui.output)
+
+    def test_parallel_b_launch_must_finish_before_si_exposure_and_can_be_reused(self):
+        ui = self.dialog()
+        self.assertIn("parallel TEM", ui.note.text())
+        self.assertIn("2.8 nm/pixel at specimen", ui.note.text())
+        self.assertEqual(ui.magnification.value(), 10000)
+        self.assertEqual(ui.length.value(), 50.)
+        self.assertEqual(ui.exposure.value(), 10000.)
+        self.assertEqual(ui.image_aperture.value(), 30.)
+        self.assertEqual(ui.diffraction_aperture.value(), 100.)
+        self.read.assert_not_called()
+        with patch.object(ui.process, "start") as worker:
+            ui.run.click()
+            args = worker.call_args.args[1]
+            self.assertTrue(args[1].endswith("illumination.py"))
+            self.assertEqual(args[3:], ["--profile", str(self.manifest), "--mode", "micro_probe", "--tem-b",
+                                        "--count", "100000", "--seed", "1249"])
+            ui._finished(0, QProcess.NormalExit)
+            self.assertIn("No matching", ui.status.text())
+            self.assertEqual(worker.call_count, 1)
+            ui.run.click()
+            trial = ui.destination / "micro_probe"
+            self.write_trial(trial, "new")
+            path = trial / "result.json"
+            report = json.loads(path.read_text(encoding="utf-8"))
+            plan = report["illumination"]
+            report["emitted"] = 100000
+            plan.update(mode="micro_probe", geometry="split", split={"return_plate": True},
+                        tem_b=True, round_only=True, count=100000, seed=1249)
+            path.write_text(json.dumps(report), encoding="utf-8")
+            with patch.object(normal_default, "matches_tem_b", side_effect=lambda r, _: r == report):
+                ui._finished(0, QProcess.NormalExit)
+                self.assertEqual(worker.call_count, 3)
+                args = worker.call_args.args[1]
+                self.assertTrue(args[1].endswith("tem_camera.py"))
+                self.assertEqual(args[-2:], ["--illumination", str(trial)])
+                self.assertEqual(args[args.index("--pitch-um")+1], "28.0")
+                self.assertEqual(args[args.index("--target")+1], "10000")
+                ui._finished(1, QProcess.CrashExit)
+                ui.mode.setCurrentIndex(ui.mode.findData("diffraction"))
+                ui.run.click()
+                args = worker.call_args.args[1]
+                self.assertEqual(args[-2:], ["--illumination", str(trial)])
+                self.assertEqual(args[args.index("--target")+1], "50.0")
+                self.assertEqual(args[args.index("--objective-um")+1], "100.0")
+                self.assertNotIn("--pitch-um", args)
+                ui._finished(1, QProcess.CrashExit)
+                ui.diffraction_aperture.setValue(0.)
+                self.assertEqual(ui.arguments()[ui.arguments().index("--objective-um")+1], "0.0")
+                current = self.dialog(trial=trial)
+                self.assertEqual(current.source.currentData(), "current")
+                self.assertEqual(current._settings()["target"], 10000)
+                self.assertEqual(current.arguments()[-2:], ["--illumination", str(trial)])
 
     def test_normal_b_uses_current_landings_and_distinct_camera_controls(self):
         from temsim.fem.tem_field_camera import FINE_UM, STANDARD_UM
@@ -194,7 +255,10 @@ class TEMCameraDialogTests(unittest.TestCase):
                                section_local_zr_mm=dict(midplate=[]), basis_sha256=["a"*64, "b"*64]))
         path.write_text(json.dumps(report), encoding="utf-8")
         ui = self.dialog(trial=trial)
-        self.assertEqual(ui.source.currentText(), "Current Normal B probe")
+        self.assertEqual(ui.source.currentData(), "tem_b")
+        self.assertIsNone(ui.output)
+        ui.source.setCurrentIndex(ui.source.findData("current"))
+        self.assertIn("Diagnostic", ui.source.currentText())
         self.assertEqual(ui._settings(), ui._settings(defaults=True))
         self.assertIn("convergent", ui.note.text())
         self.assertIsNone(ui.output)
@@ -240,6 +304,9 @@ class TEMCameraDialogTests(unittest.TestCase):
         self.assertEqual(ui.length.value(), 75.)
         self.assertIsNone(ui.output)
         ui.defaults.click()
+        self.assertEqual(ui.source.currentData(), "tem_b")
+        self.assertEqual(ui.magnification.value(), 10000)
+        ui.source.setCurrentIndex(ui.source.findData("current"))
         self.assertEqual(ui.length.value(), 50.)
         self.assertEqual(ui.chip.currentData(), 2.5)
         self.assertEqual(ui._settings(), ui._settings(defaults=True))
@@ -251,6 +318,10 @@ class TEMCameraDialogTests(unittest.TestCase):
                     projection=dict(incident_sha256="normal"))
         self.read.side_effect = None
         self.read.return_value = frame, meta
+        ui._show(target, "Calculated")
+        self.assertIsNone(ui.output)
+        self.assertIn("convergent exposure", ui.status.text())
+        meta.update(convergent=True)
         ui._show(target, "Calculated")
         self.assertIsNone(ui.output)
         self.assertIn("earlier calibration", ui.status.text())
@@ -384,6 +455,7 @@ class TEMCameraDialogTests(unittest.TestCase):
 
     def test_changed_settings_and_failed_worker_never_keep_previous_plot(self):
         ui = self.dialog(mode="diffraction")
+        ui.source.setCurrentIndex(ui.split_index)
         ui.seed.setValue(88)
         ui.cells.setValue(22)
         ui.exposure.setValue(30.)
@@ -469,6 +541,7 @@ class TEMCameraDialogTests(unittest.TestCase):
         self.read.side_effect = self.example
         ui.defaults.click()
         self.assertNotIn("--nonlinear-projector", ui.arguments())
+        ui.source.setCurrentIndex(ui.split_index)
         self.assertEqual(ui.output, dest)
         ui.material.setCurrentIndex(ui.material.findData("nonlinear"))
         self.assertIsNone(ui.output)
@@ -490,9 +563,8 @@ class TEMCameraDialogTests(unittest.TestCase):
                       illumination=dict(mode="micro_probe", field_sha256="field", reference=reference(self.profile)))
         (trial / "result.json").write_text(json.dumps(report), encoding="utf-8")
         ui = self.dialog(trial=trial)
-        self.assertEqual(ui.source.count(), 2)
-        self.assertNotIn("--illumination", ui.arguments())
-        ui.source.setCurrentIndex(1)
+        self.assertEqual(ui.source.currentData(), "current")
+        self.assertEqual(ui.source.count(), 3)
         self.assertIsNone(ui.output)
         self.assertEqual(ui.arguments()[-2:], ["--illumination", str(trial)])
         ui._show(self.root / "docs/nanoprobe/data/tem_imaging", "Calculated")
@@ -503,10 +575,11 @@ class TEMCameraDialogTests(unittest.TestCase):
             ui.run.click()
             worker.assert_not_called()
         self.assertIn("trial changed", ui.status.text())
-        self.assertEqual(self.dialog(trial=trial).source.count(), 1)
+        self.assertEqual(self.dialog(trial=trial).source.findData("current"), -1)
 
     def test_mismatched_frame_cannot_appear_under_current_mode(self):
         ui = self.dialog(mode="diffraction")
+        ui.source.setCurrentIndex(ui.split_index)
         ui._show(ui.output.with_name("tem_imaging"), "Calculated")
         self.assertIsNone(ui.output)
         self.assertFalse(ui.folder.isEnabled())

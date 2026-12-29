@@ -350,13 +350,13 @@ class ProjectorFieldDialogTests(unittest.TestCase):
         report = make_trace(Path(folder.name), profile, dual_gap=True)
         return manifest, profile, report, None, Path(folder.name)
 
-    def test_sa_foil_follows_sa_and_diffraction_without_leaking_into_other_presets(self):
+    def test_sa_foil_follows_all_conjugate_presets_and_50mm_diffraction_only(self):
         bar = self.bar
         with (patch("temsim.gui.projector_controls.QProcess.start") as launch,
               patch("temsim.gui.projector_controls.application_cache_root", return_value=Path("fake"))):
             bar.mode.setCurrentIndex(bar.mode.findText("Imaging · camera"))
             bar.bind(*self.normal_trace())
-            self.assertTrue(bar.sa.isHidden())
+            self.assertFalse(bar.sa.isHidden())
             bar.zoom.setCurrentIndex(bar.zoom.findData(10000))
             self.assertFalse(bar.sa.isHidden())
             bar.sa.setCurrentIndex(bar.sa.findData(200))
@@ -369,6 +369,11 @@ class ProjectorFieldDialogTests(unittest.TestCase):
             self.assertNotIn("--selected-area-um", launch.call_args.args[1])
             bar.mode.setCurrentIndex(bar.mode.findText("Imaging · camera"))
             bar.zoom.setCurrentIndex(bar.zoom.findData(200))
+            self.assertFalse(bar.sa.isHidden())
+            self.assertEqual(launch.call_args.args[1][-2:], ["--selected-area-um", "200"])
+            bar.zoom.setCurrentIndex(bar.zoom.count()-1)
+            bar.scale.setValue(750.)
+            bar.run()
             self.assertTrue(bar.sa.isHidden())
             self.assertNotIn("--selected-area-um", launch.call_args.args[1])
             bar.reset()

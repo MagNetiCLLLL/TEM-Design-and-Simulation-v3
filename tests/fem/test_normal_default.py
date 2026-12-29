@@ -62,6 +62,30 @@ class NormalOperatingPointTests(unittest.TestCase):
         cls.manifest = default_fem_profile()
         cls.profile = load_profile(cls.manifest)
 
+    def test_parallel_tem_b_has_its_own_relay_and_requires_the_same_objective(self):
+        from temsim.fem.illumination import LENSES, read_lenses, set_lenses
+        args = illumination.parse_args(["new", "--mode", "micro_probe", "--tem-b"])
+        self.assertEqual((args.count, args.seed, args.aperture_um), (100000, 1249, 100.))
+        self.assertTrue(args.split)
+        self.assertFalse(args.split_return or args.relay)
+        with TemporaryDirectory() as folder:
+            report = make_trace(Path(folder), self.profile, dual_gap=True)
+        plan = report["illumination"]
+        self.assertFalse(normal.matches_tem_b(report, self.profile))
+        currents = {k: v if k.partition("/")[0] in LENSES.values() else 0.
+                    for k, v in plan["current_A"].items()}
+        plan.update(tem_b=True, geometry="split", mode="micro_probe", round_only=True,
+                    current_A=currents, pencil={"edge_mrad": 1.e-9})
+        self.assertTrue(normal.matches_b_projector(report, self.profile))
+        self.assertFalse(normal.matches_relay(report, self.profile))
+        for alteration in (dict(tem_b=False), dict(round_only=False), dict(field_sha256="other"),
+                           dict(pencil={"edge_mrad": 30.}), dict(foil_diameter_um=50.),
+                           dict(split=dict(plan["split"], return_plate=False))):
+            self.assertFalse(normal.matches_b_projector(dict(report, illumination=plan | alteration), self.profile))
+        plan["current_A"] = set_lenses(currents, dict(OL=-11.714))
+        plan["lenses_A"] = read_lenses(plan["current_A"])
+        self.assertFalse(normal.matches_tem_b(report, self.profile))
+
     def test_bare_and_explicit_profile_replays_use_the_gui_launch(self):
         args = illumination.parse_args(["new", *normal.dual_gap_options()])
         self.assertEqual(vars(args), vars(illumination.parse_args(["new"])))

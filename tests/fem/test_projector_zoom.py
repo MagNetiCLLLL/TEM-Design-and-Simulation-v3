@@ -41,6 +41,41 @@ class ProjectorZoomTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             zoom.setting(self.ref, 100.5)
 
+    def test_sa_currents_are_distinct_and_stale_multipoles_rejected(self):
+        rows = [zoom.setting(self.ref, target) for target in (*zoom.BANDS["SA"], 100000)]
+        self.assertEqual(len({tuple(e["insert_A"][k] for k in zoom.MULTIPOLES) for e in rows}), 4)
+        self.assertEqual(rows[-1]["insert_A"], self.ref["insert_A"])
+        angle = np.radians(zoom.ANGLE_DEG)
+        for row in rows[:-1]:
+            m = row["target"]
+            x, y = m*np.cos(angle), m*np.sin(angle)
+            result = dict(status="PASS", xy_blocks=[[x, y], [-y, x], [0., 0.], [0., 0.]])
+            cal = dict(mode="imaging", detector="camera", target=m, currents_a=row["drives_A"],
+                       image_corrector=dict(currents_a=row["insert_A"].copy()))
+            self.assertTrue(zoom.readout(cal, result)["multipoles_enabled"])
+            cal["image_corrector"]["currents_a"]["HP2"] += .01
+            with self.assertRaisesRegex(ValueError, "relay"):
+                zoom.readout(cal, result)
+
+    def test_small_angle_lens_fit_cannot_replace_the_nanoprobe_fit(self):
+        for m in (10000, 20000):
+            tem = zoom.setting(self.ref, m, illumination_mode="micro_probe")
+            nano = zoom.setting(self.ref, m)
+            self.assertEqual(tem["cartridge_A"], nano["cartridge_A"])
+            self.assertFalse(tem["multipoles_enabled"])
+            self.assertTrue(nano["multipoles_enabled"])
+            self.assertNotEqual(tem["drives_A"], nano["drives_A"])
+            angle = np.deg2rad(zoom.ANGLE_DEG)
+            x, y = m*np.cos(angle), m*np.sin(angle)
+            pencil = dict(status="PASS", xy_blocks=[[x, y], [-y, x], [0., 0.], [0., 0.]])
+            cal = dict(mode="imaging", detector="camera", target=m, currents_a=tem["drives_A"],
+                       image_corrector=dict(currents_a=tem["insert_A"]))
+            self.assertFalse(zoom.readout(cal, pencil, illumination_mode="micro_probe")["multipoles_enabled"])
+            with self.assertRaisesRegex(ValueError, "relay"):
+                zoom.readout(cal, pencil, illumination_mode="nano_probe")
+        with self.assertRaises(ValueError):
+            zoom.setting(self.ref, 10000, illumination_mode="other")
+
     def test_measurement_checks_direction_scale_and_relay(self):
         entry = zoom.setting(self.ref, 100)
         cal = dict(mode="imaging", detector="camera", target=100, currents_a=entry["drives_A"],

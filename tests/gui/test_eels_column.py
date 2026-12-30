@@ -1,4 +1,4 @@
-"""Identity, projection, readout separation and execution in the Si [110] EELS view."""
+"""Identity, projection, readout separation and execution in the full-column EELS view."""
 
 from pathlib import Path
 import sys
@@ -81,6 +81,29 @@ def _packet():
     return report, arrays
 
 
+def _vacuum_packet():
+    report, arrays = _packet()
+    report["column"]["specimen"] = dict(model="vacuum", thickness_nm=0.0, lost_energy=0)
+    report["column"]["markers"][2][1] = "OL · vacuum"
+    arrays["loss_ev"].fill(0.0)
+    return report, arrays
+
+
+def _mono_packet():
+    report, arrays = _vacuum_packet()
+    column = report["column"]
+    column["reference_ev"] = column["specimen"]["mono_ev"] = 300000.5510803412
+    report["ev_per_pixel"] = 0.001
+    report["sensor"].update(fwhm_ev=0.0045, raw_fwhm_ev=0.003)
+    report["measurement"] = dict(half_span_ev=0.004)
+    arrays["loss_axis_ev"] = (np.arange(2048) - 1050) * 0.001
+    arrays["pixel"] = np.array([1048, 1050, 1050, -1, 1052])
+    arrays["counts"] = np.bincount(arrays["pixel"][arrays["pixel"] >= 0], minlength=2048)
+    arrays["psf_e"] = np.convolve(arrays["counts"], [0.25, 0.5, 0.25], mode="same")
+    arrays["readout_e"] = arrays["psf_e"] + 0.025
+    return report, arrays
+
+
 class ColumnViewTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -123,6 +146,132 @@ class ColumnViewTests(unittest.TestCase):
         self.assertTrue(self.ui.width.isEnabled())
         self.assertTrue(self.ui.open_result(self.root))
         self.assertFalse(self.ui.slit.isChecked())
+
+    def test_vacuum_trace_bypasses_specimen_and_never_submits_the_scattering_seed(self):
+        ui = self.ui
+        ui.scattering_seed.setValue(987)
+        ui.specimen.setCurrentIndex(ui.specimen.findData("vacuum"))
+        self.assertTrue(ui.scattering_seed.isHidden())
+        self.assertNotIn("Si", ui.dispersion.itemText(ui.stable_indices[480]))
+        self.assertFalse(ui.scattering_seed.isEnabled())
+        self.assertIn("Vacuum", ui.intro.text())
+        self.assertNotIn("Si [110]", ui.intro.text())
+        ui.source_seed.setValue(99)
+        ui.start()
+        self.assertFalse(ui.specimen.isEnabled())
+        self.assertEqual(self.launch.call_args.args[1][4:], ["--source-seed", "99", "--vacuum"])
+        report, packet = _vacuum_packet()
+        report["column"]["illumination_seed"] = 99
+        self.load.return_value = report, packet
+        ui._finished(0, QProcess.NormalExit)
+        self.assertTrue(ui.specimen.isEnabled())
+        self.assertIn("Completed trace", ui.status.text())
+        self.assertIn("Vacuum", ui.metrics.text())
+        self.assertIn("Vacuum", ui.flow.object_plane.text())
+        self.assertIn("Vacuum", ui.rays.summary.text())
+        self.assertFalse(any("Inelastic" in row[-1].text() for row in ui.rays.paths))
+        ui.specimen.setCurrentIndex(ui.specimen.findData("si_110"))
+        self.assertIn("Si", ui.dispersion.itemText(ui.stable_indices[480]))
+        self.assertIsNone(ui.output)
+        self.assertEqual(ui.arguments(), ["--source-seed", "99", "--seed", "987"])
+        self.assertFalse(ui.open_result(self.root, fresh=True))
+        self.assertIn("does not match", ui.intro.text())
+
+    def test_vacuum_and_silicon_reference_views_and_reuse_are_distinct(self):
+        ui = self.ui
+        self.assertTrue(ui.open_result(self.root))
+        self.assertFalse(ui.spectrum.detail.isHidden())
+        report, arrays = _vacuum_packet()
+        # Keep off-axis detector counts to test that no Si detail is inferred from them.
+        report["measurement"] = dict(low_loss_counts=2, low_loss_peak_ev=18.0)
+        self.load.return_value = report, arrays
+        self.assertTrue(ui.open_result(self.root))
+        self.assertEqual(ui.arguments(), ["--vacuum"])
+        self.assertTrue(ui.spectrum.detail.isHidden())
+        self.assertNotIn("12–22", ui.spectrum.readout.text())
+        self.assertEqual(ui.spectrum.landmarks, [("Zero-loss maximum", 0.0)])
+        np.testing.assert_allclose(ui.spectrum.plot.viewRange()[0], [-2.0, 2.0])
+        ui.spectrum.view.setCurrentIndex(1)
+        self.assertGreater(ui.spectrum.plot.viewRange()[0][1], 18.0)
+        self.assertEqual(ui.spectrum.lines[0][0].yData.sum(), 4)
+        ui.set_inputs(column=self.root)
+        self.assertTrue(ui.specimen.isHidden())
+        self.assertEqual(ui.arguments(), ["--column", str(self.root)])
+        self.assertTrue(ui.open_result(self.root, fresh=True))
+        self.assertIn("Vacuum", ui.status.text())
+        self.assertNotIn("Si scattering", ui.status.text())
+        ui.set_inputs()
+        self.load.return_value = _packet()
+        self.assertFalse(ui.open_result(self.root, fresh=True))
+        self.assertTrue(ui.open_result(self.root))
+        self.assertEqual(ui.arguments(), [])
+        self.assertEqual(ui.flow.object_plane.text(), "Si [110]")
+        self.assertFalse(ui.spectrum.detail.isHidden())
+
+    def test_mono_calibration_is_explicit_and_cannot_accept_a_source_spread_trace(self):
+        ui = self.ui
+        ui.specimen.setCurrentIndex(ui.specimen.findData("mono"))
+        self.assertTrue(ui.scattering_seed.isHidden())
+        self.assertIn("projector reference", ui.intro.text())
+        ui.emitted.setCurrentIndex(ui.emitted.findData(1_048_576))
+        ui.source_seed.setValue(39017)
+        expected = ["--emitted", "1048576", "--source-seed", "39017", "--vacuum", "--mono"]
+        ui.start()
+        self.assertEqual(self.launch.call_args.args[1][4:], expected)
+        report, packet = _mono_packet()
+        report["column"].update(emitted=1_048_576, illumination_seed=39017)
+        self.load.return_value = report, packet
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIn("Completed trace", ui.status.text())
+        self.assertIn("300,000.551080 eV", ui.metrics.text())
+        self.assertIn("mono at object plane", ui.rays.summary.text())
+        ui.specimen.setCurrentIndex(ui.specimen.findData("vacuum"))
+        self.assertFalse(ui.open_result(self.root, fresh=True))
+        self.assertTrue(ui.open_result(self.root))
+        self.assertEqual(ui.arguments(), expected)
+        ui.set_inputs(column=self.root)
+        self.assertEqual(ui.arguments(), ["--column", str(self.root)])
+        self.assertTrue(ui.open_result(self.root, fresh=True))
+        self.assertIn("mono at object plane", ui.status.text())
+        ui.set_inputs()
+        report["column"]["specimen"]["mono_ev"] += 0.5
+        self.assertFalse(ui.open_result(self.root))
+        self.assertIn("projector reference", ui.intro.text())
+        del report["column"]["specimen"]["mono_ev"]
+        self.assertFalse(ui.open_result(self.root, fresh=True))
+        self.assertIn("does not match", ui.intro.text())
+
+    def test_mono_spectrum_labels_and_zoom_preserve_native_channels(self):
+        report, arrays = _mono_packet()
+        self.load.return_value = report, arrays
+        self.assertTrue(self.ui.open_result(self.root))
+        spec = self.ui.spectrum
+        self.assertIn("4.5 meV readout", spec.readout.text())
+        self.assertIn("half maximum 4 meV", spec.readout.text())
+        self.assertFalse(spec.zero.isHidden())
+        self.assertTrue(spec.detail.isHidden())
+        for plot, extent in ((spec.plot, 0.06), (spec.zero, 0.012)):
+            axis = plot.getAxis("bottom")
+            self.assertEqual(axis.scale, 1000.0)
+            self.assertIn("meV", axis.labelText)
+            np.testing.assert_allclose(plot.viewRange()[0], [-extent, extent])
+        np.testing.assert_allclose(spec.half_line.xData, [-0.002, 0.002])
+        spec.plot.setXRange(-0.005, 0.005, padding=0)
+        manual = spec.plot.viewRange()
+        spec.psf.click()
+        np.testing.assert_array_equal(spec.plot.viewRange(), manual)
+        spec.view.setCurrentIndex(1)
+        self.assertEqual(spec.plot.getAxis("bottom").scale, 1.0)
+        self.assertIn("(eV)", spec.plot.getAxis("bottom").labelText)
+        np.testing.assert_allclose(spec.plot.viewRange()[0], [-1.0505, 0.9975])
+        spec.view.setCurrentIndex(2)
+        np.testing.assert_array_equal(spec.half_line.xData, [1048, 1052])
+        np.testing.assert_array_equal(spec.lines[0][0].yData, arrays["counts"])
+        spec.view.setCurrentIndex(0)
+        self.load.return_value = _vacuum_packet()
+        self.assertTrue(self.ui.open_result(self.root))
+        self.assertEqual(spec.plot.getAxis("bottom").scale, 1.0)
+        self.assertNotIn("meV", spec.readout.text())
 
     def test_ray_ids_flip_only_local_x_and_angle_never_resets_zoom(self):
         self.assertTrue(self.ui.open_result(self.root))

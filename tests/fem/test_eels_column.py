@@ -5,14 +5,15 @@ from __future__ import annotations
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 
-from temsim.fem import eels_relay as relay, eels_silicon as si, normal_default
+from temsim.fem import eels_joint, eels_relay as relay, eels_silicon as si, eels_vacuum, normal_default
 from temsim.fem.profiles import default_fem_profile, load_profile
 from temsim.fem.ray_paths import FEMRayPaths
-from tools.nanoprobe_total_field.eels_column import _join, _sampling, run_column, validate
+from tools.nanoprobe_total_field import eels_joint as worker
+from tools.nanoprobe_total_field.eels_column import _input_digest, _join, _sampling, run_column, validate
 
 
 class EELSEmissionTests(TestCase):
@@ -68,6 +69,115 @@ class EELSEmissionTests(TestCase):
         for seed in (-1, 2**31, True, 4.1):
             with self.assertRaises(ValueError):
                 _sampling(131_072, seed)
+
+
+class EELSVacuumTests(TestCase):
+    def setUp(self):
+        self.end = np.array([[2e-10, -1e-9, 0.024, -0.006], [2e-9, 1e-10, 0.011, 0.014]])
+        self.energy = np.array([300000.3, 300000.65])
+        states, events, specimen = eels_vacuum.pass_through(self.end, self.energy)
+        self.column = dict(specimen=specimen, sample=2, passed_projector=1)
+        self.packet = dict(
+            specimen_out_mm=states * [1000, 1000, 1, 1],
+            specimen_loss_ev=events["loss_ev"],
+            specimen_incident_ev=self.energy,
+            incident_ev=self.energy[1:],
+            energy_ev=self.energy[1:].copy(),
+            **{name: values[1:] for name, values in events.items()},
+        )
+
+    def test_empty_plane_preserves_angles_and_source_energy(self):
+        states, events, specimen = eels_vacuum.pass_through(self.end, self.energy)
+        self.assertFalse(np.shares_memory(self.end, states))
+        np.testing.assert_array_equal(states, self.end)
+        np.testing.assert_array_equal(self.energy - events["loss_ev"], self.energy)
+        self.assertEqual(specimen["zero"], 2)
+        self.assertIsNone(specimen["seed"])
+        eels_vacuum.verify(self.column, self.packet)
+        for energy in ([], [1], [np.nan, 1], [-1, 1]):
+            with self.assertRaises(ValueError):
+                eels_vacuum.pass_through(self.end, energy)
+
+    def test_vacuum_record_rejects_scattering_even_on_a_stopped_ray(self):
+        for name in ("specimen_loss_ev", "kick", "order", "ionisation", "plasmon", "loss_ev", "energy_ev"):
+            changed = self.packet[name].copy()
+            changed.flat[0] += 1
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                eels_vacuum.verify(self.column, {**self.packet, name: changed})
+        with self.assertRaises(ValueError):
+            eels_vacuum.verify({**self.column, "specimen": dict(self.column["specimen"], thickness_nm=1)}, self.packet)
+
+    def test_mono_vacuum_is_an_energy_assignment_without_an_energy_filter(self):
+        ref = 300000.551
+        states, events, spec = eels_vacuum.pass_through(self.end, self.energy, mono_ev=ref)
+        np.testing.assert_array_equal(states, self.end)
+        np.testing.assert_array_equal(events["loss_ev"], [0.0, 0.0])
+        self.assertEqual(spec["source_mean_ev"], self.energy.mean())
+        col = dict(self.column, reference_ev=ref, specimen=spec)
+        self.assertEqual(eels_joint._schema(col), eels_joint.MONO_SCHEMA)
+        data = dict(self.packet, pre_calibration_ev=self.energy, specimen_incident_ev=np.full(2, ref),
+                    incident_ev=np.array([ref]), energy_ev=np.array([ref]))
+        eels_vacuum.verify(col, data)
+        for changed in (dict(specimen_incident_ev=self.energy), dict(pre_calibration_ev=np.zeros(2)),
+                        dict(energy_ev=np.array([ref + 0.1]))):
+            with self.assertRaises(ValueError):
+                eels_vacuum.verify(col, dict(data, **changed))
+        with self.assertRaises(ValueError):
+            eels_vacuum.verify(self.column, data)
+        with self.assertRaises(ValueError):
+            eels_vacuum.verify(dict(col, reference_ev=ref + 1), data)
+        with self.assertRaises(ValueError):
+            eels_vacuum.pass_through(self.end, self.energy, mono_ev=np.nan)
+        with self.assertRaisesRegex(ValueError, "requires vacuum"):
+            run_column("unused", mono=True)
+
+    def test_vacuum_has_its_own_input_identity_without_crystal_files(self):
+        profile = load_profile(default_fem_profile())
+        silicon = _input_digest(profile)
+        with patch("tools.nanoprobe_total_field.eels_column.BUNDLED_SI_CIF", Path("no-crystal.cif")):
+            self.assertNotEqual(_input_digest(profile, vacuum=True), silicon)
+        for tag, column in ((eels_joint.SCHEMA, self.column), (eels_joint.VACUUM_SCHEMA, {"specimen": {}})):
+            with patch.object(eels_joint, "_read", return_value=({"column": column, "schema": tag}, {})):
+                with self.assertRaisesRegex(ValueError, "specimen setting"):
+                    eels_joint.load_result("in-memory")
+
+    def test_worker_forwards_vacuum_only_on_a_new_column(self):
+        with TemporaryDirectory() as root:
+            out = Path(root) / "spectrum"
+            args = ["eels_joint", str(out), "--vacuum", "--source-seed", "39017"]
+            with (
+                patch("sys.argv", args),
+                patch.object(worker, "limit_worker"),
+                patch("temsim.fem.eels_mesh.load"),
+                patch("tools.nanoprobe_total_field.eels_column.run_column", side_effect=StopIteration) as run,
+                self.assertRaises(StopIteration),
+            ):
+                worker.main()
+            run.assert_called_once_with(
+                out.with_name("spectrum-column"), emitted=100_000, vacuum=True, source_seed=39017
+            )
+            with (
+                patch("sys.argv", args + ["--mono"]),
+                patch.object(worker, "limit_worker"),
+                patch("temsim.fem.eels_mesh.load"),
+                patch("tools.nanoprobe_total_field.eels_column.run_column", side_effect=StopIteration) as mono,
+                self.assertRaises(StopIteration),
+            ):
+                worker.main()
+            mono.assert_called_once_with(
+                out.with_name("spectrum-column"), emitted=100_000, vacuum=True, mono=True, source_seed=39017
+            )
+            with patch("sys.argv", ["eels_joint", str(out), "--mono"]), patch("sys.stderr", Mock()):
+                with self.assertRaises(SystemExit):
+                    worker.main()
+            for setting in (["--seed", "13"], ["--column", str(root)]):
+                with (
+                    patch("sys.argv", args + setting),
+                    patch("sys.stderr", Mock()),
+                    self.assertRaises(SystemExit) as exc,
+                ):
+                    worker.main()
+                self.assertEqual(exc.exception.code, 2)
 
 
 class EELSSiliconTests(TestCase):

@@ -192,12 +192,14 @@ def check(exposures, field, output, *, specimen=True):
         entrance, good = a["entrance"][rows], rows >= 0
     shifted_energy = a["specimen_incident_ev"][zero[moved]] - SPACING
     archive = {"source_ids": ids, "fold": fold, "moved": moved}
+    vacuum = col["specimen"].get("model") == "vacuum"
+    injection = "Empty object plane before projection" if vacuum else "Si exit before projection"
     summary = {
-        "schema": "si110-native-stability-v1",
+        "schema": "vacuum-native-stability-v1" if vacuum else "si110-native-stability-v1",
         "source_seed": col["illumination_seed"],
         "scattering_seed": col["specimen"]["seed"],
         "launched": col["emitted"],
-        "energy_shift_at": "Si exit before projection" if specimen else "spectrometer entrance",
+        "energy_shift_at": injection if specimen else "spectrometer entrance",
         "spacing_ev": SPACING,
         "half_window_ev": HALF_WINDOW,
         "assignment_seed": SEED,

@@ -1,4 +1,4 @@
-"""Run and review one independent gun-to-EELS Si [110] FEM experiment."""
+"""Run and review gun-to-EELS FEM experiments in vacuum or with Si [110]."""
 
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 
 from temsim.branding import application_cache_root
 from temsim.fem.eels_mesh import FIXED_METADATA, fixed_column, is_fixed
+from temsim.fem.eels_vacuum import is_mono, is_vacuum
 from temsim.gui.eels_column_views import ColumnRays, ColumnSpectrum, SpectrometerField
 from temsim.gui.fem_eels import _text
 from temsim.gui.input_policy import WheelSafeComboBox, WheelSafeDoubleSpinBox, WheelSafeSpinBox
@@ -39,11 +40,11 @@ _SI_WIDTH_EV = 3.2
 
 
 def column_button(parent):
-    button = QPushButton("Si [110] EELS…", parent)
+    button = QPushButton("EELS · Column…", parent)
     button.setObjectName("eelsFEMColumn")
     button.setToolTip(
-        "Trace an independent FEM exposure from the gun through Si [110] "
-        "and the projector to the 3D EELS spectrometer."
+        "Test the full FEM beam path in vacuum or insert Si [110]. "
+        "Trace electrons from the gun through the projector to the 3D EELS spectrometer."
     )
 
     def open_dialog():
@@ -105,7 +106,7 @@ class _Flow(QWidget):
             "Gun emission",
             "Gun exit",
             "Through C2",
-            "Si [110]",
+            "Object plane",
             "Projector exit",
             "Through EA",
             "Through slit",
@@ -118,6 +119,8 @@ class _Flow(QWidget):
             block = QVBoxLayout()
             block.setSpacing(1)
             label, value = QLabel(name), QLabel()
+            if name == "Object plane":
+                self.object_plane = label
             label.setAlignment(Qt.AlignCenter)
             value.setAlignment(Qt.AlignCenter)
             label.setStyleSheet("color: #acc2dc;")
@@ -130,6 +133,10 @@ class _Flow(QWidget):
 
     def display(self, report, arrays):
         column = report["column"]
+        if is_mono(column):
+            self.object_plane.setText("Mono at object plane")
+        else:
+            self.object_plane.setText("Vacuum plane" if is_vacuum(column) else "Si [110]")
         counts = [
             column[key] for key in ("emitted", "gun_exit", "C2_transmitted", "sample", "passed_projector")
         ]
@@ -164,7 +171,7 @@ class EELSColumnDialog(QDialog):
         from temsim.fem.eels_stable import BAND_TRIM_UM, CENTRE_LOSS_EV, GUARD_UM, HIGH_GAIN
 
         super().__init__(parent)
-        self.setWindowTitle("Si [110] EELS · Full column and 3D spectrometer")
+        self.setWindowTitle("EELS · Full column and 3D spectrometer")
         self.resize(1420, 850)
         self.destination = self.output = self.column = self.field = None
         self.process = QProcess(self)
@@ -177,10 +184,22 @@ class EELSColumnDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(7)
         header = QHBoxLayout()
-        title = QLabel("Si [110]   /   EELS")
+        title = QLabel("EELS")
         title.setStyleSheet("font-size: 19px; font-weight: 600;")
         header.addWidget(title)
-        subtitle = _text("    Gun to detector     ·     3D magnetic FEM")
+        self.specimen = WheelSafeComboBox()
+        self.specimen.setAccessibleName("Specimen and beam energy at the object plane")
+        self.specimen.addItem("Si [110]", "si_110")
+        self.specimen.addItem("Vacuum · no specimen", "vacuum")
+        self.specimen.addItem("Vacuum · mono at object plane", "mono")
+        self.specimen.setToolTip(
+            "Vacuum retains the gun energy spread without specimen scattering.\n"
+            "Mono sets the kinetic energy to the projector reference at the empty object plane.\n"
+            "Positions, directions, weights and the detector response are preserved."
+        )
+        self.specimen.currentIndexChanged.connect(self._clear)
+        header.addWidget(self.specimen)
+        subtitle = _text("  Gun to detector   ·   3D magnetic FEM")
         subtitle.setStyleSheet("color: #b1cae6; font-size: 13px;")
         header.addWidget(subtitle, 1)
         self.mesh = _text()
@@ -255,12 +274,12 @@ class EELSColumnDialog(QDialog):
         )
         self.dispersion.setToolTip(
             "65 µm/eV for a wide spectrum, 240 for the overview.\n"
-            "480 µm/eV for the Si low-loss survey (400 µm guard).\n"
+            "480 µm/eV for the low-loss survey (400 µm guard).\n"
             f"{zero_loss_hint}"
             "Fixed profiles use currents fitted on two meshes.\n"
             f"Retuned zero loss uses a {self.high_guard_um:g} µm guard "
             f"and centres {self.high_centre_ev:+g} eV on the detector strip.\n"
-            "Retuned Si band sets a 3.2 eV window at 16.7 eV and applies both blade trims."
+            "Retuned 16.7 eV band sets a 3.2 eV window and applies both blade trims."
         )
         inputs.addWidget(QLabel("Dispersion preset"))
         inputs.addWidget(self.dispersion)
@@ -305,7 +324,10 @@ class EELSColumnDialog(QDialog):
             box.setValue(default)
             box.setKeyboardTracking(False)
             box.valueChanged.connect(self._clear)
-            seeds.addWidget(QLabel(label))
+            caption = QLabel(label)
+            if box is self.scattering_seed:
+                self.scattering_label = caption
+            seeds.addWidget(caption)
             seeds.addWidget(box)
         self.seed_reset = action("Reset seeds", self._reset_seeds, seeds)
         self.pages = QStackedWidget()
@@ -336,7 +358,7 @@ class EELSColumnDialog(QDialog):
 
     def _browse(self):
         folder = QFileDialog.getExistingDirectory(
-            self, "Open a completed Si [110] EELS run", str(application_cache_root("fem_eels_joint"))
+            self, "Open a completed EELS run", str(application_cache_root("fem_eels_joint"))
         )
         if folder:
             self.open_result(folder)
@@ -366,10 +388,12 @@ class EELSColumnDialog(QDialog):
             self.field_button.toolTip() + "\nOnly fields solved on the fixed 3D mesh can be reused."
         )
         self.column_button.setToolTip(
-            self.column_button.toolTip() + "\nThe selected column supplies the launch count and both seeds. "
+            self.column_button.toolTip() + "\nThe selected column supplies the specimen, launch count and seeds. "
             "Clear reuse to edit the sampling settings."
         )
         self.reset.setEnabled(bool(self.column or self.field))
+        self.specimen.setVisible(self.column is None)
+        self.specimen.setEnabled(self.column is None)
         self.emitted.setVisible(self.column is None)
         self.emitted.setEnabled(self.column is None)
         self.seed_controls.setVisible(self.column is None)
@@ -379,6 +403,12 @@ class EELSColumnDialog(QDialog):
 
     def _paired(self):
         return self.dispersion.currentIndex() in self.paired_indices.values()
+
+    def _vacuum(self):
+        return self.column is None and self.specimen.currentData() in ("vacuum", "mono")
+
+    def _mono(self):
+        return self.column is None and self.specimen.currentData() == "mono"
 
     def _stable(self):
         index = self.dispersion.currentIndex()
@@ -411,7 +441,8 @@ class EELSColumnDialog(QDialog):
 
     def _reset_seeds(self):
         self.source_seed.setValue(_SOURCE_SEED)
-        self.scattering_seed.setValue(_SCATTER_SEED)
+        if not self._vacuum():
+            self.scattering_seed.setValue(_SCATTER_SEED)
 
     def _reset_trims(self):
         left, right = self._default_trims()
@@ -432,10 +463,15 @@ class EELSColumnDialog(QDialog):
             for option, value, default in (
                 ("--emitted", self.emitted.currentData(), 100_000),
                 ("--source-seed", self.source_seed.value(), _SOURCE_SEED),
-                ("--seed", self.scattering_seed.value(), _SCATTER_SEED),
             ):
                 if value != default:
                     args.extend([option, str(value)])
+            if self._vacuum():
+                args.append("--vacuum")
+                if self._mono():
+                    args.append("--mono")
+            elif self.scattering_seed.value() != _SCATTER_SEED:
+                args.extend(["--seed", str(self.scattering_seed.value())])
         if self.dispersion.currentData() != 240.0:
             args.extend(["--dispersion", str(self.dispersion.currentData())])
         if self._paired():
@@ -468,8 +504,21 @@ class EELSColumnDialog(QDialog):
         self.blades.setEnabled(self.slit.isChecked())
         self.trim_reset.setText("Restore preset trims" if self._stable() else "Reset trims")
         self.trim_reset.setEnabled(self._trims() != self._default_trims())
+        vacuum = self._vacuum()
+        # An explicitly reused column owns its specimen identity.
+        silicon = self.column is None and not vacuum
+        self.dispersion.setItemText(
+            self.stable_indices[480.0], "480 µm/eV · retuned " + ("Si survey" if silicon else "survey")
+        )
+        self.dispersion.setItemText(
+            self.stable_band_index, "480 µm/eV · retuned " + ("Si band" if silicon else "16.7 eV band")
+        )
+        self.scattering_label.setVisible(not vacuum)
+        self.scattering_seed.setVisible(not vacuum)
+        self.scattering_seed.setEnabled(not vacuum)
         self.seed_reset.setEnabled(
-            self.source_seed.value() != _SOURCE_SEED or self.scattering_seed.value() != _SCATTER_SEED
+            self.source_seed.value() != _SOURCE_SEED
+            or (not vacuum and self.scattering_seed.value() != _SCATTER_SEED)
         )
         self.status.setStyleSheet("color: #acc2dc;")
         self.status.setToolTip("")
@@ -487,21 +536,39 @@ class EELSColumnDialog(QDialog):
                 f"Retuned zero-loss survey with a {self.high_guard_um:g} µm guard gap.\n"
                 f"The magnets place {self.high_centre_ev:+g} eV at strip centre. "
                 "Energy loss remains relative to the projector reference.\n"
-                "Choose the retuned Si survey or Si band preset for the plasmon region.\n"
             )
         elif self.dispersion.currentIndex() == self.stable_band_index:
-            guide = "The retuned Si band uses a 3.2 eV window at 16.7 eV. Both blade trims are adjustable.\n"
+            guide = "The retuned band uses a 3.2 eV window at 16.7 eV. Both blade trims are adjustable.\n"
+            if vacuum:
+                guide += "This window excludes the direct beam. Choose retuned zero loss to measure it.\n"
         elif self.dispersion.currentData() in _ZERO_LOSS_SURVEYS:
             limit, gap = _ZERO_LOSS_SURVEYS[self.dispersion.currentData()]
-            guide = f"Zero-loss detail spans about ±{limit:g} eV. Use 480 µm/eV for the Si 12–22 eV region.\n"
+            guide = f"Zero-loss detail spans about ±{limit:g} eV.\n"
             if not self.slit.isChecked():
                 guide += f"Survey mode uses a {gap} µm guard gap.\n"
         elif self.dispersion.currentData() == 480.0 and not self.slit.isChecked():
-            guide = "The Si low-loss survey uses a 400 µm guard gap.\n"
+            guide = "The low-loss survey uses a 400 µm guard gap.\n"
         if self._paired():
             guide += "The fixed currents were fitted on two meshes. This trace uses the locked 3D mesh.\n"
+        if self.column:
+            sample = "The selected column supplies the specimen setting and incident electrons."
+        elif vacuum:
+            if self._mono():
+                sample = (
+                    "Vacuum calibration · The gun and illumination run with their original energy spread.\n"
+                    "Each electron takes the projector reference energy at the empty object plane. "
+                    "Its position, direction and current weight are unchanged."
+                )
+            else:
+                sample = "Vacuum test · No specimen scattering. The beam retains its source energy spread."
+            if self.dispersion.currentData() != self.high_gain and not self.slit.isChecked():
+                guide += f"Use {self.high_gain:g} µm/eV · retuned zero loss for the highest dispersion.\n"
+        else:
+            sample = "Run a Si [110] exposure or open a completed run."
+            if self.dispersion.currentData() >= 1600.0:
+                guide += "Use 480 µm/eV for the Si 12–22 eV region.\n"
         self.intro.setText(
-            f"Run a Si [110] exposure or open a completed run.\n\n{guide}"
+            f"{sample}\n\n{guide}"
             "The detector spectrum is measured from active-strip arrivals.\n"
             "Point spread and electronic noise are applied to a separate readout."
         )
@@ -518,6 +585,10 @@ class EELSColumnDialog(QDialog):
             left, right = report.get("blade_trim_um") or (0.0, 0.0)
             field = report["field"]
             column = report["column"]
+            vacuum = is_vacuum(column)
+            mono = is_mono(column)
+            if mono and column["specimen"]["mono_ev"] != column["reference_ev"]:
+                raise ValueError("Mono calibration energy differs from the projector reference.")
             source_seed = column.get("illumination_seed")
             scattering_seed = column.get("specimen", {}).get("seed")
             if fresh:
@@ -553,7 +624,9 @@ class EELSColumnDialog(QDialog):
                         and (
                             column["emitted"] != self.emitted.currentData()
                             or source_seed != self.source_seed.value()
-                            or scattering_seed != self.scattering_seed.value()
+                            or vacuum != self._vacuum()
+                            or mono != self._mono()
+                            or (not vacuum and scattering_seed != self.scattering_seed.value())
                         )
                     )
                 ):
@@ -582,16 +655,25 @@ class EELSColumnDialog(QDialog):
             if current is not None:
                 text += f"   ·   Weighted detector current {current:,.5g} pA"
             measurements = report.get("measurement", {})
-            if "inelastic_hits" in measurements:
+            if mono:
+                text += f"   ·   Mono at object plane {column['specimen']['mono_ev']:,.6f} eV"
+            elif vacuum:
+                text += "   ·   Vacuum · Gun energy spread"
+            elif "inelastic_hits" in measurements:
                 text += f"   ·   {measurements['inelastic_hits']:,} inelastic arrivals"
             self.metrics.setText(text + "   ·   " + sensor_note)
             if not fresh:
                 self.set_inputs()
+                with QSignalBlocker(self.specimen):
+                    medium = "mono" if mono else "vacuum" if vacuum else "si_110"
+                    self.specimen.setCurrentIndex(self.specimen.findData(medium))
                 self.manual_band = None
                 self._set_band(slit is not None, report["centre_ev"], slit or 1.0, (left, right))
                 with QSignalBlocker(self.source_seed), QSignalBlocker(self.scattering_seed):
                     self.source_seed.setValue(_SOURCE_SEED if source_seed is None else source_seed)
-                    self.scattering_seed.setValue(_SCATTER_SEED if scattering_seed is None else scattering_seed)
+                    if not vacuum:
+                        seed = _SCATTER_SEED if scattering_seed is None else scattering_seed
+                        self.scattering_seed.setValue(seed)
                 with QSignalBlocker(self.emitted), QSignalBlocker(self.dispersion):
                     count_index = self.emitted.findData(column["emitted"])
                     self.emitted.setCurrentIndex(max(count_index, 0))
@@ -622,7 +704,7 @@ class EELSColumnDialog(QDialog):
             return False
         self.status.setStyleSheet("color: #67e8f9;")
         mode = "Completed trace" if fresh else "Opened reference"
-        reused = []
+        reused = ["Vacuum · mono at object plane" if mono else "Vacuum" if vacuum else "Si [110]"]
         if fixed_column(column):
             reused.append("Fixed column mesh")
         elif is_fixed(field):
@@ -635,8 +717,10 @@ class EELSColumnDialog(QDialog):
             reused.append("Fixed currents · two-mesh fit")
         if fresh and self.column:
             reused.append("column reused")
-            if source_seed is not None and scattering_seed is not None:
-                reused.append(f"Sobol seed {source_seed} · Si scattering seed {scattering_seed}")
+            if source_seed is not None:
+                reused.append(f"Sobol seed {source_seed}")
+            if not vacuum and scattering_seed is not None:
+                reused.append(f"Si scattering seed {scattering_seed}")
         if fresh and self.field:
             reused.append("field reused")
         if sensor.get("uncalibrated_hits"):
@@ -654,6 +738,7 @@ class EELSColumnDialog(QDialog):
 
     def _busy(self, active):
         self.controls.setEnabled(not active)
+        self.specimen.setEnabled(not active and self.column is None)
         self.emitted.setEnabled(not active and self.column is None)
         self.seed_controls.setEnabled(not active and self.column is None)
         self.browse.setEnabled(not active)
@@ -667,8 +752,10 @@ class EELSColumnDialog(QDialog):
         self._busy(True)
         self.destination = application_cache_root("fem_eels_joint") / uuid4().hex
         self._log = ""
-        source = "reused column" if self.column else f"{self.emitted.currentText()} from gun"
-        self.status.setText(f"Starting Si [110] EELS acquisition   ·   {source}")
+        source = "reused column" if self.column else (
+            f"{self.specimen.currentText()}   ·   {self.emitted.currentText()} from gun"
+        )
+        self.status.setText(f"Starting EELS acquisition   ·   {source}")
         self.intro.setText("Preparing the column and spectrometer…")
         self.process.start(
             sys.executable,

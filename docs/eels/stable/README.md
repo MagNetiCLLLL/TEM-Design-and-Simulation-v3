@@ -1,6 +1,6 @@
 # Native EELS at 1,048,576 launches
 
-Open **Hard-Edge Lens FEM → Si [110] EELS…**. Choose **retuned zero loss** for the high-dispersion measurement, **retuned Si survey** for the wider spectrum or **retuned Si band** for mechanical selection. The original presets are still available. Use **Open run…** on a run folder under [runs](runs) with the adjacent `chunks` directory present.
+Open **Hard-Edge Lens FEM → EELS · Column…** and select **Si [110]**. Choose **retuned zero loss** for the high-dispersion measurement, **retuned Si survey** for the wider spectrum or **retuned Si band** for mechanical selection. The original presets are still available. Use **Open run…** on a run folder under [runs](runs) with the adjacent `chunks` directory present.
 
 [Full GUI ray diagram](survey-ray-expanded.png) · [Linear scale](survey-ray-diagram.png) · [Survey spectrum](survey-spectrum.png) · [Zero-loss spectrum](high-spectrum.png) · [Selected band](band-spectrum.png) · [Blade stops](band-ray-stops.png) · [Joint field](survey-field.png)
 

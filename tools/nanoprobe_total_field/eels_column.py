@@ -1,4 +1,4 @@
-"""Fresh Normal B emission, Si [110] scattering and fixed EELS projector optics."""
+"""Fresh Normal B emission through vacuum or Si [110] into the fixed EELS relay."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from temsim.fem import eels_relay, eels_silicon, illumination_mesh, normal_default, projector_mesh
+from temsim.fem import eels_relay, eels_silicon, eels_vacuum, illumination_mesh, normal_default, projector_mesh
 from temsim.fem.profiles import default_fem_profile, input_file, load_profile, validate_active_fem_profile
 from temsim.fem.projector import objective_current, trial_trace
 from temsim.fem.ray_paths import incident_lens_markers, load_illumination_paths, representative_indices
@@ -41,7 +41,7 @@ def _sampling(emitted, source_seed=normal_default.SEED):
     )
 
 
-def _input_digest(profile):
+def _input_digest(profile, *, vacuum=False, mono=False):
     """Resolve actual beam, sample and outlet inputs without re-solving a field."""
     files = (
         "physics/dual_gap.json",
@@ -50,7 +50,6 @@ def _input_digest(profile):
         "physics/normal_projector_cartridge.json",
         "physics/normal_projector_zoom.json",
         "physics/image_hex.json",
-        "specimens/10_si_110.toml",
         "instruments/project_and_recording_system/EnergyFilter.toml",
         "subassemblies/detector_chamber.toml",
         "subassemblies/energy_filter.toml",
@@ -61,12 +60,17 @@ def _input_digest(profile):
         source=profile["source_phase_current_sha256"],
         field=profile["solution_sha256"],
         electric=profile["electrode_request_sha256"],
-        cif=hashlib.sha256(BUNDLED_SI_CIF.read_bytes()).hexdigest(),
     )
+    if vacuum:
+        material["specimen"] = "vacuum-mono-object" if mono else "vacuum"
+    else:
+        name = "specimens/10_si_110.toml"
+        material[name] = (project_root() / "configs" / name).read_text(encoding="utf8")
+        material["cif"] = hashlib.sha256(BUNDLED_SI_CIF.read_bytes()).hexdigest()
     return hashlib.sha256(json.dumps(material, sort_keys=True).encode("utf8")).hexdigest()
 
 
-def _markers(profile, report, geometry):
+def _markers(profile, report, geometry, *, vacuum=False):
     markers = incident_lens_markers(profile, report)
     for module, offset in (("gun_manifest", 0.0), ("column_manifest", profile["gun_exit_z_mm"])):
         doc = read_document(input_file(profile, module))
@@ -79,7 +83,7 @@ def _markers(profile, report, geometry):
         for part in doc["parts"]:
             if part["key"] in apertures:
                 markers.append((offset + part["optical_reference_local_z_mm"], apertures[part["key"]]))
-    markers.append((geometry.sample_z_mm, "OL · specimen"))
+    markers.append((geometry.sample_z_mm, "OL · vacuum" if vacuum else "OL · specimen"))
     labels = {
         "objective_aperture": "OL aperture [out]",
         "selected_area_aperture": "SA aperture [out]",
@@ -110,7 +114,9 @@ def _join(illumination, selected, ids, stops, z, paths):
     return dict(path_ids=illumination.source_ids, groups=groups, z_mm=axis, xy_mm=xy)
 
 
-def continue_trace(out, beam, profile, tracer, projector, *, seed=91903):
+def continue_trace(out, beam, profile, tracer, projector, *, seed=91903, vacuum=False, mono=False):
+    if mono and not vacuum:
+        raise ValueError("Monoenergetic calibration requires vacuum")
     illumination_lock = illumination_mesh.verify_normal_mesh(beam)
     projector_mesh.verify_receipt(projector)
     report, rays = trial_trace(beam, profile)
@@ -127,10 +133,19 @@ def continue_trace(out, beam, profile, tracer, projector, *, seed=91903):
     selected = representative_indices(np.arange(len(ids)), 64)
     order = np.r_[selected, np.setdiff1d(np.arange(len(ids)), selected)]
     amps = rays["current_uA"]
-    states, events, specimen = eels_silicon.scatter(rays["end"], rays["energy_eV"], seed=seed)
-    energy = rays["energy_eV"] - events["loss_ev"]
+    incident = rays["energy_eV"]
+    if vacuum:
+        reference = projector["probe_reference_ev"] if mono else None
+        states, events, specimen = eels_vacuum.pass_through(rays["end"], incident, mono_ev=reference)
+        if mono:
+            incident = np.full(len(ids), reference, dtype=float)
+        setting = f"mono at {reference:.9f} eV" if mono else "source energy spread"
+        print(f"Vacuum · {len(ids):,} rays at the object plane · {setting}", flush=True)
+    else:
+        states, events, specimen = eels_silicon.scatter(rays["end"], rays["energy_eV"], seed=seed)
+        print(f"Si [110] exits {len(ids)} · nonzero losses {specimen['lost_energy']}", flush=True)
+    energy = incident - events["loss_ev"]
     states[:, :2] *= 1000.0
-    print(f"Si [110] exits {len(ids)} · nonzero losses {specimen['lost_energy']}", flush=True)
     traced, code, end_z, z, paths, checks = eels_relay.trace(
         tracer,
         states[order],
@@ -155,7 +170,7 @@ def continue_trace(out, beam, profile, tracer, projector, *, seed=91903):
         schema="normal-b-eels-column-v2",
         illumination_mesh=illumination_lock,
         reference_ev=projector["probe_reference_ev"],
-        column_inputs_sha256=_input_digest(profile),
+        column_inputs_sha256=_input_digest(profile, vacuum=vacuum, mono=mono),
         passed_projector=len(live),
         passed_projector_pA=float(amps[live].sum() * 1.0e6),
         entrance_z_mm=float(z[-1]),
@@ -171,9 +186,10 @@ def continue_trace(out, beam, profile, tracer, projector, *, seed=91903):
         geometric_probe=report["geometric_probe"],
         blocked=losses,
         checks=checks,
-        markers=_markers(profile, report, tracer.geometry),
+        markers=_markers(profile, report, tracer.geometry, vacuum=vacuum),
         scope="Each launch is a single weighted FEM trajectory. Counts are unweighted, "
-        "currents retain absolute angular-quadrature weights. Projected Si scattering.",
+        "currents retain absolute angular-quadrature weights. "
+        + ("Vacuum, no specimen." if vacuum else "Projected Si scattering."),
     )
     for key in ("emitted", "gun_exit", "C2_transmitted", "sample"):
         record[key] = report[key]
@@ -183,10 +199,10 @@ def continue_trace(out, beam, profile, tracer, projector, *, seed=91903):
         energy_ev=energy[live],
         current_uA=amps[live],
         source_ids=ids[live],
-        incident_ev=rays["energy_eV"][live],
+        incident_ev=incident[live],
         specimen_ids=ids,
         specimen_current_uA=amps,
-        specimen_incident_ev=rays["energy_eV"],
+        specimen_incident_ev=incident,
         specimen_loss_ev=events["loss_ev"],
         specimen_out_mm=states,
         projector_stop=stops,
@@ -194,6 +210,9 @@ def continue_trace(out, beam, profile, tracer, projector, *, seed=91903):
         **{k: v[live] for k, v in events.items()},
         **joined,
     )
+    if mono:
+        record["scope"] += " Kinetic energy set to the relay reference at the empty object plane."
+        arrays["pre_calibration_ev"] = rays["energy_eV"]
     validate(record, arrays)
     out.mkdir(parents=True, exist_ok=False)
     path = out / "column.npz"
@@ -206,6 +225,8 @@ def continue_trace(out, beam, profile, tracer, projector, *, seed=91903):
 
 def validate(record, arrays):
     """Reconcile launch identities, currents, stop classes and display checkpoints."""
+    if eels_vacuum.is_vacuum(record):
+        eels_vacuum.verify(record, arrays)
     a = arrays
     ok = a["projector_stop"] == -1
     live = a["source_ids"]
@@ -250,7 +271,9 @@ def load_column(folder):
     path = folder / "column.npz"
     if (
         record["schema"] != "normal-b-eels-column-v2"
-        or record.get("column_inputs_sha256") != _input_digest(profile)
+        or record.get("column_inputs_sha256") != _input_digest(
+            profile, vacuum=eels_vacuum.is_vacuum(record), mono=eels_vacuum.is_mono(record)
+        )
         or record["sha256"] != hashlib.sha256(path.read_bytes()).hexdigest()
         or record["source_sha256"] != profile["source_phase_current_sha256"]
         or not 0
@@ -273,7 +296,15 @@ def load_column(folder):
     stage = next(row for row in cartridge["branches"] if (row["mode"], row["target"]) == ("imaging", 100000))
     expected = eels_relay.projector_zoom.setting(stage, 100000)
     insert = relay["image_corrector"]
-    si, low, core = eels_silicon.loss_lengths(spec["energy_ev"])
+    if not eels_vacuum.is_vacuum(record):
+        si, low, core = eels_silicon.loss_lengths(spec["energy_ev"])
+        if (
+            spec["cif_sha256"] != hashlib.sha256(BUNDLED_SI_CIF.read_bytes()).hexdigest()
+            or spec["plasmon_ev"] != si.plasmon_energy_ev
+            or spec["threshold_ev"] != si.ionisation_energy_ev
+            or not np.allclose([spec["plasmon_mfp_nm"], spec["ionisation_mfp_nm"]], [low, core], rtol=1.0e-12)
+        ):
+            raise ValueError("EELS silicon model mismatch")
     amps, _ = normal_default.launch_records(
         profile, emitted=record["emitted"], seed=record["illumination_seed"]
     )
@@ -286,10 +317,6 @@ def load_column(folder):
         or not np.isclose(record["emitted_pA"], amps.sum() * 1.0e6, atol=0.0, rtol=1.0e-12)
         or spec["zero"] != int((arrays["specimen_loss_ev"] == 0).sum())
         or spec["lost_energy"] != record["sample"] - spec["zero"]
-        or spec["cif_sha256"] != hashlib.sha256(BUNDLED_SI_CIF.read_bytes()).hexdigest()
-        or spec["plasmon_ev"] != si.plasmon_energy_ev
-        or spec["threshold_ev"] != si.ionisation_energy_ev
-        or not np.allclose([spec["plasmon_mfp_nm"], spec["ionisation_mfp_nm"]], [low, core], rtol=1.0e-12)
         or insert["currents_a"] != expected["insert_A"]
         or insert["cartridge_A"] != expected["cartridge_A"]
         or relay["currents_a"]["OL"] != cartridge["objective_A"]
@@ -322,23 +349,32 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--beam", type=Path, help="Explicit fresh Normal B trace to continue")
     parser.add_argument("--emitted", type=int, choices=EMITTED_COUNTS, default=normal_default.COUNT)
-    parser.add_argument("--seed", default=91903, type=int, help="Si scattering random seed")
+    media = parser.add_mutually_exclusive_group()
+    media.add_argument("--seed", default=91903, type=int, help="Si scattering random seed")
+    media.add_argument("--vacuum", action="store_true", help="Empty object plane, no scattering")
+    parser.add_argument("--mono", action="store_true", help="With --vacuum, fix energy at the object plane")
     parser.add_argument(
         "--source-seed", default=normal_default.SEED, type=int, help="Gun Sobol scramble seed"
     )
     args = parser.parse_args()
+    if args.mono and not args.vacuum:
+        parser.error("--mono requires --vacuum")
     if args.output.exists():
         parser.error("Choose a new output directory")
     limit_worker()
     run_column(
-        args.output, beam=args.beam, seed=args.seed, emitted=args.emitted, source_seed=args.source_seed
+        args.output, beam=args.beam, seed=args.seed, emitted=args.emitted, source_seed=args.source_seed,
+        vacuum=args.vacuum, mono=args.mono,
     )
 
 
 def run_column(
-    output, *, beam=None, seed=91903, emitted=normal_default.COUNT, source_seed=normal_default.SEED
+    output, *, beam=None, seed=91903, emitted=normal_default.COUNT, source_seed=normal_default.SEED,
+    vacuum=False, mono=False,
 ):
     """Run synchronously inside the GUI worker so cancellation stops the entire trace."""
+    if mono and not vacuum:
+        raise ValueError("Monoenergetic calibration requires vacuum")
     output = Path(output)
     if output.exists():
         raise ValueError("Choose a new EELS column directory")
@@ -359,7 +395,7 @@ def run_column(
     normal_default.verify(beam, profile, dual_gap=True, emitted=emitted, seed=source_seed)
     print("Solving Normal B projector fields and checking the EELS relay", flush=True)
     tracer, projector = eels_relay.calibrate(eels_relay.assembly(profile))
-    continue_trace(output, beam, profile, tracer, projector, seed=seed)
+    continue_trace(output, beam, profile, tracer, projector, seed=seed, vacuum=vacuum, mono=mono)
 
 
 if __name__ == "__main__":

@@ -15,10 +15,18 @@ from .eels_sensor import sensor, verify_sensor, _selection
 from .eels_trace3d import JointFilter
 from .eels_transport import EVENTS
 from .eels_volume import DRIVES, LEGACY, VERSION, read
-from . import eels_stable
+from . import eels_stable, eels_vacuum
 
 
 SCHEMA = "si110-joint-eels-v1"
+VACUUM_SCHEMA = "vacuum-joint-eels-v1"
+MONO_SCHEMA = "vacuum-mono-object-eels-v1"
+
+
+def _schema(column):
+    if eels_vacuum.is_mono(column):
+        return MONO_SCHEMA
+    return VACUUM_SCHEMA if eels_vacuum.is_vacuum(column) else SCHEMA
 
 
 def paired_drives(meta, reference_ev, dispersion=480.0):
@@ -210,7 +218,7 @@ def expose(
     if stable_focus:
         r["stable_focus"] = True
     r.update(
-        schema=SCHEMA,
+        schema=_schema(column),
         column=column,
         corrected=corrected,
         selector_reference="projector reference kinetic energy minus final electron kinetic energy",
@@ -229,6 +237,11 @@ def expose(
 def load_result(folder):
     r, a = _read(folder, "result")
     column = r["column"]
+    vacuum = eels_vacuum.is_vacuum(column)
+    if r["schema"] != _schema(column):
+        raise ValueError("EELS exposure does not match the specimen setting")
+    if vacuum:
+        eels_vacuum.verify(column, a)
     if column.get("schema") == "normal-b-eels-column-v2":
         from . import eels_mesh, projector_mesh
 
@@ -236,8 +249,7 @@ def load_result(folder):
             raise ValueError("EELS illumination or projection mesh mismatch")
         projector_mesh.verify_receipt(column["projector"])
     if (
-        r["schema"] != SCHEMA
-        or r["field"]["version"] not in (VERSION, LEGACY)
+        r["field"]["version"] not in (VERSION, LEGACY)
         or r["field"]["inputs_sha256"] != inputs_sha256()
     ):
         raise ValueError("EELS magnetic circuit changed, please trace again")

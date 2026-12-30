@@ -1,4 +1,4 @@
-"""Read-only plots for one measured Si [110] to EELS acquisition."""
+"""Read-only plots for a full-column EELS acquisition."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import pyqtgraph as pg
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from temsim.fem.eels_vacuum import is_mono, is_vacuum
 from temsim.gui.fem_eels import _plot, _text
 from temsim.gui.input_policy import WheelSafeComboBox
 from temsim.gui.projection_angle_controls import ProjectionAngleControls
@@ -199,7 +200,11 @@ class ColumnRays(QWidget):
         column = report["column"]
         projector = column.get("projector", {})
         parts = []
-        if "thickness_nm" in column.get("specimen", {}):
+        if is_mono(column):
+            parts.append("Vacuum · mono at object plane")
+        elif is_vacuum(column):
+            parts.append("Vacuum · gun energy spread")
+        elif "thickness_nm" in column.get("specimen", {}):
             parts.append(f"Si [110] {column['specimen']['thickness_nm']:.3f} nm")
         if "magnification" in projector:
             parts.append(f"Relay {abs(projector['magnification']):,.6g}×")
@@ -228,7 +233,9 @@ class ColumnRays(QWidget):
 
     def _marker(self, z, name, branch=False, magnification=None):
         aperture = "aperture" in name.lower() or name in ("Slit", "Gun DPA")
-        major = any(s in name.lower() for s in ("specimen", "si [110]", "detector", "prism", "entrance"))
+        major = any(
+            s in name.lower() for s in ("specimen", "vacuum", "si [110]", "detector", "prism", "entrance")
+        )
         colour = (
             _MUTED
             if "[out]" in name
@@ -255,7 +262,7 @@ class ColumnRays(QWidget):
         mark.setZValue(-5)
         info = f"{name} · {z:,.5f} mm from tip"
         if magnification is not None:
-            info += f"\nParaxial specimen image · |A| = {magnification:.5g}×"
+            info += f"\nParaxial image of the object plane · |A| = {magnification:.5g}×"
         mark.setToolTip(info)
         mark.label.setToolTip(mark.toolTip())
         self.plot.addItem(mark, ignoreBounds=True)
@@ -313,8 +320,10 @@ class ColumnRays(QWidget):
         self._labels()
 
 
-def _number(value, fmt=".4g", suffix=""):
-    return "—" if value is None else format(value, fmt) + suffix
+def _energy_text(ev, mev, fmt=".4g"):
+    if ev is None:
+        return "—"
+    return format(ev * 1000, fmt) + " meV" if mev else format(ev, fmt) + " eV"
 
 
 class ColumnSpectrum(QWidget):
@@ -357,10 +366,7 @@ class ColumnSpectrum(QWidget):
         for plot in (self.plot, self.zero, self.detail):
             plot.getAxis("left").setWidth(84)
             plot.scene().sigMouseMoved.connect(lambda pos, p=plot: self._hover(p, pos))
-        self.note = _text(
-            "Raw counts include one entry per active-strip arrival. "
-            "Detector signals are primary-electron equivalents and may be negative after read noise."
-        )
+        self.note = _text()
         layout = QVBoxLayout(self)
         layout.addLayout(row)
         layout.addWidget(self.plot, 3)
@@ -397,10 +403,28 @@ class ColumnSpectrum(QWidget):
         sensor = report["sensor"]
         self.slit = report["slit_ev"]
         self.centre = report["centre_ev"]
+        self.vacuum = is_vacuum(report["column"])
+        self.mono = is_mono(report["column"]) and self.slit is None
+        self.note.setText(
+            "Each active-strip arrival contributes one raw count. "
+            + (
+                "Mono readout width includes the incident angular distribution, projector, spectrometer and detector."
+                if self.mono
+                else "Detector signals are primary-electron equivalents and may be negative after read noise."
+            )
+        )
+        self.view.setItemText(0, "Zero loss" if self.vacuum and self.slit is None else "Low loss")
         self.zero_loss_strip = report.get("target_um_ev", 240.0) >= 1600.0
         self.zero_band = (-2.0, 2.0)
-        if self.zero_loss_strip and abs(x[-1] - x[0]) <= 4.0:
-            # The whole detector already fits inside the usual ±2 eV detail.
+        if self.mono:
+            # Keep the native histogram in eV. Only the two initial viewports
+            # and tick labels adapt to the narrow monoenergetic line.
+            peak = sensor.get("peak_ev") or 0.0
+            half_window = max(12 * report["ev_per_pixel"], 2.5 * (sensor["fwhm_ev"] or 0.0))
+            self.zero_band = (peak - half_window, peak + half_window)
+            self.mono_window = (peak - 5 * half_window, peak + 5 * half_window)
+        elif self.vacuum or (self.zero_loss_strip and abs(x[-1] - x[0]) <= 4.0):
+            # Vacuum surveys use a tighter detail around the measured peak.
             peak = sensor.get("peak_ev") or 0.0
             self.zero_band = (peak - 0.5, peak + 0.5)
         text = (
@@ -409,15 +433,16 @@ class ColumnSpectrum(QWidget):
         )
         if sensor["fwhm_ev"] is not None or sensor["raw_fwhm_ev"] is not None:
             text += (
-                f"    ·    Local zero-loss FWHM   {_number(sensor['raw_fwhm_ev'], suffix=' eV')} raw"
-                f"    /    {_number(sensor['fwhm_ev'], suffix=' eV')} readout"
+                f"    ·    Local zero-loss FWHM   {_energy_text(sensor['raw_fwhm_ev'], self.mono)} raw"
+                f"    /    {_energy_text(sensor['fwhm_ev'], self.mono)} readout"
             )
         self.landmarks = []
         measurement = report.get("measurement", {})
         self.readout.setToolTip("")
         self.half_bounds = None
         if measurement.get("half_span_ev") is not None:
-            text += f"    ·    Readout span at half maximum {measurement['half_span_ev']:.5g} eV"
+            span = _energy_text(measurement["half_span_ev"], self.mono, ".5g")
+            text += f"    ·    Readout span at half maximum {span}"
             self.readout.setToolTip(
                 "The span runs between the outermost calibrated readout channels at or above half the "
                 "zero-loss maximum. It includes gaps between separate peaks."
@@ -432,7 +457,7 @@ class ColumnSpectrum(QWidget):
                 self.landmarks.append(("Strip centre", report["strip_centre_loss_ev"]))
             if sensor.get("peak_ev") is not None:
                 self.landmarks.append(("Zero-loss maximum", sensor["peak_ev"]))
-            if measurement.get("low_loss_counts", 0) > 0:
+            if not self.vacuum and measurement.get("low_loss_counts", 0) > 0:
                 self.landmarks.append(("Readout maximum in 12–22 eV", measurement["low_loss_peak_ev"]))
                 text += f"    ·    {measurement['low_loss_counts']:,} hits in 12–22 eV"
         elif sensor.get("selection"):
@@ -442,7 +467,7 @@ class ColumnSpectrum(QWidget):
                 f"   /   {selection['other_detected']:,} outside"
             )
             band = measurement.get("specimen_band", {})
-            if band.get("purity") is not None:
+            if not self.vacuum and band.get("purity") is not None:
                 text += f"    ·    Specimen loss purity {band['purity']:.3%}"
         self.readout.setText(text)
         self._draw()
@@ -453,15 +478,20 @@ class ColumnSpectrum(QWidget):
         loss, counts, psf, readout = self.data
         mode = self.view.currentIndex()
         channel = mode == 2
+        mev = self.mono and mode == 0
         x = np.arange(len(loss)) if channel else loss
         order = slice(None) if x[0] < x[-1] else slice(None, None, -1)
         x = x[order]
         edges = np.r_[x[0] - 0.5 * (x[1] - x[0]), 0.5 * (x[1:] + x[:-1]), x[-1] + 0.5 * (x[-1] - x[-2])]
         lo, hi = edges[0], edges[-1]
-        low = (loss >= -5.0) & (loss <= 48.0)
-        # Include both sides of the narrow zero-loss strip, even below -5 eV.
-        if mode == 0 and not self.zero_loss_strip and low.any() and counts[low].any():
-            lo, hi = max(lo, -5.0), min(hi, 48.0)
+        if mode == 0:
+            if self.mono and counts[(loss >= self.mono_window[0]) & (loss <= self.mono_window[1])].any():
+                lo, hi = max(lo, self.mono_window[0]), min(hi, self.mono_window[1])
+            elif self.vacuum and self.slit is None:
+                if counts[np.abs(loss) <= 2.0].any():
+                    lo, hi = max(lo, -2.0), min(hi, 2.0)
+            elif not self.zero_loss_strip and counts[(loss >= -5.0) & (loss <= 48.0)].any():
+                lo, hi = max(lo, -5.0), min(hi, 48.0)
         self.lines.clear()
         self.cross.clear()
         self.half_line = None
@@ -469,16 +499,22 @@ class ColumnSpectrum(QWidget):
         # much weaker valence signal legible without clipping negative noise.
         panes = [(self.plot, None, "")]
         if self.slit is None:
-            panes.extend(
-                ((self.zero, self.zero_band, "Zero-loss region"), (self.detail, (5.0, 45.0), "Low-loss region"))
-            )
+            panes.append((self.zero, self.zero_band, "Zero-loss region"))
+            if self.vacuum:
+                self.detail.hide()
+            else:
+                panes.append((self.detail, (5.0, 45.0), "Low-loss region"))
         else:
             self.zero.hide()
             extent = max(1.0, self.slit * 1.3)
             panes.append((self.detail, (self.centre - extent, self.centre + extent), "Slit detail"))
         for plot, band, name in panes:
             plot.clear()
-            plot.setLabel("bottom", "Detector channel" if channel else "Energy loss (eV)")
+            axis = plot.getAxis("bottom")
+            axis.setScale(1000.0 if mev else 1.0)
+            energy_label = "Reference − kinetic energy" if self.vacuum else "Energy loss"
+            energy_label += " (meV)" if mev else " (eV)"
+            plot.setLabel("bottom", "Detector channel" if channel else energy_label)
             a, b = lo, hi
             if band:
                 band = (max(band[0], loss[self.valid].min()), min(band[1], loss[self.valid].max()))
@@ -488,9 +524,12 @@ class ColumnSpectrum(QWidget):
                 if not show:
                     continue
                 a, b = (min(x[select]), max(x[select])) if channel else band
+                span = (
+                    f"{band[0] * 1000:.4g} to {band[1] * 1000:.4g} meV" if mev
+                    else f"{band[0]:.4g} to {band[1]:.4g} eV"
+                )
                 plot.setTitle(
-                    f"{name}   ·   {counts[select].sum():,} calibrated hits within "
-                    f"{band[0]:.4g} to {band[1]:.4g} eV",
+                    f"{name}   ·   {counts[select].sum():,} calibrated hits within {span}",
                     color="#b4cde7",
                     size="10pt",
                 )
@@ -506,12 +545,13 @@ class ColumnSpectrum(QWidget):
                 region.setToolTip("Nominal kinetic-energy selection window")
                 plot.addItem(region, ignoreBounds=True)
             if plot is self.plot and not channel:
+                fmt = "+.6f" if self.mono and not mev else "+.3f"
                 for name, energy in self.landmarks:
                     marker = pg.InfiniteLine(
                         energy,
                         angle=90,
                         movable=False,
-                        label=f"{name}    {energy:+.3f} eV",
+                        label=f"{name}    {_energy_text(energy, mev, fmt)}",
                         pen=pg.mkPen("#9fb4cc", style=Qt.DotLine),
                         labelOpts=dict(
                             position=0.95, color="#c6defa", fill="#080e1b", anchors=[(0.0, 0.0)] * 2
@@ -554,7 +594,8 @@ class ColumnSpectrum(QWidget):
                     symbol="d", symbolSize=9, symbolBrush=_GOLD, symbolPen="#080e1b",
                 )
                 self.half_line.setToolTip(self.readout.toolTip())
-            plot.setRange(xRange=(a, b), yRange=(low_y - 0.045 * high, high * 1.095), padding=0.0)
+            top = high * (1.16 if self.mono and plot is self.plot else 1.095)
+            plot.setRange(xRange=(a, b), yRange=(low_y - 0.045 * high, top), padding=0.0)
             cursor = pg.InfiniteLine(angle=90, movable=False, pen=pg.mkPen("#dbeafe"))
             cursor.hide()
             plot.addItem(cursor, ignoreBounds=True)
@@ -587,7 +628,8 @@ class ColumnSpectrum(QWidget):
         for cursor in self.cross:
             cursor.setValue(axis[index])
             cursor.show()
-        energy = f"{loss[index]:.5g} eV" if self.valid[index] else "Uncalibrated"
+        mev = self.mono and self.view.currentIndex() == 0
+        energy = _energy_text(loss[index], mev, ".5g") if self.valid[index] else "Uncalibrated"
         self.cursor.setText(
             f"Ch {index:,}   ·   {energy}   ·   {counts[index]:,} hits   ·   "
             f"PSF {psf[index]:.5g}   ·   Readout {readout[index]:.5g}"

@@ -1,4 +1,4 @@
-"""Run a Normal B launch and a Si [110] EELS exposure."""
+"""Run a Normal B launch and an EELS exposure through vacuum or Si [110]."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("output", type=Path)
     source = p.add_mutually_exclusive_group()
-    source.add_argument("--column", type=Path, help="Explicit Normal B gun/Si/projector directory")
+    source.add_argument("--column", type=Path, help="Explicit Normal B column with its original specimen setting")
     p.add_argument("--field", type=Path, help="Explicit joint 3D field archive")
     p.add_argument(
         "--experimental-mesh", action="store_true", help="Allow research meshes outside the operating profile"
@@ -24,7 +24,10 @@ def main():
         "--emitted", type=int, choices=(100000, 131072, 200000, 400000, 524288, 1048576), default=100000
     )
     p.add_argument("--source-seed", type=int, help="Gun Sobol scramble for a new trace")
-    p.add_argument("--seed", type=int, help="Si scattering seed for a new trace")
+    medium = p.add_mutually_exclusive_group()
+    medium.add_argument("--seed", type=int, help="Si scattering seed for a new trace")
+    medium.add_argument("--vacuum", action="store_true", help="Pass the empty object plane unchanged")
+    p.add_argument("--mono", action="store_true", help="With --vacuum, fix energy at the empty object plane")
     p.add_argument(
         "--dispersion",
         type=float,
@@ -51,6 +54,8 @@ def main():
         "--no-sext", action="store_true", help="Reference with third-harmonic winding currents disabled"
     )
     args = p.parse_args()
+    if args.mono and not args.vacuum:
+        p.error("--mono requires --vacuum")
     if args.stable_focus and (
         args.experimental_mesh
         or args.no_sext
@@ -65,8 +70,8 @@ def main():
         )
     if not args.stable_focus and args.dispersion not in (65, 240, 480, 1600, 4800, 12000):
         p.error(f"{HIGH_GAIN} µm/eV requires --stable-focus")
-    if args.column is not None and (args.source_seed is not None or args.seed is not None):
-        p.error("A reused column already fixes the source and Si seeds")
+    if args.column is not None and (args.source_seed is not None or args.seed is not None or args.vacuum):
+        p.error("A reused column already fixes the source and specimen setting")
     if args.dispersion == 12000 and (args.experimental_mesh or args.no_sext or args.step != 0.5):
         p.error("12000 µm/eV requires the installed corrected optics, fixed mesh and 0.5 mm tracking step")
     if args.blade_trim_um is not None and (
@@ -107,7 +112,9 @@ def main():
 
         col = dest.with_name(dest.name + "-column")
         options = {k: v for k, v in (("source_seed", args.source_seed), ("seed", args.seed)) if v is not None}
-        run_column(col, emitted=args.emitted, **options)
+        if args.mono:
+            options["mono"] = True
+        run_column(col, emitted=args.emitted, vacuum=args.vacuum, **options)
     field = args.field
     if field is None:
         field = dest.with_name(dest.name + "-volume.npz")

@@ -32,6 +32,10 @@ class EELSEmissionTests(TestCase):
         self.assertEqual((len(weights), len(parents)), (400_000, 400_000))
         self.assertAlmostEqual(weights.sum(), default.sum(), places=10)
         self.assertEqual([r["emitted"] for r in _sampling(400_000)["runs"]], [2*r["emitted"] for r in nets])
+        self.assertEqual(_sampling(524_288)["runs"], [dict(emitted=524_288, seed=1249)])
+        weights, parents = normal_default.launch_records(profile, emitted=524_288)
+        self.assertEqual((len(weights), len(parents)), (524_288, 524_288))
+        self.assertAlmostEqual(weights.sum(), default.sum(), places=10)
         for n in (0, 100_001, True, 200_000.0):
             with self.assertRaises(ValueError):
                 _sampling(n)

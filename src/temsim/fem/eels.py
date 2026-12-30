@@ -90,13 +90,27 @@ def channels(x, y, pitch_mm, n, height_mm):
     return pixel, np.bincount(pixel[valid], minlength=n)
 
 
-def acquire(beam, states, energy_ev, *, slit_ev=None, centre_ev=0.0, keep=0, guard_gap_mm=None):
+def acquire(beam, states, energy_ev, *, slit_ev=None, centre_ev=0.0, keep=0, guard_gap_mm=None, blade_trim_um=None):
     """Measure any incident ensemble in entrance coordinates without class labels.
 
     Supply one row [x_mm,y_mm,dx/ds,dy/ds] and one kinetic energy per
     electron. Use this entry point for distributions other than the test comb.
     """
     calibration, blade, arrays = calibrate(beam, centre_ev=centre_ev, slit_ev=slit_ev)
+    if blade_trim_um is not None:
+        # Positive trim moves a physical edge towards +x. Dispersion at the
+        # slit is negative. Keep the nominal target window fixed for scoring.
+        trim = np.asarray(blade_trim_um, dtype=float)
+        if slit_ev is None or trim.shape != (2,) or not np.all(abs(trim) <= 1.0):
+            raise ValueError("Supply two trims within ±1 µm for a selected band")
+        blade += trim * 0.001
+        if blade[1] <= blade[0] or np.max(np.abs(blade)) > beam.geometry.max_gap_mm / 2:
+            raise ValueError("Trim closes or displaces the slit outside its travel")
+        calibration.update(
+            blade_trim_um=trim.tolist(),
+            slit_centre_mm=float(blade.mean()),
+            slit_gap_um=float(np.diff(blade)[0] * 1000),
+        )
     if guard_gap_mm is not None:
         if slit_ev is not None or not 0 < guard_gap_mm <= beam.geometry.max_gap_mm:
             raise ValueError("Choose a survey guard or an energy window within the slit travel")

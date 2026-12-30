@@ -397,6 +397,11 @@ class ColumnSpectrum(QWidget):
         self.slit = report["slit_ev"]
         self.centre = report["centre_ev"]
         self.zero_loss_strip = report.get("target_um_ev", 240.0) >= 1600.0
+        self.zero_band = (-2.0, 2.0)
+        if report.get("target_um_ev") == 12000.0:
+            # The whole detector already fits inside the usual ±2 eV detail.
+            peak = sensor.get("peak_ev") or 0.0
+            self.zero_band = (peak - 0.5, peak + 0.5)
         text = (
             f"PSF width {sensor['psf_fwhm_px']:.3g} px FWHM"
             f"    ·    Read noise {sensor['read_noise_e']:.4g} e⁻ RMS"
@@ -448,7 +453,7 @@ class ColumnSpectrum(QWidget):
         panes = [(self.plot, None, "")]
         if self.slit is None:
             panes.extend(
-                ((self.zero, (-2.0, 2.0), "Zero-loss region"), (self.detail, (5.0, 45.0), "Low-loss region"))
+                ((self.zero, self.zero_band, "Zero-loss region"), (self.detail, (5.0, 45.0), "Low-loss region"))
             )
         else:
             self.zero.hide()

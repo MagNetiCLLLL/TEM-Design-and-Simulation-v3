@@ -11,19 +11,29 @@ from temsim.fem.resources import limit_worker
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("output", type=Path)
-    p.add_argument("--column", type=Path, help="Explicit Normal B gun/Si/projector directory")
+    source = p.add_mutually_exclusive_group()
+    source.add_argument("--column", type=Path, help="Explicit Normal B gun/Si/projector directory")
     p.add_argument("--field", type=Path, help="Explicit joint 3D field archive")
     p.add_argument(
         "--experimental-mesh", action="store_true", help="Allow research meshes outside the operating profile"
     )
     p.add_argument("--scale", type=int, choices=(1, 2), default=2, help="Axial mesh refinement")
     p.add_argument("--section-scale", type=float, default=2.0, help="Independent transverse remesh (1 to 3)")
-    p.add_argument("--emitted", type=int, choices=(100000, 200000, 400000), default=100000)
-    p.add_argument("--dispersion", type=float, choices=(65.0, 240.0, 480.0, 1600.0, 4800.0), default=240.0)
+    source.add_argument("--emitted", type=int, choices=(100000, 200000, 400000, 524288), default=100000)
+    p.add_argument(
+        "--dispersion", type=float, choices=(65.0, 240.0, 480.0, 1600.0, 4800.0, 12000.0), default=240.0
+    )
     p.add_argument(
         "--standard-focus", action="store_true", help="480 µm/eV control at the previous blade inclination"
     )
     p.add_argument("--slit-ev", type=float)
+    p.add_argument(
+        "--blade-trim-um",
+        type=float,
+        nargs=2,
+        metavar=("LEFT", "RIGHT"),
+        help="Signed x offsets of the selected-band blades (±1 µm). Scoring window stays fixed.",
+    )
     p.add_argument("--paired", action="store_true", help="Use a fixed two-mesh EELS profile")
     p.add_argument("--full-gap", action="store_true", help="Control with the survey guard withdrawn")
     p.add_argument("--centre-ev", type=float, default=0.0)
@@ -32,6 +42,12 @@ def main():
         "--no-sext", action="store_true", help="Reference with third-harmonic winding currents disabled"
     )
     args = p.parse_args()
+    if args.dispersion == 12000 and (args.experimental_mesh or args.no_sext or args.step != 0.5):
+        p.error("12000 µm/eV requires the installed corrected optics, fixed mesh and 0.5 mm tracking step")
+    if args.blade_trim_um is not None and (
+        args.slit_ev is None or not all(abs(t) <= 1 for t in args.blade_trim_um)
+    ):
+        p.error("Blade trims must be within ±1 µm and require --slit-ev")
     if not args.experimental_mesh and (args.scale != 2 or args.section_scale != 2.0):
         p.error("The EELS mesh is fixed. Use --experimental-mesh for a separate convergence study.")
     if args.paired and (args.dispersion not in (480.0, 1600.0) or args.no_sext):
@@ -78,6 +94,7 @@ def main():
         field,
         dispersion=args.dispersion,
         slit_ev=args.slit_ev,
+        blade_trim_um=args.blade_trim_um,
         centre_ev=args.centre_ev,
         step=args.step,
         corrected=not args.no_sext,

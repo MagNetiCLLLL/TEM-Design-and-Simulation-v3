@@ -1,6 +1,8 @@
 # Post-column EELS energy selection
 
-Open **Hard-Edge Lens FEM → Si [110] EELS…** for the [400,000-launch comparison](half/README.md), including full ray diagrams, Si spectra and a separate 0.50 eV doublet test. Both the [column and spectrometer meshes](meshes.md) are fixed in operating mode.
+Open **Hard-Edge Lens FEM → Si [110] EELS…** for the [524,288-launch native resolution comparison](native/README.md). It includes full ray diagrams, Si spectra, adjustable slit blades and a separate 0.50 eV test without deconvolution. Both the [column and spectrometer meshes](meshes.md) are fixed in operating mode.
+
+The [400,000-launch comparison](half/README.md) includes the earlier 4,800 µm/eV focus and a separate response reconstruction.
 
 The [200,000-launch study](fixed/README.md) documents the 0.75 eV calibration and fixed-current 3D FEM comparisons. Independent transverse meshes still disagree. The [100,000-launch study](joint/README.md) documents the earlier solver.
 

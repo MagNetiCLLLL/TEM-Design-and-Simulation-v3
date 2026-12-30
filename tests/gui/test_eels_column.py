@@ -246,6 +246,32 @@ class ColumnViewTests(unittest.TestCase):
         self.assertEqual(ui.emitted.currentData(), 200_000)
         self.assertEqual(ui.arguments(), ["--emitted", "200000"])
 
+    def test_launch_524288_reloads_and_preserves_previous_counts(self):
+        ui = self.ui
+        self.assertEqual(ui.emitted.currentData(), 100_000)
+        self.assertEqual(
+            [ui.emitted.itemData(i) for i in range(ui.emitted.count())],
+            [100_000, 200_000, 400_000, 524_288],
+        )
+        ui.emitted.setCurrentIndex(ui.emitted.findData(524_288))
+        self.assertIn("524,288 electrons", ui.status.text())
+        ui.start()
+        self.assertIn("524,288 electrons from gun", ui.status.text())
+        self.assertEqual(self.launch.call_args.args[1][4:], ["--emitted", "524288"])
+        self.load.return_value[0]["column"]["emitted"] = 524_288
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIn("Completed trace", ui.status.text())
+        self.assertEqual(ui.flow.values[0].text(), "524,288")
+        ui.emitted.setCurrentIndex(0)
+        self.assertTrue(ui.open_result(self.root))
+        self.assertEqual(ui.emitted.currentData(), 524_288)
+        ui.set_inputs(self.root / "column")
+        self.assertNotIn("--emitted", ui.arguments())
+        self.assertNotIn("524,288", ui.status.text())
+        self.assertIn("launch count", ui.column_button.toolTip())
+        ui.reset.click()
+        self.assertEqual(ui.arguments(), ["--emitted", "524288"])
+
     def test_reused_column_owns_emission_but_reused_field_does_not(self):
         ui = self.ui
         ui.emitted.setCurrentIndex(ui.emitted.findData(200_000))
@@ -335,6 +361,75 @@ class ColumnViewTests(unittest.TestCase):
         self.assertNotIn("guard", ui.intro.text())
         ui.width.setValue(0.5)
         self.assertEqual(ui.arguments()[-4:], ["--slit-ev", "0.5", "--centre-ev", "0.0"])
+
+    def test_native_zero_loss_survey_has_a_distinct_detail_and_22_um_guard(self):
+        ui = self.ui
+        ui.emitted.setCurrentIndex(ui.emitted.findData(524_288))
+        ui.dispersion.setCurrentIndex(ui.dispersion.findData(12000.0))
+        self.assertIn("±1.1 eV", ui.intro.text())
+        self.assertIn("22 µm guard", ui.intro.text())
+        self.assertIn("22 µm guard", ui.dispersion.toolTip())
+        ui.start()
+        self.assertEqual(
+            self.launch.call_args.args[1][4:], ["--emitted", "524288", "--dispersion", "12000.0"]
+        )
+        report, packet = self.load.return_value
+        report["column"]["emitted"] = 524_288
+        report.update(target_um_ev=12000.0, guard_gap_mm=0.022, slit_gap_um=22.0)
+        packet["loss_axis_ev"] = np.linspace(-1.1, 1.1, len(packet["counts"]))
+        report["sensor"]["peak_ev"] = 0.1
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIn("Completed trace", ui.status.text())
+        self.assertIn("Survey guard 22 µm", ui.metrics.text())
+        np.testing.assert_allclose(ui.spectrum.zero.viewRange()[0], [-0.4, 0.6])
+        self.assertTrue(ui.spectrum.detail.isHidden())
+        ui.dispersion.setCurrentIndex(0)
+        self.assertTrue(ui.open_result(self.root))
+        self.assertEqual(ui.dispersion.currentData(), 12000.0)
+        del report["guard_gap_mm"]
+        self.assertFalse(ui.open_result(self.root, fresh=True))
+
+    def test_independent_blade_trims_apply_only_with_the_band_selected(self):
+        ui = self.ui
+        self.assertTrue(ui.blades.isHidden())
+        for box in (ui.left_trim, ui.right_trim):
+            self.assertFalse(box.isEnabled())
+            self.assertEqual((box.minimum(), box.maximum(), box.singleStep()), (-1.0, 1.0, 0.01))
+            self.assertEqual(box.value(), 0.0)
+        ui.slit.click()
+        self.assertFalse(ui.blades.isHidden())
+        self.assertTrue(ui.left_trim.isEnabled() and ui.right_trim.isEnabled())
+        self.assertNotIn("--blade-trim-um", ui.arguments())
+        ui.left_trim.setValue(-0.34)
+        self.assertEqual(ui.arguments()[-3:], ["--blade-trim-um", "-0.34", "0.0"])
+        ui.right_trim.setValue(0.21)
+        ui.slit.click()
+        self.assertNotIn("--blade-trim-um", ui.arguments())
+        ui.slit.click()
+        ui.start()
+        self.assertEqual(
+            self.launch.call_args.args[1][4:],
+            ["--slit-ev", "1.0", "--centre-ev", "0.0", "--blade-trim-um", "-0.34", "0.21"],
+        )
+        self.assertFalse(ui.left_trim.isEnabled())
+        report, _ = self.load.return_value
+        report.update(slit_ev=1.0, blade_trim_um=[0.21, -0.34])
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIn("does not match", ui.intro.text())
+        report["blade_trim_um"] = [-0.34, 0.21]
+        ui.start()
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIn("Completed trace", ui.status.text())
+        self.assertIn("L -0.34 µm / R +0.21 µm", ui.metrics.text())
+        ui.trim_reset.click()
+        self.assertIsNone(ui.output)
+        self.assertNotIn("--blade-trim-um", ui.arguments())
+        self.assertTrue(ui.open_result(self.root))
+        self.assertEqual(ui.arguments()[-3:], ["--blade-trim-um", "-0.34", "0.21"])
+        del report["blade_trim_um"]
+        self.assertTrue(ui.open_result(self.root))
+        self.assertEqual((ui.left_trim.value(), ui.right_trim.value()), (0.0, 0.0))
+        self.assertNotIn("--blade-trim-um", ui.arguments())
 
     def test_mesh_is_read_only_and_reuse_cannot_override_the_lock(self):
         ui = self.ui

@@ -31,7 +31,7 @@ from temsim.paths import bundled_root
 
 
 # Survey limits approximate the detector half-width in eV. Guard gaps are in µm.
-_ZERO_LOSS_SURVEYS = {1600.0: (9.0, 160), 4800.0: (3.05, 50)}
+_ZERO_LOSS_SURVEYS = {1600.0: (9.0, 160), 4800.0: (3.05, 50), 12000.0: (1.1, 22)}
 
 
 def column_button(parent):
@@ -72,6 +72,18 @@ def _energy(label, lo, value):
     box.setRange(lo, 200.0)
     box.setValue(value)
     box.setSingleStep(0.25)
+    box.setKeyboardTracking(False)
+    return box
+
+
+def _blade_trim(side):
+    box = WheelSafeDoubleSpinBox()
+    box.setAccessibleName(f"{side} blade trim")
+    box.setToolTip(f"{side} blade displacement along the physical x axis from its nominal position.")
+    box.setDecimals(2)
+    box.setSuffix(" µm")
+    box.setRange(-1.0, 1.0)
+    box.setSingleStep(0.01)
     box.setKeyboardTracking(False)
     return box
 
@@ -180,8 +192,11 @@ class EELSColumnDialog(QDialog):
 
         self.emitted = WheelSafeComboBox()
         self.emitted.setAccessibleName("Gun emission")
-        self.emitted.setToolTip("Number of simulated electrons launched for a new column trace.")
-        for count in (100_000, 200_000, 400_000):
+        self.emitted.setToolTip(
+            "Number of electrons launched from the gun. Larger samples take longer to trace.\n"
+            "Only electrons reaching the active detector strip contribute to the spectrum."
+        )
+        for count in (100_000, 200_000, 400_000, 524_288):
             self.emitted.addItem(f"{count:,} electrons", count)
         self.emitted.currentIndexChanged.connect(self._clear)
         header.addWidget(self.emitted)
@@ -196,11 +211,13 @@ class EELSColumnDialog(QDialog):
         layout.addLayout(header)
         self.controls = QWidget()
         layout.addWidget(self.controls)
-        inputs = QHBoxLayout(self.controls)
-        inputs.setContentsMargins(0, 0, 0, 0)
+        settings = QVBoxLayout(self.controls)
+        settings.setContentsMargins(0, 0, 0, 0)
+        inputs = QHBoxLayout()
+        settings.addLayout(inputs)
         self.slit = QCheckBox("Select band")
         self.slit.setToolTip(
-            "Use a narrow energy window in place of the survey guard.\n"
+            "Set an energy window and adjust the two blades independently.\n"
             "The detector energy range still depends on the chosen dispersion."
         )
         self.centre = _energy("Slit centre", 0.0, 0.0)
@@ -235,6 +252,20 @@ class EELSColumnDialog(QDialog):
         self.column_button = action("Reuse column…", self._column, inputs)
         self.field_button = action("Reuse 3D field…", self._field, inputs)
         self.reset = action("Clear reuse", lambda: self.set_inputs(), inputs)
+        self.blades = QWidget()
+        settings.addWidget(self.blades)
+        trims = QHBoxLayout(self.blades)
+        trims.setContentsMargins(0, 0, 0, 0)
+        self.left_trim = _blade_trim("Left")
+        self.right_trim = _blade_trim("Right")
+        for side, box in (("Left", self.left_trim), ("Right", self.right_trim)):
+            trims.addWidget(QLabel(f"{side} blade trim"))
+            trims.addWidget(box)
+            box.valueChanged.connect(self._clear)
+        self.trim_reset = action("Reset trims", self._reset_trims, trims)
+        hint = _text("Positive trim moves a blade toward +x. Higher losses disperse toward −x.")
+        hint.setStyleSheet("color: #b1cae6;")
+        trims.addWidget(hint, 1)
         self.status = _text()
         layout.addWidget(self.status)
         self.pages = QStackedWidget()
@@ -294,6 +325,10 @@ class EELSColumnDialog(QDialog):
         self.field_button.setToolTip(
             self.field_button.toolTip() + "\nOnly fields solved on the fixed 3D mesh can be reused."
         )
+        self.column_button.setToolTip(
+            self.column_button.toolTip() + "\nThe selected column supplies the launch count. "
+            "Clear reuse to choose a new count."
+        )
         self.reset.setEnabled(bool(self.column or self.field))
         self.emitted.setVisible(self.column is None)
         self.emitted.setEnabled(self.column is None)
@@ -302,6 +337,15 @@ class EELSColumnDialog(QDialog):
 
     def _paired(self):
         return self.dispersion.currentIndex() in self.paired_indices.values()
+
+    def _reset_trims(self):
+        self.left_trim.setValue(0.0)
+        self.right_trim.setValue(0.0)
+
+    def _trims(self):
+        if not self.slit.isChecked():
+            return (0.0, 0.0)
+        return self.left_trim.value(), self.right_trim.value()
 
     def arguments(self):
         args = []
@@ -313,6 +357,9 @@ class EELSColumnDialog(QDialog):
             args.append("--paired")
         if self.slit.isChecked():
             args.extend(["--slit-ev", str(self.width.value()), "--centre-ev", str(self.centre.value())])
+            left, right = self._trims()
+            if left or right:
+                args.extend(["--blade-trim-um", str(left), str(right)])
         for flag, source in (("--column", self.column), ("--field", self.field)):
             if source is not None:
                 args.extend((flag, str(source)))
@@ -329,12 +376,15 @@ class EELSColumnDialog(QDialog):
         self.folder.setEnabled(False)
         self.centre.setEnabled(self.slit.isChecked())
         self.width.setEnabled(self.slit.isChecked())
+        self.blades.setVisible(self.slit.isChecked())
+        self.blades.setEnabled(self.slit.isChecked())
+        self.trim_reset.setEnabled(any(self._trims()))
         self.status.setStyleSheet("color: #acc2dc;")
         self.status.setToolTip("")
         self.status.setText(
             "   ·   ".join(
                 (
-                    f"Column: {self.column}" if self.column else "New gun and column trace",
+                    f"Column: {self.column}" if self.column else f"New gun trace · {self.emitted.currentText()}",
                     f"Field: {self.field}" if self.field else "New spectrometer solve",
                 )
             )
@@ -363,6 +413,7 @@ class EELSColumnDialog(QDialog):
             directory = Path(directory)
             report, arrays = _load(directory)
             slit = report["slit_ev"]
+            left, right = report.get("blade_trim_um") or (0.0, 0.0)
             field = report["field"]
             if fresh:
                 if not is_fixed(field):
@@ -372,8 +423,17 @@ class EELSColumnDialog(QDialog):
                         "The returned column does not match the fixed illumination and projector meshes."
                     )
                 width = self.width.value() if self.slit.isChecked() else None
+                guard = None
+                if width is None:
+                    target = self.dispersion.currentData()
+                    if target in _ZERO_LOSS_SURVEYS:
+                        guard = _ZERO_LOSS_SURVEYS[target][1] / 1000
+                    elif target == 480:
+                        guard = 0.4
                 if (
                     slit != width
+                    or report.get("guard_gap_mm") != guard
+                    or (left, right) != self._trims()
                     or (width is not None and report["centre_ev"] != self.centre.value())
                     or report.get("target_um_ev", 240.0) != self.dispersion.currentData()
                     or report.get("paired", False) != self._paired()
@@ -392,6 +452,8 @@ class EELSColumnDialog(QDialog):
                 sensor_note = (
                     f"Slit {slit:g} eV at {report['centre_ev']:g} eV   ·   Gap {report['slit_gap_um']:.5g} µm"
                 )
+                if left or right:
+                    sensor_note += f"   ·   Blade trims L {left:+.2f} µm / R {right:+.2f} µm"
                 selection = sensor.get("selection") or {}
                 for key, name in (("purity", "Kinetic-energy purity"), ("transmission", "Transmission")):
                     if selection.get(key) is not None:
@@ -410,6 +472,9 @@ class EELSColumnDialog(QDialog):
                     if slit is not None:
                         self.centre.setValue(report["centre_ev"])
                         self.width.setValue(slit)
+                with QSignalBlocker(self.left_trim), QSignalBlocker(self.right_trim):
+                    self.left_trim.setValue(left)
+                    self.right_trim.setValue(right)
                 with QSignalBlocker(self.emitted), QSignalBlocker(self.dispersion):
                     count_index = self.emitted.findData(report["column"]["emitted"])
                     self.emitted.setCurrentIndex(max(count_index, 0))
@@ -478,7 +543,8 @@ class EELSColumnDialog(QDialog):
         self._busy(True)
         self.destination = application_cache_root("fem_eels_joint") / uuid4().hex
         self._log = ""
-        self.status.setText("Starting Si [110] EELS acquisition…")
+        source = "reused column" if self.column else f"{self.emitted.currentText()} from gun"
+        self.status.setText(f"Starting Si [110] EELS acquisition   ·   {source}")
         self.intro.setText("Preparing the column and spectrometer…")
         self.process.start(
             sys.executable,

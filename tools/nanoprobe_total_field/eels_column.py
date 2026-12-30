@@ -19,7 +19,7 @@ from temsim.paths import BUNDLED_SI_CIF, project_root
 from temsim.physics.fem_source_sampling import angular_budgets
 
 
-EMITTED_COUNTS = (normal_default.COUNT, 2 * normal_default.COUNT, 4 * normal_default.COUNT)
+EMITTED_COUNTS = (normal_default.COUNT, 2 * normal_default.COUNT, 4 * normal_default.COUNT, 524_288)
 
 
 def _sampling(emitted):

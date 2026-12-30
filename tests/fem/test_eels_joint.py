@@ -152,6 +152,49 @@ class VolumeTests(unittest.TestCase):
             selected, states, ref.energy_ev - np.array([15.1, 16.7, 18.3, 17.9]), centre_ev=16.7, slit_ev=3.2
         )
         np.testing.assert_array_equal(a["pixel"] >= 0, [False, True, False, True])
+        self._check_native_focus(info, volume_data, ref.energy_ev, states)
+        self._check_blade_trim(selected, states)
+
+    def _check_native_focus(self, meta, data, energy, states):
+        beam = JointFilter(meta, data, energy, 12000)
+        self.assertAlmostEqual(beam.measured[-1], -0.95, places=3)
+        self.assertAlmostEqual(beam.test_loss_ev, 0.50)
+        loss = np.array([-1.0, 0.0, 0.5, 1.0])
+        stats, hits = acquire(beam, states, energy - loss, guard_gap_mm=0.022)
+        self.assertEqual(stats["detected"], 4)
+        self.assertAlmostEqual(stats["dispersion_um_ev"], 12000.0, delta=0.25)
+        self.assertGreater(hits["pixel"][2] - hits["pixel"][1], 420)
+        self.assertTrue(np.all(hits["calibrated"]))
+        np.testing.assert_allclose(hits["loss_axis_ev"][hits["pixel"]], loss, atol=0.0007)
+        with self.assertRaises(ValueError):
+            JointFilter(meta, data, energy, 12000, drives=beam.drives + 0.01)
+        with self.assertRaises(ValueError):
+            JointFilter(meta, data, energy + 0.01, 12000)
+        with self.assertRaises(ValueError):
+            JointFilter(self.meta, self.data, energy, 12000)
+        with self.assertRaises(ValueError):
+            JointFilter(meta, data, energy, 12000, corrected=False)
+
+    def _check_blade_trim(self, beam, states):
+        energy = beam.energy_ev - np.array([15.35, 16.7, 18.06, 18.11])
+        window = dict(slit_ev=3.2, centre_ev=16.7)
+        old, a = acquire(beam, states, energy, **window)
+        trim = [-0.26, -0.19]
+        new, b = acquire(beam, states, energy, blade_trim_um=trim, **window)
+        np.testing.assert_array_equal(a["pixel"] >= 0, [True, True, False, False])
+        np.testing.assert_array_equal(b["pixel"] >= 0, [False, True, True, False])
+        self.assertNotIn("blade_trim_um", old)
+        self.assertEqual(new["blade_trim_um"], trim)
+        self.assertEqual(new["slit_ev"], old["slit_ev"])
+        self.assertEqual(new["centre_ev"], old["centre_ev"])
+        self.assertAlmostEqual(new["slit_centre_mm"], old["slit_centre_mm"] - 0.000225)
+        self.assertAlmostEqual(new["slit_gap_um"], old["slit_gap_um"] + 0.07)
+        np.testing.assert_array_equal(a["loss_axis_ev"], b["loss_axis_ev"])
+        with self.assertRaises(ValueError):
+            acquire(beam, states, energy, blade_trim_um=trim)
+        for bad in ([1, -1], [2, 0], [np.nan, 0], [0]):
+            with self.assertRaises(ValueError):
+                acquire(beam, states, energy, blade_trim_um=bad, centre_ev=0, slit_ev=0.1)
 
     def test_paired_survey_profile_is_frozen_and_bound_to_column(self):
         energy = self.filter.energy_ev
@@ -200,3 +243,12 @@ class VolumeTests(unittest.TestCase):
             dict(loss_ev=16.0, height=1.0e5),
         ]
         self.assertEqual(_zero(np.arange(-5.0, 20.0, 0.03), peaks, {}), peaks[1])
+
+    def test_doublet_needs_two_calibrated_maxima(self):
+        from tools.nanoprobe_total_field.eels_doublet import supported
+
+        axis = np.linspace(-1.4, 1.4, 2001)
+        exposure = ({"sensor": {"peak_ev": 0.334}}, {"loss_axis_ev": axis, "calibrated": abs(axis) <= 1.16})
+        self.assertTrue(supported(exposure, 0.50))
+        self.assertTrue(supported(exposure, 0.75))
+        self.assertFalse(supported(exposure, 1.00))

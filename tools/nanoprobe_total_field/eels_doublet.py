@@ -17,6 +17,14 @@ from temsim.fem.resources import limit_worker
 from tools.nanoprobe_total_field.eels_refinement import instrument, measure
 
 
+def supported(exposure, spacing):
+    """Require both nominal maxima to lie on calibrated channels of this strip."""
+    report, arrays = exposure
+    anchor = report["sensor"]["peak_ev"]
+    active = arrays["loss_axis_ev"][arrays["calibrated"]]
+    return bool(anchor is not None and len(active) and active[0] <= anchor < anchor + spacing <= active[-1])
+
+
 def evaluate(exposure, field, ids, shifts, *, fixed_remesh=False):
     """Track the assigned doublet through the physical unmodified survey setting."""
     r, a = exposure
@@ -26,6 +34,8 @@ def evaluate(exposure, field, ids, shifts, *, fixed_remesh=False):
     anchor = r["sensor"]["peak_ev"]
     out = []
     for shift in shifts:
+        if not supported(exposure, shift):
+            raise ValueError("Expected doublet maximum lies outside the calibrated strip")
         energies = a["energy_ev"][ids].copy()
         energies[::2] -= shift
         data, stats, extra = measure(r, a, f, blade, ids, energies, [anchor, anchor + shift])
@@ -229,7 +239,10 @@ def main():
         narrow, args.field, ids, [args.spacing_ev], **options
     )
     # Reproduce the previous sample size with a lower spacing as a negative control.
-    controls = evaluate(narrow, args.field, ids[:12000], [0.35, 0.5, 0.75, 1.0], **options)
+    spacings = [0.35, 0.5, 0.75, 1.0]
+    controls = evaluate(
+        narrow, args.field, ids[:12000], [s for s in spacings if supported(narrow, s)], **options
+    )
     dest = args.output
     dest.mkdir(parents=True)
     report = dict(
@@ -238,6 +251,7 @@ def main():
         field=wide[0]["field"]["digest"],
         cases=[q[0] for q in cases],
         controls=[q[0] for q in controls],
+        outside_strip_ev=[s for s in spacings if not supported(narrow, s)],
     )
     if args.response_count:
         ref_ids = rng.choice(np.setdiff1d(clean, ids), args.response_count, replace=False)

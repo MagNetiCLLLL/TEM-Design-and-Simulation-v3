@@ -130,7 +130,10 @@ def expose(
     paired=False,
     experimental_mesh=False,
     standard_focus=False,
+    blade_trim_um=None,
 ):
+    if dispersion == 12000 and experimental_mesh:
+        raise ValueError("The 12000 µm/eV profile requires the fixed operating mesh")
     if standard_focus and (dispersion != 480 or not corrected or paired):
         raise ValueError("Standard blade focus requires the automatic corrected 480 µm/eV setting")
     if paired and (dispersion not in (480.0, 1600.0) or not corrected):
@@ -160,10 +163,11 @@ def expose(
         a["energy_ev"],
         slit_ev=slit_ev,
         centre_ev=centre_ev,
+        blade_trim_um=blade_trim_um,
         # At 5 um/eV, +/-200 um covers +/-40 eV, wider than the entire
         # low-loss strip. Stop far-dispersed trajectories before the final
         # relay can refocus them onto an unrelated channel.
-        guard_gap_mm={480.0: 0.4, 1600.0: 0.16, 4800.0: 0.05}.get(dispersion)
+        guard_gap_mm={480.0: 0.4, 1600.0: 0.16, 4800.0: 0.05, 12000.0: 0.022}.get(dispersion)
         if slit_ev is None and not full_gap
         else None,
         keep=int(np.sum(a["groups"] == 4)),

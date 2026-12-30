@@ -1,0 +1,139 @@
+{
+  "focus": {
+    "common_hits": 376681,
+    "common_zero": 376681,
+    "zero_at_entrance": 379717,
+    "distinct_zero_entrance_energies_rounded_to_1uev": 1389,
+    "narrow": {
+      "hits": 379750,
+      "zero_hits": 379717,
+      "zero_transmission": 1.0,
+      "detected_pA": 731.8923243430488,
+      "strip_edge_channels_ev": [
+        -2.910336907944324,
+        2.9255805809165074
+      ],
+      "local_mev_per_channel": 2.924735813540457,
+      "local_psf_fwhm_mev": 7.368319901050141,
+      "native_fwhm_ev": 0.25255127175345676,
+      "half_height_islands": 3,
+      "outer_half_height_channel_span_ev": 0.2808076925177584,
+      "common_zero_interquartile_span_ev": 0.37150031520510685,
+      "native_fwtm_ev": 0.8466731710423594,
+      "peak_ev": 0.31738779798361455,
+      "common_zero_pixel_error_mev_p50_p95_p99": [
+        5.470162978818804,
+        51.644962303816015,
+        97.64324451123218
+      ]
+    },
+    "high": {
+      "hits": 376681,
+      "zero_hits": 376681,
+      "zero_transmission": 0.9920045718258598,
+      "detected_pA": 725.2826906733494,
+      "strip_edge_channels_ev": [
+        -1.1615111023184124,
+        1.1682681526338006
+      ],
+      "local_mev_per_channel": 1.166666553503823,
+      "local_psf_fwhm_mev": 2.939196198259596,
+      "native_fwhm_ev": 0.17731179172599548,
+      "half_height_islands": 12,
+      "outer_half_height_channel_span_ev": 0.34524480578443784,
+      "common_zero_interquartile_span_ev": 0.36772682180534844,
+      "native_fwtm_ev": 0.6414397854238059,
+      "peak_ev": 0.3342216267163404,
+      "common_zero_pixel_error_mev_p50_p95_p99": [
+        1.3649524890445575,
+        11.716044462962927,
+        21.43327747887518
+      ]
+    }
+  },
+  "blades": {
+    "trim_um": [
+      -0.06,
+      -0.03
+    ],
+    "before": 8851,
+    "after": 8862,
+    "retained": 8838,
+    "gained": 24,
+    "lost": 13,
+    "before_pA": 16.77573987103965,
+    "after_pA": 16.800017669585827,
+    "kinetic": {
+      "target_gained": 24,
+      "target_lost": 13,
+      "before": {
+        "purity": 1.0,
+        "transmission": 0.885985985985986,
+        "leakage": 0.0,
+        "target_at_slit": 9990,
+        "target_detected": 8851,
+        "other_detected": 0,
+        "weighted": {
+          "purity": 1.0,
+          "transmission": 0.8787431810106157,
+          "leakage": 0.0
+        }
+      },
+      "after": {
+        "purity": 1.0,
+        "transmission": 0.8870870870870871,
+        "leakage": 0.0,
+        "target_at_slit": 9990,
+        "target_detected": 8862,
+        "other_detected": 0,
+        "weighted": {
+          "purity": 1.0,
+          "transmission": 0.8800148954080971,
+          "leakage": 0.0
+        }
+      },
+      "delta_percentage_points": {
+        "purity": 0.0,
+        "weighted_purity": 0.0,
+        "transmission": 0.11011011011010652,
+        "weighted_transmission": 0.1271714397481416
+      }
+    },
+    "specimen": {
+      "target_gained": 22,
+      "target_lost": 11,
+      "before": {
+        "purity": 0.9868941362557903,
+        "transmission": 0.8647658647658648,
+        "leakage": 0.0002961601307189542,
+        "target_at_slit": 10101,
+        "target_detected": 8735,
+        "other_detected": 116,
+        "weighted": {
+          "purity": 0.9861918760742591,
+          "transmission": 0.8515237028837861,
+          "leakage": 0.00030668544218948626
+        }
+      },
+      "after": {
+        "purity": 0.9869104039720153,
+        "transmission": 0.8658548658548658,
+        "leakage": 0.0002961601307189542,
+        "target_at_slit": 10101,
+        "target_detected": 8746,
+        "other_detected": 116,
+        "weighted": {
+          "purity": 0.9876026715611892,
+          "transmission": 0.853975934343953,
+          "leakage": 0.00027574944527377195
+        }
+      },
+      "delta_percentage_points": {
+        "purity": 0.0016267716225093487,
+        "weighted_purity": 0.14107954869301276,
+        "transmission": 0.10890010890010071,
+        "weighted_transmission": 0.24522314601669315
+      }
+    }
+  }
+}

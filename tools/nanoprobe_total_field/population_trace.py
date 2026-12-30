@@ -60,7 +60,7 @@ def _gun(phase, weights, electric, magnetic, stops, exit_m, *, record):
 
 
 def prepare_population(profile, *, angular=False, seed=17, count=100000, gun_cache=None,
-                       record_gun=False, capture_display=False):
+                       record_gun=False, capture_display=False, cold_feg=False):
     """Launch once from the physical tip. Reuse exits only for downstream-only field changes."""
     sizes = _budgets(count) if angular else [count]
     display = {}
@@ -76,9 +76,10 @@ def prepare_population(profile, *, angular=False, seed=17, count=100000, gun_cac
             display["gun_trace"] = GunTrace(phase, electric, magnetic, stops, exit_m, GUN_STEP_SCALE, result[0])
         return result
 
+    source_options = dict(cold_feg=True) if cold_feg else {}
     mesh, table, exits, entering, rows, weights, parents, _ = prepare_launches(
-        profile, sizes, 1, seed, original_population=not angular, gun_trace=trace)
-    if angular:
+        profile, sizes, 1, seed, original_population=not angular, gun_trace=trace, **source_options)
+    if angular and not cold_feg:
         # Each independent net integrates the complete emitted current. Pool
         # with fractions n_i / N, never renormalise at an aperture.
         offset = 0
@@ -88,6 +89,9 @@ def prepare_population(profile, *, angular=False, seed=17, count=100000, gun_cac
     if not np.isclose(weights.sum(), profile["source_current_uA"], rtol=1e-12, atol=0):
         raise ValueError("Population current differs from the immutable tip current")
     mesh["population"] = dict(method="angular_quadrature" if angular else "paired_tip_archive", runs=rows)
+    if cold_feg:
+        from temsim.physics.cold_feg_sampling import sampling
+        mesh["population"] = sampling(count, seed)
     mesh.update(display)
     return mesh, table, exits, entering, weights, parents
 

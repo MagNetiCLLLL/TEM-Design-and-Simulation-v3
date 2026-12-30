@@ -221,7 +221,7 @@ def verify_inputs(profile, *, gun_step=0.5):
     return dict(mesh_id=MESH_ID, mesh_sha256=MESH_SHA256)
 
 
-def verify_normal_mesh(directory):
+def verify_normal_mesh(directory, *, cold_feg=False):
     """Recompute both unit maps and reconcile a Normal B beam with its installed mesh."""
     from . import normal_default
     from .illumination import compose_field
@@ -233,7 +233,9 @@ def verify_normal_mesh(directory):
     identity = verify_inputs(profile)
     directory = Path(directory)
     plan = load_profile(directory / "proposal.json")
-    report = normal_default.verify(directory, profile, dual_gap=True, emitted=plan["count"], seed=plan["seed"])
+    report = normal_default.verify(
+        directory, profile, dual_gap=True, emitted=plan["count"], seed=plan["seed"], cold_feg=cold_feg
+    )
     _check(report["column_interpolation"], COLUMN_INTERPOLATION, "applied column interpolation")
     _check(report["column_grid_nodes"], lock()["transport"]["column_planes"], "applied column")
     table = load_bore_table(profile, "column")

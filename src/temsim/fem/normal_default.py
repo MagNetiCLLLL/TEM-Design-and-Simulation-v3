@@ -215,10 +215,15 @@ def matches_b_projector(report, profile):
              and matches_relay(report, profile)) or matches_tem_b(report, profile))
 
 
-def launch_records(profile, *, emitted=COUNT, seed=SEED):
+def launch_records(profile, *, emitted=COUNT, seed=SEED, cold_feg=False):
     """Recreate source IDs and absolute ray weights without loading a previous transport."""
     from temsim.physics.fem_source_sampling import angular_budgets, angular_quadrature
     from .profiles import input_file, paired_tip_population
+
+    if cold_feg:
+        from temsim.physics.cold_feg_sampling import replay
+        _, amps, pairs, _ = replay(profile, emitted, seed)
+        return amps, pairs
 
     cap = load_profile(input_file(profile, "electrodes"))["request"]["cathode_geometry"]
     source = load_profile(input_file(profile, "source_profile"))
@@ -235,7 +240,7 @@ def launch_records(profile, *, emitted=COUNT, seed=SEED):
     return np.concatenate(weights), np.concatenate(parents)
 
 
-def verify(directory, profile, *, dual_gap=False, emitted=COUNT, seed=SEED):
+def verify(directory, profile, *, dual_gap=False, emitted=COUNT, seed=SEED, cold_feg=False):
     """Validate one trace against its own source, field, trajectories and measurements."""
     from temsim.physics.fem_source_sampling import angular_budgets, landing_metrics
     from .illumination import read_lenses
@@ -263,6 +268,10 @@ def verify(directory, profile, *, dual_gap=False, emitted=COUNT, seed=SEED):
     sampling = dict(method="angular_quadrature", runs=[
         dict(emitted=size, seed=seed+i) for i, size in enumerate(angular_budgets(emitted))
     ])
+    if cold_feg:
+        from temsim.physics import cold_feg_sampling
+        sampling = cold_feg_sampling.sampling(emitted, seed)
+    pair_count = (emitted if cold_feg else profile["source_count"])//2
     if (report.get("emitted") != emitted or report.get("source_sampling") != sampling
             or report.get("source_sha256") != profile["source_phase_current_sha256"]
             or report.get("solution_sha256") != profile["solution_sha256"]
@@ -280,14 +289,21 @@ def verify(directory, profile, *, dual_gap=False, emitted=COUNT, seed=SEED):
                 or ids.dtype.kind not in "iu" or ids.shape != (n,) or np.any(ids[1:] <= ids[:-1])
                 or np.any((ids < 0) | (ids >= emitted))
                 or parents.dtype.kind not in "iu" or parents.shape != (n,)
-                or np.any((parents < 0) | (parents >= profile["source_count"]//2))
+                or np.any((parents < 0) | (parents >= pair_count))
                 or end.shape != (n, 4) or not np.isfinite(end).all()
                 or weights.shape != (n,) or not np.isfinite(weights).all() or not (weights > 0).all()
                 or not np.isclose(weights.sum() * 1000, report["sample_nA"], atol=0, rtol=1e-12)
                 or not np.isclose(weights.sum() * 1e6, report["geometric_probe"]["sample_pA"],
                                   atol=0, rtol=1e-12)):
             raise ValueError("Invalid Normal specimen arrivals or absolute current")
-        launch_uA, pairs = launch_records(profile, emitted=emitted, seed=seed)
+        if cold_feg:
+            _, launch_uA, pairs, offset = cold_feg_sampling.replay(profile, emitted, seed)
+            if (energy.shape != ids.shape
+                    or not np.allclose(energy - cold_feg_sampling.gun_gain_ev(), offset[ids],
+                                       atol=1.e-5, rtol=0.)):
+                raise ValueError("Cold FEG object-plane energies do not match their emitted IDs")
+        else:
+            launch_uA, pairs = launch_records(profile, emitted=emitted, seed=seed)
         if (not np.array_equal(parents, pairs[ids])
                 or not np.allclose(weights, launch_uA[ids], rtol=1e-12, atol=0)
                 or not np.isclose(launch_uA.sum() * 1000, report["emitted_nA"], rtol=1e-12, atol=0)):

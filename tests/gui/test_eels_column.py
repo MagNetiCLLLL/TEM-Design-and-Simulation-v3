@@ -241,6 +241,51 @@ class ColumnViewTests(unittest.TestCase):
         self.assertFalse(ui.open_result(self.root, fresh=True))
         self.assertIn("does not match", ui.intro.text())
 
+    def test_young_source_is_opt_in_and_restricted_to_new_vacuum_launches(self):
+        ui = self.ui
+        self.assertTrue(ui.cold_feg.isHidden())
+        ui.specimen.setCurrentIndex(ui.specimen.findData("vacuum"))
+        self.assertFalse(ui.cold_feg.isHidden() or ui.cold_feg.isChecked())
+        ui.cold_feg.click()
+        self.assertIn("Young", ui.intro.text())
+        ui.start()
+        self.assertEqual(self.launch.call_args.args[1][4:], ["--vacuum", "--cold-feg"])
+        self.assertFalse(ui.cold_feg.isEnabled())
+        self.load.return_value = _vacuum_packet()
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIn("does not match", ui.intro.text())
+        self.assertIsNone(ui.output)
+        self.assertTrue(ui.cold_feg.isEnabled())
+        self.load.return_value[0]["column"]["source_sampling"] = dict(method="cold_feg_young_v1")
+        self.assertTrue(ui.open_result(self.root, fresh=True))
+        self.assertIn("Cold FEG · Young", ui.status.text())
+        ui.cold_feg.click()
+        self.assertIsNone(ui.output)
+        self.assertFalse(ui.open_result(self.root, fresh=True))
+        ui.set_inputs(column=self.root)
+        self.assertTrue(ui.cold_feg.isHidden())
+        self.assertEqual(ui.arguments(), ["--column", str(self.root)])
+        self.assertTrue(ui.open_result(self.root, fresh=True))
+        self.assertIn("Cold FEG · Young", ui.status.text())
+
+    def test_young_reference_restores_gun_model_and_preserves_mono_calibration(self):
+        ui = self.ui
+        self.load.return_value = _mono_packet()
+        self.load.return_value[0]["column"]["source_sampling"] = dict(method="cold_feg_young_v1")
+        self.assertTrue(ui.open_result(self.root))
+        self.assertTrue(ui.cold_feg.isChecked())
+        self.assertIn("Cold FEG · Young", ui.status.text())
+        self.assertIn("mono at object plane", ui.status.text())
+        self.assertEqual(ui.arguments(), ["--vacuum", "--mono", "--cold-feg"])
+        ui.specimen.setCurrentIndex(ui.specimen.findData("si_110"))
+        self.assertTrue(ui.cold_feg.isHidden())
+        self.assertEqual(ui.arguments(), [])
+        self.load.return_value = _vacuum_packet()
+        self.assertTrue(ui.open_result(self.root))
+        self.assertFalse(ui.cold_feg.isChecked())
+        self.assertNotIn("Young", ui.status.text())
+        self.assertEqual(ui.arguments(), ["--vacuum"])
+
     def test_mono_spectrum_labels_and_zoom_preserve_native_channels(self):
         report, arrays = _mono_packet()
         self.load.return_value = report, arrays

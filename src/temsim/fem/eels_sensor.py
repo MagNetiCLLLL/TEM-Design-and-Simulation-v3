@@ -20,12 +20,17 @@ _PSF = ((0.555, 2.245), (0.445, 10.0))  # integrated fractions and component FWH
 _FWHM = np.sqrt(8 * np.log(2))
 
 
-def _spread(x, y, n, height, fwhm):
+def _spread(x, y, n, height, fwhm, *, weights=None):
     """Integrate each subpixel impact over finite rectangles in pixel units.
 
     x is measured from the left edge of channel zero. y is about strip centre.
     Discard tails outside the readout. No periodic wrap or edge renormalization.
+    Optional current weights are only for a separate expected-current profile.
     """
+    if weights is not None:
+        weights = np.asarray(weights, dtype=float)
+        if weights.shape != x.shape or not np.isfinite(weights).all() or np.any(weights < 0.):
+            raise ValueError("Expected one finite nonnegative current per detector impact")
     result = np.zeros(n)
     for fraction, width in _PSF:
         sigma = width * fwhm / (_FWHM * PSF_FWHM_PX)
@@ -35,6 +40,8 @@ def _spread(x, y, n, height, fwhm):
         for start in range(0, len(x), batch):
             a, b = x[start : start + batch], y[start : start + batch]
             fy = ndtr((0.5 * height - b) / sigma) - ndtr((-0.5 * height - b) / sigma)
+            if weights is not None:
+                fy *= weights[start : start + batch]
             indices = np.floor(a).astype(int)[:, None] + offsets
             distances = indices - a[:, None]
             fx = ndtr((distances + 1) / sigma) - ndtr(distances / sigma)

@@ -313,6 +313,14 @@ class EELSColumnDialog(QDialog):
         status_row.addWidget(self.seed_controls)
         seeds = QHBoxLayout(self.seed_controls)
         seeds.setContentsMargins(0, 0, 0, 0)
+        self.cold_feg = QCheckBox("Cold FEG · Young")
+        self.cold_feg.setToolTip(
+            "Sample the Young total-energy distribution at the gun.\n"
+            "For a mono calibration the energy is reset only at the empty object plane.\n"
+            "Leave unchecked to use the original angular quadrature."
+        )
+        self.cold_feg.toggled.connect(self._clear)
+        seeds.addWidget(self.cold_feg)
         self.source_seed = WheelSafeSpinBox()
         self.scattering_seed = WheelSafeSpinBox()
         for box, label, default in (
@@ -388,7 +396,7 @@ class EELSColumnDialog(QDialog):
             self.field_button.toolTip() + "\nOnly fields solved on the fixed 3D mesh can be reused."
         )
         self.column_button.setToolTip(
-            self.column_button.toolTip() + "\nThe selected column supplies the specimen, launch count and seeds. "
+            self.column_button.toolTip() + "\nThe selected column supplies the source, specimen, launch count and seeds. "
             "Clear reuse to edit the sampling settings."
         )
         self.reset.setEnabled(bool(self.column or self.field))
@@ -470,6 +478,8 @@ class EELSColumnDialog(QDialog):
                 args.append("--vacuum")
                 if self._mono():
                     args.append("--mono")
+                if self.cold_feg.isChecked():
+                    args.append("--cold-feg")
             elif self.scattering_seed.value() != _SCATTER_SEED:
                 args.extend(["--seed", str(self.scattering_seed.value())])
         if self.dispersion.currentData() != 240.0:
@@ -505,6 +515,8 @@ class EELSColumnDialog(QDialog):
         self.trim_reset.setText("Restore preset trims" if self._stable() else "Reset trims")
         self.trim_reset.setEnabled(self._trims() != self._default_trims())
         vacuum = self._vacuum()
+        self.cold_feg.setVisible(vacuum)
+        self.cold_feg.setEnabled(vacuum)
         # An explicitly reused column owns its specimen identity.
         silicon = self.column is None and not vacuum
         self.dispersion.setItemText(
@@ -555,12 +567,14 @@ class EELSColumnDialog(QDialog):
         elif vacuum:
             if self._mono():
                 sample = (
-                    "Vacuum calibration · The gun and illumination run with their original energy spread.\n"
+                    "Vacuum calibration · The gun and illumination use the selected energy spread.\n"
                     "Each electron takes the projector reference energy at the empty object plane. "
                     "Its position, direction and current weight are unchanged."
                 )
             else:
                 sample = "Vacuum test · No specimen scattering. The beam retains its source energy spread."
+            if self.cold_feg.isChecked():
+                sample += "\nCold FEG · Young total-energy distribution at the gun."
             if self.dispersion.currentData() != self.high_gain and not self.slit.isChecked():
                 guide += f"Use {self.high_gain:g} µm/eV · retuned zero loss for the highest dispersion.\n"
         else:
@@ -574,6 +588,8 @@ class EELSColumnDialog(QDialog):
         )
 
     def open_result(self, directory, *, fresh=False):
+        from temsim.physics.cold_feg_sampling import METHOD as young_method
+
         if self.destination is not None:
             raise RuntimeError("A trace is active")
         self._clear()
@@ -587,6 +603,12 @@ class EELSColumnDialog(QDialog):
             column = report["column"]
             vacuum = is_vacuum(column)
             mono = is_mono(column)
+            sampling = column.get("source_sampling", {})
+            if not isinstance(sampling, dict):
+                raise ValueError("Invalid source sampling record.")
+            cold_feg = sampling.get("method") == young_method
+            if cold_feg and not vacuum:
+                raise ValueError("The Young source requires a vacuum column.")
             if mono and column["specimen"]["mono_ev"] != column["reference_ev"]:
                 raise ValueError("Mono calibration energy differs from the projector reference.")
             source_seed = column.get("illumination_seed")
@@ -626,6 +648,7 @@ class EELSColumnDialog(QDialog):
                             or source_seed != self.source_seed.value()
                             or vacuum != self._vacuum()
                             or mono != self._mono()
+                            or cold_feg != (self._vacuum() and self.cold_feg.isChecked())
                             or (not vacuum and scattering_seed != self.scattering_seed.value())
                         )
                     )
@@ -664,9 +687,10 @@ class EELSColumnDialog(QDialog):
             self.metrics.setText(text + "   ·   " + sensor_note)
             if not fresh:
                 self.set_inputs()
-                with QSignalBlocker(self.specimen):
+                with QSignalBlocker(self.specimen), QSignalBlocker(self.cold_feg):
                     medium = "mono" if mono else "vacuum" if vacuum else "si_110"
                     self.specimen.setCurrentIndex(self.specimen.findData(medium))
+                    self.cold_feg.setChecked(cold_feg)
                 self.manual_band = None
                 self._set_band(slit is not None, report["centre_ev"], slit or 1.0, (left, right))
                 with QSignalBlocker(self.source_seed), QSignalBlocker(self.scattering_seed):
@@ -705,6 +729,8 @@ class EELSColumnDialog(QDialog):
         self.status.setStyleSheet("color: #67e8f9;")
         mode = "Completed trace" if fresh else "Opened reference"
         reused = ["Vacuum · mono at object plane" if mono else "Vacuum" if vacuum else "Si [110]"]
+        if cold_feg:
+            reused.append(self.cold_feg.text())
         if fixed_column(column):
             reused.append("Fixed column mesh")
         elif is_fixed(field):

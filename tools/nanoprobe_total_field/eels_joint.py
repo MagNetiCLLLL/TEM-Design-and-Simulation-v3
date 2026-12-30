@@ -24,6 +24,7 @@ def main():
         "--emitted", type=int, choices=(100000, 131072, 200000, 400000, 524288, 1048576), default=100000
     )
     p.add_argument("--source-seed", type=int, help="Gun Sobol scramble for a new trace")
+    p.add_argument("--cold-feg", action="store_true", help="With --vacuum, launch fresh Cold FEG samples")
     medium = p.add_mutually_exclusive_group()
     medium.add_argument("--seed", type=int, help="Si scattering seed for a new trace")
     medium.add_argument("--vacuum", action="store_true", help="Pass the empty object plane unchanged")
@@ -56,6 +57,8 @@ def main():
     args = p.parse_args()
     if args.mono and not args.vacuum:
         p.error("--mono requires --vacuum")
+    if args.cold_feg and not args.vacuum:
+        p.error("--cold-feg requires --vacuum")
     if args.stable_focus and (
         args.experimental_mesh
         or args.no_sext
@@ -114,6 +117,8 @@ def main():
         options = {k: v for k, v in (("source_seed", args.source_seed), ("seed", args.seed)) if v is not None}
         if args.mono:
             options["mono"] = True
+        if args.cold_feg:
+            options["cold_feg"] = True
         run_column(col, emitted=args.emitted, vacuum=args.vacuum, **options)
     field = args.field
     if field is None:

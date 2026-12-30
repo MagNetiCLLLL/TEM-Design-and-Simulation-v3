@@ -22,7 +22,8 @@ from temsim.physics.fem_source_sampling import (
 from temsim.physics.joint_fem_column import POLAR_INTERPOLATION, propagate
 
 
-def prepare_launches(profile, budgets, repeats, seed, trial=None, *, original_population=False, gun_trace=None):
+def prepare_launches(profile, budgets, repeats, seed, trial=None, *, original_population=False, gun_trace=None,
+                     cold_feg=False):
     """Resolve verified fields and build the tracked grid for either source quadrature."""
     from temsim.gun_module_length import installed_gun_exit_mm
 
@@ -48,7 +49,10 @@ def prepare_launches(profile, budgets, repeats, seed, trial=None, *, original_po
     if trial is not None:
         from temsim.fem.relay import trial_table
         table = trial_table(profile, table, trial)
-    if original_population:
+    if cold_feg:
+        if original_population or repeats != 1:
+            raise ValueError("Specify a single cold FEG emission budget")
+    elif original_population:
         if list(budgets) != [len(phase)] or repeats != 1:
             raise ValueError("The paired archive must be transported once in full")
         launches, weights, parents, bands = phase, current, np.arange(len(current)) // 2, None
@@ -61,11 +65,15 @@ def prepare_launches(profile, budgets, repeats, seed, trial=None, *, original_po
                 samples.append(angular_quadrature(phase, current, cap["apex_radius_nm"], n, scramble))
                 rows.append(dict(emitted=n, seed=scramble))
         launches, weights, parents, bands = map(np.concatenate, zip(*samples))
-    print(f"Tracing {len(launches)} launches from the tip", flush=True)
     with np.load(input_file(profile, "electric_fem")) as electric:
         if str(electric["sha"]) != electric_sha:
             raise ValueError("Electrostatic solution mismatch")
         ef, bf, stops = gun_inputs(source, electric, load_bore_table(profile, "gun"))
+        if cold_feg:
+            from temsim.physics.cold_feg_sampling import draw, sampling
+            launches, weights, parents, _ = draw(phase, current, ef, sum(budgets), seed)
+            rows, bands = sampling(sum(budgets), seed)["runs"], None
+        print(f"Tracing {len(launches)} launches from the tip", flush=True)
         if gun_trace is None:
             event, exits, _ = transport(launches, ef, bf, stops, np.empty(0), 0, .5, gun_exit_m=exit_m)
             gun_report = None

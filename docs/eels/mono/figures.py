@@ -6,8 +6,10 @@ from pathlib import Path
 
 import numpy as np
 
+from temsim.physics.cold_feg_sampling import METHOD
 
-def comparison(source, dest):
+
+def comparison(source, dest, *, spread_title="Original gun energy spread"):
     import matplotlib as mpl
     mpl.use("Agg")
     import matplotlib.pyplot as plt
@@ -26,7 +28,7 @@ def comparison(source, dest):
         fig.text(.045, .842, f"Normal B    /    {result['launch_count']:,} gun launches    /    "
                  f"{result['input_count']:,} object-plane rays    /    13,280 µm/eV    /    22 µm guard", color=grey)
         for ax, name, title, colour, unit, factor in zip(
-            axs, ["mono", "spread"], ["Monoenergetic at the object plane", "Original gun energy spread"],
+            axs, ["mono", "spread"], ["Monoenergetic at the object plane", spread_title],
             [cyan, orange], ["meV", "eV"], [1e3, 1],
         ):
             values = data[name + "_readout_e"]
@@ -75,7 +77,9 @@ def screenshots(runs, dest):
         if not ui.grab().save(str(dest / (name + ".png"))):
             raise OSError(name)
 
-    for mode in ("mono", "spread"):
+    for mode in ("mono", "spread", "mid", "wide"):
+        if mode in ("mid", "wide") and not (runs / mode).is_dir():
+            continue
         ui = EELSColumnDialog()
         ui.setAttribute(Qt.WA_DontShowOnScreen)
         ui.resize(1920, 1080)
@@ -88,6 +92,7 @@ def screenshots(runs, dest):
         mono = mode == "mono"
         if (
             ("--mono" in ui.arguments()) != mono or "--vacuum" not in ui.arguments()
+            or ("--cold-feg" in ui.arguments()) != (report["column"]["source_sampling"]["method"] == METHOD)
             or ui.emitted.currentData() != report["column"]["emitted"]
             or ui.dispersion.currentData() != report["target_um_ev"]
             or ui.rays.extent <= report["column"]["entrance_z_mm"]
@@ -119,5 +124,9 @@ if __name__ == "__main__":
     p.add_argument("output", type=Path)
     opts = p.parse_args()
     opts.output.mkdir(exist_ok=True, parents=True)
-    comparison(opts.measurements, opts.output)
+    info = json.loads((opts.runs / "spread/result.json").read_text(encoding="utf8"))
+    if info["column"]["source_sampling"]["method"] == METHOD:
+        comparison(opts.measurements, opts.output, spread_title="Cold FEG   /   Young energy distribution")
+    else:
+        comparison(opts.measurements, opts.output)
     screenshots(opts.runs, opts.output)

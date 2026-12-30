@@ -242,6 +242,12 @@ def load_result(folder):
         raise ValueError("EELS exposure does not match the specimen setting")
     if vacuum:
         eels_vacuum.verify(column, a)
+    if "cold_feg_inputs_sha256" in a or (column.get("source_sampling") or {}).get("method") not in (
+        None, "angular_quadrature"
+    ):
+        from tools.nanoprobe_total_field.eels_column import verify_source
+
+        verify_source(column, a)
     if column.get("schema") == "normal-b-eels-column-v2":
         from . import eels_mesh, projector_mesh
 

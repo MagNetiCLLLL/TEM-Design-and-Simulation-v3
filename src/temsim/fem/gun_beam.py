@@ -52,6 +52,16 @@ class GunTrace:
         # At the final clipped step rounding can put the last observation
         # beyond the exact contact. The transported state is authoritative.
         paths[:keep, -1] = ends[:keep, :2]
+        # For the cold field boundary the classical trajectory starts on
+        # a matching shell outside the surface. If z=0 precedes that shell,
+        # plot the actual radial emission site as the tip marker only.
+        positive = self.phase[source, 2] > 0
+        if positive.any():
+            from temsim.physics.cold_feg_sampling import MATCH_NM, R_NM
+            xyz = self.phase[source[positive], :3]*1.e9 + [0., 0., R_NM]
+            if not np.allclose(np.linalg.norm(xyz, axis=1), R_NM+MATCH_NM, rtol=0, atol=1e-9):
+                raise ValueError("Unrecognized positive-z emission boundary")
+            paths[positive, 0] = xyz[:, :2]*1.e-9*(R_NM/(R_NM+MATCH_NM))
         if not np.isfinite(paths[:keep]).all() or np.isfinite(paths[keep:, -1]).any():
             raise ValueError("Gun display paths have an inconsistent exit plane")
         return dict(gun_z_mm=z*1000., gun_xy_mm=paths*1000.,

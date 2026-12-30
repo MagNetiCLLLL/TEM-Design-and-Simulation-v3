@@ -6,6 +6,7 @@ import argparse
 from pathlib import Path
 
 from temsim.fem.resources import limit_worker
+from temsim.fem.eels_stable import HIGH_GAIN
 
 
 def main():
@@ -19,10 +20,18 @@ def main():
     )
     p.add_argument("--scale", type=int, choices=(1, 2), default=2, help="Axial mesh refinement")
     p.add_argument("--section-scale", type=float, default=2.0, help="Independent transverse remesh (1 to 3)")
-    source.add_argument("--emitted", type=int, choices=(100000, 200000, 400000, 524288), default=100000)
-    p.add_argument(
-        "--dispersion", type=float, choices=(65.0, 240.0, 480.0, 1600.0, 4800.0, 12000.0), default=240.0
+    source.add_argument(
+        "--emitted", type=int, choices=(100000, 131072, 200000, 400000, 524288, 1048576), default=100000
     )
+    p.add_argument("--source-seed", type=int, help="Gun Sobol scramble for a new trace")
+    p.add_argument("--seed", type=int, help="Si scattering seed for a new trace")
+    p.add_argument(
+        "--dispersion",
+        type=float,
+        choices=sorted({65, 240, 480, 1600, 4800, 12000, HIGH_GAIN}),
+        default=240.0,
+    )
+    p.add_argument("--stable-focus", action="store_true", help="Matched Si band or native zero-loss optics")
     p.add_argument(
         "--standard-focus", action="store_true", help="480 µm/eV control at the previous blade inclination"
     )
@@ -42,6 +51,22 @@ def main():
         "--no-sext", action="store_true", help="Reference with third-harmonic winding currents disabled"
     )
     args = p.parse_args()
+    if args.stable_focus and (
+        args.experimental_mesh
+        or args.no_sext
+        or args.paired
+        or args.standard_focus
+        or args.step != 0.5
+        or args.dispersion not in (480, HIGH_GAIN)
+        or (args.slit_ev is not None and (args.dispersion, args.centre_ev, args.slit_ev) != (480, 16.7, 3.2))
+    ):
+        p.error(
+            f"--stable-focus requires corrected 480 or {HIGH_GAIN} µm/eV on the operating mesh at 0.5 mm. Selection is 16.7 ± 1.6 eV at 480 only."
+        )
+    if not args.stable_focus and args.dispersion not in (65, 240, 480, 1600, 4800, 12000):
+        p.error(f"{HIGH_GAIN} µm/eV requires --stable-focus")
+    if args.column is not None and (args.source_seed is not None or args.seed is not None):
+        p.error("A reused column already fixes the source and Si seeds")
     if args.dispersion == 12000 and (args.experimental_mesh or args.no_sext or args.step != 0.5):
         p.error("12000 µm/eV requires the installed corrected optics, fixed mesh and 0.5 mm tracking step")
     if args.blade_trim_um is not None and (
@@ -81,7 +106,8 @@ def main():
         from tools.nanoprobe_total_field.eels_column import run_column
 
         col = dest.with_name(dest.name + "-column")
-        run_column(col, emitted=args.emitted)
+        options = {k: v for k, v in (("source_seed", args.source_seed), ("seed", args.seed)) if v is not None}
+        run_column(col, emitted=args.emitted, **options)
     field = args.field
     if field is None:
         field = dest.with_name(dest.name + "-volume.npz")
@@ -101,6 +127,7 @@ def main():
         full_gap=args.full_gap,
         paired=args.paired,
         standard_focus=args.standard_focus,
+        stable_focus=args.stable_focus,
         experimental_mesh=args.experimental_mesh,
     )
     r, _ = eels_joint.load_result(dest)

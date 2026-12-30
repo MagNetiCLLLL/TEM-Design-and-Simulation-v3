@@ -9,11 +9,13 @@ import json
 import numpy as np
 
 from .eels import acquire, channels, save_result
+from .eels_archive import open_electrons
 from .eels_magnets import inputs_sha256
 from .eels_sensor import sensor, verify_sensor, _selection
 from .eels_trace3d import JointFilter
 from .eels_transport import EVENTS
 from .eels_volume import DRIVES, LEGACY, VERSION, read
+from . import eels_stable
 
 
 SCHEMA = "si110-joint-eels-v1"
@@ -45,7 +47,7 @@ def _read(folder, stem):
     path = Path(folder) / stem
     meta = json.loads(path.with_suffix(".json").read_text(encoding="utf8"))
     file = path.with_name("electrons.npz")
-    with file.open("rb") as f:
+    with open_electrons(file) as f:
         if hashlib.file_digest(f, "sha256").hexdigest() != meta["sha256"]:
             raise ValueError("EELS data have changed since the exposure")
         f.seek(0)
@@ -85,7 +87,18 @@ def _join(column, a, beam, rays):
     rays.update(a)
 
 
-def _measurements(report, a):
+def half_span(axis, readout, valid, peak):
+    """Distance between outermost half-height channels, including all islands."""
+    if peak is None:
+        return None
+    top = float(readout[np.argmin(abs(axis - peak))])
+    above = np.flatnonzero(valid & (readout >= top * 0.5))
+    if top <= 0 or len(above) < 2:
+        return None
+    return float(axis[above[-1]] - axis[above[0]])
+
+
+def _measurements(report, a, *, include_span=True):
     hits = a["pixel"] >= 0
     true = report["column"]["reference_ev"] - a["energy_ev"]
     weighted = a["current_uA"]
@@ -100,6 +113,8 @@ def _measurements(report, a):
             a["loss_ev"], hits, np.isfinite(a["slit_x_mm"]), report["centre_ev"], report["slit_ev"], weighted
         )
     axis = a["loss_axis_ev"]
+    if include_span:
+        out["half_span_ev"] = half_span(axis, a["readout_e"], a["calibrated"], report["sensor"]["peak_ev"])
     region = (axis >= 12.0) & (axis <= 22.0) & a["calibrated"]
     if region.any() and a["counts"][region].sum():
         ids = np.flatnonzero(region)
@@ -130,8 +145,19 @@ def expose(
     paired=False,
     experimental_mesh=False,
     standard_focus=False,
+    stable_focus=False,
     blade_trim_um=None,
 ):
+    if stable_focus and (
+        experimental_mesh
+        or standard_focus
+        or paired
+        or not corrected
+        or step != 0.5
+        or dispersion not in (480, eels_stable.HIGH_GAIN)
+        or (slit_ev is not None and (dispersion, centre_ev, slit_ev) != (480, 16.7, 3.2))
+    ):
+        raise ValueError("Use matched fixed-mesh surveys or the 480 µm/eV Si band at 16.7 ± 1.6 eV")
     if dispersion == 12000 and experimental_mesh:
         raise ValueError("The 12000 µm/eV profile requires the fixed operating mesh")
     if standard_focus and (dispersion != 480 or not corrected or paired):
@@ -140,6 +166,8 @@ def expose(
         raise ValueError("Paired excitation requires corrected 480 or 1600 µm/eV optics")
     if full_gap and slit_ev is not None:
         raise ValueError("Full-gap control is incompatible with a selected band")
+    if stable_focus and slit_ev is not None and blade_trim_um is None:
+        blade_trim_um = eels_stable.BAND_TRIM_UM
     column, a = column_data(column_folder)
     meta, data = read(field_file, require_fixed=not experimental_mesh)
     if slit_ev is not None and dispersion >= 1600.0 and centre_ev - slit_ev / 2 > 14720 / dispersion:
@@ -155,7 +183,11 @@ def expose(
         corrected=corrected,
         drives=drives,
         standard_focus=standard_focus,
+        stable_focus=stable_focus,
     )
+    guard = {480.0: 0.4, 1600.0: 0.16, 4800.0: 0.05, 12000.0: 0.022}.get(dispersion)
+    if stable_focus and dispersion == eels_stable.HIGH_GAIN:
+        guard = eels_stable.GUARD_UM / 1000
     print(f"Propagating {len(a['entrance']):,} unique projector survivors", flush=True)
     r, rays = acquire(
         beam,
@@ -167,9 +199,7 @@ def expose(
         # At 5 um/eV, +/-200 um covers +/-40 eV, wider than the entire
         # low-loss strip. Stop far-dispersed trajectories before the final
         # relay can refocus them onto an unrelated channel.
-        guard_gap_mm={480.0: 0.4, 1600.0: 0.16, 4800.0: 0.05, 12000.0: 0.022}.get(dispersion)
-        if slit_ev is None and not full_gap
-        else None,
+        guard_gap_mm=guard if slit_ev is None and not full_gap else None,
         keep=int(np.sum(a["groups"] == 4)),
     )
     _join(column, a, beam, rays)
@@ -177,6 +207,8 @@ def expose(
         r["paired"] = True
     if standard_focus:
         r["standard_focus"] = True
+    if stable_focus:
+        r["stable_focus"] = True
     r.update(
         schema=SCHEMA,
         column=column,
@@ -187,6 +219,8 @@ def expose(
         r, rays, loss_ev=column["reference_ev"] - rays["energy_ev"], weights=rays["current_uA"]
     )
     rays.update(extra)
+    if stable_focus and r["sensor"]["uncalibrated_hits"]:
+        raise ValueError("Matched EELS measurement contains hits outside the calibrated interval")
     r["measurement"] = _measurements(r, rays)
     save_result(folder, r, rays)
     return r
@@ -238,7 +272,7 @@ def load_result(folder):
         or counts.sum() != r["detected"]
         or present.sum() != r["at_slit"]
         or present.sum() - events["slit"] != r["passed_slit"]
-        or _measurements(r, a) != r["measurement"]
+        or _measurements(r, a, include_span="half_span_ev" in r["measurement"]) != r["measurement"]
     ):
         raise ValueError("The EELS readout disagrees with electron histories")
     verify_sensor(r, a, loss_ev=column["reference_ev"] - a["energy_ev"], weights=a["current_uA"])

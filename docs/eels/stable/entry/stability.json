@@ -1,0 +1,700 @@
+{
+  "schema": "si110-native-stability-v1",
+  "source_seed": 39017,
+  "scattering_seed": 92017,
+  "launched": 1048576,
+  "energy_shift_at": "spectrometer entrance",
+  "spacing_ev": 0.5,
+  "half_window_ev": 0.005,
+  "assignment_seed": 512945,
+  "zero_at_specimen": 759699,
+  "shifted": 379848,
+  "shifted_projector_survivors": 379848,
+  "settings": {
+    "reference": {
+      "exposure": "9ff0396d8364b8ab038f126205b3737771c3e10017856b03d2f1d87d557a87ee",
+      "cases": [
+        {
+          "fold": 0,
+          "total": 253303,
+          "shifted": 126651,
+          "blank": {
+            "lines_ev": [
+              0.31793957116785143,
+              0.8179395711678514
+            ],
+            "channels": [
+              1296
+            ],
+            "separation_px": null,
+            "valley_ratios": [],
+            "resolved": false,
+            "median_ratio": null,
+            "spacing_ev": null,
+            "sustained": false,
+            "hits": 251230,
+            "read_noise_seed": 6740,
+            "dominant": {
+              "lines_ev": [
+                0.31793957116785143,
+                0.8179395711678514
+              ],
+              "channels": [
+                1296
+              ],
+              "separation_px": null,
+              "valley_ratios": [],
+              "resolved": false,
+              "median_ratio": null,
+              "spacing_ev": null,
+              "sustained": false
+            },
+            "uncalibrated": 0
+          },
+          "doublet": {
+            "lines_ev": [
+              0.31793957116785143,
+              0.8179395711678514
+            ],
+            "channels": [
+              1310,
+              1732
+            ],
+            "separation_px": 422,
+            "valley_ratios": [
+              0.16289298038541314
+            ],
+            "resolved": true,
+            "median_ratio": 0.20462690905588535,
+            "spacing_ev": 0.4846675605128265,
+            "sustained": false,
+            "maxima_ev": [
+              0.3342216267163404,
+              0.8188891872291669
+            ],
+            "bottom_ev": 0.4282427223464025,
+            "neighborhood_channels": [
+              1387,
+              1388,
+              1389,
+              1390,
+              1391,
+              1392,
+              1393,
+              1394,
+              1395
+            ],
+            "complete_window": true,
+            "hits": 252290,
+            "read_noise_seed": 6840,
+            "dominant": {
+              "lines_ev": [
+                0.31793957116785143,
+                0.8179395711678514
+              ],
+              "channels": [
+                1310,
+                1732
+              ],
+              "separation_px": 422,
+              "valley_ratios": [
+                0.16289298038541314
+              ],
+              "resolved": true,
+              "median_ratio": 0.20462690905588535,
+              "spacing_ev": 0.4846675605128265,
+              "sustained": false,
+              "maxima_ev": [
+                0.3342216267163404,
+                0.8188891872291669
+              ],
+              "bottom_ev": 0.4282427223464025,
+              "neighborhood_channels": [
+                1387,
+                1388,
+                1389,
+                1390,
+                1391,
+                1392,
+                1393,
+                1394,
+                1395
+              ],
+              "complete_window": true
+            },
+            "uncalibrated": 0
+          },
+          "pass": false
+        },
+        {
+          "fold": 1,
+          "total": 253219,
+          "shifted": 126609,
+          "blank": {
+            "lines_ev": [
+              0.31793957116785143,
+              0.8179395711678514
+            ],
+            "channels": [
+              1310
+            ],
+            "separation_px": null,
+            "valley_ratios": [],
+            "resolved": false,
+            "median_ratio": null,
+            "spacing_ev": null,
+            "sustained": false,
+            "hits": 251160,
+            "read_noise_seed": 6741,
+            "dominant": {
+              "lines_ev": [
+                0.31793957116785143,
+                0.8179395711678514
+              ],
+              "channels": [
+                1310
+              ],
+              "separation_px": null,
+              "valley_ratios": [],
+              "resolved": false,
+              "median_ratio": null,
+              "spacing_ev": null,
+              "sustained": false
+            },
+            "uncalibrated": 0
+          },
+          "doublet": {
+            "lines_ev": [
+              0.31793957116785143,
+              0.8179395711678514
+            ],
+            "channels": [
+              1310,
+              1746
+            ],
+            "separation_px": 436,
+            "valley_ratios": [
+              0.1699809462804045
+            ],
+            "resolved": true,
+            "median_ratio": 0.22589435165365032,
+            "spacing_ev": 0.5004725707976132,
+            "sustained": false,
+            "maxima_ev": [
+              0.3342216267163404,
+              0.8346941975139536
+            ],
+            "bottom_ev": 0.4941858928198501,
+            "neighborhood_channels": [
+              1444,
+              1445,
+              1446,
+              1447,
+              1448,
+              1449,
+              1450,
+              1451,
+              1452
+            ],
+            "complete_window": true,
+            "hits": 252148,
+            "read_noise_seed": 6841,
+            "dominant": {
+              "lines_ev": [
+                0.31793957116785143,
+                0.8179395711678514
+              ],
+              "channels": [
+                1310,
+                1746
+              ],
+              "separation_px": 436,
+              "valley_ratios": [
+                0.1699809462804045
+              ],
+              "resolved": true,
+              "median_ratio": 0.22589435165365032,
+              "spacing_ev": 0.5004725707976132,
+              "sustained": false,
+              "maxima_ev": [
+                0.3342216267163404,
+                0.8346941975139536
+              ],
+              "bottom_ev": 0.4941858928198501,
+              "neighborhood_channels": [
+                1444,
+                1445,
+                1446,
+                1447,
+                1448,
+                1449,
+                1450,
+                1451,
+                1452
+              ],
+              "complete_window": true
+            },
+            "uncalibrated": 0
+          },
+          "pass": false
+        },
+        {
+          "fold": 2,
+          "total": 253177,
+          "shifted": 126588,
+          "blank": {
+            "lines_ev": [
+              0.31793957116785143,
+              0.8179395711678514
+            ],
+            "channels": [
+              1296
+            ],
+            "separation_px": null,
+            "valley_ratios": [],
+            "resolved": false,
+            "median_ratio": null,
+            "spacing_ev": null,
+            "sustained": false,
+            "hits": 251211,
+            "read_noise_seed": 6742,
+            "dominant": {
+              "lines_ev": [
+                0.31793957116785143,
+                0.8179395711678514
+              ],
+              "channels": [
+                1296
+              ],
+              "separation_px": null,
+              "valley_ratios": [],
+              "resolved": false,
+              "median_ratio": null,
+              "spacing_ev": null,
+              "sustained": false
+            },
+            "uncalibrated": 0
+          },
+          "doublet": {
+            "lines_ev": [
+              0.31793957116785143,
+              0.8179395711678514
+            ],
+            "channels": [
+              1310,
+              1732
+            ],
+            "separation_px": 422,
+            "valley_ratios": [
+              0.15982518662369008
+            ],
+            "resolved": true,
+            "median_ratio": 0.21408261104545137,
+            "spacing_ev": 0.4846675605128265,
+            "sustained": false,
+            "maxima_ev": [
+              0.3342216267163404,
+              0.8188891872291669
+            ],
+            "bottom_ev": 0.4941858928198501,
+            "neighborhood_channels": [
+              1444,
+              1445,
+              1446,
+              1447,
+              1448,
+              1449,
+              1450,
+              1451,
+              1452
+            ],
+            "complete_window": true,
+            "hits": 252175,
+            "read_noise_seed": 6842,
+            "dominant": {
+              "lines_ev": [
+                0.31793957116785143,
+                0.8179395711678514
+              ],
+              "channels": [
+                1310,
+                1732
+              ],
+              "separation_px": 422,
+              "valley_ratios": [
+                0.15982518662369008
+              ],
+              "resolved": true,
+              "median_ratio": 0.21408261104545137,
+              "spacing_ev": 0.4846675605128265,
+              "sustained": false,
+              "maxima_ev": [
+                0.3342216267163404,
+                0.8188891872291669
+              ],
+              "bottom_ev": 0.4941858928198501,
+              "neighborhood_channels": [
+                1444,
+                1445,
+                1446,
+                1447,
+                1448,
+                1449,
+                1450,
+                1451,
+                1452
+              ],
+              "complete_window": true
+            },
+            "uncalibrated": 0
+          },
+          "pass": false
+        }
+      ],
+      "stable": false
+    },
+    "high": {
+      "exposure": "d2aaab069655811067ec5bf3c72befe27462d770346d58e9b64ca1260f720c48",
+      "cases": [
+        {
+          "fold": 0,
+          "total": 253303,
+          "shifted": 126651,
+          "blank": {
+            "lines_ev": [
+              0.32589036527689696,
+              0.825890365276897
+            ],
+            "channels": [
+              1476
+            ],
+            "separation_px": null,
+            "valley_ratios": [],
+            "resolved": false,
+            "median_ratio": null,
+            "spacing_ev": null,
+            "sustained": false,
+            "hits": 252025,
+            "read_noise_seed": 6740,
+            "dominant": {
+              "lines_ev": [
+                0.32589036527689696,
+                0.825890365276897
+              ],
+              "channels": [
+                1476
+              ],
+              "separation_px": null,
+              "valley_ratios": [],
+              "resolved": false,
+              "median_ratio": null,
+              "spacing_ev": null,
+              "sustained": false
+            },
+            "uncalibrated": 0
+          },
+          "doublet": {
+            "lines_ev": [
+              0.32589036527689696,
+              0.825890365276897
+            ],
+            "channels": [
+              1472,
+              1966
+            ],
+            "separation_px": 494,
+            "valley_ratios": [
+              0.1510039412954737
+            ],
+            "resolved": true,
+            "median_ratio": 0.17175262388129803,
+            "spacing_ev": 0.5042414964088121,
+            "sustained": true,
+            "maxima_ev": [
+              0.32172055484973916,
+              0.8259620512585513
+            ],
+            "bottom_ev": 0.4277008569808738,
+            "neighborhood_channels": [
+              1570,
+              1571,
+              1572,
+              1573,
+              1574,
+              1575,
+              1576,
+              1577,
+              1578
+            ],
+            "complete_window": true,
+            "hits": 252680,
+            "read_noise_seed": 6840,
+            "dominant": {
+              "lines_ev": [
+                0.32589036527689696,
+                0.825890365276897
+              ],
+              "channels": [
+                1483,
+                1966
+              ],
+              "separation_px": 483,
+              "valley_ratios": [
+                0.1510039412954737
+              ],
+              "resolved": true,
+              "median_ratio": 0.17175262388129803,
+              "spacing_ev": 0.49277699297172783,
+              "sustained": true,
+              "maxima_ev": [
+                0.33318505828682343,
+                0.8259620512585513
+              ],
+              "bottom_ev": 0.4277008569808738,
+              "neighborhood_channels": [
+                1570,
+                1571,
+                1572,
+                1573,
+                1574,
+                1575,
+                1576,
+                1577,
+                1578
+              ],
+              "complete_window": true
+            },
+            "uncalibrated": 0
+          },
+          "pass": true
+        },
+        {
+          "fold": 1,
+          "total": 253219,
+          "shifted": 126609,
+          "blank": {
+            "lines_ev": [
+              0.32589036527689696,
+              0.825890365276897
+            ],
+            "channels": [
+              1476
+            ],
+            "separation_px": null,
+            "valley_ratios": [],
+            "resolved": false,
+            "median_ratio": null,
+            "spacing_ev": null,
+            "sustained": false,
+            "hits": 251954,
+            "read_noise_seed": 6741,
+            "dominant": {
+              "lines_ev": [
+                0.32589036527689696,
+                0.825890365276897
+              ],
+              "channels": [
+                1476
+              ],
+              "separation_px": null,
+              "valley_ratios": [],
+              "resolved": false,
+              "median_ratio": null,
+              "spacing_ev": null,
+              "sustained": false
+            },
+            "uncalibrated": 0
+          },
+          "doublet": {
+            "lines_ev": [
+              0.32589036527689696,
+              0.825890365276897
+            ],
+            "channels": [
+              1484,
+              1967
+            ],
+            "separation_px": 483,
+            "valley_ratios": [
+              0.15415677515253276
+            ],
+            "resolved": true,
+            "median_ratio": 0.18555784689628463,
+            "spacing_ev": 0.4927318660153156,
+            "sustained": true,
+            "maxima_ev": [
+              0.3342268849765754,
+              0.826958750991891
+            ],
+            "bottom_ev": 0.4277008569808738,
+            "neighborhood_channels": [
+              1570,
+              1571,
+              1572,
+              1573,
+              1574,
+              1575,
+              1576,
+              1577,
+              1578
+            ],
+            "complete_window": true,
+            "hits": 252547,
+            "read_noise_seed": 6841,
+            "dominant": {
+              "lines_ev": [
+                0.32589036527689696,
+                0.825890365276897
+              ],
+              "channels": [
+                1484,
+                1967
+              ],
+              "separation_px": 483,
+              "valley_ratios": [
+                0.15415677515253276
+              ],
+              "resolved": true,
+              "median_ratio": 0.18555784689628463,
+              "spacing_ev": 0.4927318660153156,
+              "sustained": true,
+              "maxima_ev": [
+                0.3342268849765754,
+                0.826958750991891
+              ],
+              "bottom_ev": 0.4277008569808738,
+              "neighborhood_channels": [
+                1570,
+                1571,
+                1572,
+                1573,
+                1574,
+                1575,
+                1576,
+                1577,
+                1578
+              ],
+              "complete_window": true
+            },
+            "uncalibrated": 0
+          },
+          "pass": true
+        },
+        {
+          "fold": 2,
+          "total": 253177,
+          "shifted": 126588,
+          "blank": {
+            "lines_ev": [
+              0.32589036527689696,
+              0.825890365276897
+            ],
+            "channels": [
+              1476
+            ],
+            "separation_px": null,
+            "valley_ratios": [],
+            "resolved": false,
+            "median_ratio": null,
+            "spacing_ev": null,
+            "sustained": false,
+            "hits": 251927,
+            "read_noise_seed": 6742,
+            "dominant": {
+              "lines_ev": [
+                0.32589036527689696,
+                0.825890365276897
+              ],
+              "channels": [
+                1476
+              ],
+              "separation_px": null,
+              "valley_ratios": [],
+              "resolved": false,
+              "median_ratio": null,
+              "spacing_ev": null,
+              "sustained": false
+            },
+            "uncalibrated": 0
+          },
+          "doublet": {
+            "lines_ev": [
+              0.32589036527689696,
+              0.825890365276897
+            ],
+            "channels": [
+              1472,
+              1966
+            ],
+            "separation_px": 494,
+            "valley_ratios": [
+              0.15014113385991504
+            ],
+            "resolved": true,
+            "median_ratio": 0.17726096564482402,
+            "spacing_ev": 0.5042414964088121,
+            "sustained": true,
+            "maxima_ev": [
+              0.32172055484973916,
+              0.8259620512585513
+            ],
+            "bottom_ev": 0.4504585179502668,
+            "neighborhood_channels": [
+              1592,
+              1593,
+              1594,
+              1595,
+              1596,
+              1597,
+              1598,
+              1599,
+              1600
+            ],
+            "complete_window": true,
+            "hits": 252545,
+            "read_noise_seed": 6842,
+            "dominant": {
+              "lines_ev": [
+                0.32589036527689696,
+                0.825890365276897
+              ],
+              "channels": [
+                1483,
+                1966
+              ],
+              "separation_px": 483,
+              "valley_ratios": [
+                0.15014113385991504
+              ],
+              "resolved": true,
+              "median_ratio": 0.17726096564482402,
+              "spacing_ev": 0.49277699297172783,
+              "sustained": true,
+              "maxima_ev": [
+                0.33318505828682343,
+                0.8259620512585513
+              ],
+              "bottom_ev": 0.4504585179502668,
+              "neighborhood_channels": [
+                1592,
+                1593,
+                1594,
+                1595,
+                1596,
+                1597,
+                1598,
+                1599,
+                1600
+              ],
+              "complete_window": true
+            },
+            "uncalibrated": 0
+          },
+          "pass": true
+        }
+      ],
+      "stable": true
+    }
+  },
+  "stability_sha256": "dbffd01ea2d73e85f266813f9aafa583ab088b2a007eb18b46278cc8767ddebd"
+}

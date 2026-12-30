@@ -150,12 +150,19 @@ class JointFilter:
         drives=None,
         corrected=True,
         standard_focus=False,
+        stable_focus=False,
     ):
-        if not 299900.0 < energy_ev < 300100.0 or dispersion not in (65, 240, 480, 1600, 4800, 12000):
-            raise ValueError("Expected 300 kV and 65, 240, 480, 1600, 4800 or 12000 micrometres per eV")
+        from . import eels_stable
+
+        allowed = (480, eels_stable.HIGH_GAIN) if stable_focus else (65, 240, 480, 1600, 4800, 12000)
+        if not 299900.0 < energy_ev < 300100.0 or dispersion not in allowed:
+            raise ValueError(f"Expected 300 kV and a dispersion in {allowed} micrometres per eV")
         self.energy_ev = energy_ev
         self.meta = meta
-        model = Match(data, energy_ev, step)
+        self.centre_loss_ev = (
+            eels_stable.CENTRE_LOSS_EV if stable_focus and dispersion == eels_stable.HIGH_GAIN else 0.0
+        )
+        model = Match(data, energy_ev - self.centre_loss_ev, step)
         self.geometry = g = model.g
         d = min(dispersion, 480.0) * 0.001
         self.target = dispersion
@@ -173,7 +180,16 @@ class JointFilter:
                 and abs(vertical) < 10.0
             )
 
-        if dispersion == 12000:
+        if stable_focus:
+            if not corrected or standard_focus or step != 0.5:
+                raise ValueError("Matched EELS requires corrected optics and a 0.5 mm step")
+            eels_mesh.verify(meta, data)
+            profile = eels_stable.installed(meta, energy_ev, dispersion)
+            if drives is not None and not np.array_equal(drives, profile):
+                raise ValueError("Unexpected matched EELS winding currents")
+            drives = profile
+            model.test_loss_ev = 0.5
+        elif dispersion == 12000:
             from . import eels_native
 
             if not corrected or standard_focus or not np.isclose(step, 0.5, rtol=0, atol=1e-9):
@@ -247,14 +263,19 @@ class JointFilter:
                         drives = _correct(model, drives, d, gain, repeats=12)
                 if not matched(drives):
                     raise ValueError("High-dispersion EELS focus did not converge")
-        if 480.0 < dispersion < 12000:
+        if not stable_focus and 480.0 < dispersion < 12000:
             model.test_loss_ev = min(3.0, 6500.0 / dispersion)
         self.drives = drives
         self.field = model.field(drives)
-        if dispersion != 12000:
+        if not stable_focus and dispersion != 12000:
             self.measured = _measures(model, drives, True)
         self.test_loss_ev = model.test_loss_ev
         self.slit_positions_um = model.slit_positions(drives) * 1000
+        if self.centre_loss_ev:
+            self.slit_positions_um = (
+                model.pilot(drives, losses=[16.7 - self.centre_loss_ev], indices=model.slit_faces)[0, :, 0]
+                * 1000
+            )
         self.outer, self.pos = _outer(data, drives, g, fixed=eels_mesh.is_fixed(meta))
         # Only the joint 3D mesh supplies magnetic forces. The longitudinal
         # table contributes physical stops and sector curvature exclusively.
@@ -271,7 +292,9 @@ class JointFilter:
                 model.index["EA"],
             ]
         )
-        if dispersion == 12000:
+        if stable_focus:
+            self.measured = eels_stable.validate(self, model)
+        elif dispersion == 12000:
             self.measured[11:13] = eels_native.check_strip(self)
 
     def magnet_report(self):

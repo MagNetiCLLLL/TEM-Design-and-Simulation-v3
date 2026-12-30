@@ -352,6 +352,7 @@ class ColumnSpectrum(QWidget):
         self.detail = _plot("Energy loss (eV)", "Electrons or equivalent / channel")
         self.detail.setObjectName("eelsLossDetail")
         self.lines = []
+        self.half_line = None
         self.cross = []
         for plot in (self.plot, self.zero, self.detail):
             plot.getAxis("left").setWidth(84)
@@ -398,7 +399,7 @@ class ColumnSpectrum(QWidget):
         self.centre = report["centre_ev"]
         self.zero_loss_strip = report.get("target_um_ev", 240.0) >= 1600.0
         self.zero_band = (-2.0, 2.0)
-        if report.get("target_um_ev") == 12000.0:
+        if self.zero_loss_strip and abs(x[-1] - x[0]) <= 4.0:
             # The whole detector already fits inside the usual ±2 eV detail.
             peak = sensor.get("peak_ev") or 0.0
             self.zero_band = (peak - 0.5, peak + 0.5)
@@ -408,12 +409,27 @@ class ColumnSpectrum(QWidget):
         )
         if sensor["fwhm_ev"] is not None or sensor["raw_fwhm_ev"] is not None:
             text += (
-                f"    ·    Zero-loss FWHM   {_number(sensor['raw_fwhm_ev'], suffix=' eV')} raw"
+                f"    ·    Local zero-loss FWHM   {_number(sensor['raw_fwhm_ev'], suffix=' eV')} raw"
                 f"    /    {_number(sensor['fwhm_ev'], suffix=' eV')} readout"
             )
         self.landmarks = []
         measurement = report.get("measurement", {})
+        self.readout.setToolTip("")
+        self.half_bounds = None
+        if measurement.get("half_span_ev") is not None:
+            text += f"    ·    Readout span at half maximum {measurement['half_span_ev']:.5g} eV"
+            self.readout.setToolTip(
+                "The span runs between the outermost calibrated readout channels at or above half the "
+                "zero-loss maximum. It includes gaps between separate peaks."
+            )
+            if sensor.get("peak_ev") is not None:
+                height = readout[np.argmin(abs(x - sensor["peak_ev"]))] * 0.5
+                indices = np.flatnonzero(self.valid & (readout >= height))
+                if len(indices) >= 2 and height > 0:
+                    self.half_bounds = (indices[[0, -1]], height)
         if self.slit is None:
+            if report.get("strip_centre_loss_ev"):
+                self.landmarks.append(("Strip centre", report["strip_centre_loss_ev"]))
             if sensor.get("peak_ev") is not None:
                 self.landmarks.append(("Zero-loss maximum", sensor["peak_ev"]))
             if measurement.get("low_loss_counts", 0) > 0:
@@ -448,6 +464,7 @@ class ColumnSpectrum(QWidget):
             lo, hi = max(lo, -5.0), min(hi, 48.0)
         self.lines.clear()
         self.cross.clear()
+        self.half_line = None
         # Detail panels have independent scales. Keep the zero-loss peak and the
         # much weaker valence signal legible without clipping negative noise.
         panes = [(self.plot, None, "")]
@@ -529,6 +546,14 @@ class ColumnSpectrum(QWidget):
                     curve = plot.plot(x, y, pen=pg.mkPen(colour, width=1.6), antialias=True)
                 lines.append(curve)
             self.lines.append(lines)
+            if plot is self.zero and self.half_bounds is not None:
+                indices, height = self.half_bounds
+                ends = indices if channel else loss[indices]
+                self.half_line = plot.plot(
+                    ends, [height, height], pen=pg.mkPen(_GOLD, width=2, style=Qt.DashLine),
+                    symbol="d", symbolSize=9, symbolBrush=_GOLD, symbolPen="#080e1b",
+                )
+                self.half_line.setToolTip(self.readout.toolTip())
             plot.setRange(xRange=(a, b), yRange=(low_y - 0.045 * high, high * 1.095), padding=0.0)
             cursor = pg.InfiniteLine(angle=90, movable=False, pen=pg.mkPen("#dbeafe"))
             cursor.hide()
@@ -547,6 +572,8 @@ class ColumnSpectrum(QWidget):
         for curves in self.lines:
             for curve, box in zip(curves, choices):
                 curve.setVisible(box.isChecked())
+        if self.half_line is not None:
+            self.half_line.setVisible(self.noisy.isChecked())
 
     def _hover(self, plot, pos):
         view = plot.getViewBox()

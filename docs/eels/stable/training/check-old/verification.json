@@ -1,0 +1,74 @@
+{
+  "open": {
+    "launched": 131072,
+    "detected": 99549,
+    "total_pA": 765.487106258836,
+    "zero_loss": 95069,
+    "inelastic": 4480,
+    "fwhm_ev": 0.40278954154146607,
+    "uncalibrated": 0,
+    "events": {
+      "detected": 99549,
+      "entrance": 0,
+      "m12_bore": 0,
+      "prism_wall": 0,
+      "slit": 715,
+      "transfer_bore": 94,
+      "electrode": 0,
+      "off_strip": 80,
+      "field_domain": 0,
+      "turned": 0
+    }
+  },
+  "selected": {
+    "launched": 131072,
+    "detected": 2154,
+    "total_pA": 17.90628599343778,
+    "zero_loss": 0,
+    "inelastic": 2154,
+    "fwhm_ev": null,
+    "uncalibrated": 0,
+    "events": {
+      "detected": 2154,
+      "entrance": 0,
+      "m12_bore": 0,
+      "prism_wall": 0,
+      "slit": 98284,
+      "transfer_bore": 0,
+      "electrode": 0,
+      "off_strip": 0,
+      "field_domain": 0,
+      "turned": 0
+    }
+  },
+  "surviving_pixels_unchanged": true,
+  "selection": {
+    "purity": 1.0,
+    "transmission": 0.8915562913907285,
+    "leakage": 0.0,
+    "target_at_slit": 2416,
+    "target_detected": 2154,
+    "other_detected": 0,
+    "weighted": {
+      "purity": 1.0,
+      "transmission": 0.922590665280447,
+      "leakage": 0.0
+    }
+  },
+  "specimen_band": {
+    "purity": 0.9809656453110492,
+    "transmission": 0.8702635914332785,
+    "leakage": 0.00041832466074890316,
+    "target_at_slit": 2428,
+    "target_detected": 2113,
+    "other_detected": 41,
+    "weighted": {
+      "purity": 0.9901484032928893,
+      "transmission": 0.9025212687485917,
+      "leakage": 0.00023437491957012182
+    }
+  },
+  "loss_definition": "projector reference kinetic energy minus final electron kinetic energy",
+  "centre_ev": 16.7,
+  "width_ev": 3.2
+}

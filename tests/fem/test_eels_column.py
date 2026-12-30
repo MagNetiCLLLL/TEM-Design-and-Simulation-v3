@@ -50,13 +50,24 @@ class EELSEmissionTests(TestCase):
                     with self.assertRaisesRegex(ValueError, "different count"):
                         run_column(out, **settings)
                     self.assertEqual(gun.call_args.kwargs, dict(count=count, seed=normal_default.SEED))
-                    self.assertEqual(verify.call_args.kwargs, dict(dual_gap=True, emitted=count))
+                    self.assertEqual(verify.call_args.kwargs, dict(dual_gap=True, emitted=count, seed=normal_default.SEED))
                     self.assertEqual(gun.call_args.args[0], verify.call_args.args[0])
                     build.assert_not_called()
                 gun.reset_mock()
                 with self.assertRaisesRegex(ValueError, "different count"):
                     run_column(out, emitted=200_000, beam=Path(root) / "existing")
                 gun.assert_not_called()
+
+    def test_independent_seed_changes_source_draws_without_changing_current(self):
+        profile = load_profile(default_fem_profile())
+        self.assertEqual(_sampling(1_048_576, 39017)["runs"], [{"emitted": 1_048_576, "seed": 39017}])
+        w1, p1 = normal_default.launch_records(profile, emitted=131_072, seed=69203)
+        w2, p2 = normal_default.launch_records(profile, emitted=131_072, seed=39017)
+        self.assertFalse(np.array_equal(p1, p2))
+        np.testing.assert_array_equal(w1, w2)
+        for seed in (-1, 2**31, True, 4.1):
+            with self.assertRaises(ValueError):
+                _sampling(131_072, seed)
 
 
 class EELSSiliconTests(TestCase):

@@ -21,6 +21,8 @@ def _packet():
     column = dict(
         schema="normal-b-eels-column-v2",
         illumination_sha256="field",
+        illumination_seed=1249,
+        specimen=dict(seed=91903),
         illumination_mesh=dict(mesh_id=im.MESH_ID, mesh_sha256=im.MESH_SHA256, field_sha256="field"),
         projector=dict(mesh=grid, transfer_fem=dict(mesh=grid)),
         emitted=100000,
@@ -251,7 +253,7 @@ class ColumnViewTests(unittest.TestCase):
         self.assertEqual(ui.emitted.currentData(), 100_000)
         self.assertEqual(
             [ui.emitted.itemData(i) for i in range(ui.emitted.count())],
-            [100_000, 200_000, 400_000, 524_288],
+            [100_000, 131_072, 200_000, 400_000, 524_288, 1_048_576],
         )
         ui.emitted.setCurrentIndex(ui.emitted.findData(524_288))
         self.assertIn("524,288 electrons", ui.status.text())
@@ -271,6 +273,63 @@ class ColumnViewTests(unittest.TestCase):
         self.assertIn("launch count", ui.column_button.toolTip())
         ui.reset.click()
         self.assertEqual(ui.arguments(), ["--emitted", "524288"])
+
+    def test_seed_controls_validate_new_launches_and_restore_archived_values(self):
+        ui = self.ui
+        column = self.load.return_value[0]["column"]
+        self.assertEqual((ui.source_seed.value(), ui.scattering_seed.value()), (1249, 91903))
+        self.assertEqual(ui.arguments(), [])
+        ui.emitted.setCurrentIndex(ui.emitted.findData(1_048_576))
+        ui.source_seed.setValue(0)
+        self.assertEqual(ui.arguments(), ["--emitted", "1048576", "--source-seed", "0"])
+        ui.scattering_seed.setValue(123456)
+        ui.start()
+        args = ["--emitted", "1048576", "--source-seed", "0", "--seed", "123456"]
+        self.assertEqual(self.launch.call_args.args[1][4:], args)
+        self.assertFalse(ui.source_seed.isEnabled() or ui.scattering_seed.isEnabled())
+        column["emitted"] = 1_048_576
+        column["illumination_seed"] = 0
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIn("does not match", ui.intro.text())
+        column["specimen"]["seed"] = 123456
+        ui.start()
+        ui._finished(0, QProcess.NormalExit)
+        self.assertEqual(ui.flow.values[0].text(), "1,048,576")
+        self.assertIn("Completed trace", ui.status.text())
+        ui.seed_reset.click()
+        self.assertIsNone(ui.output)
+        self.assertEqual(ui.arguments(), ["--emitted", "1048576"])
+        self.assertTrue(ui.open_result(self.root))
+        self.assertEqual(ui.arguments(), args)
+        ui.source_seed.setValue(1249)
+        self.assertIsNone(ui.output)
+        self.assertEqual(ui.arguments(), ["--emitted", "1048576", "--seed", "123456"])
+        self.assertFalse(ui.open_result(self.root, fresh=True))
+        del column["illumination_seed"], column["specimen"]["seed"]
+        self.assertTrue(ui.open_result(self.root))
+        self.assertEqual(ui.arguments(), ["--emitted", "1048576"])
+
+    def test_reuse_keeps_column_seeds_out_of_the_submitted_arguments(self):
+        ui = self.ui
+        ui.emitted.setCurrentIndex(ui.emitted.findData(131_072))
+        ui.source_seed.setValue(2**31 - 1)
+        ui.scattering_seed.setValue(0)
+        column, field = self.root / "column", self.root / "field.npz"
+        ui.set_inputs(column, field)
+        self.assertTrue(ui.seed_controls.isHidden())
+        self.assertFalse(ui.source_seed.isEnabled() or ui.scattering_seed.isEnabled())
+        ui.start()
+        self.assertEqual(self.launch.call_args.args[1][4:], ["--column", str(column), "--field", str(field)])
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIn("Sobol seed 1249", ui.status.text())
+        self.assertIn("Si scattering seed 91903", ui.status.text())
+        ui.set_inputs(field=field)
+        self.assertFalse(ui.seed_controls.isHidden())
+        self.assertTrue(ui.source_seed.isEnabled() and ui.scattering_seed.isEnabled())
+        self.assertEqual(
+            ui.arguments(),
+            ["--emitted", "131072", "--source-seed", "2147483647", "--seed", "0", "--field", str(field)],
+        )
 
     def test_reused_column_owns_emission_but_reused_field_does_not(self):
         ui = self.ui
@@ -301,6 +360,105 @@ class ColumnViewTests(unittest.TestCase):
             self.assertEqual(self.ui.arguments(), ["--dispersion", str(target), "--paired"])
             self.ui.dispersion.setCurrentIndex(self.ui.dispersion.findData(target))
             self.assertNotIn("--paired", self.ui.arguments())
+
+    def test_retuned_zero_loss_uses_installed_gain_and_preserves_manual_settings(self):
+        from temsim.fem import eels_stable
+
+        with patch.multiple(eels_stable, HIGH_GAIN=9600, GUARD_UM=31, CENTRE_LOSS_EV=-0.15):
+            ui = eels_column.EELSColumnDialog()
+        self.addCleanup(ui.close)
+        ui.slit.click()
+        ui.centre.setValue(15.5)
+        ui.width.setValue(2.75)
+        ui.left_trim.setValue(-0.1)
+        manual = ui.arguments()
+        ui.dispersion.setCurrentIndex(ui.stable_indices[9600])
+        expected = ["--dispersion", "9600.0", "--stable-focus"]
+        self.assertEqual(ui.arguments(), expected)
+        self.assertFalse(ui.slit.isEnabled())
+        self.assertIn("31 µm guard", ui.intro.text())
+        self.assertIn("-0.15 eV at strip centre", ui.intro.text())
+        report, packet = self.load.return_value
+        packet["loss_axis_ev"] = (np.arange(len(packet["counts"])) - 30) * 0.03
+        packet["readout_e"][:] = 0
+        packet["readout_e"][[25, 30, 35, 42]] = [5, 10, 6, 6]
+        packet["calibrated"] = np.arange(len(packet["counts"])) < 42
+        report.update(
+            stable_focus=True, target_um_ev=9600, guard_gap_mm=0.031, slit_gap_um=31.0,
+            strip_centre_loss_ev=-0.15, measurement={"half_span_ev": 0.3},
+        )
+        self.assertTrue(ui.open_result(self.root, fresh=True))
+        self.assertIn("Retuned focus", ui.status.text())
+        self.assertIn("Strip centre -0.15 eV", ui.metrics.text())
+        self.assertIn(("Strip centre", -0.15), ui.spectrum.landmarks)
+        self.assertIn("span at half maximum 0.3 eV", ui.spectrum.readout.text())
+        self.assertIn("outermost", ui.spectrum.readout.toolTip())
+        np.testing.assert_allclose(ui.spectrum.zero.viewRange()[0], [-0.5, 0.33])
+        np.testing.assert_allclose(ui.spectrum.half_line.xData, [-0.15, 0.15])
+        np.testing.assert_allclose(ui.spectrum.half_line.yData, [5, 5])
+        ui.spectrum.view.setCurrentIndex(2)
+        np.testing.assert_array_equal(ui.spectrum.half_line.xData, [25, 35])
+        ui.spectrum.noisy.click()
+        self.assertFalse(ui.spectrum.half_line.isVisible())
+        report["strip_centre_loss_ev"] = -0.2
+        self.assertFalse(ui.open_result(self.root, fresh=True))
+        report["strip_centre_loss_ev"] = -0.15
+        report["stable_focus"] = False
+        self.assertFalse(ui.open_result(self.root, fresh=True))
+        report.update(stable_focus=True, guard_gap_mm=0.022)
+        self.assertFalse(ui.open_result(self.root, fresh=True))
+        ui.dispersion.setCurrentIndex(0)
+        self.assertEqual(ui.arguments(), manual)
+        self.assertTrue(ui.slit.isEnabled())
+        report.update(guard_gap_mm=0.031, strip_centre_loss_ev=-0.17, measurement={"half_span_ev": None})
+        self.assertTrue(ui.open_result(self.root))
+        self.assertIn("Strip centre -0.17 eV", ui.metrics.text())
+        self.assertEqual(ui.arguments(), expected)
+        self.assertNotIn("span at half maximum", ui.spectrum.readout.text())
+        self.assertFalse(ui.spectrum.readout.toolTip())
+        self.assertIsNone(ui.spectrum.half_line)
+
+    def test_retuned_si_profiles_apply_band_and_replay_recorded_trims(self):
+        from temsim.fem.eels_stable import BAND_TRIM_UM
+
+        ui = self.ui
+        ui.dispersion.setCurrentIndex(ui.stable_indices[480])
+        survey = ["--dispersion", "480.0", "--stable-focus"]
+        self.assertEqual(ui.arguments(), survey)
+        self.assertIn("400 µm guard", ui.intro.text())
+        report, _ = self.load.return_value
+        report.update(stable_focus=True, target_um_ev=480.0, guard_gap_mm=0.4, slit_gap_um=400.0)
+        self.assertTrue(ui.open_result(self.root, fresh=True))
+        ui.dispersion.setCurrentIndex(ui.stable_band_index)
+        self.assertTrue(ui.slit.isChecked())
+        for control in (ui.slit, ui.width, ui.centre):
+            self.assertFalse(control.isEnabled())
+        self.assertTrue(ui.left_trim.isEnabled() and ui.right_trim.isEnabled())
+        band = survey + ["--slit-ev", "3.2", "--centre-ev", "16.7", "--blade-trim-um"]
+        preset = band + [str(float(value)) for value in BAND_TRIM_UM]
+        self.assertEqual(ui.arguments(), preset)
+        ui.left_trim.setValue(0.0)
+        ui.right_trim.setValue(0.0)
+        self.assertEqual(ui.arguments(), band + ["0.0", "0.0"])
+        ui.left_trim.setValue(0.19)
+        ui.right_trim.setValue(-0.05)
+        ui.start()
+        edited = band + ["0.19", "-0.05"]
+        self.assertEqual(self.launch.call_args.args[1][4:], edited)
+        report.update(
+            slit_ev=3.2, centre_ev=16.7, guard_gap_mm=None, slit_gap_um=16.0, blade_trim_um=[0.19, -0.05],
+        )
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIn("Completed trace", ui.status.text())
+        ui.dispersion.setCurrentIndex(0)
+        self.assertTrue(ui.open_result(self.root))
+        self.assertEqual(ui.arguments(), edited)
+        ui.trim_reset.click()
+        self.assertEqual(ui.arguments(), preset)
+        self.assertIsNone(ui.output)
+        ui.dispersion.setCurrentIndex(ui.stable_indices[480])
+        self.assertEqual(ui.arguments(), survey)
+        self.assertTrue(ui.blades.isHidden())
 
     def test_zero_loss_dispersion_and_survey_guards(self):
         ui = self.ui

@@ -1,5 +1,7 @@
 # Post-column EELS energy selection
 
+The [1,048,576-launch independent validation](stable/README.md) compares the original and retuned optics with a fixed Normal B column. It includes full native GUI paths and spectra, a 0.50 eV doublet at the specimen exit and filter entrance, and a ±5 meV median valley check without deconvolution.
+
 Open **Hard-Edge Lens FEM → Si [110] EELS…** for the [524,288-launch native resolution comparison](native/README.md). It includes full ray diagrams, Si spectra, adjustable slit blades and a separate 0.50 eV test without deconvolution. Both the [column and spectrometer meshes](meshes.md) are fixed in operating mode.
 
 The [400,000-launch comparison](half/README.md) includes the earlier 4,800 µm/eV focus and a separate response reconstruction.

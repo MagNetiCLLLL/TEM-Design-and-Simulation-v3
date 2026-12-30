@@ -26,12 +26,16 @@ from temsim.branding import application_cache_root
 from temsim.fem.eels_mesh import FIXED_METADATA, fixed_column, is_fixed
 from temsim.gui.eels_column_views import ColumnRays, ColumnSpectrum, SpectrometerField
 from temsim.gui.fem_eels import _text
-from temsim.gui.input_policy import WheelSafeComboBox, WheelSafeDoubleSpinBox
+from temsim.gui.input_policy import WheelSafeComboBox, WheelSafeDoubleSpinBox, WheelSafeSpinBox
 from temsim.paths import bundled_root
 
 
 # Survey limits approximate the detector half-width in eV. Guard gaps are in µm.
 _ZERO_LOSS_SURVEYS = {1600.0: (9.0, 160), 4800.0: (3.05, 50), 12000.0: (1.1, 22)}
+_SOURCE_SEED = 1249
+_SCATTER_SEED = 91903
+_SI_CENTRE_EV = 16.7
+_SI_WIDTH_EV = 3.2
 
 
 def column_button(parent):
@@ -157,6 +161,8 @@ class EELSColumnDialog(QDialog):
     """Archived measurements are opened explicitly and never populate a new run."""
 
     def __init__(self, parent=None):
+        from temsim.fem.eels_stable import BAND_TRIM_UM, CENTRE_LOSS_EV, GUARD_UM, HIGH_GAIN
+
         super().__init__(parent)
         self.setWindowTitle("Si [110] EELS · Full column and 3D spectrometer")
         self.resize(1420, 850)
@@ -196,7 +202,7 @@ class EELSColumnDialog(QDialog):
             "Number of electrons launched from the gun. Larger samples take longer to trace.\n"
             "Only electrons reaching the active detector strip contribute to the spectrum."
         )
-        for count in (100_000, 200_000, 400_000, 524_288):
+        for count in (100_000, 131_072, 200_000, 400_000, 524_288, 1_048_576):
             self.emitted.addItem(f"{count:,} electrons", count)
         self.emitted.currentIndexChanged.connect(self._clear)
         header.addWidget(self.emitted)
@@ -232,6 +238,17 @@ class EELSColumnDialog(QDialog):
         for value in (480.0, 1600.0):
             self.paired_indices[value] = self.dispersion.count()
             self.dispersion.addItem(f"{value:g} µm/eV · fixed", value)
+        self.high_gain = float(HIGH_GAIN)
+        self.high_guard_um = GUARD_UM
+        self.high_centre_ev = CENTRE_LOSS_EV
+        self.band_trims = tuple(BAND_TRIM_UM)
+        self.manual_band = None
+        self.stable_indices = {}
+        for value, label in ((self.high_gain, "zero loss"), (480.0, "Si survey")):
+            self.stable_indices[value] = self.dispersion.count()
+            self.dispersion.addItem(f"{value:g} µm/eV · retuned {label}", value)
+        self.stable_band_index = self.dispersion.count()
+        self.dispersion.addItem("480 µm/eV · retuned Si band", 480.0)
         zero_loss_hint = "".join(
             f"{value:g} µm/eV for zero loss, about ±{limit:g} eV ({gap} µm guard).\n"
             for value, (limit, gap) in _ZERO_LOSS_SURVEYS.items()
@@ -240,11 +257,14 @@ class EELSColumnDialog(QDialog):
             "65 µm/eV for a wide spectrum, 240 for the overview.\n"
             "480 µm/eV for the Si low-loss survey (400 µm guard).\n"
             f"{zero_loss_hint}"
-            "Fixed profiles use currents fitted on two meshes. All new traces use the same locked mesh."
+            "Fixed profiles use currents fitted on two meshes.\n"
+            f"Retuned zero loss uses a {self.high_guard_um:g} µm guard "
+            f"and centres {self.high_centre_ev:+g} eV on the detector strip.\n"
+            "Retuned Si band sets a 3.2 eV window at 16.7 eV and applies both blade trims."
         )
-        inputs.addWidget(QLabel("Target dispersion"))
+        inputs.addWidget(QLabel("Dispersion preset"))
         inputs.addWidget(self.dispersion)
-        self.dispersion.currentIndexChanged.connect(self._clear)
+        self.dispersion.currentIndexChanged.connect(self._preset_changed)
         self.slit.toggled.connect(self._clear)
         self.centre.valueChanged.connect(self._clear)
         self.width.valueChanged.connect(self._clear)
@@ -266,8 +286,28 @@ class EELSColumnDialog(QDialog):
         hint = _text("Positive trim moves a blade toward +x. Higher losses disperse toward −x.")
         hint.setStyleSheet("color: #b1cae6;")
         trims.addWidget(hint, 1)
+        status_row = QHBoxLayout()
+        layout.addLayout(status_row)
         self.status = _text()
-        layout.addWidget(self.status)
+        status_row.addWidget(self.status, 1)
+        self.seed_controls = QWidget()
+        status_row.addWidget(self.seed_controls)
+        seeds = QHBoxLayout(self.seed_controls)
+        seeds.setContentsMargins(0, 0, 0, 0)
+        self.source_seed = WheelSafeSpinBox()
+        self.scattering_seed = WheelSafeSpinBox()
+        for box, label, default in (
+            (self.source_seed, "Emission Sobol seed", _SOURCE_SEED),
+            (self.scattering_seed, "Si scattering seed", _SCATTER_SEED),
+        ):
+            box.setAccessibleName(label)
+            box.setRange(0, 2**31 - 1)
+            box.setValue(default)
+            box.setKeyboardTracking(False)
+            box.valueChanged.connect(self._clear)
+            seeds.addWidget(QLabel(label))
+            seeds.addWidget(box)
+        self.seed_reset = action("Reset seeds", self._reset_seeds, seeds)
         self.pages = QStackedWidget()
         layout.addWidget(self.pages, 1)
         self.intro = _text()
@@ -326,21 +366,60 @@ class EELSColumnDialog(QDialog):
             self.field_button.toolTip() + "\nOnly fields solved on the fixed 3D mesh can be reused."
         )
         self.column_button.setToolTip(
-            self.column_button.toolTip() + "\nThe selected column supplies the launch count. "
-            "Clear reuse to choose a new count."
+            self.column_button.toolTip() + "\nThe selected column supplies the launch count and both seeds. "
+            "Clear reuse to edit the sampling settings."
         )
         self.reset.setEnabled(bool(self.column or self.field))
         self.emitted.setVisible(self.column is None)
         self.emitted.setEnabled(self.column is None)
+        self.seed_controls.setVisible(self.column is None)
+        self.seed_controls.setEnabled(self.column is None)
         self.run.setText("Trace from entrance" if self.column else "Run from gun")
         self._clear()
 
     def _paired(self):
         return self.dispersion.currentIndex() in self.paired_indices.values()
 
+    def _stable(self):
+        index = self.dispersion.currentIndex()
+        return index in self.stable_indices.values() or index == self.stable_band_index
+
+    def _set_band(self, selected, centre, width, trims):
+        with QSignalBlocker(self.slit), QSignalBlocker(self.width), QSignalBlocker(self.centre):
+            self.slit.setChecked(selected)
+            self.centre.setValue(centre)
+            self.width.setValue(width)
+        with QSignalBlocker(self.left_trim), QSignalBlocker(self.right_trim):
+            self.left_trim.setValue(trims[0])
+            self.right_trim.setValue(trims[1])
+
+    def _preset_changed(self):
+        if self._stable():
+            if self.manual_band is None:
+                self.manual_band = (
+                    self.slit.isChecked(), self.centre.value(), self.width.value(),
+                    (self.left_trim.value(), self.right_trim.value()),
+                )
+            if self.dispersion.currentIndex() == self.stable_band_index:
+                self._set_band(True, _SI_CENTRE_EV, _SI_WIDTH_EV, self.band_trims)
+            else:
+                self._set_band(False, 0.0, 1.0, (0.0, 0.0))
+        elif self.manual_band is not None:
+            self._set_band(*self.manual_band)
+            self.manual_band = None
+        self._clear()
+
+    def _reset_seeds(self):
+        self.source_seed.setValue(_SOURCE_SEED)
+        self.scattering_seed.setValue(_SCATTER_SEED)
+
     def _reset_trims(self):
-        self.left_trim.setValue(0.0)
-        self.right_trim.setValue(0.0)
+        left, right = self._default_trims()
+        self.left_trim.setValue(left)
+        self.right_trim.setValue(right)
+
+    def _default_trims(self):
+        return self.band_trims if self.dispersion.currentIndex() == self.stable_band_index else (0.0, 0.0)
 
     def _trims(self):
         if not self.slit.isChecked():
@@ -349,16 +428,24 @@ class EELSColumnDialog(QDialog):
 
     def arguments(self):
         args = []
-        if self.column is None and self.emitted.currentData() != 100_000:
-            args.extend(["--emitted", str(self.emitted.currentData())])
+        if self.column is None:
+            for option, value, default in (
+                ("--emitted", self.emitted.currentData(), 100_000),
+                ("--source-seed", self.source_seed.value(), _SOURCE_SEED),
+                ("--seed", self.scattering_seed.value(), _SCATTER_SEED),
+            ):
+                if value != default:
+                    args.extend([option, str(value)])
         if self.dispersion.currentData() != 240.0:
             args.extend(["--dispersion", str(self.dispersion.currentData())])
         if self._paired():
             args.append("--paired")
+        if self._stable():
+            args.append("--stable-focus")
         if self.slit.isChecked():
             args.extend(["--slit-ev", str(self.width.value()), "--centre-ev", str(self.centre.value())])
             left, right = self._trims()
-            if left or right:
+            if left or right or self._stable():
                 args.extend(["--blade-trim-um", str(left), str(right)])
         for flag, source in (("--column", self.column), ("--field", self.field)):
             if source is not None:
@@ -374,11 +461,16 @@ class EELSColumnDialog(QDialog):
             "New runs also check the installed gun, condenser, projector and image-corrector meshes."
         )
         self.folder.setEnabled(False)
-        self.centre.setEnabled(self.slit.isChecked())
-        self.width.setEnabled(self.slit.isChecked())
+        self.slit.setEnabled(not self._stable())
+        self.centre.setEnabled(self.slit.isChecked() and not self._stable())
+        self.width.setEnabled(self.slit.isChecked() and not self._stable())
         self.blades.setVisible(self.slit.isChecked())
         self.blades.setEnabled(self.slit.isChecked())
-        self.trim_reset.setEnabled(any(self._trims()))
+        self.trim_reset.setText("Restore preset trims" if self._stable() else "Reset trims")
+        self.trim_reset.setEnabled(self._trims() != self._default_trims())
+        self.seed_reset.setEnabled(
+            self.source_seed.value() != _SOURCE_SEED or self.scattering_seed.value() != _SCATTER_SEED
+        )
         self.status.setStyleSheet("color: #acc2dc;")
         self.status.setToolTip("")
         self.status.setText(
@@ -390,7 +482,16 @@ class EELSColumnDialog(QDialog):
             )
         )
         guide = ""
-        if self.dispersion.currentData() in _ZERO_LOSS_SURVEYS:
+        if self._stable() and self.dispersion.currentData() == self.high_gain:
+            guide = (
+                f"Retuned zero-loss survey with a {self.high_guard_um:g} µm guard gap.\n"
+                f"The magnets place {self.high_centre_ev:+g} eV at strip centre. "
+                "Energy loss remains relative to the projector reference.\n"
+                "Choose the retuned Si survey or Si band preset for the plasmon region.\n"
+            )
+        elif self.dispersion.currentIndex() == self.stable_band_index:
+            guide = "The retuned Si band uses a 3.2 eV window at 16.7 eV. Both blade trims are adjustable.\n"
+        elif self.dispersion.currentData() in _ZERO_LOSS_SURVEYS:
             limit, gap = _ZERO_LOSS_SURVEYS[self.dispersion.currentData()]
             guide = f"Zero-loss detail spans about ±{limit:g} eV. Use 480 µm/eV for the Si 12–22 eV region.\n"
             if not self.slit.isChecked():
@@ -413,31 +514,48 @@ class EELSColumnDialog(QDialog):
             directory = Path(directory)
             report, arrays = _load(directory)
             slit = report["slit_ev"]
+            strip_centre = report.get("strip_centre_loss_ev", 0.0)
             left, right = report.get("blade_trim_um") or (0.0, 0.0)
             field = report["field"]
+            column = report["column"]
+            source_seed = column.get("illumination_seed")
+            scattering_seed = column.get("specimen", {}).get("seed")
             if fresh:
                 if not is_fixed(field):
                     raise ValueError("The returned field does not match the fixed 3D mesh and subdivisions.")
-                if not fixed_column(report["column"]):
+                if not fixed_column(column):
                     raise ValueError(
                         "The returned column does not match the fixed illumination and projector meshes."
                     )
                 width = self.width.value() if self.slit.isChecked() else None
                 guard = None
+                expected_centre = 0.0
                 if width is None:
                     target = self.dispersion.currentData()
-                    if target in _ZERO_LOSS_SURVEYS:
+                    if self._stable() and target == self.high_gain:
+                        guard = self.high_guard_um / 1000
+                        expected_centre = self.high_centre_ev
+                    elif target in _ZERO_LOSS_SURVEYS:
                         guard = _ZERO_LOSS_SURVEYS[target][1] / 1000
                     elif target == 480:
                         guard = 0.4
                 if (
                     slit != width
                     or report.get("guard_gap_mm") != guard
+                    or strip_centre != expected_centre
                     or (left, right) != self._trims()
                     or (width is not None and report["centre_ev"] != self.centre.value())
                     or report.get("target_um_ev", 240.0) != self.dispersion.currentData()
                     or report.get("paired", False) != self._paired()
-                    or (self.column is None and report["column"]["emitted"] != self.emitted.currentData())
+                    or report.get("stable_focus", False) != self._stable()
+                    or (
+                        self.column is None
+                        and (
+                            column["emitted"] != self.emitted.currentData()
+                            or source_seed != self.source_seed.value()
+                            or scattering_seed != self.scattering_seed.value()
+                        )
+                    )
                 ):
                     raise ValueError("The result does not match the submitted exposure")
             current = self.flow.display(report, arrays)
@@ -448,6 +566,8 @@ class EELSColumnDialog(QDialog):
             sensor_note = "Slit retracted"
             if report.get("guard_gap_mm") is not None:
                 sensor_note = f"Survey guard {report['slit_gap_um']:.5g} µm"
+                if strip_centre:
+                    sensor_note += f"   ·   Strip centre {strip_centre:+g} eV"
             if slit is not None:
                 sensor_note = (
                     f"Slit {slit:g} eV at {report['centre_ev']:g} eV   ·   Gap {report['slit_gap_um']:.5g} µm"
@@ -467,23 +587,22 @@ class EELSColumnDialog(QDialog):
             self.metrics.setText(text + "   ·   " + sensor_note)
             if not fresh:
                 self.set_inputs()
-                with QSignalBlocker(self.slit), QSignalBlocker(self.width), QSignalBlocker(self.centre):
-                    self.slit.setChecked(slit is not None)
-                    if slit is not None:
-                        self.centre.setValue(report["centre_ev"])
-                        self.width.setValue(slit)
-                with QSignalBlocker(self.left_trim), QSignalBlocker(self.right_trim):
-                    self.left_trim.setValue(left)
-                    self.right_trim.setValue(right)
+                self.manual_band = None
+                self._set_band(slit is not None, report["centre_ev"], slit or 1.0, (left, right))
+                with QSignalBlocker(self.source_seed), QSignalBlocker(self.scattering_seed):
+                    self.source_seed.setValue(_SOURCE_SEED if source_seed is None else source_seed)
+                    self.scattering_seed.setValue(_SCATTER_SEED if scattering_seed is None else scattering_seed)
                 with QSignalBlocker(self.emitted), QSignalBlocker(self.dispersion):
-                    count_index = self.emitted.findData(report["column"]["emitted"])
+                    count_index = self.emitted.findData(column["emitted"])
                     self.emitted.setCurrentIndex(max(count_index, 0))
                     target = report.get("target_um_ev", 240.0)
-                    index = (
-                        self.paired_indices[target]
-                        if report.get("paired")
-                        else self.dispersion.findData(target)
-                    )
+                    if report.get("stable_focus"):
+                        self.manual_band = (False, 0.0, 1.0, (0.0, 0.0))
+                        index = self.stable_band_index if slit is not None else self.stable_indices[target]
+                    elif report.get("paired"):
+                        index = self.paired_indices[target]
+                    else:
+                        index = self.dispersion.findData(target)
                     self.dispersion.setCurrentIndex(index)
                 self._clear()
                 if not is_fixed(field):
@@ -504,16 +623,20 @@ class EELSColumnDialog(QDialog):
         self.status.setStyleSheet("color: #67e8f9;")
         mode = "Completed trace" if fresh else "Opened reference"
         reused = []
-        if fixed_column(report["column"]):
+        if fixed_column(column):
             reused.append("Fixed column mesh")
         elif is_fixed(field):
             reused.append("Historical column")
         if report.get("standard_focus"):
             reused.append("Standard blade focus control")
+        if report.get("stable_focus"):
+            reused.append("Retuned focus")
         if report.get("paired"):
             reused.append("Fixed currents · two-mesh fit")
         if fresh and self.column:
             reused.append("column reused")
+            if source_seed is not None and scattering_seed is not None:
+                reused.append(f"Sobol seed {source_seed} · Si scattering seed {scattering_seed}")
         if fresh and self.field:
             reused.append("field reused")
         if sensor.get("uncalibrated_hits"):
@@ -532,6 +655,7 @@ class EELSColumnDialog(QDialog):
     def _busy(self, active):
         self.controls.setEnabled(not active)
         self.emitted.setEnabled(not active and self.column is None)
+        self.seed_controls.setEnabled(not active and self.column is None)
         self.browse.setEnabled(not active)
         self.run.setEnabled(not active)
         self.cancel.setEnabled(active)

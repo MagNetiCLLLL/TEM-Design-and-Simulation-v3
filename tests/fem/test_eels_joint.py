@@ -154,6 +154,35 @@ class VolumeTests(unittest.TestCase):
         np.testing.assert_array_equal(a["pixel"] >= 0, [False, True, False, True])
         self._check_native_focus(info, volume_data, ref.energy_ev, states)
         self._check_blade_trim(selected, states)
+        self._check_matched_settings(info, volume_data, ref.energy_ev)
+
+    def _check_matched_settings(self, meta, data, energy):
+        from temsim.fem.eels_stable import BAND_TRIM_UM, GUARD_UM, HIGH_GAIN
+
+        band = JointFilter(meta, data, energy, 480, stable_focus=True)
+        self.assertAlmostEqual(np.diff(band.slit_positions_um)[0], -2.5, delta=0.02)
+        r, a = acquire(
+            band,
+            np.zeros((4, 4)),
+            energy - np.array([0.0, 15.1, 16.7, 18.3]),
+            centre_ev=16.7,
+            slit_ev=3.2,
+            blade_trim_um=BAND_TRIM_UM,
+        )
+        self.assertAlmostEqual(r["dispersion_um_ev"], 480, delta=0.25)
+        np.testing.assert_array_equal(a["pixel"] >= 0, [False, False, True, False])
+        high = JointFilter(meta, data, energy, HIGH_GAIN, stable_focus=True)
+        loss = np.array([-0.7, 0.0, 0.5, 0.85, 16.7])
+        r, a = acquire(high, np.zeros((5, 4)), energy - loss, guard_gap_mm=GUARD_UM / 1000)
+        self.assertAlmostEqual(r["dispersion_um_ev"], HIGH_GAIN, delta=0.25)
+        np.testing.assert_array_equal(a["pixel"] >= 0, [True, True, True, True, False])
+        np.testing.assert_allclose(a["loss_axis_ev"][a["pixel"][:4]], loss[:4], atol=0.0007)
+        with self.assertRaises(ValueError):
+            JointFilter(meta, data, energy, HIGH_GAIN, stable_focus=True, drives=high.drives + 0.001)
+        with self.assertRaises(ValueError):
+            JointFilter(meta, data, energy, HIGH_GAIN, stable_focus=True, step=1.0)
+        with self.assertRaises(ValueError):
+            JointFilter(self.meta, self.data, energy, 480, stable_focus=True)
 
     def _check_native_focus(self, meta, data, energy, states):
         beam = JointFilter(meta, data, energy, 12000)

@@ -19,19 +19,25 @@ from temsim.paths import BUNDLED_SI_CIF, project_root
 from temsim.physics.fem_source_sampling import angular_budgets
 
 
-EMITTED_COUNTS = (normal_default.COUNT, 2 * normal_default.COUNT, 4 * normal_default.COUNT, 524_288)
+EMITTED_COUNTS = (
+    normal_default.COUNT,
+    131_072,
+    2 * normal_default.COUNT,
+    4 * normal_default.COUNT,
+    524_288,
+    1_048_576,
+)
 
 
-def _sampling(emitted):
+def _sampling(emitted, source_seed=normal_default.SEED):
     """Each larger run uses its own Sobol partition and the same absolute source current."""
     if type(emitted) is not int or emitted not in EMITTED_COUNTS:
         raise ValueError(f"Choose an EELS emission count in {EMITTED_COUNTS}")
+    if type(source_seed) is not int or not 0 <= source_seed < 2**31:
+        raise ValueError("Expected a non-negative 31-bit source seed")
     return dict(
         method="angular_quadrature",
-        runs=[
-            dict(emitted=size, seed=normal_default.SEED + i)
-            for i, size in enumerate(angular_budgets(emitted))
-        ],
+        runs=[dict(emitted=size, seed=source_seed + i) for i, size in enumerate(angular_budgets(emitted))],
     )
 
 
@@ -253,8 +259,7 @@ def load_column(folder):
         <= record["C2_transmitted"]
         <= record["gun_exit"]
         <= record["emitted"]
-        or record["source_sampling"] != _sampling(record["emitted"])
-        or record["illumination_seed"] != normal_default.SEED
+        or record["source_sampling"] != _sampling(record["emitted"], record["illumination_seed"])
     ):
         raise ValueError("EELS upstream settings, source or archive changed")
     _check_mesh(record, profile)
@@ -269,7 +274,9 @@ def load_column(folder):
     expected = eels_relay.projector_zoom.setting(stage, 100000)
     insert = relay["image_corrector"]
     si, low, core = eels_silicon.loss_lengths(spec["energy_ev"])
-    amps, _ = normal_default.launch_records(profile, emitted=record["emitted"])
+    amps, _ = normal_default.launch_records(
+        profile, emitted=record["emitted"], seed=record["illumination_seed"]
+    )
     ids = arrays["specimen_ids"]
     if (
         not np.all((ids >= 0) & (ids < len(amps)))
@@ -316,19 +323,28 @@ def main():
     parser.add_argument("--beam", type=Path, help="Explicit fresh Normal B trace to continue")
     parser.add_argument("--emitted", type=int, choices=EMITTED_COUNTS, default=normal_default.COUNT)
     parser.add_argument("--seed", default=91903, type=int, help="Si scattering random seed")
+    parser.add_argument(
+        "--source-seed", default=normal_default.SEED, type=int, help="Gun Sobol scramble seed"
+    )
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Choose a new output directory")
     limit_worker()
-    run_column(args.output, beam=args.beam, seed=args.seed, emitted=args.emitted)
+    run_column(
+        args.output, beam=args.beam, seed=args.seed, emitted=args.emitted, source_seed=args.source_seed
+    )
 
 
-def run_column(output, *, beam=None, seed=91903, emitted=normal_default.COUNT):
+def run_column(
+    output, *, beam=None, seed=91903, emitted=normal_default.COUNT, source_seed=normal_default.SEED
+):
     """Run synchronously inside the GUI worker so cancellation stops the entire trace."""
     output = Path(output)
     if output.exists():
         raise ValueError("Choose a new EELS column directory")
-    _sampling(emitted)
+    _sampling(emitted, source_seed)
+    if type(seed) is not int or not 0 <= seed < 2**31:
+        raise ValueError("Expected a non-negative 31-bit scattering seed")
     profile = load_profile(default_fem_profile())
     validate_active_fem_profile(profile)
     if beam is None:
@@ -338,9 +354,9 @@ def run_column(output, *, beam=None, seed=91903, emitted=normal_default.COUNT):
             from illumination import run_dual_gap
 
         beam = output.with_name(output.name + "-illumination")
-        run_dual_gap(beam, default_fem_profile(), count=emitted, seed=normal_default.SEED)
+        run_dual_gap(beam, default_fem_profile(), count=emitted, seed=source_seed)
     beam = Path(beam)
-    normal_default.verify(beam, profile, dual_gap=True, emitted=emitted)
+    normal_default.verify(beam, profile, dual_gap=True, emitted=emitted, seed=source_seed)
     print("Solving Normal B projector fields and checking the EELS relay", flush=True)
     tracer, projector = eels_relay.calibrate(eels_relay.assembly(profile))
     continue_trace(output, beam, profile, tracer, projector, seed=seed)

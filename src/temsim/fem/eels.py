@@ -24,7 +24,12 @@ SCHEMA = "eels-fem-transfer-v1"
 def calibrate(beam, *, centre_ev=0.0, slit_ev=None):
     """Independent on-axis energy sweep. Calibrate the blades and physical channels."""
     g = beam.geometry
-    e0 = beam.energy_ev
+    # A biased high-dispersion prism centres a different kinetic energy
+    # on the strip. Keep every result on the common projector loss scale.
+    offset = getattr(beam, "centre_loss_ev", 0.0)
+    if offset and slit_ev is not None:
+        raise ValueError("A biased zero-loss survey cannot select a band")
+    e0 = beam.energy_ev - offset
     small = np.array([-1.0, -0.25, 0.0, 0.25, 1.0])
     rays, _ = beam.trace(np.zeros((len(small), 4)), e0 - small)
     if np.any(rays[:, 0]):
@@ -59,6 +64,9 @@ def calibrate(beam, *, centre_ev=0.0, slit_ev=None):
         blade = np.sort(limits[:, 3])
         if not np.isfinite(blade).all() or blade[1] <= blade[0] or max(abs(blade)) > g.max_gap_mm / 2:
             raise ValueError("Cannot place both physical blades in the slit travel")
+    if offset:
+        axis += offset
+        losses += offset
     calibration = dict(
         slit_centre_mm=float(blade.mean()),
         slit_gap_um=float(np.diff(blade)[0] * 1000),
@@ -74,6 +82,8 @@ def calibrate(beam, *, centre_ev=0.0, slit_ev=None):
         centre_ev=centre_ev,
         calibration_interval_ev=[float(losses[lo]), float(losses[hi - 1])],
     )
+    if offset:
+        calibration["strip_centre_loss_ev"] = offset
     return (
         calibration,
         blade,

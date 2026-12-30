@@ -25,6 +25,7 @@ def instrument(r, field, step=None):
         r["column"]["reference_ev"],
         r["target_um_ev"],
         drives=drive,
+        stable_focus=r.get("stable_focus", False),
         step=step or r["path_step_mm"],
     )
     opening = r["slit_centre_mm"] + np.array([-0.5, 0.5]) * r["slit_gap_um"] * 0.001

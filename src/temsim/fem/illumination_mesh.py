@@ -233,7 +233,7 @@ def verify_normal_mesh(directory):
     identity = verify_inputs(profile)
     directory = Path(directory)
     plan = load_profile(directory / "proposal.json")
-    report = normal_default.verify(directory, profile, dual_gap=True, emitted=plan["count"])
+    report = normal_default.verify(directory, profile, dual_gap=True, emitted=plan["count"], seed=plan["seed"])
     _check(report["column_interpolation"], COLUMN_INTERPOLATION, "applied column interpolation")
     _check(report["column_grid_nodes"], lock()["transport"]["column_planes"], "applied column")
     table = load_bore_table(profile, "column")

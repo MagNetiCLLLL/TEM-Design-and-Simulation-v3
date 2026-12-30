@@ -135,15 +135,15 @@ class JointFilter:
     """Calibrated instrument for the actual projector reference energy."""
 
     def __init__(self, meta, data, energy_ev, dispersion=240.0, *, step=0.5, drives=None, corrected=True):
-        if not 299900.0 < energy_ev < 300100.0 or dispersion not in (65.0, 240.0, 480.0):
-            raise ValueError("Expected 300 kV and 65, 240 or 480 micrometres per eV")
+        if not 299900.0 < energy_ev < 300100.0 or dispersion not in (65.0, 240.0, 480.0, 1600.0):
+            raise ValueError("Expected 300 kV and 65, 240, 480 or 1600 micrometres per eV")
         self.energy_ev = energy_ev
         self.meta = meta
         model = Match(data, energy_ev, step)
         self.geometry = g = model.g
-        d = dispersion * 0.001
+        d = min(dispersion, 480.0) * 0.001
         self.target = dispersion
-        gain = 0.005 if dispersion == 480.0 else 0.004
+        gain = 0.005 if dispersion >= 480.0 else 0.004
 
         def matched(currents):
             x, y, b, c, slit, detector, vertical = _measures(model, currents, False)
@@ -174,9 +174,34 @@ class JointFilter:
                 drives = _correct(model, drives, d, gain, repeats=6)
             if not matched(drives):
                 raise ValueError("The requested 3D EELS orbit, focus or dispersion did not converge")
+            if dispersion == 480.0 and corrected:
+                # Optimise the finite slit acceptance at the survey setting.
+                # Preserve the established orbit if the extra constraints
+                # cannot be met on this mesh.
+                refined = _correct(model, drives, d, gain, True, repeats=18, bounded=True, blade=True)
+                refined = _correct(model, refined, d, gain, repeats=9)
+                if matched(refined):
+                    drives = refined
+            if dispersion > 480.0:
+                # A 17 eV off-energy pencil misses this narrow strip.
+                model.test_loss_ev = 3.0
+                for value in (520, 580, 650, 720, 800, *range(900, int(dispersion) + 1, 100)):
+                    d = value * 0.001
+                    drives = _correct(model, drives, d, gain, repeats=7)
+                if corrected:
+                    refined = _correct(model, drives, d, gain, True, repeats=22, bounded=True)
+                    refined = _correct(model, refined, d, gain, repeats=9)
+                    if matched(refined):
+                        drives = refined
+                if not matched(drives):
+                    raise ValueError("Narrow-band EELS dispersion did not converge")
+        if dispersion > 480.0:
+            model.test_loss_ev = 3.0
         self.drives = drives
         self.field = model.field(drives)
         self.measured = _measures(model, drives, True)
+        self.test_loss_ev = model.test_loss_ev
+        self.slit_positions_um = model.slit_positions(drives) * 1000
         self.outer, self.pos = _outer(data, drives, g)
         # Only the joint 3D mesh supplies magnetic forces. The longitudinal
         # table contributes physical stops and sector curvature exclusively.
@@ -202,6 +227,12 @@ class JointFilter:
             target_um_ev=self.target,
             drives_a=dict(zip(DRIVES, self.drives.tolist())),
             optical_checks=self.measured.tolist(),
+            aberration_test_loss_ev=self.test_loss_ev,
+            slit_probe=dict(
+                loss_ev=16.7,
+                front_x_um=float(self.slit_positions_um[0]),
+                back_x_um=float(self.slit_positions_um[1]),
+            ),
         )
 
     def trace(self, states, energy_ev, *, blade=None, keep=0):

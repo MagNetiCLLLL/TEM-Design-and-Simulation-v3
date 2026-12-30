@@ -1,0 +1,129 @@
+{
+  "seed": 8231,
+  "field": "d567bd2bb9c2a1c79fee1c9e5cd3b69a4b5ebaa0b4943fe71706264906aab4d1",
+  "cases": [
+    {
+      "n": 120000,
+      "dispersion": 479.93950997750824,
+      "spacing_ev": 0.75,
+      "hits": 120000,
+      "fwhm_ev": 0.4072095680860252,
+      "lines_ev": [
+        0.2757753673746646,
+        1.0257753673746646
+      ],
+      "channels": [
+        1033,
+        1059
+      ],
+      "separation_px": 26,
+      "valley_ratios": [
+        0.3291560960972646
+      ],
+      "resolved": false,
+      "measured_maxima_ev": [
+        0.2757753673746646,
+        1.018185189803147
+      ]
+    },
+    {
+      "n": 120000,
+      "dispersion": 1599.0141497890922,
+      "spacing_ev": 0.75,
+      "hits": 120000,
+      "fwhm_ev": 0.2998775085593105,
+      "lines_ev": [
+        0.3083984008264555,
+        1.0583984008264555
+      ],
+      "channels": [
+        1058,
+        1147
+      ],
+      "separation_px": 89,
+      "valley_ratios": [
+        0.191739067042764
+      ],
+      "resolved": true,
+      "measured_maxima_ev": [
+        0.29977729328535807,
+        1.05242515455461
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "n": 12000,
+      "dispersion": 1599.0141497890922,
+      "spacing_ev": 0.5,
+      "hits": 12000,
+      "fwhm_ev": 0.30178866279713196,
+      "lines_ev": [
+        0.3083984008264555,
+        0.8083984008264555
+      ],
+      "channels": [
+        1057,
+        1119
+      ],
+      "separation_px": 62,
+      "valley_ratios": [
+        0.3514339214591784
+      ],
+      "resolved": false,
+      "measured_maxima_ev": [
+        0.2911523893300433,
+        0.8187891507943924
+      ]
+    },
+    {
+      "n": 12000,
+      "dispersion": 1599.0141497890922,
+      "spacing_ev": 0.75,
+      "hits": 12000,
+      "fwhm_ev": 0.29881670728156845,
+      "lines_ev": [
+        0.3083984008264555,
+        1.0583984008264555
+      ],
+      "channels": [
+        1060,
+        1149
+      ],
+      "separation_px": 89,
+      "valley_ratios": [
+        0.18705090849388584
+      ],
+      "resolved": true,
+      "measured_maxima_ev": [
+        0.31701571074136825,
+        1.0690046761202445
+      ]
+    },
+    {
+      "n": 12000,
+      "dispersion": 1599.0141497890922,
+      "spacing_ev": 1.0,
+      "hits": 12000,
+      "fwhm_ev": 0.29274763641340196,
+      "lines_ev": [
+        0.3083984008264555,
+        1.3083984008264555
+      ],
+      "channels": [
+        1060,
+        1179
+      ],
+      "separation_px": 119,
+      "valley_ratios": [
+        0.07617017689357694
+      ],
+      "resolved": true,
+      "measured_maxima_ev": [
+        0.31701571074136825,
+        1.3159775093662787
+      ]
+    }
+  ],
+  "reference_field": "ff8442c03ffed80883ff68bc722c66ae35565802515467cd7306fc9e6dc2a999"
+}

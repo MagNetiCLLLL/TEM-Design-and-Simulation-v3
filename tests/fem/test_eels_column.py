@@ -2,13 +2,53 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
 import numpy as np
 
-from temsim.fem import eels_relay as relay, eels_silicon as si
+from temsim.fem import eels_relay as relay, eels_silicon as si, normal_default
+from temsim.fem.profiles import default_fem_profile, load_profile
 from temsim.fem.ray_paths import FEMRayPaths
-from tools.nanoprobe_total_field.eels_column import _join, validate
+from tools.nanoprobe_total_field.eels_column import _join, _sampling, run_column, validate
+
+
+class EELSEmissionTests(TestCase):
+    def test_double_launch_rebuilds_the_sobol_partition_at_fixed_current(self):
+        profile = load_profile(default_fem_profile())
+        self.assertEqual(normal_default.COUNT, 100_000)
+        default, _ = normal_default.launch_records(profile)
+        weights, parents = normal_default.launch_records(profile, emitted=200_000)
+        self.assertEqual((len(default), len(weights), len(parents)), (100_000, 200_000, 200_000))
+        self.assertAlmostEqual(weights.sum(), default.sum(), places=10)
+        self.assertAlmostEqual(weights.sum(), profile["source_current_uA"], places=10)
+        self.assertFalse(np.array_equal(default, weights[: len(default)]))
+        nets = _sampling(200_000)["runs"]
+        self.assertEqual([row["emitted"] for row in nets], [131072, 65536, 2048, 1024, 256, 64])
+        self.assertEqual([row["seed"] for row in nets], list(range(1249, 1255)))
+        for n in (0, 100_001, True, 200_000.0):
+            with self.assertRaises(ValueError):
+                _sampling(n)
+
+    def test_request_and_receipt_must_use_the_same_emission_count(self):
+        with TemporaryDirectory() as root:
+            out = Path(root) / "measure"
+            with (patch("tools.nanoprobe_total_field.illumination.run_dual_gap") as gun,
+                  patch.object(normal_default, "verify", side_effect=ValueError("different count")) as verify,
+                  patch.object(relay, "assembly") as build):
+                for settings, count in (({}, 100_000), (dict(emitted=200_000), 200_000)):
+                    with self.assertRaisesRegex(ValueError, "different count"):
+                        run_column(out, **settings)
+                    self.assertEqual(gun.call_args.kwargs, dict(count=count, seed=normal_default.SEED))
+                    self.assertEqual(verify.call_args.kwargs, dict(dual_gap=True, emitted=count))
+                    self.assertEqual(gun.call_args.args[0], verify.call_args.args[0])
+                    build.assert_not_called()
+                gun.reset_mock()
+                with self.assertRaisesRegex(ValueError, "different count"):
+                    run_column(out, emitted=200_000, beam=Path(root) / "existing")
+                gun.assert_not_called()
 
 
 class EELSSiliconTests(TestCase):

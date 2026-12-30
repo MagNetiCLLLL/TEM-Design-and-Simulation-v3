@@ -6,9 +6,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
+from scipy.sparse import csr_matrix
+from threadpoolctl import threadpool_limits
 
+from temsim.fem import eels_layers
 from temsim.fem import eels_volume as volume
 from temsim.fem.eels import acquire
+from temsim.fem.eels_joint import paired_drives
 from temsim.fem.eels_sensor import _zero
 from temsim.fem.eels_trace3d import JointFilter
 from temsim.fem.eels_transport import layout
@@ -17,14 +21,15 @@ from temsim.fem.eels_transport import layout
 class VolumeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.meta, cls.data = volume.solve(1.0, threads=2)
+        cls.meta, cls.data = volume.solve(1.0)
         cls.filter = JointFilter(cls.meta, cls.data, 300000.5510803412)
 
     def test_global_equilibrium_and_coil_reciprocity(self):
         # Reassemble from geometry and apply stiffness to all solution columns.
         d = self.data
-        s, ends, radius = volume._longitudinal(1.0)
-        free, diag, adj, rhs = volume._assemble(d["points"], d["triangles"], s, ends, radius)
+        s, ends, radius = volume._longitudinal(2.0)
+        with threadpool_limits(limits=volume.PROFILE_THREADS, user_api="blas"):
+            free, diag, adj, rhs = eels_layers.assemble(d["points"], d["triangles"], s, ends, radius, 11)
         np.testing.assert_array_equal(d["free"], free)
         potential = d["potential"]
         self.assertEqual(potential.shape, rhs.shape)
@@ -68,6 +73,40 @@ class VolumeTests(unittest.TestCase):
         np.testing.assert_allclose(p["loss_axis_ev"][p["pixel"][:3]], [0.0, 1.0, 16.7], atol=0.04)
         self.assertEqual(p["counts"].sum(), 3)
 
+    def test_transverse_mirror_is_mesh_only(self):
+        d = self.data
+        coordinates = {tuple(point) for point in d["points"]}
+        self.assertTrue(all((-x, y) in coordinates for x, y in coordinates))
+        # Retain the tapered sector field index, whilst suppressing the
+        # spurious integral of a quadrupole far from the sector.
+        b = d["coefficients"]
+        self.assertGreater(np.max(abs(b[:, 1, 0])), 1.0e-6)
+        self.assertLess(abs(np.trapezoid(b[:, 0, 10], d["s"])), 1.0e-8)
+
+    def test_exact_condensation_including_linear_end_turn(self):
+        k = np.array([[5.0, -2.0], [-2.0, 3.0]])
+        m = np.array([[2.0, 0.5], [0.5, 1.0]])
+        source = np.array([[1.0, 0.3], [-0.9, 1.5]])
+        for depth in (0, 1, 4):
+            n = 2**depth
+            h = 3.0 / n
+            a, b, u, v = eels_layers.Layers(csr_matrix(k), csr_matrix(m), source, depth).slab(3.0)
+            cells = np.zeros((2 * n + 2, 2 * n + 2))
+            rhs = np.zeros((len(cells), 2))
+            load = np.linspace(0.3, 1.0, n + 1)
+            mass = np.array([[2.0, 1.0], [1.0, 2.0]]) * h / 6.0
+            for j in range(n):
+                span = slice(2 * j, 2 * j + 4)
+                cells[span, span] += np.kron(mass, k) + np.kron(np.array([[1.0, -1.0], [-1.0, 1.0]]) / h, m)
+                rhs[span] += np.kron((mass @ load[j : j + 2])[:, None], source)
+            face = [0, 1, -2, -1]
+            interior = slice(2, -2)
+            couple = cells[face, interior]
+            op = cells[np.ix_(face, face)] - couple @ np.linalg.solve(cells[interior, interior], couple.T)
+            f = rhs[face] - couple @ np.linalg.solve(cells[interior, interior], rhs[interior])
+            np.testing.assert_allclose(op, np.block([[a, b], [b, a]]), atol=2.0e-12)
+            np.testing.assert_allclose(f, np.vstack((0.3 * u + v, u + 0.3 * v)), atol=2.0e-12)
+
     def test_blades_reject_identity_independent_pencils(self):
         f = self.filter
         state = np.zeros((6, 4))
@@ -76,6 +115,45 @@ class VolumeTests(unittest.TestCase):
         np.testing.assert_array_equal(a["pixel"] >= 0, loss == 16.7)
         self.assertEqual(r["events"]["slit"], 4)
         self.assertGreater(r["slit_gap_um"], 10.0)
+
+    def test_frozen_currents_and_blades_after_axial_refinement(self):
+        info, volume_data = volume.solve(2.0)
+        self.assertEqual(info["subdivisions"], 2 * self.meta["subdivisions"])
+        # Do not align the second field, move a blade, or calibrate its axis.
+        ref = JointFilter(info, volume_data, self.filter.energy_ev, 1600.0)
+        coarse = JointFilter(self.meta, self.data, ref.energy_ev, 1600.0, drives=ref.drives.copy())
+        states = np.zeros((4, 4))
+        energy = ref.energy_ev - np.array([0.0, 0.75, 1.0, 3.0])
+        p = [f.trace(states, energy, blade=[-0.08, 0.08])[0] for f in (ref, coarse)]
+        np.testing.assert_array_equal(coarse.drives, ref.drives)
+        for trace in p:
+            np.testing.assert_equal(trace[:, 0], np.zeros(4))
+            self.assertGreater(trace[1, 4] - trace[0, 4], 1.1)
+        self.assertLess(max(abs(p[0][:, 4] - p[1][:, 4])) / ref.geometry.pitch_mm, 0.1)
+
+    def test_paired_survey_profile_is_frozen_and_bound_to_column(self):
+        energy = self.filter.energy_ev
+        drives = paired_drives(self.meta, energy)
+        with self.assertRaises(ValueError):
+            paired_drives(self.meta, energy + 0.01)
+        with self.assertRaises(ValueError):
+            paired_drives(dict(self.meta, inputs_sha256="stale"), energy)
+        beam = JointFilter(self.meta, self.data, energy, 480.0, drives=drives.copy())
+        np.testing.assert_array_equal(beam.drives, drives)
+        trace, _ = beam.trace(np.zeros((3, 4)), energy - np.array([0.0, 0.75, 16.7]), blade=[-0.2, 0.2])
+        np.testing.assert_array_equal(trace[:, 0], np.zeros(3))
+        self.assertLess(abs(trace[0, 4]), beam.geometry.pitch_mm / 10)
+        self.assertAlmostEqual(trace[1, 4] - trace[0, 4], 0.36, delta=0.005)
+        currents = paired_drives(self.meta, energy, 1600.0)
+        zoom = JointFilter(self.meta, self.data, energy, 1600.0, drives=currents.copy())
+        losses = np.array([0.0, 0.75])
+        # The local dispersion near zero is a derivative. At 0.75 eV the
+        # finite shift must be measured on the nonlinear calibration curve.
+        report, hits = acquire(zoom, np.zeros((2, 4)), energy - losses, guard_gap_mm=0.16)
+        self.assertEqual(report["detected"], 2)
+        self.assertAlmostEqual(report["dispersion_um_ev"], 1600.0, delta=2.0)
+        np.testing.assert_allclose(hits["loss_axis_ev"][hits["pixel"]], losses, atol=0.005)
+        np.testing.assert_array_equal(zoom.drives, currents)
 
     def test_changed_field_rejected(self):
         with TemporaryDirectory() as folder:

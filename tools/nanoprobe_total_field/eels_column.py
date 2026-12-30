@@ -16,6 +16,20 @@ from temsim.fem.ray_paths import incident_lens_markers, load_illumination_paths,
 from temsim.fem.resources import limit_worker
 from temsim.module_manifest import read_document
 from temsim.paths import BUNDLED_SI_CIF, project_root
+from temsim.physics.fem_source_sampling import angular_budgets
+
+
+EMITTED_COUNTS = (normal_default.COUNT, 2 * normal_default.COUNT)
+
+
+def _sampling(emitted):
+    """Each larger run uses its own Sobol partition and the same absolute source current."""
+    if type(emitted) is not int or emitted not in EMITTED_COUNTS:
+        raise ValueError(f"Choose an EELS emission count in {EMITTED_COUNTS}")
+    return dict(
+        method="angular_quadrature",
+        runs=[dict(emitted=size, seed=normal_default.SEED + i) for i, size in enumerate(angular_budgets(emitted))],
+    )
 
 
 def _input_digest(profile):
@@ -233,7 +247,7 @@ def load_column(folder):
         <= record["C2_transmitted"]
         <= record["gun_exit"]
         <= record["emitted"]
-        == normal_default.COUNT
+        or record["source_sampling"] != _sampling(record["emitted"])
         or record["illumination_seed"] != normal_default.SEED
     ):
         raise ValueError("EELS upstream settings, source or archive changed")
@@ -248,7 +262,7 @@ def load_column(folder):
     expected = eels_relay.projector_zoom.setting(stage, 100000)
     insert = relay["image_corrector"]
     si, low, core = eels_silicon.loss_lengths(spec["energy_ev"])
-    amps, _ = normal_default.launch_records(profile)
+    amps, _ = normal_default.launch_records(profile, emitted=record["emitted"])
     ids = arrays["specimen_ids"]
     if (
         not np.all((ids >= 0) & (ids < len(amps)))
@@ -282,24 +296,33 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--beam", type=Path, help="Explicit fresh Normal B trace to continue")
+    parser.add_argument("--emitted", type=int, choices=EMITTED_COUNTS, default=normal_default.COUNT)
     parser.add_argument("--seed", default=91903, type=int, help="Si scattering random seed")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Choose a new output directory")
     limit_worker()
-    run_column(args.output, beam=args.beam, seed=args.seed)
+    run_column(args.output, beam=args.beam, seed=args.seed, emitted=args.emitted)
 
 
-def run_column(output, *, beam=None, seed=91903):
+def run_column(output, *, beam=None, seed=91903, emitted=normal_default.COUNT):
     """Run synchronously inside the GUI worker so cancellation stops the entire trace."""
+    output = Path(output)
+    if output.exists():
+        raise ValueError("Choose a new EELS column directory")
+    _sampling(emitted)
     profile = load_profile(default_fem_profile())
     validate_active_fem_profile(profile)
     if beam is None:
-        from tools.nanoprobe_total_field.illumination import run_dual_gap
+        if __package__:
+            from .illumination import run_dual_gap
+        else:
+            from illumination import run_dual_gap
 
         beam = output.with_name(output.name + "-illumination")
-        run_dual_gap(beam, default_fem_profile())
-    normal_default.verify(beam, profile, dual_gap=True)
+        run_dual_gap(beam, default_fem_profile(), count=emitted, seed=normal_default.SEED)
+    beam = Path(beam)
+    normal_default.verify(beam, profile, dual_gap=True, emitted=emitted)
     print("Solving Normal B projector fields and checking the EELS relay", flush=True)
     tracer, projector = eels_relay.calibrate(eels_relay.assembly(profile))
     continue_trace(output, beam, profile, tracer, projector, seed=seed)

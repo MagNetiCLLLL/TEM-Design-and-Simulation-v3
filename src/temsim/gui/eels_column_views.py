@@ -395,6 +395,7 @@ class ColumnSpectrum(QWidget):
         sensor = report["sensor"]
         self.slit = report["slit_ev"]
         self.centre = report["centre_ev"]
+        self.zero_loss_strip = report.get("target_um_ev") == 1600.0
         text = (
             f"PSF width {sensor['psf_fwhm_px']:.3g} px FWHM"
             f"    ·    Read noise {sensor['read_noise_e']:.4g} e⁻ RMS"
@@ -436,7 +437,8 @@ class ColumnSpectrum(QWidget):
         edges = np.r_[x[0] - 0.5 * (x[1] - x[0]), 0.5 * (x[1:] + x[:-1]), x[-1] + 0.5 * (x[-1] - x[-2])]
         lo, hi = edges[0], edges[-1]
         low = (loss >= -5.0) & (loss <= 48.0)
-        if mode == 0 and low.any() and counts[low].any():
+        # Include both sides of the narrow zero-loss strip, even below -5 eV.
+        if mode == 0 and not self.zero_loss_strip and low.any() and counts[low].any():
             lo, hi = max(lo, -5.0), min(hi, 48.0)
         self.lines.clear()
         self.cross.clear()

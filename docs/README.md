@@ -6,7 +6,7 @@ Start with [Hard-Edge Lens FEM](hard_edge_lens_fem.md) for the field model, the 
 
 The [FEM input audit](ui/hard-edge.md) traces editor values into computation requests and distinguishes view controls, solver parameters and saved results.
 
-Open **Hard-Edge Lens FEM → Si [110] EELS…** for the [complete gun-to-detector run](eels/joint/README.md). It links 100,000 launches, a 10 nm crystal, a dedicated projection relay, joint 3D magnetostatics and a finite noisy detector. The standalone entrance experiment below is a separate calibration.
+Open **Hard-Edge Lens FEM → Si [110] EELS…** for the [200,000-electron gun-to-detector study](eels/fixed/README.md). It includes Si spectra, a separate 0.75 eV doublet test and fixed-current 3D FEM comparisons. Axial refinement is stable. Independent transverse meshes still disagree. The [100,000-electron study](eels/joint/README.md) documents the earlier solver.
 
 See [post-column EELS](eels/README.md) for the 3D spectrometer, magnet FEM, finite slit, detector counts and the reproducible 100,000-electron acceptance runs.
 

@@ -216,6 +216,90 @@ class ColumnViewTests(unittest.TestCase):
         packet["gradient_tm"][0] = np.nan
         self.assertFalse(self.ui.open_result(self.root))
 
+    def test_emission_control_validates_fresh_runs_and_restores_reference_count(self):
+        ui = self.ui
+        self.assertEqual(ui.emitted.currentData(), 100_000)
+        self.assertTrue(ui.open_result(self.root))
+        ui.emitted.setCurrentIndex(ui.emitted.findData(200_000))
+        self.assertIsNone(ui.output)
+        ui.start()
+        self.assertFalse(ui.emitted.isEnabled())
+        self.assertEqual(self.launch.call_args.args[1][4:], ["--emitted", "200000"])
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIn("does not match", ui.intro.text())
+        self.assertTrue(ui.emitted.isEnabled())
+        self.load.return_value[0]["column"]["emitted"] = 200_000
+        ui.start()
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIn("Completed trace", ui.status.text())
+        self.assertEqual(ui.flow.values[0].text(), "200,000")
+        ui.emitted.setCurrentIndex(0)
+        self.assertTrue(ui.open_result(self.root))
+        self.assertEqual(ui.emitted.currentData(), 200_000)
+        self.assertEqual(ui.arguments(), ["--emitted", "200000"])
+
+    def test_reused_column_owns_emission_but_reused_field_does_not(self):
+        ui = self.ui
+        ui.emitted.setCurrentIndex(ui.emitted.findData(200_000))
+        column, field = self.root / "col", self.root / "field.npz"
+        ui.set_inputs(column, field)
+        self.assertTrue(ui.emitted.isHidden())
+        self.assertFalse(ui.emitted.isEnabled())
+        self.assertNotIn("--emitted", ui.arguments())
+        ui.start()
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIn("column reused", ui.status.text())
+        self.assertEqual(ui.flow.values[0].text(), "100,000")
+        ui.set_inputs(field=field)
+        self.assertTrue(ui.emitted.isEnabled())
+        self.assertFalse(ui.emitted.isHidden())
+        self.assertEqual(ui.arguments(), ["--emitted", "200000", "--field", str(field)])
+
+    def test_two_mesh_profiles_preserve_current_selection(self):
+        for target in (480.0, 1600.0):
+            self.ui.dispersion.setCurrentIndex(self.ui.paired_indices[target])
+            self.assertEqual(self.ui.arguments(), ["--dispersion", str(target), "--paired"])
+            self.assertIn("Other meshes", self.ui.intro.text())
+            self.ui.dispersion.setCurrentIndex(0)
+            self.load.return_value[0].update(paired=True, target_um_ev=target)
+            self.assertTrue(self.ui.open_result(self.root))
+            self.assertIn("Fixed currents", self.ui.status.text())
+            self.assertEqual(self.ui.arguments(), ["--dispersion", str(target), "--paired"])
+            self.ui.dispersion.setCurrentIndex(self.ui.dispersion.findData(target))
+            self.assertNotIn("--paired", self.ui.arguments())
+
+    def test_zero_loss_dispersion_and_survey_guards(self):
+        ui = self.ui
+        self.assertEqual(ui.dispersion.currentData(), 240.0)
+        ui.dispersion.setCurrentIndex(ui.dispersion.findData(480.0))
+        self.assertIn("400 µm guard", ui.intro.text())
+        ui.dispersion.setCurrentIndex(ui.dispersion.findData(1600.0))
+        self.assertIn("160 µm guard", ui.intro.text())
+        self.assertIn("±9 eV", ui.intro.text())
+        ui.slit.click()
+        self.assertNotIn("guard", ui.intro.text())
+        self.assertIn("--slit-ev", ui.arguments())
+        ui.slit.click()
+        ui.emitted.setCurrentIndex(ui.emitted.findData(200_000))
+        ui.start()
+        self.assertEqual(
+            self.launch.call_args.args[1][4:], ["--emitted", "200000", "--dispersion", "1600.0"]
+        )
+        report, packet = self.load.return_value
+        report["column"]["emitted"] = 200_000
+        report.update(target_um_ev=1600.0, guard_gap_mm=0.16, slit_gap_um=160.0)
+        packet["loss_axis_ev"] = np.linspace(-8.9, 8.9, len(packet["counts"]))
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIn("Completed trace", ui.status.text())
+        self.assertIn("Survey guard 160 µm", ui.metrics.text())
+        bounds = ui.spectrum.plot.viewRange()[0]
+        self.assertLessEqual(bounds[0], -8.9)
+        self.assertGreaterEqual(bounds[1], 8.9)
+        ui.dispersion.setCurrentIndex(0)
+        self.assertIsNone(ui.output)
+        self.assertTrue(ui.open_result(self.root))
+        self.assertEqual(ui.dispersion.currentData(), 1600.0)
+
     def test_submit_then_cancel_and_verify_slit_request(self):
         ui = self.ui
         self.assertEqual(ui.arguments(), [])

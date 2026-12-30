@@ -186,6 +186,7 @@ class Match:
         from .eels_relay import branch
 
         self.energy_ev = energy_ev
+        self.test_loss_ev = 17.0
         g = layout(step)
         # The incoming states are specified at the nominal (field-free)
         # conjugate. Start at the retracted camera to include upstream flux.
@@ -200,6 +201,8 @@ class Match:
         self.br = float(rigidity(energy_ev))
         self.index = {label: int(np.argmin(abs(g.s - z))) for z, label in g.stations}
         self.planes = np.array([self.index["Slit"], len(g.s) - 1])
+        slab = np.flatnonzero(g.steps[:, 9] == 4)
+        self.slit_faces = np.array([slab[0], slab[-1] + 1])
         ss = np.empty(2 * len(g.steps) + 1)
         ss[::2], ss[1::2] = g.s, (g.s[1:] + g.s[:-1]) * 0.5
         spline = CubicSpline(data["s"], data["coefficients"])
@@ -211,6 +214,10 @@ class Match:
 
     def field(self, drive):
         return self.table @ drive
+
+    def slit_positions(self, drive):
+        """Return physical entrance and exit X in mm at the 16.7 eV Si loss."""
+        return self.pilot(drive, losses=[16.7], indices=self.slit_faces)[0, :, 0]
 
     def pilot(self, drive, states=None, losses=None, indices=None):
         if states is None:
@@ -266,7 +273,7 @@ def _measures(model, drive, nonlinear):
     ev[4:6] = [-1.0, 1.0]
     if nonlinear:
         states[6:, 2] = [-t, t]
-        ev[6:] = 17.0
+        ev[6:] = model.test_loss_ev
     p = model.pilot(drive, states, ev)
     x = p[:, :, 0]
     anchor = x[0]
@@ -280,7 +287,18 @@ def _measures(model, drive, nonlinear):
     return np.r_[anchor, b, d, v]
 
 
-def _correct(model, drive, dispersion, slit_gain, nonlinear=False, repeats=10, verbose=False):
+def _correct(
+    model,
+    drive,
+    dispersion,
+    slit_gain,
+    nonlinear=False,
+    repeats=10,
+    verbose=False,
+    *,
+    bounded=False,
+    blade=False,
+):
     # Gauss-Newton on the full 3-D trajectory response. Smallest scaled
     # current changes retain the selected branch of the multipole transfer.
     target = np.array([0.0, 0.0, 0.0, 0.0, -slit_gain, dispersion, 0.0])
@@ -290,23 +308,53 @@ def _correct(model, drive, dispersion, slit_gain, nonlinear=False, repeats=10, v
         weights = np.r_[weights, np.full(10, 0.6)]
         target = np.r_[target, np.zeros(6)]
         units = np.r_[units, 0.00005, 0.003, 0.00005, 0.003, 0.00003, 0.002]
+    if blade:
+        # The two finite blade faces see different positions even with
+        # perfect focus at the slit centre. At the Si plasmon, reserve
+        # 10% of the nominal 3.2 eV window as a geometric rejection margin.
+        # Adjust only the chief-ray inclination. The physical blades
+        # still determine acceptance at each transport step.
+        target = np.r_[target, -slit_gain * 0.32]
+        units = np.r_[units, 0.00015]
+
+    def residual(current):
+        value = _measures(model, current, nonlinear)
+        if blade:
+            front, back = model.slit_positions(current)
+            value = np.r_[value, back - front]
+        return (value - target) / units
+
     drive = drive.copy()
     best, score = drive.copy(), np.inf
     for _ in range(repeats):
-        delta = (_measures(model, drive, nonlinear) - target) / units
+        delta = residual(drive)
         if np.max(abs(delta)) < score:
             best, score = drive.copy(), np.max(abs(delta))
         if verbose:
             print("residual", np.round(delta, 5))
-        if score < 0.0003:
+        if np.max(abs(delta)) < 0.0003:
             break
         jac = []
         for j in range(len(weights)):
             perturb = 1.0e-7 if j else 1.0e-9
             trial = drive.copy()
             trial[j] += perturb
-            jac.append(((_measures(model, trial, nonlinear) - target) / units - delta) * weights[j] / perturb)
-        step = np.linalg.lstsq(np.array(jac).T, -delta, rcond=1.0e-7)[0]
+            jac.append((residual(trial) - delta) * weights[j] / perturb)
+        step = np.linalg.lstsq(np.array(jac).T, -delta, rcond=1.0e-8 if bounded else 1.0e-7)[0]
         step *= min(1.0, 0.8 / max(1.0e-14, np.max(abs(step))))
-        drive[: len(step)] += weights * step
-    return best
+        change = weights * step
+        if bounded:
+            # At large dispersion a full Newton step can drive the angular
+            # pencils outside the bore and erase their gradients. Backtrack
+            # on the joint residual before changing any of the excitations.
+            for scale in 0.5 ** np.arange(9):
+                trial = drive.copy()
+                trial[: len(step)] += scale * change
+                if np.linalg.norm(residual(trial)) < np.linalg.norm(delta):
+                    drive = trial
+                    break
+            else:
+                break
+        else:
+            drive[: len(step)] += change
+    return drive if bounded else best

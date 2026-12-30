@@ -27,7 +27,11 @@ from .eels_magnets import inputs_sha256, sections
 from .eels_transport import layout, parts
 
 
-VERSION = "joint-eels-prism-v1"
+LEGACY = "joint-eels-prism-v1"
+VERSION = "joint-eels-prism-v2"
+# Match the BLAS reduction order used to calibrate both fixed-current profiles.
+# Small eigenvector differences are magnified by the 1600 µm/eV relay.
+PROFILE_THREADS = 3
 # Dipole and sextupole trims share the carrier windings. Order 1, 2, 3
 # all have odd scalar potential in y for the sine excitation pattern.
 DRIVES = ["prism"] + [f"{prefix}{i:02d}" for prefix in ("Q", "D", "S") for i in range(1, 11)]
@@ -45,7 +49,7 @@ def _cross(u, v):
     return u[..., 0] * v[..., 1] - u[..., 1] * v[..., 0]
 
 
-def _mesh(scale):
+def _mesh(scale, *, symmetric=False):
     """Conforming Delaunay triangulation of the overlay of both magnet sections."""
     radius = parts()["tapered_prism"]["prism_radius_mm"]
     border = radius * 0.92
@@ -81,6 +85,11 @@ def _mesh(scale):
         [[border, 0.0], [border, border]],
         [[-border, border], [border, border]],
     ]
+    if symmetric:
+        # Fit the union of both outlines, including the small physical taper.
+        # Mirror the triangulation, never the materials or the current sources.
+        lines += [np.asarray(line) * [-1.0, 1.0] for line in lines]
+        lines.append([[0.0, 0.0], [0.0, border]])
     lines = _unique(np.asarray([sorted(np.asarray(line).tolist()) for line in lines]))
     a, b = lines[:, 0], lines[:, 1]
     v = b - a
@@ -122,7 +131,18 @@ def _mesh(scale):
         needed = set(tuple(sorted(e)) for e in segments)
         missing = needed - adjacent
         if not missing:
-            return xy, tri.simplices
+            if not symmetric:
+                return xy, tri.simplices
+            right = tri.simplices[xy[tri.simplices, 0].mean(axis=1) > 0]
+            if xy[right, 0].min() < -1.0e-8:
+                raise ValueError("Unresolved symmetry edge in EELS mesh")
+            ids = np.unique(right)
+            local = np.searchsorted(ids, right)
+            one = xy[ids]
+            mirror = np.arange(len(one))
+            positive = one[:, 0] > 0
+            mirror[positive] = len(one) + np.arange(positive.sum())
+            return np.vstack((one, one[positive] * [-1, 1])), np.vstack((local, mirror[local[:, ::-1]]))
         missing = np.array(sorted(missing))
         n = np.arange(len(missing)) + len(xy)
         xy = np.vstack((xy, xy[missing].mean(axis=1)))
@@ -268,10 +288,14 @@ def _eliminate(diag, adj, rhs):
         return solve_triangular(l, b, lower=True, check_finite=False, overwrite_b=True)
 
     v = rhs.copy()
+
+    def dense(block):
+        return block.copy(order="F") if isinstance(block, np.ndarray) else block.toarray(order="F")
+
     for i, block in enumerate(diag):
-        schur = block.toarray(order="F")
+        schur = dense(block)
         if i:
-            w = solve(factors[-1], adj[i - 1].toarray(order="F"))
+            w = solve(factors[-1], dense(adj[i - 1]))
             schur -= w.T @ w
             v[i] -= w.T @ v[i - 1]
         factors.append(cholesky(schur, lower=True, overwrite_a=True, check_finite=False))
@@ -308,14 +332,19 @@ def _bore(xy, unknown):
     return c, error
 
 
-def solve(scale=1.0, threads=4):
-    if not 1.0 <= scale <= 2.0:
-        raise ValueError("Mesh scale should be within 1 to 2")
-    xy, tri = _mesh(scale)
-    s, ends, radius = _longitudinal(scale)
+def solve(scale=1.0, threads=PROFILE_THREADS, *, section_scale=2.0):
+    from .eels_layers import assemble
+
+    if scale not in (1, 2) or not 1.0 <= section_scale <= 3.0:
+        raise ValueError("Choose axial level 1 or 2 and transverse resolution from 1 to 3")
+    # Observation planes and bore fitting remain fixed during axial refinement.
+    # The transverse discretization is a separate convergence axis.
+    levels = 10 + int(scale)
+    xy, tri = _mesh(section_scale, symmetric=True)
+    s, ends, radius = _longitudinal(2.0)
     print(f"Joint 3D magnetostatics / {len(s) * len(xy):,} nodes / {len(DRIVES)} winding modes", flush=True)
     with threadpool_limits(limits=threads, user_api="blas"):
-        free, diagonal, adjacent, rhs = _assemble(xy, tri, s, ends, radius)
+        free, diagonal, adjacent, rhs = assemble(xy, tri, s, ends, radius, levels)
         potential, error = _eliminate(diagonal, adjacent, rhs)
         c, fit = _bore(xy[free], potential)
     report = dict(
@@ -326,11 +355,17 @@ def solve(scale=1.0, threads=4):
         dofs=int(free.sum() * len(s)),
         residual=error,
         scale=scale,
+        section_scale=section_scale,
+        transverse_nodes=len(xy),
+        observation_planes=len(s),
+        subdivisions=2**levels,
+        max_layer_mm=float(np.diff(s).max() / (2**levels)),
+        before_condensation_elements=(len(s) - 1) * len(tri) * (2**levels),
         radius_mm=radius,
         max_fit_relative=float(fit.max()),
         fit_relative=fit.tolist(),
         drives=DRIVES,
-        method="Joint triangular-prism FEM, T/Omega, odd median plane, open air with zero normal outer flux",
+        method="Layer-condensed triangular-prism FEM, T/Omega, odd median plane, zero normal outer flux",
     )
     return report, dict(s=s, coefficients=c, points=xy, triangles=tri, free=free, potential=potential)
 
@@ -343,8 +378,8 @@ def _checksum(data):
     return h.hexdigest()
 
 
-def save(path, scale=1.0, threads=4):
-    meta, data = solve(scale, threads)
+def save(path, scale=1.0, threads=PROFILE_THREADS, *, section_scale=2.0):
+    meta, data = solve(scale, threads, section_scale=section_scale)
     meta["digest"] = _checksum(data)
     with Path(path).open("xb") as f:
         np.savez(f, metadata=json.dumps(meta), **data)
@@ -371,5 +406,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", type=Path)
     parser.add_argument("--scale", type=float, default=1.0)
+    parser.add_argument("--section-scale", type=float, default=2.0)
+    parser.add_argument("--threads", type=int, default=PROFILE_THREADS, help="BLAS threads for the magnetic solve")
     args = parser.parse_args()
-    save(args.path, args.scale)
+    if args.threads < 1:
+        parser.error("Choose a positive thread count")
+    save(args.path, args.scale, threads=args.threads, section_scale=args.section_scale)

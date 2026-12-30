@@ -215,7 +215,7 @@ def matches_b_projector(report, profile):
              and matches_relay(report, profile)) or matches_tem_b(report, profile))
 
 
-def launch_records(profile):
+def launch_records(profile, *, emitted=COUNT):
     """Recreate source IDs and absolute ray weights without loading a previous transport."""
     from temsim.physics.fem_source_sampling import angular_budgets, angular_quadrature
     from .profiles import input_file, paired_tip_population
@@ -228,14 +228,14 @@ def launch_records(profile):
     if digest != profile["source_phase_current_sha256"] or len(current) != profile["source_count"]:
         raise ValueError("Normal emission does not match the installed source")
     weights, parents = [], []
-    for i, n in enumerate(angular_budgets(COUNT)):
+    for i, n in enumerate(angular_budgets(emitted)):
         _, amps, pairs, _ = angular_quadrature(phase, current, cap["apex_radius_nm"], n, SEED+i)
-        weights.append(amps * (n / COUNT))
+        weights.append(amps * (n / emitted))
         parents.append(pairs)
     return np.concatenate(weights), np.concatenate(parents)
 
 
-def verify(directory, profile, *, dual_gap=False):
+def verify(directory, profile, *, dual_gap=False, emitted=COUNT):
     """Validate one trace against its own source, field, trajectories and measurements."""
     from temsim.physics.fem_source_sampling import angular_budgets, landing_metrics
     from .illumination import read_lenses
@@ -251,7 +251,7 @@ def verify(directory, profile, *, dual_gap=False):
         check_dual_gap(plan)
     currents = dual_gap_drives(profile) if dual_gap else configured_currents(profile)
     expected = dict(schema="fem-illumination-v1", mode=MODE, geometry=DUAL_GAP if dual_gap else "installed",
-                    reference=reference(profile), count=COUNT, seed=SEED, foil_diameter_um=APERTURE_UM,
+                    reference=reference(profile), count=emitted, seed=SEED, foil_diameter_um=APERTURE_UM,
                     current_A=currents, lenses_A=read_lenses(currents), round_only=False,
                     focus_calibration=None)
     if not dual_gap:
@@ -261,9 +261,9 @@ def verify(directory, profile, *, dual_gap=False):
             or report.get("field_sha256") != plan["field_sha256"]):
         raise ValueError("Default Normal trace does not match the installed relay or field")
     sampling = dict(method="angular_quadrature", runs=[
-        dict(emitted=size, seed=SEED+i) for i, size in enumerate(angular_budgets(COUNT))
+        dict(emitted=size, seed=SEED+i) for i, size in enumerate(angular_budgets(emitted))
     ])
-    if (report.get("emitted") != COUNT or report.get("source_sampling") != sampling
+    if (report.get("emitted") != emitted or report.get("source_sampling") != sampling
             or report.get("source_sha256") != profile["source_phase_current_sha256"]
             or report.get("solution_sha256") != profile["solution_sha256"]
             or report.get("electrode_request_sha256") != profile["electrode_request_sha256"]
@@ -276,9 +276,9 @@ def verify(directory, profile, *, dual_gap=False):
         ids, weights, parents = data["ray_ids"], data["current_uA"], data["parent_ids"]
         end, energy = data["end"], data["energy_eV"]
         n = report["sample"]
-        if (not 0 < n <= report["C2_transmitted"] <= report["gun_exit"] <= COUNT
+        if (not 0 < n <= report["C2_transmitted"] <= report["gun_exit"] <= emitted
                 or ids.dtype.kind not in "iu" or ids.shape != (n,) or np.any(ids[1:] <= ids[:-1])
-                or np.any((ids < 0) | (ids >= COUNT))
+                or np.any((ids < 0) | (ids >= emitted))
                 or parents.dtype.kind not in "iu" or parents.shape != (n,)
                 or np.any((parents < 0) | (parents >= profile["source_count"]//2))
                 or end.shape != (n, 4) or not np.isfinite(end).all()
@@ -287,7 +287,7 @@ def verify(directory, profile, *, dual_gap=False):
                 or not np.isclose(weights.sum() * 1e6, report["geometric_probe"]["sample_pA"],
                                   atol=0, rtol=1e-12)):
             raise ValueError("Invalid Normal specimen arrivals or absolute current")
-        launch_uA, pairs = launch_records(profile)
+        launch_uA, pairs = launch_records(profile, emitted=emitted)
         if (not np.array_equal(parents, pairs[ids])
                 or not np.allclose(weights, launch_uA[ids], rtol=1e-12, atol=0)
                 or not np.isclose(launch_uA.sum() * 1000, report["emitted_nA"], rtol=1e-12, atol=0)):
@@ -306,7 +306,7 @@ def verify(directory, profile, *, dual_gap=False):
         raise ValueError("The Si [110] geometric screen does not match these arrivals")
     paths = load_illumination_paths(directory, report)
     reached = paths.source_ids[paths.groups == 3]
-    if (not len(reached) or paths.source_ids.max() >= COUNT or not np.isin(reached, ids).all()):
+    if (not len(reached) or paths.source_ids.max() >= emitted or not np.isin(reached, ids).all()):
         raise ValueError("Default Normal display paths belong to a different trace")
     if "gun_beam" in report:
         selected = representative_indices(np.arange(n), 64)

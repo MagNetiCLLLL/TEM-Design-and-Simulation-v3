@@ -13,10 +13,32 @@ from .eels_magnets import inputs_sha256
 from .eels_sensor import sensor, verify_sensor, _selection
 from .eels_trace3d import JointFilter
 from .eels_transport import EVENTS
-from .eels_volume import VERSION, read
+from .eels_volume import DRIVES, LEGACY, VERSION, read
 
 
 SCHEMA = "si110-joint-eels-v1"
+
+
+def paired_drives(meta, reference_ev, dispersion=480.0):
+    """Use one set of actual winding currents on both meshes at the selected dispersion."""
+    from temsim.paths import project_root
+
+    filename = {480.0: "eels_matched.json", 1600.0: "eels_matched_narrow.json"}[dispersion]
+    path = project_root() / "configs/physics" / filename
+    profile = json.loads(path.read_text(encoding="utf8"))
+    if (
+        profile["schema"] != f"eels-paired-{dispersion:g}-v1"
+        or profile["target_um_ev"] != dispersion
+        or meta["version"] != VERSION
+        or profile["inputs_sha256"] != meta["inputs_sha256"]
+        or not abs(reference_ev - profile["reference_ev"]) <= 1e-6
+        or set(profile["drives_a"]) != set(DRIVES)
+    ):
+        raise ValueError("Incompatible paired EELS survey profile")
+    currents = np.array([profile["drives_a"][key] for key in DRIVES], dtype=float)
+    if currents.shape != (len(DRIVES),) or not np.isfinite(currents).all():
+        raise ValueError("Invalid EELS winding currents")
+    return currents
 
 
 def _read(folder, stem):
@@ -105,13 +127,21 @@ def expose(
     step=0.5,
     corrected=True,
     full_gap=False,
+    paired=False,
 ):
+    if paired and (dispersion not in (480.0, 1600.0) or not corrected):
+        raise ValueError("Paired excitation requires corrected 480 or 1600 µm/eV optics")
     if full_gap and slit_ev is not None:
         raise ValueError("Full-gap control is incompatible with a selected band")
     column, a = column_data(column_folder)
     meta, data = read(field_file)
-    print("Matching orbit, two dispersed foci and multipole corrections", flush=True)
-    beam = JointFilter(meta, data, column["reference_ev"], dispersion, step=step, corrected=corrected)
+    if slit_ev is not None and dispersion == 1600.0 and centre_ev - slit_ev / 2 > 9.2:
+        raise ValueError("Selected window misses the zero-loss strip. Use 480 µm/eV for the Si survey.")
+    drives = paired_drives(meta, column["reference_ev"], dispersion) if paired else None
+    print("Using fixed paired currents" if paired else "Matching orbit, foci and multipoles", flush=True)
+    beam = JointFilter(
+        meta, data, column["reference_ev"], dispersion, step=step, corrected=corrected, drives=drives
+    )
     print(f"Propagating {len(a['entrance']):,} unique projector survivors", flush=True)
     r, rays = acquire(
         beam,
@@ -122,10 +152,12 @@ def expose(
         # At 5 um/eV, +/-200 um covers +/-40 eV, wider than the entire
         # low-loss strip. Stop far-dispersed trajectories before the final
         # relay can refocus them onto an unrelated channel.
-        guard_gap_mm=0.4 if dispersion == 480.0 and slit_ev is None and not full_gap else None,
+        guard_gap_mm={480.0: 0.4, 1600.0: 0.16}.get(dispersion) if slit_ev is None and not full_gap else None,
         keep=int(np.sum(a["groups"] == 4)),
     )
     _join(column, a, beam, rays)
+    if paired:
+        r["paired"] = True
     r.update(
         schema=SCHEMA,
         column=column,
@@ -146,7 +178,7 @@ def load_result(folder):
     column = r["column"]
     if (
         r["schema"] != SCHEMA
-        or r["field"]["version"] != VERSION
+        or r["field"]["version"] not in (VERSION, LEGACY)
         or r["field"]["inputs_sha256"] != inputs_sha256()
     ):
         raise ValueError("EELS magnetic circuit changed, please trace again")

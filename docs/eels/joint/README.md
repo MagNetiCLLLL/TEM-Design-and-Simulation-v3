@@ -1,5 +1,7 @@
 # Si [110] EELS from the emitter to the detector
 
+This archive used the first joint solver at commit `86afd5b`. The [current study](../fixed/README.md) uses a new volume discretization, twice as many launches and an additional high-dispersion setting. Current software can open the historical exposures. Rerunning these historical commands with the newer solver will give different results.
+
 **75,936 of 100,000 simulated launches hit the active strip.** The measured zero-loss full width at half maximum (FWHM) is **0.3974 eV** including the point spread and one electronic read. The high-dispersion survey retains 3,609 electrons with a nonzero specimen loss. A separate exposure with blades set for 15.1–18.3 eV passes 1,828 electrons. Of these, 1,826 are inside the selected band by final kinetic energy.
 
 Open **Hard-Edge Lens FEM → Si [110] EELS… → Open run…** and choose the [high](high/) or [selected](selected/) directory. Both contain the acquired electron records and the calibration. Opening a result checks the data and recomputes the readout. A new run generates a new beam and magnetic solve unless the operator explicitly chooses reusable inputs.

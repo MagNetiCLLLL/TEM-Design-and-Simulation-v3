@@ -161,7 +161,14 @@ class EELSColumnDialog(QDialog):
             row.addWidget(button)
             return button
 
-        self.run = action("Run 100,000 electrons", self.start)
+        self.emitted = WheelSafeComboBox()
+        self.emitted.setAccessibleName("Gun emission")
+        self.emitted.setToolTip("Number of simulated electrons launched for a new column trace.")
+        for count in (100_000, 200_000):
+            self.emitted.addItem(f"{count:,} electrons", count)
+        self.emitted.currentIndexChanged.connect(self._clear)
+        header.addWidget(self.emitted)
+        self.run = action("Run from gun", self.start)
         self.run.setProperty("calculationAction", True)
         self.cancel = action("Cancel", self.cancel_run)
         self.browse = action("Open run…", self._browse)
@@ -175,23 +182,36 @@ class EELSColumnDialog(QDialog):
         inputs = QHBoxLayout(self.controls)
         inputs.setContentsMargins(0, 0, 0, 0)
         self.slit = QCheckBox("Select band")
-        self.slit.setToolTip("Use a narrow energy window. The 480 µm/eV survey uses a 400 µm guard gap.")
+        self.slit.setToolTip(
+            "Use a narrow energy window in place of the survey guard.\n"
+            "The detector energy range still depends on the chosen dispersion."
+        )
         self.centre = _energy("Slit centre", 0.0, 0.0)
         self.width = _energy("Slit width", 0.05, 1.0)
         for widget in (self.slit, QLabel("Centre"), self.centre, QLabel("Width"), self.width):
             inputs.addWidget(widget)
         self.mesh = WheelSafeComboBox()
-        self.mesh.setAccessibleName("3D mesh scale")
-        self.mesh.addItem("Fine", 2)
-        self.mesh.addItem("Coarse", 1)
-        self.mesh.setToolTip("Use the mesh in the selected field file when reusing a solve.")
+        self.mesh.setAccessibleName("3D mesh axial refinement")
+        self.mesh.addItem("Fine axial", 2)
+        self.mesh.addItem("Coarse axial", 1)
+        self.mesh.setToolTip(
+            "Refine axial layers with a fixed symmetric transverse mesh. A reused solve keeps its own mesh."
+        )
         self.dispersion = WheelSafeComboBox()
         self.dispersion.setAccessibleName("Target detector dispersion")
         self.dispersion.addItem("240 µm/eV", 240.0)
         self.dispersion.addItem("65 µm/eV", 65.0)
         self.dispersion.addItem("480 µm/eV", 480.0)
+        self.dispersion.addItem("1600 µm/eV", 1600.0)
+        self.paired_indices = {}
+        for value in (480.0, 1600.0):
+            self.paired_indices[value] = self.dispersion.count()
+            self.dispersion.addItem(f"{value:g} µm/eV · fixed", value)
         self.dispersion.setToolTip(
-            "65 µm/eV for a wide spectrum, 240 for the overview, 480 for high resolution."
+            "65 µm/eV for a wide spectrum, 240 for the overview.\n"
+            "480 µm/eV for the Si low-loss survey (400 µm guard).\n"
+            "1600 µm/eV for zero loss, about ±9 eV (160 µm guard).\n"
+            "Fixed profiles use one set of currents fitted to two specific transverse meshes."
         )
         for label, widget in (("3D mesh", self.mesh), ("Target dispersion", self.dispersion)):
             inputs.addWidget(QLabel(label))
@@ -262,15 +282,24 @@ class EELSColumnDialog(QDialog):
             button.setToolTip(str(file) if file else f"Use an explicitly selected {name} in the next run")
         self.reset.setEnabled(bool(self.column or self.field))
         self.mesh.setEnabled(self.field is None)
-        self.run.setText("Trace from entrance" if self.column else "Run 100,000 electrons")
+        self.emitted.setVisible(self.column is None)
+        self.emitted.setEnabled(self.column is None)
+        self.run.setText("Trace from entrance" if self.column else "Run from gun")
         self._clear()
+
+    def _paired(self):
+        return self.dispersion.currentIndex() in self.paired_indices.values()
 
     def arguments(self):
         args = []
+        if self.column is None and self.emitted.currentData() != 100_000:
+            args.extend(["--emitted", str(self.emitted.currentData())])
         if self.field is None and self.mesh.currentData() != 2:
             args.extend(["--scale", str(self.mesh.currentData())])
         if self.dispersion.currentData() != 240.0:
             args.extend(["--dispersion", str(self.dispersion.currentData())])
+        if self._paired():
+            args.append("--paired")
         if self.slit.isChecked():
             args.extend(["--slit-ev", str(self.width.value()), "--centre-ev", str(self.centre.value())])
         for flag, source in (("--column", self.column), ("--field", self.field)):
@@ -294,8 +323,17 @@ class EELSColumnDialog(QDialog):
                 )
             )
         )
+        guide = ""
+        if self.dispersion.currentData() == 1600.0:
+            guide = "Zero-loss detail spans about ±9 eV. Use 480 µm/eV for the Si 12–22 eV region.\n"
+            if not self.slit.isChecked():
+                guide += "A 160 µm guard gap limits the transmitted spectrum.\n"
+        elif self.dispersion.currentData() == 480.0 and not self.slit.isChecked():
+            guide = "The Si low-loss survey uses a 400 µm guard gap.\n"
+        if self._paired():
+            guide += "Experimental fixed currents fitted at section scales 2 and 2.5. Other meshes may miss the strip.\n"
         self.intro.setText(
-            "Run a Si [110] exposure or open a completed run.\n\n"
+            f"Run a Si [110] exposure or open a completed run.\n\n{guide}"
             "The detector spectrum is measured from active-strip arrivals.\n"
             "Point spread and electronic noise are applied to a separate readout."
         )
@@ -314,8 +352,9 @@ class EELSColumnDialog(QDialog):
                     slit != width
                     or (width is not None and report["centre_ev"] != self.centre.value())
                     or report.get("target_um_ev", 240.0) != self.dispersion.currentData()
+                    or report.get("paired", False) != self._paired()
                     or (self.field is None and report["field"].get("scale", 2) != self.mesh.currentData())
-                    or (self.column is None and report["column"]["emitted"] != 100_000)
+                    or (self.column is None and report["column"]["emitted"] != self.emitted.currentData())
                 ):
                     raise ValueError("The result does not match the submitted exposure")
             current = self.flow.display(report, arrays)
@@ -349,11 +388,17 @@ class EELSColumnDialog(QDialog):
                     if slit is not None:
                         self.centre.setValue(report["centre_ev"])
                         self.width.setValue(slit)
-                with QSignalBlocker(self.mesh), QSignalBlocker(self.dispersion):
+                with QSignalBlocker(self.emitted), QSignalBlocker(self.mesh), QSignalBlocker(self.dispersion):
+                    count_index = self.emitted.findData(report["column"]["emitted"])
+                    self.emitted.setCurrentIndex(max(count_index, 0))
                     self.mesh.setCurrentIndex(int(field.get("scale", 2) == 1))
-                    self.dispersion.setCurrentIndex(
-                        self.dispersion.findData(report.get("target_um_ev", 240.0))
+                    target = report.get("target_um_ev", 240.0)
+                    index = (
+                        self.paired_indices[target]
+                        if report.get("paired")
+                        else self.dispersion.findData(target)
                     )
+                    self.dispersion.setCurrentIndex(index)
                 self._clear()
         except (
             OSError,
@@ -370,6 +415,8 @@ class EELSColumnDialog(QDialog):
         self.status.setStyleSheet("color: #67e8f9;")
         mode = "Completed trace" if fresh else "Opened reference"
         reused = []
+        if report.get("paired"):
+            reused.append("Fixed currents · two-mesh fit")
         if fresh and self.column:
             reused.append("column reused")
         if fresh and self.field:
@@ -389,6 +436,7 @@ class EELSColumnDialog(QDialog):
 
     def _busy(self, active):
         self.controls.setEnabled(not active)
+        self.emitted.setEnabled(not active and self.column is None)
         self.browse.setEnabled(not active)
         self.run.setEnabled(not active)
         self.cancel.setEnabled(active)

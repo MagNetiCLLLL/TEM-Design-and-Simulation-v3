@@ -4,7 +4,7 @@ A PySide6 workbench for TEM and STEM instrument design, electron optics and spec
 
 **Hard-Edge Lens FEM starts a fresh 100,000-electron Nanoprobe Normal trace with the B dual-gap cartridge.** The GUI and backend share [the two condenser drives and the B relay](configs/physics/dual_gap.json), [aperture settings](configs/physics/fem_normal.json), source sampling and absolute tip currents. [Normal B verification](docs/nanoprobe/dual_core.md) covers the full tip-to-screen ray diagram, the 128-group wave calculation and the separate Si [110] detector scan. [Gun exit measurements](docs/nanoprobe/normal_gun.md) include current-weighted distributions and individual electron states. Both projection and HAADF use the latest specimen arrivals.
 
-Open **Hard-Edge Lens FEM → Si [110] EELS…** for the [complete gun-to-detector run](docs/eels/joint/README.md). It links 100,000 launches, a 10 nm crystal, a dedicated projection relay, joint 3D magnetostatics and a finite noisy detector. The standalone entrance experiment below is a separate calibration.
+Open **Hard-Edge Lens FEM → Si [110] EELS…** for the [200,000-electron gun-to-detector study](docs/eels/fixed/README.md). It includes Si spectra, a separate 0.75 eV doublet test and fixed-current 3D FEM comparisons. Axial refinement is stable. Independent transverse meshes still disagree. The [100,000-electron study](docs/eels/joint/README.md) documents the earlier solver.
 
 Open **EELS · FEM…** for [post-column energy selection](docs/eels/README.md), an independent spectrometer calibration and unlabelled entrance-beam measurement. Inspect the 3D magnet and slit assemblies in Physical Layout.
 

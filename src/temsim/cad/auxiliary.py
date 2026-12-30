@@ -269,6 +269,10 @@ def filter_solids(part, by_key, runtime=None, aperture_index=0):
                      for s in aperture_solids(part,runtime,aperture_index))
     if not math.isclose(float(part["local_center_z_mm"]),energy_filter_origin_mm(by_key),rel_tol=0.,abs_tol=1e-8):
         raise ValueError("Branch-path component must share the Energy Filter entrance datum")
+    from temsim.cad.eels import filter_detail
+    details = filter_detail(part, by_key, runtime)
+    if details is not None:
+        return details
     if profile=="tapered_sector_prism":
         _,radius,angle,origin,_,_=_sector(by_key)
         gap,half=float(part["pole_gap_mm"]),float(part["radial_clear_half_width_mm"])

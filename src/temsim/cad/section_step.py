@@ -21,7 +21,7 @@ _SESSION = Lock()
 
 
 def _section(part):
-    if part.shape.get("kind") != "revolve":
+    if part.shape.get("kind") != "revolve" or part.shape.get("span_deg", 360.) != 360.:
         raise ValueError(f"{part.key} requires a revolved material section")
     points = [(float(z), float(r)) for z, r in part.shape["section_zr_mm"]]
     if points and points[-1] == points[0]:
@@ -42,13 +42,14 @@ def section_volume_mm3(part: SolidSpec) -> float:
     return _section(part)[1]
 
 
-def _revolve(occ, points):
+def _revolve(occ, points, span=math.tau):
     vertices = [occ.addPoint(r, 0., z) for z, r in points]
     edges = [occ.addLine(a, b) for a, b in pairwise(vertices + vertices[:1])]
     face = (2, occ.addPlaneSurface([occ.addCurveLoop(edges)]))
-    entities = occ.revolve([face], 0., 0., 0., 0., 0., 1., math.tau)
+    entities = occ.revolve([face], 0., 0., 0., 0., 0., 1., span)
     # A full revolution leaves a loose generator face in the model.
-    occ.remove([face], recursive=True)
+    if span == math.tau:
+        occ.remove([face], recursive=True)
     volume, = [entity for entity in entities if entity[0] == 3]
     return volume
 

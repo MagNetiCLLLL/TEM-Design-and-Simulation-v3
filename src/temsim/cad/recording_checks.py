@@ -182,7 +182,7 @@ def _filter(rows):
             carriers += 1
             wall = _positive(part, "mechanical_outer_radius_mm") - _positive(part, "mechanical_bore_radius_mm")
             yield _result(key, "filter_carrier_wall", "pass" if wall > 0 else "error",
-                          "Available radial depth around the bore, including all undrawn poles and coils.", wall)
+                          "Available radial depth around the bore for poles, windings and return.", wall)
         if profile == "xo_energy_slit_assembly":
             # The drawing gives clearance in two directions, not a circular bore.
             _positive(part, "clear_height_mm")
@@ -199,6 +199,8 @@ def _filter(rows):
             length_field = {"xo_energy_slit_assembly": "blade_thickness_mm",
                             "fast_electrostatic_shutter": "electrode_length_mm",
                             "electrostatic_camera_deflector": "electrode_length_mm"}.get(profile, "housing_length_mm")
+            if profile == "xo_energy_slit_assembly" and "blade_mount_depth_mm" in part:
+                length_field = "blade_mount_depth_mm"
             half = _positive(part, length_field) / 2
             start, stop = centre - half, centre + half
             if "clear_bore_diameter_mm" in part or "electrode_gap_mm" in part:
@@ -215,6 +217,13 @@ def _filter(rows):
         entrance = ref == "branch_entrance"
         end = aperture["local_end_z_mm"] - rows["energy_filter"]["local_center_z_mm"] if entrance else 0.
         previous = aperture["key"] if entrance else _PRISM
+        if spans and "prism_winding_overhang_mm" in prism:
+            overhang = _positive(prism, "prism_winding_overhang_mm")
+            room = (prism["path_entrance_mm"] - max(stop for _, stop, _ in spans)
+                    if entrance else min(start for start, _, _ in spans))
+            side = "entrance" if entrance else "exit"
+            yield _clearance(_PRISM, f"prism_{side}_winding_clearance", room - overhang,
+                             f"Space between the {side} end turn and the nearest carrier.")
         for start, stop, key in sorted(spans):
             yield _clearance(key, "filter_path_spacing", start-end,
                              f"Envelope spacing from {previous} on {ref} at s = {start:g} mm.",
@@ -251,6 +260,10 @@ def _zebra(rows):
     yield _result(key, "zebra_rear_clearance", "pass" if reserve > 0 else "error",
                   "Backing clearance to rear wall. The reference illustrates indirect coupling only.",
                   reserve, source=INDIRECT_SOURCE)
+    if "mechanical_sensor_thickness_mm" in part:
+        free = reserve - part["mechanical_sensor_thickness_mm"] - part["mechanical_support_thickness_mm"]
+        yield _result(key, "zebra_sensor_clearance", "pass" if free > 0 else "error",
+                      "Free space behind the proposed photosensor and substrate.", free)
 
 
 def check_recording(variant: str, rows: dict[str, dict], geometry: dict) -> list[dict]:

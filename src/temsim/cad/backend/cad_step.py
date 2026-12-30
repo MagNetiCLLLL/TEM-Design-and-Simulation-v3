@@ -93,6 +93,13 @@ def build_shape(spec, *, allow_empty=False):
         if not data or hashlib.sha256(data).hexdigest() != spec.get("sha256"):
             raise ValueError("BRep source SHA256 mismatch")
         shape = cq.Shape.importBrep(BytesIO(data))
+    elif kind == "section_extrusion":
+        start, end = (_number(spec[key], key) for key in ("start_mm", "end_mm"))
+        points = [_vector(p, 2, "XY profile") for p in spec["section_xy_mm"]]
+        if not start < end or len(points) < 3:
+            raise ValueError("A CAD extrusion needs a polygon and positive depth")
+        wire = cq.Wire.makePolygon([cq.Vector(x, y, start) for x, y in points], close=True)
+        shape = cq.Solid.extrudeLinear(wire, [], cq.Vector(0., 0., end-start))
     elif kind == "revolve":
         section = [_vector(point, 2, "section Z/radius") for point in spec["section_zr_mm"]]
         if len(section) < 3 or any(radius < 0 for _, radius in section):
@@ -100,7 +107,10 @@ def build_shape(spec, *, allow_empty=False):
         if section[0] == section[-1]:
             section.pop()
         wire = cq.Wire.makePolygon([cq.Vector(radius, 0., z) for z, radius in section], close=True)
-        shape = cq.Solid.revolve(wire, [], 360., (0., 0., 0.), (0., 0., 1.))
+        span = _number(spec.get("span_deg", 360.), "Revolution span")
+        if not 0 < span <= 360:
+            raise ValueError("A CAD sweep requires a valid angular span")
+        shape = cq.Solid.revolve(wire, [], span, (0., 0., 0.), (0., 0., 1.))
     elif kind == 'torus_arc':
         major,minor,centre,start,end=(_number(spec[name],name) for name in (
             'major_radius_mm','minor_radius_mm','center_z_mm','start_angle_deg','end_angle_deg'))

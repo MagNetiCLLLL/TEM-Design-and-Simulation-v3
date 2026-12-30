@@ -60,3 +60,9 @@ docs/nanoprobe/data/normal_*/shifted.json -text
 docs/nanoprobe/data/relay_screen_trial.json -text
 docs/nanoprobe/data/large_angle_coil/minimum.json -text
 docs/nanoprobe/data/large_angle_coil/reference.json -text
+# Both spectrometer meshes identify these inputs by byte digest.
+configs/physics/eels_magnets.toml -text whitespace=cr-at-eol
+configs/subassemblies/energy_filter.toml -text whitespace=cr-at-eol
+docs/eels/**/*.json text eol=lf
+src/temsim/gui/diagnostic_tabs.py whitespace=cr-at-eol
+src/temsim/gui/energy_filter_outputs.py whitespace=cr-at-eol

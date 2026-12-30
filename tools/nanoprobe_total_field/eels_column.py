@@ -1,0 +1,309 @@
+"""Fresh Normal B emission, Si [110] scattering and fixed EELS projector optics."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+
+from temsim.fem import eels_relay, eels_silicon, normal_default
+from temsim.fem.profiles import default_fem_profile, input_file, load_profile, validate_active_fem_profile
+from temsim.fem.projector import objective_current, trial_trace
+from temsim.fem.ray_paths import incident_lens_markers, load_illumination_paths, representative_indices
+from temsim.fem.resources import limit_worker
+from temsim.module_manifest import read_document
+from temsim.paths import BUNDLED_SI_CIF, project_root
+
+
+def _input_digest(profile):
+    """Resolve actual beam, sample and outlet inputs without re-solving a field."""
+    files = (
+        "physics/dual_gap.json",
+        "physics/fem_normal.json",
+        "physics/eels_relay.json",
+        "physics/normal_projector_cartridge.json",
+        "physics/normal_projector_zoom.json",
+        "physics/image_hex.json",
+        "specimens/10_si_110.toml",
+        "instruments/project_and_recording_system/EnergyFilter.toml",
+        "subassemblies/detector_chamber.toml",
+        "subassemblies/energy_filter.toml",
+        "subassemblies/projector_stack.toml",
+    )
+    material = {name: (project_root() / "configs" / name).read_text(encoding="utf8") for name in files}
+    material.update(
+        source=profile["source_phase_current_sha256"],
+        field=profile["solution_sha256"],
+        electric=profile["electrode_request_sha256"],
+        cif=hashlib.sha256(BUNDLED_SI_CIF.read_bytes()).hexdigest(),
+    )
+    return hashlib.sha256(json.dumps(material, sort_keys=True).encode("utf8")).hexdigest()
+
+
+def _markers(profile, report, geometry):
+    markers = incident_lens_markers(profile, report)
+    for module, offset in (("gun_manifest", 0.0), ("column_manifest", profile["gun_exit_z_mm"])):
+        doc = read_document(input_file(profile, module))
+        apertures = {
+            "feg_c1_aperture": "C1 aperture",
+            "feg_dpa_aperture": "Gun DPA",
+            "condenser_aperture_2": "C2 aperture",
+            "condenser_aperture_3": "C3 aperture",
+        }
+        for part in doc["parts"]:
+            if part["key"] in apertures:
+                markers.append((offset + part["optical_reference_local_z_mm"], apertures[part["key"]]))
+    markers.append((geometry.sample_z_mm, "OL · specimen"))
+    labels = {
+        "objective_aperture": "OL aperture [out]",
+        "selected_area_aperture": "SA aperture [out]",
+        "projection_chamber_dpa_aperture": "DPA aperture",
+        "camera": "Camera [out]",
+    }
+    for key in ("TL11", "HX1", "TL12", "HX2", "HP1", "TL21", "TL22", "HP2", "DP", "ADL"):
+        labels[key] = "Image ADL" if key == "ADL" else key
+    markers.extend((geometry.planes_mm[k], title) for k, title in labels.items())
+    markers.extend((v, k) for k, v in geometry.lens_z_mm.items() if k != "OL")
+    return sorted(markers)
+
+
+def _join(illumination, selected, ids, stops, z, paths):
+    keep = illumination.groups == 3
+    if (
+        not np.array_equal(illumination.source_ids[keep], ids[selected])
+        or not np.isclose(illumination.z_mm[-1], z[0], rtol=0.0, atol=1.0e-9)
+        or not np.allclose(illumination.xy_mm[keep, -1], paths[:, 0], rtol=1.0e-6, atol=1.0e-12)
+    ):
+        raise ValueError("EELS trajectories do not meet at the specimen")
+    groups = illumination.groups.copy()
+    groups[keep] = np.where(stops[selected] == -1, 4, 3)
+    axis = np.r_[illumination.z_mm[:-1], z]
+    xy = np.full((len(groups), len(axis), 2), np.nan)
+    xy[:, : len(illumination.z_mm)] = illumination.xy_mm
+    xy[keep, len(illumination.z_mm) - 1 :] = paths
+    return dict(path_ids=illumination.source_ids, groups=groups, z_mm=axis, xy_mm=xy)
+
+
+def continue_trace(out, beam, profile, tracer, projector, *, seed=91903):
+    report, rays = trial_trace(beam, profile)
+    if (
+        not normal_default.matches_b_projector(report, profile)
+        or report["illumination"]["mode"] != normal_default.MODE
+        or objective_current(profile, report) != projector["currents_a"]["OL"]
+    ):
+        raise ValueError("Expected the calibrated Normal B launch and matching objective")
+    display = load_illumination_paths(beam, report)
+    ids = rays["ray_ids"]
+    if len(np.unique(ids)) != len(ids) or (ids < 0).any() or (ids >= report["emitted"]).any():
+        raise ValueError("Duplicate or out-of-range launch IDs")
+    selected = representative_indices(np.arange(len(ids)), 64)
+    order = np.r_[selected, np.setdiff1d(np.arange(len(ids)), selected)]
+    amps = rays["current_uA"]
+    states, events, specimen = eels_silicon.scatter(rays["end"], rays["energy_eV"], seed=seed)
+    energy = rays["energy_eV"] - events["loss_ev"]
+    states[:, :2] *= 1000.0
+    print(f"Si [110] exits {len(ids)} · nonzero losses {specimen['lost_energy']}", flush=True)
+    traced, code, end_z, z, paths, checks = eels_relay.trace(
+        tracer,
+        states[order],
+        energy[order],
+        len(selected),
+        projector["drift_mm"],
+        projector["drift_radius_mm"],
+    )
+    inverse = np.argsort(order)
+    stops = code[inverse]
+    live = order[code == -1]
+    if not len(live):
+        raise ValueError("No electron reached the energy selector")
+    joined = _join(display, selected, ids, stops, z, paths)
+    names = [s["key"] for s in projector["stops"]] + ["filter_adapter"]
+    losses = {}
+    for i in np.unique(stops[stops != -1]):
+        name = "turned" if i == -3 else names[i]
+        losses[name] = losses.get(name, 0) + int(np.sum(stops == i))
+    entrance = traced[code == -1]
+    record = dict(
+        schema="normal-b-eels-column-v1",
+        reference_ev=projector["probe_reference_ev"],
+        column_inputs_sha256=_input_digest(profile),
+        passed_projector=len(live),
+        passed_projector_pA=float(amps[live].sum() * 1.0e6),
+        entrance_z_mm=float(z[-1]),
+        sample_z_mm=float(z[0]),
+        specimen=specimen,
+        incident_sha256=report["landings_sha256"],
+        illumination_sha256=report["field_sha256"],
+        source_sha256=report["source_sha256"],
+        paths_sha256=report["paths_sha256"],
+        projector=projector,
+        illumination_seed=report["illumination"]["seed"],
+        source_sampling=report["source_sampling"],
+        geometric_probe=report["geometric_probe"],
+        blocked=losses,
+        checks=checks,
+        markers=_markers(profile, report, tracer.geometry),
+        scope="Each launch is a single weighted FEM trajectory. Counts are unweighted, "
+        "currents retain absolute angular-quadrature weights. Projected Si scattering.",
+    )
+    for key in ("emitted", "gun_exit", "C2_transmitted", "sample"):
+        record[key] = report[key]
+        record[key + "_pA"] = report[key + "_nA"] * 1.0e3
+    arrays = dict(
+        entrance=entrance,
+        energy_ev=energy[live],
+        current_uA=amps[live],
+        source_ids=ids[live],
+        incident_ev=rays["energy_eV"][live],
+        specimen_ids=ids,
+        specimen_current_uA=amps,
+        specimen_incident_ev=rays["energy_eV"],
+        specimen_loss_ev=events["loss_ev"],
+        specimen_out_mm=states,
+        projector_stop=stops,
+        projector_stop_z_mm=end_z[inverse],
+        **{k: v[live] for k, v in events.items()},
+        **joined,
+    )
+    validate(record, arrays)
+    out.mkdir(parents=True, exist_ok=False)
+    path = out / "column.npz"
+    np.savez_compressed(path, **arrays)
+    record["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    (out / "column.json").write_text(json.dumps(record, indent=2, allow_nan=False) + "\n", encoding="utf8")
+    print(f"Entrance {len(live):,} · {record['passed_projector_pA']:.6f} pA", flush=True)
+    return record, arrays
+
+
+def validate(record, arrays):
+    """Reconcile launch identities, currents, stop classes and display checkpoints."""
+    a = arrays
+    ok = a["projector_stop"] == -1
+    live = a["source_ids"]
+    by_id = np.argsort(live)
+    specimen = np.flatnonzero(ok)[np.argsort(a["specimen_ids"][ok])]
+    if (
+        len(a["specimen_ids"]) != record["sample"]
+        or len(live) != record["passed_projector"]
+        or np.unique(a["specimen_ids"]).size != len(a["specimen_ids"])
+        or a["entrance"].shape != (len(live), 4)
+        or not np.isfinite(a["energy_ev"]).all()
+        or not np.all(a["energy_ev"] > 0.0)
+        or not np.all(a["current_uA"] > 0.0)
+        or not np.all(a["loss_ev"] >= 0.0)
+        or len(live) + sum(record["blocked"].values()) != record["sample"]
+        or not np.array_equal(live[by_id], a["specimen_ids"][specimen])
+        or not np.array_equal(a["current_uA"][by_id], a["specimen_current_uA"][specimen])
+        or not np.array_equal(a["loss_ev"][by_id], a["specimen_loss_ev"][specimen])
+        or not np.array_equal(a["incident_ev"][by_id], a["specimen_incident_ev"][specimen])
+        or not np.array_equal(a["energy_ev"], a["incident_ev"] - a["loss_ev"])
+        or not np.isclose(a["current_uA"].sum() * 1.0e6, record["passed_projector_pA"], rtol=1.0e-11)
+        or not np.isfinite(a["entrance"]).all()
+        or not np.all(np.diff(a["z_mm"]) > 0)
+    ):
+        raise ValueError("EELS entry, current or identity mismatch")
+    selected = a["groups"] == 4
+    count = int(selected.sum())
+    if (
+        not np.array_equal(a["path_ids"][selected], live[:count])
+        or not np.isfinite(a["xy_mm"][selected]).all()
+        or not np.array_equal(a["xy_mm"][selected, -1] * [-1.0, 1.0], a["entrance"][:count, :2])
+    ):
+        raise ValueError("Incomplete support for the full EELS ray diagram")
+
+
+def load_column(folder):
+    """Read only fresh, current-settings selector input with matching launch weights."""
+    folder = Path(folder)
+    record = load_profile(folder / "column.json")
+    profile = load_profile(default_fem_profile())
+    validate_active_fem_profile(profile)
+    path = folder / "column.npz"
+    if (
+        record["schema"] != "normal-b-eels-column-v1"
+        or ("column_inputs_sha256" in record and record["column_inputs_sha256"] != _input_digest(profile))
+        or record["sha256"] != hashlib.sha256(path.read_bytes()).hexdigest()
+        or record["source_sha256"] != profile["source_phase_current_sha256"]
+        or not 0
+        < record["passed_projector"]
+        <= record["sample"]
+        <= record["C2_transmitted"]
+        <= record["gun_exit"]
+        <= record["emitted"]
+        == normal_default.COUNT
+        or record["illumination_seed"] != normal_default.SEED
+    ):
+        raise ValueError("EELS upstream settings, source or archive changed")
+    with np.load(path, allow_pickle=False) as data:
+        arrays = dict(data)
+    validate(record, arrays)
+    spec = record["specimen"]
+    relay = record["projector"]
+    recipe = load_profile(project_root() / "configs/physics/eels_relay.json")
+    cartridge = load_profile(project_root() / "configs/physics/normal_projector_cartridge.json")
+    stage = next(row for row in cartridge["branches"] if (row["mode"], row["target"]) == ("imaging", 100000))
+    expected = eels_relay.projector_zoom.setting(stage, 100000)
+    insert = relay["image_corrector"]
+    si, low, core = eels_silicon.loss_lengths(spec["energy_ev"])
+    amps, _ = normal_default.launch_records(profile)
+    ids = arrays["specimen_ids"]
+    if (
+        not np.all((ids >= 0) & (ids < len(amps)))
+        or not np.all(np.diff(ids) > 0)
+        or not np.allclose(amps[ids], arrays["specimen_current_uA"], atol=0.0, rtol=1.0e-12)
+        or not np.isclose(record["sample_pA"], amps[ids].sum() * 1.0e6, atol=0.0, rtol=1.0e-12)
+        or not np.isclose(record["emitted_pA"], amps.sum() * 1.0e6, atol=0.0, rtol=1.0e-12)
+        or spec["zero"] != int((arrays["specimen_loss_ev"] == 0).sum())
+        or spec["lost_energy"] != record["sample"] - spec["zero"]
+        or spec["cif_sha256"] != hashlib.sha256(BUNDLED_SI_CIF.read_bytes()).hexdigest()
+        or spec["plasmon_ev"] != si.plasmon_energy_ev
+        or spec["threshold_ev"] != si.ionisation_energy_ev
+        or not np.allclose([spec["plasmon_mfp_nm"], spec["ionisation_mfp_nm"]], [low, core], rtol=1.0e-12)
+        or insert["currents_a"] != expected["insert_A"]
+        or insert["cartridge_A"] != expected["cartridge_A"]
+        or relay["currents_a"]["OL"] != cartridge["objective_A"]
+        or abs(relay["magnification"] - recipe["magnification"]) > 0.01
+        or abs(relay["b_mm"]) > 0.0001
+        or record["reference_ev"] != recipe["reference_ev"]
+        or relay["probe_reference_ev"] != record["reference_ev"]
+        or any(relay["currents_a"][k] != v for k, v in recipe["drives_A"].items())
+        or (relay["drift_mm"], relay["drift_radius_mm"]) != eels_relay.branch()
+        or record["entrance_z_mm"] != arrays["z_mm"][-1]
+        or record["sample_z_mm"] != profile["specimen_upper_surface_z_mm"]
+    ):
+        raise ValueError("EELS launch weights, specimen or relay mismatch")
+    return record, arrays
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--beam", type=Path, help="Explicit fresh Normal B trace to continue")
+    parser.add_argument("--seed", default=91903, type=int, help="Si scattering random seed")
+    args = parser.parse_args()
+    if args.output.exists():
+        parser.error("Choose a new output directory")
+    limit_worker()
+    run_column(args.output, beam=args.beam, seed=args.seed)
+
+
+def run_column(output, *, beam=None, seed=91903):
+    """Run synchronously inside the GUI worker so cancellation stops the entire trace."""
+    profile = load_profile(default_fem_profile())
+    validate_active_fem_profile(profile)
+    if beam is None:
+        from tools.nanoprobe_total_field.illumination import run_dual_gap
+
+        beam = output.with_name(output.name + "-illumination")
+        run_dual_gap(beam, default_fem_profile())
+    normal_default.verify(beam, profile, dual_gap=True)
+    print("Solving Normal B projector fields and checking the EELS relay", flush=True)
+    tracer, projector = eels_relay.calibrate(eels_relay.assembly(profile))
+    continue_trace(output, beam, profile, tracer, projector, seed=seed)
+
+
+if __name__ == "__main__":
+    main()

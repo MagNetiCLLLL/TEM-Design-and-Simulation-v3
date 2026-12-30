@@ -314,6 +314,12 @@ class JointFEMPage(QWidget):
                                    "The convergent Nanoprobe is a separate diagnostic.")
         self.tem_camera.clicked.connect(self._tem_camera)
         tools_row.addWidget(self.tem_camera)
+        from temsim.gui.fem_eels import calibration_button
+        self.eels_fem = calibration_button(self)
+        tools_row.addWidget(self.eels_fem)
+        from temsim.gui.eels_column import column_button
+        self.eels_column = column_button(self)
+        tools_row.addWidget(self.eels_column)
         tools_row.addStretch()
         self.projector = ProjectorBar()
         self.projector.changed.connect(self._overlay)

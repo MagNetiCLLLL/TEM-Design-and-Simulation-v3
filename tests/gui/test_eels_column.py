@@ -1,0 +1,267 @@
+"""Identity, projection, readout separation and execution in the Si [110] EELS view."""
+
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+from PySide6.QtCore import QProcess
+from PySide6.QtWidgets import QApplication
+
+from temsim.gui import eels_column
+
+
+def _packet():
+    column = dict(
+        emitted=100000,
+        gun_exit=80000,
+        C2_transmitted=70000,
+        sample=60000,
+        passed_projector=5,
+        sample_z_mm=1500.0,
+        entrance_z_mm=3000.0,
+        markers=[[0.0, "Tip"], [700.0, "C2 aperture"], [1500.0, "OL · specimen"], [2700.0, "P2"]],
+    )
+    sensor = dict(peak_ev=0.0, fwhm_ev=1.3, raw_fwhm_ev=1.0, psf_fwhm_px=1.0, read_noise_e=0.2)
+    report = dict(
+        column=column,
+        sensor=sensor,
+        emitted=5,
+        entered=5,
+        detected=4,
+        passed_slit=4,
+        ev_per_pixel=1.0,
+        field=dict(elements=12345, nodes=5678, residual=1.0e-8),
+        slit_ev=None,
+        centre_ev=0.0,
+        slit_gap_um=1.0,
+        stations=[[0.0, "EA"], [105.0, "Prism in"], [317.0, "Prism out"], [522.0, "Slit"], [792.0, "EELS"]],
+    )
+    pixel = np.array([30, 30, 48, -1, 47])
+    counts = np.bincount(pixel[pixel >= 0], minlength=80)
+    psf = np.convolve(counts, [0.25, 0.5, 0.25], mode="same")
+    readout = psf - 0.025
+    column_paths = np.zeros((5, 4, 2))
+    column_paths[-1, 2:] = np.nan
+    column_paths[:4, -1, 0] = np.arange(4) * 0.1
+    local_paths = np.zeros((4, 5, 2))
+    local_paths[:, 0, 0] = -column_paths[:4, -1, 0]
+    local_paths[:, 3:, 1] = 1.0
+    local_paths[-1, -1] = np.nan
+    arrays = dict(
+        pixel=pixel,
+        counts=counts,
+        psf_e=psf,
+        readout_e=readout,
+        loss_axis_ev=np.arange(80) - 30.0,
+        source_ids=np.arange(1, 6),
+        path_ids=np.array([1, 2, 3, 4, 0]),
+        groups=np.array([4, 4, 4, 4, 0]),
+        loss_ev=np.array([0.0, 0.0, 18.0, 0.0, 17.0]),
+        z_mm=np.array([0.0, 700.0, 1500.0, 3000.0]),
+        current_uA=np.array([1.0, 2.0, 3.0, 4.0, 5.0]) * 1.0e-6,
+        column_xy_mm=column_paths,
+        s_mm=np.array([0.0, 105.0, 317.0, 522.0, 792.0]),
+        xy_mm=local_paths,
+        by_mt=np.array([0.0, 12.0, 12.0, 0.05, 0.0]),
+        gradient_tm=np.array([1.0, -2.0, 0.0, 3.0, 0.0]),
+    )
+    return report, arrays
+
+
+class ColumnViewTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with patch.dict("os.environ", {"QT_QPA_PLATFORM": "offscreen"}):
+            cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.object(eels_column, "application_cache_root", return_value=self.root))
+        self.load = self.enterContext(patch.object(eels_column, "_load", return_value=_packet()))
+        self.ui = eels_column.EELSColumnDialog()
+        self.addCleanup(self.ui.close)
+        self.launch = self.enterContext(patch.object(self.ui.process, "start"))
+
+    def test_both_entry_points_keep_fem_experiment_independent(self):
+        from temsim.gui.energy_filter_outputs import EnergyFilterOutputsView
+        from temsim.gui.joint_fem_page import JointFEMPage
+
+        for page in (JointFEMPage(), EnergyFilterOutputsView()):
+            self.addCleanup(page.close)
+            with patch.object(eels_column, "EELSColumnDialog") as dialog:
+                page.eels_column.click()
+                dialog.assert_called_once_with(page)
+                dialog.return_value.exec.assert_called_once()
+        self.load.assert_not_called()
+        self.launch.assert_not_called()
+
+    def test_opened_run_has_a_distinct_reference_label_and_stale_plots_are_hidden(self):
+        self.assertTrue(self.ui.open_result(self.root))
+        self.assertIn("reference", self.ui.status.text())
+        self.assertIn("11 pA", self.ui.metrics.text())
+        self.assertEqual(
+            [x.text() for x in self.ui.flow.values],
+            ["100,000", "80,000", "70,000", "60,000", "5", "5", "4", "4"],
+        )
+        self.ui.slit.click()
+        self.assertIsNone(self.ui.output)
+        self.assertEqual(self.ui.pages.currentWidget(), self.ui.intro)
+        self.assertFalse(self.ui.folder.isEnabled())
+        self.assertTrue(self.ui.width.isEnabled())
+        self.assertTrue(self.ui.open_result(self.root))
+        self.assertFalse(self.ui.slit.isChecked())
+
+    def test_ray_ids_flip_only_local_x_and_angle_never_resets_zoom(self):
+        self.assertTrue(self.ui.open_result(self.root))
+        rays = self.ui.rays
+        self.assertEqual(rays.extent, 3792.0)
+        self.assertEqual(len(rays.markers), 9)
+        branch = next(row for row in rays.paths if row[4].text().endswith("Inelastic  1"))
+        self.assertAlmostEqual(branch[2][0, 3, 0], 0.2)
+        self.assertEqual(branch[2][0, -1, 1], 1.0)
+        rays.plot.setRange(xRange=(2880.0, 3100.0), yRange=(-0.005, 0.005), padding=0.0)
+        bounds = rays.plot.viewRange()
+        rays.angle.yz.click()
+        np.testing.assert_array_equal(rays.plot.viewRange(), bounds)
+        self.assertAlmostEqual(branch[0].yData[-2], 1.0)
+        rays.references.click()
+        self.assertTrue(all(not mark.isVisible() for mark, _ in rays.markers))
+        rays.stops.click()
+        self.assertTrue(all(row[0].isVisible() for row in rays.paths))
+        self.assertLess(rays.plot.viewRange()[0][0], 0.0)
+        self.assertGreater(rays.plot.viewRange()[0][1], 3792.0)
+
+    def test_mismatched_segment_and_sensor_records_never_display(self):
+        for key, at in (
+            ("source_ids", 2),
+            ("pixel", 0),
+            ("groups", 3),
+            ("xy_mm", (0, 0, 0)),
+            ("counts", 1),
+            ("z_mm", 0),
+        ):
+            report, a = _packet()
+            a[key][at] += 1
+            self.load.return_value = report, a
+            with self.subTest(key=key):
+                self.assertFalse(self.ui.open_result(self.root))
+                self.assertEqual(self.ui.pages.currentWidget(), self.ui.intro)
+                self.assertIsNone(self.ui.output)
+
+    def test_expanded_scale_preserves_physical_ticks_and_manual_zoom_during_rotation(self):
+        self.assertTrue(self.ui.open_result(self.root))
+        rays = self.ui.rays
+        original = rays.paths[-1][0].yData.copy()
+        rays.expand.click()
+        self.assertTrue(rays.axis.expanded)
+        np.testing.assert_allclose(0.01 * np.sinh(rays.paths[-1][0].yData), original)
+        ticks = rays.axis.tickValues(-8.0, 8.0, 660.0)[0][1]
+        values = rays.axis.tickStrings(ticks, 1.0, 1.0)
+        self.assertIn("0", values)
+        self.assertIn("-1", values)
+        self.assertIn("0.01", values)
+        np.testing.assert_allclose(np.asarray(values, float), 0.01 * np.sinh(ticks))
+        rays.plot.setRange(xRange=(150.0, 300.0), yRange=(-0.1, 0.1), padding=0.0)
+        before = rays.plot.viewRange()
+        rays.angle.yz.click()
+        self.assertTrue(rays.expand.isChecked())
+        np.testing.assert_array_equal(rays.plot.viewRange(), before)
+        rays.angle.xz.click()
+        rays.expand.click()
+        np.testing.assert_array_equal(rays.paths[-1][0].yData, original)
+
+    def test_no_duplicate_fringe_from_the_retracted_camera(self):
+        _, a = self.load.return_value
+        a["z_mm"] = np.insert(a["z_mm"], -1, 2950.0)
+        a["column_xy_mm"] = np.insert(a["column_xy_mm"], -1, a["column_xy_mm"][:, -1], axis=1)
+        a["column_xy_mm"][:, -2, 0] = 0.4
+        self.assertTrue(self.ui.open_result(self.root))
+        group = next(row for row in self.ui.rays.paths if row[4].text().endswith("Inelastic  1"))
+        self.assertEqual(group[1][3], 2950.0)
+        self.assertEqual(group[1][4], 3000.0)
+        self.assertAlmostEqual(group[2][0, 3, 0], 0.4)
+        self.assertAlmostEqual(group[2][0, 4, 0], 0.2)
+        self.assertTrue(np.all(np.diff(group[1]) > 0.0))
+        a["s_mm"][0] = -50.0
+        self.assertFalse(self.ui.open_result(self.root))
+
+    def test_noise_and_psf_are_separate_and_do_not_mutate_counts(self):
+        self.assertTrue(self.ui.open_result(self.root))
+        spectrum = self.ui.spectrum
+        packet = self.load.return_value[1]
+        self.assertEqual(len(spectrum.lines), 3)
+        self.assertEqual(spectrum.lines[0][2].yData.min(), -0.025)
+        self.assertFalse(spectrum.lines[0][1].isVisible())
+        spectrum.psf.click()
+        self.assertTrue(spectrum.lines[0][1].isVisible())
+        spectrum.view.setCurrentIndex(2)
+        raw, psf, readout = spectrum.lines[0]
+        np.testing.assert_array_equal(raw.yData, packet["counts"])
+        np.testing.assert_array_equal(psf.yData, packet["psf_e"])
+        np.testing.assert_array_equal(readout.yData, packet["readout_e"])
+        self.assertEqual(raw.yData.sum(), 4)
+        self.assertEqual(int(raw.xData[0] * 10), -5)
+
+    def test_field_and_calibrated_channels(self):
+        report, packet = self.load.return_value
+        packet["calibrated"] = (packet["loss_axis_ev"] > -5) & (packet["loss_axis_ev"] < 45)
+        self.assertTrue(self.ui.open_result(self.root))
+        self.assertIn("outside calibration", self.ui.spectrum.cursor.text())
+        field = self.ui.field_view
+        np.testing.assert_array_equal(field.curves[0].yData, packet["by_mt"])
+        np.testing.assert_array_equal(field.curves[1].yData, packet["gradient_tm"])
+        packet["gradient_tm"][0] = np.nan
+        self.assertFalse(self.ui.open_result(self.root))
+
+    def test_submit_then_cancel_and_verify_slit_request(self):
+        ui = self.ui
+        self.assertEqual(ui.arguments(), [])
+        ui.mesh.setCurrentIndex(1)
+        ui.dispersion.setCurrentIndex(1)
+        self.assertEqual(ui.arguments(), ["--scale", "1", "--dispersion", "65.0"])
+        ui.dispersion.setCurrentIndex(2)
+        self.assertEqual(ui.arguments(), ["--scale", "1", "--dispersion", "480.0"])
+        ui.dispersion.setCurrentIndex(0)
+        ui.set_inputs(self.root / "col", self.root / "field.npz")
+        self.assertFalse(ui.mesh.isEnabled())
+        ui.slit.click()
+        ui.centre.setValue(16.7)
+        ui.width.setValue(2.2)
+        ui.start()
+        launch, argv = self.launch.call_args.args
+        self.assertEqual(launch, sys.executable)
+        self.assertEqual(
+            argv[:4], ["-u", "-m", "tools.nanoprobe_total_field.eels_joint", str(ui.destination)]
+        )
+        self.assertEqual(
+            argv[4:],
+            [
+                "--slit-ev",
+                "2.2",
+                "--centre-ev",
+                "16.7",
+                "--column",
+                str(self.root / "col"),
+                "--field",
+                str(self.root / "field.npz"),
+            ],
+        )
+        self.assertFalse(ui.controls.isEnabled())
+        ui.cancel_run()
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIsNone(ui.output)
+        self.load.assert_not_called()
+        ui.start()
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIn("does not match", ui.intro.text())
+        self.assertIsNone(ui.output)
+        ui.set_inputs()
+        ui.mesh.setCurrentIndex(0)
+        ui.slit.click()
+        ui.start()
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIn("Completed trace", ui.status.text())
+        self.assertIsNotNone(ui.output)

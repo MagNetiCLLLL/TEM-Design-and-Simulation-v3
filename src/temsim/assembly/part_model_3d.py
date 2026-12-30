@@ -390,6 +390,9 @@ def _legacy_part_meshes(part, by_key, count, aperture_index=0, runtime=None):
     recording = recording_plane_meshes(part, count)
     if recording is not None:
         return recording
+    from temsim.energy_filter_model_3d import energy_filter_meshes, supports_energy_filter_part
+    if supports_energy_filter_part(part):
+        return energy_filter_meshes(part, by_key, count, runtime, aperture_index)
     from temsim.cad.catalog import native_reconstruction
     solids = native_reconstruction(part, by_key, runtime=runtime, aperture_index=aperture_index)
     if solids is not None:
@@ -417,7 +420,7 @@ def _legacy_part_meshes(part, by_key, count, aperture_index=0, runtime=None):
                 or part.get("mechanical_transfer_end_structure")
                 or part.get("hexapole_support_profile")
                 or part.get("rear_gun_role")
-                or part.get("branch_path_only") or part.get("mechanical_profile") in {
+                or part.get("mechanical_profile") in {
                 "transverse_eds_detector_array", "objective_electronics_sleeve"}):
             from temsim.cad.mesh import annotate_material_faces
             # A reconstructed sleeve has closed material that supports cuts,
@@ -425,19 +428,7 @@ def _legacy_part_meshes(part, by_key, count, aperture_index=0, runtime=None):
             # Preserve that evidence status; do not promote is_exact or admit
             # the unknown envelopes handled by the fallback builder below.
             meshes = tuple(annotate_material_faces(mesh, part, runtime) for mesh in meshes)
-        if part.get("branch_path_only"):
-            if part.get("mechanical_profile") == "tapered_sector_prism":
-                from temsim.energy_filter_model_3d import _prism_meshes
-                meshes += tuple(mesh for mesh in _prism_meshes(part, by_key, count) if mesh.wireframe)
-            elif part.get("mechanical_profile") == "zebra_eels_detector":
-                from temsim.energy_filter_model_3d import energy_filter_meshes
-                guides, _ = energy_filter_meshes(part, by_key, count, runtime, aperture_index)
-                # The overlapping alignment rectangle is a logical readout
-                # reference, not a second material sensor or a STEP solid.
-                meshes += tuple(mesh for mesh in guides if mesh.wireframe)
         notes = [spec.note for spec in solids]
-        if part.get("mechanical_profile") == "xo_energy_slit_assembly" and (not runtime or "gap_m" not in runtime):
-            notes.append(f"{part['key']}: no runtime slit gap supplied; blade edges show the configured maximum travel opening.")
         return meshes, tuple(dict.fromkeys(notes))
     from temsim.mechanical_profiles import DEFLECTOR_COIL_PROFILES
     if part.get("mechanical_profile") in DEFLECTOR_COIL_PROFILES:
@@ -445,9 +436,6 @@ def _legacy_part_meshes(part, by_key, count, aperture_index=0, runtime=None):
         channels = sorted(str(key) for key, row in by_key.items()
                           if row.get("physical_host_key") == part["key"])
         return deflector_coil_meshes(part, count, drive_key=", ".join(channels))
-    from temsim.energy_filter_model_3d import energy_filter_meshes, supports_energy_filter_part
-    if supports_energy_filter_part(part):
-        return energy_filter_meshes(part, by_key, count, runtime, aperture_index)
     from temsim.optics.electron_gun.tip_assembly import is_tip_part
     if is_tip_part(part):
         from temsim.tip_model_3d import tip_meshes

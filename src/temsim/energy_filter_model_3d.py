@@ -1,9 +1,9 @@
 """Configured Energy Filter surfaces in its existing Cartesian branch frame.
 
 The branch enters along +X, keeps +Y non-dispersive and bends toward -Z.
-These are mechanical/reference surfaces, not magnetic field support lengths.
-No optical solver, file read, inferred yoke, electrode thickness or camera
-package is involved. Dimensions retain the provenance of the source document.
+The native solids use the same prism and multipole sections as the transverse
+FEM. The radial channel and alignment plane remain logical guides. Older
+drawings can still supply envelopes. Unpublished sizes are design estimates.
 """
 from collections import Counter
 from collections.abc import Mapping
@@ -162,6 +162,61 @@ def _paths(part, fields):
     return tuple(("parts", part["key"], name) for name in fields if name in part)
 
 
+def filter_plan_details(state, sector):
+    """Yield selectable X-Z projections in mm with the upper yoke removed.
+
+    The carrier cuts show one opposed pair. The three-dimensional assembly
+    holds all twelve poles. No magnet solve is needed for this view.
+    """
+    from temsim.cad.eels import PRISM, SHARED_SECTION, slit_solids
+    from temsim.fem.eels_magnets import part_sections
+    energy_filter = state.energy_filter
+    parts = getattr(state, "_module_manifest_parts", {})
+    if PRISM not in parts:
+        return
+    prism = parts[PRISM].data
+    if prism.get("spectrometer_magnet_geometry") != SHARED_SECTION:
+        return
+    center = np.asarray(sector.centre_m)[[0, 2]] * 1000.
+    radius = sector.radius_m * 1000.
+    angles = np.linspace(0., sector.bend_angle_rad, 121)
+    radial = np.column_stack((np.sin(angles), np.cos(angles)))
+    for item in part_sections("prism", prism):
+        if not item.key.startswith(("coil_upper_", "return_")):
+            continue
+        x = item.xy_mm[:, 0]
+        if radius + x.min() <= 0:
+            continue  # The selected reference orbit cannot support this yoke.
+        arc = np.vstack((radial*(radius+x.min()), radial[::-1]*(radius+x.max())))
+        yield PRISM, item.material, center + arc
+
+    def patch(origin, tangent, transverse, x, z, width, length):
+        rect = np.array([[-1., -1.], [1., -1.], [1., 1.], [-1., 1.]])
+        xz = rect*[width/2, length/2] + [x, z]
+        return (1000.*origin + xz @ np.stack((transverse, tangent)))[:, (0, 2)]
+
+    pieces = part_sections("quad", parts[energy_filter.multipoles[0].key].data)
+    winding = next(s for s in pieces if s.key == "coil_01_plus").xy_mm[:, 0]
+    for element in energy_filter.multipoles:
+        basis = element.frame.rotation_local_to_global
+        for sign in (-1., 1.):
+            footprint = patch(np.asarray(element.frame.origin_m), basis[:, 2], basis[:, 0],
+                              sign*winding.mean(), 0., np.ptp(winding), element.length_m*1000.)
+            yield element.key, "copper", footprint
+    slit = energy_filter.energy_slit
+    part = parts[slit.key].data
+    if "blade_mount_depth_mm" not in part:
+        return
+    origin = sector.exit_point_m + sector.exit_tangent*energy_filter.slit_d_mm/1000.
+    for item in slit_solids(part, {"centre_m": slit.centre_m, "gap_m": slit.gap_m}):
+        if item.region.startswith("guide_"):
+            continue
+        x, _, z = item.shape["center_mm"]
+        width, _, length = item.shape["size_mm"]
+        yield slit.key, item.material, patch(origin, sector.exit_tangent,
+            sector.exit_frame.rotation_local_to_global[:, 0], x, z, width, length)
+
+
 def _surface(part, region, vertices, faces, fields, description, *, wireframe=False, color=None):
     mesh = _mesh(vertices, faces, part["key"], region,
                  str(part.get("material_class", "Unspecified")), False, description)
@@ -205,17 +260,23 @@ def _prism_meshes(part, by_key, count):
     center = origin + (0., 0., -radius)
     point = lambda r, y, a: center + (r * np.sin(a), y, r * np.cos(a))
     fields = ("prism_radius_mm", "bend_angle_deg", "path_entrance_mm", "pole_gap_mm", "radial_clear_half_width_mm")
+    index = 0.
+    if part.get("spectrometer_magnet_geometry"):
+        index = _number(part["prism_radial_field_index"], "prism_radial_field_index")
+        fields += ("prism_radial_field_index",)
+    def taper(r):
+        return 1. + index*(r-radius)/radius
     meshes = []
     for label, y in (("lower_pole_boundary", -gap / 2), ("upper_pole_boundary", gap / 2)):
-        vertices = [point(r, y, a) for a in angles for r in (radius - half_width, radius + half_width)]
+        vertices = [point(r, y*taper(r), a) for a in angles for r in (radius - half_width, radius + half_width)]
         faces = _strip_faces(len(angles))
         if y > 0:
             faces = [face[::-1] for face in faces]
         meshes.append(_surface(part, label, vertices, faces, fields,
-                               "Configured pole-gap boundary; pole thickness and external yoke unknown",
+                               "Configured pole-gap boundary",
                                color=(.50, .62, .76, .65)))
     for label, r in (("inner_radial_channel", radius - half_width), ("outer_radial_channel", radius + half_width)):
-        vertices = [point(r, y, a) for a in angles for y in (-gap / 2, gap / 2)]
+        vertices = [point(r, y*taper(r), a) for a in angles for y in (-gap / 2, gap / 2)]
         meshes.append(_surface(part, label, vertices, _strip_faces(len(angles)), fields,
                                "Radial vacuum-channel boundary; no material wall inferred", wireframe=True))
     # One existing reference orbit, including the unmodelled gaps, explains the
@@ -357,8 +418,19 @@ def energy_filter_meshes(part, by_key, count, runtime=None, aperture_index=0):
     if not math.isclose(_number(part["local_center_z_mm"], "branch axial datum"),
                         energy_filter_origin_mm(by_key), rel_tol=0, abs_tol=1e-8):
         raise ValueError("Branch-path component must share the Energy Filter entrance datum")
+    from temsim.cad.catalog import native_reconstruction
+    from temsim.cad.mesh import annotate_material_faces, meshes_from_solids
     profile = part["mechanical_profile"]
-    if profile == "tapered_sector_prism":
+    solids = native_reconstruction(part, by_key, runtime=runtime, aperture_index=aperture_index)
+    if solids:
+        meshes = tuple(annotate_material_faces(mesh, part, runtime)
+                       for mesh in meshes_from_solids(solids, count))
+        if profile == "tapered_sector_prism":
+            meshes += tuple(mesh for mesh in _prism_meshes(part, by_key, count) if mesh.wireframe)
+        elif profile == "zebra_eels_detector":
+            origin, rotation = energy_filter_frame_mm(part, by_key)
+            meshes += tuple(rigid_mesh(mesh, rotation, origin) for mesh in _zebra_meshes(part) if mesh.wireframe)
+    elif profile == "tapered_sector_prism":
         meshes = _prism_meshes(part, by_key, count)
     else:
         origin, rotation = energy_filter_frame_mm(part, by_key)
@@ -373,7 +445,7 @@ def energy_filter_meshes(part, by_key, count, runtime=None, aperture_index=0):
         else:
             raise ValueError("Unsupported Energy Filter geometry")
         meshes = tuple(rigid_mesh(mesh, rotation, origin) for mesh in meshes)
-    notes = [f"{part['key']}: {mesh.description}." for mesh in meshes]
+    notes = [s.note for s in solids] if solids else [f"{part['key']}: {mesh.description}." for mesh in meshes]
     if profile == "xo_energy_slit_assembly" and (not runtime or "gap_m" not in runtime):
         notes.append(f"{part['key']}: no runtime slit gap supplied; blade edges show the configured maximum travel opening.")
     notes.append(f"{part['key']}: branch path positions and unpublished mechanical dimensions are provisional, not OEM measurements.")

@@ -197,6 +197,13 @@ class EnergyFilterView(QWidget):
         header = QHBoxLayout()
         header.addWidget(self.heading)
         header.addStretch(1)
+        self._filter_state = None
+        if not self._show_rays:
+            self.filter_assembly = QPushButton("3D assembly…")
+            self.filter_assembly.setStyleSheet(BUTTON_STYLE)
+            self.filter_assembly.setEnabled(False)
+            self.filter_assembly.clicked.connect(self._open_filter_assembly)
+            header.addWidget(self.filter_assembly)
         header.addWidget(self.fit_all)
         self.plot = pg.PlotWidget(background="#050816")
         self.plot.setObjectName("energyFilterInternalPlot")
@@ -568,8 +575,41 @@ class EnergyFilterView(QWidget):
         self._result = None
         self._draw_filter(state, None)
 
+    def _open_filter_assembly(self):
+        from PySide6.QtWidgets import QMessageBox
+        from temsim.gui.eels_cutaway import SpectrometerAssembly
+        try:
+            dialog = SpectrometerAssembly(self._filter_state, self)
+        except (ValueError, KeyError, OSError, RuntimeError) as error:
+            QMessageBox.warning(self, "Energy filter geometry", str(error))
+            return
+        dialog.exec()
+        dialog.deleteLater()
+
+    def _draw_filter_hardware(self, state, sector):
+        from temsim.energy_filter_model_3d import filter_plan_details
+
+        palette = {
+            "iron": ("#6796c4", "Prism iron return"),
+            "copper": ("#eb944e", "Projected winding packs"),
+            "electrode": ("#ffcb56", "Slit blade at the operating gap"),
+            "nonmagnetic_housing": ("#aebdd4", "Moving blade carriage"),
+        }
+        for key, material, points in filter_plan_details(state, sector):
+            colour, name = palette[material]
+            item = QGraphicsPolygonItem(QPolygonF([QPointF(float(x), float(z)) for x, z in points]))
+            item.setPen(pg.mkPen(colour, width=0.8))
+            rgb = pg.mkColor(colour)
+            item.setBrush(pg.mkBrush(rgb.red(), rgb.green(), rgb.blue(), 145))
+            item.setZValue(3.5)
+            item.setToolTip(name + "\nEngineering cutaway. See the assembly for the full 3D structure.")
+            self.plot.addItem(item)
+            self._filter_hardware_items.append(item)
+            _register_selectable_graphics_item(self._selectable_item_keys, item, key)
+
     def _draw_filter(self, state, branch_result) -> None:
         self.plot.clear()
+        self._filter_hardware_items = []
         self._selection_item = None
         self._ray_items = []
         self._prism_clear_aperture_items = []
@@ -581,6 +621,12 @@ class EnergyFilterView(QWidget):
         self._label_callouts = {}
         self._selectable_item_keys = {}
         energy_filter = getattr(state, "energy_filter", None)
+        if not self._show_rays:
+            self._filter_state = state
+            self.filter_assembly.setEnabled(
+                bool(energy_filter and energy_filter.enabled
+                     and ENERGY_FILTER_TAPERED_PRISM in getattr(state, "_module_manifest_parts", {}))
+            )
         if energy_filter is None or not energy_filter.enabled:
             self._label(
                 "No Energy Filter in the active assembly",
@@ -650,10 +696,11 @@ class EnergyFilterView(QWidget):
             "radial half-width "
             f"{float(energy_filter.sector_radial_aperture_mm):g} mm in X-Z\n"
             f"non-dispersive Y pole gap {float(energy_filter.pole_gap_mm):g} "
-            "mm\nOuter pole/yoke thickness is unresolved and is not drawn.\n"
+            "mm\nThe engineering design shares its transverse sections with the FEM.\n"
             f"Geometry status: {energy_filter._prism_geometry_status}"
         )
         if not self._show_rays:
+            self._draw_filter_hardware(state, sector)
             for aperture_path in sector_radial_aperture_paths_xz_mm(sector):
                 item = self.plot.plot(
                     aperture_path[:, 0],
@@ -921,7 +968,9 @@ class EnergyFilterView(QWidget):
                         tooltip=tooltip,
                         component_key=key,
                     )
-            else:
+            elif self._show_rays or key != slit.key or not any(
+                self._selectable_item_keys.get(id(item)) == key for item in self._filter_hardware_items
+            ):
                 self._add_branch_plane(
                     point,
                     transverse,
@@ -991,8 +1040,10 @@ class EnergyFilterView(QWidget):
             f"L {exit_carrier.housing_length_m * 1.0e3:g} mm; outer diameter "
             f"{2.0 * entrance_carrier.outer_radius_m * 1.0e3:g} mm and clear "
             f"bore {2.0 * entrance_carrier.bore_radius_m * 1.0e3:g} mm. "
-            "All carrier sizes and coordinates are adjustable non-OEM "
-            "envelopes. The layout now separates the XO/EFTEM slit from the "
+            "Sizes and coordinates are adjustable design estimates. The cutaway "
+            "shows one opposed pair of winding packs per carrier. In the 3D "
+            "assembly each carrier has twelve poles and closed windings. "
+            "The layout separates the XO/EFTEM slit from the "
             "fast shutter and includes the confirmed dynamic-focus "
             "electrostatic quadrupole, bias tube, camera deflector, optional "
             "EFTEM output plane, and EELS camera active plane. EELS camera strip active "
@@ -1003,9 +1054,9 @@ class EnergyFilterView(QWidget):
             "be zoomed independently."
         )
         structure_summary = (
-            "TOML layout: 1 prism + 10 multipoles | "
+            "Engineering cutaway · blue prism returns · orange windings | "
             f"M01-M03 {entrance_carrier.housing_length_m * 1.0e3:g} mm | "
-            f"M04-M10 {exit_carrier.housing_length_m * 1.0e3:g} mm | Structure only"
+            f"M04-M10 {exit_carrier.housing_length_m * 1.0e3:g} mm | Non-OEM design"
         )
         if self._show_rays:
             self.summary.setText(

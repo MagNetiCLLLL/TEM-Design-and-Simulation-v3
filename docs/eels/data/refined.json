@@ -1,0 +1,330 @@
+[
+  {
+    "status": "FAIL",
+    "reason": "Require \u22653 channels and valleys \u226420%",
+    "source_sigma_um": 0.1,
+    "angle_mrad": 0.15,
+    "source_fwhm_ev": 0.3,
+    "spacing_ev": 0.8,
+    "voltage_kv": 300.0,
+    "seed": 1249,
+    "refine": true,
+    "emitted": 100000,
+    "detected": 100000,
+    "lines": [
+      {
+        "loss_ev": 0.0,
+        "emitted": 33334,
+        "detected": 33334,
+        "passed_slit": 33334,
+        "mean_px": 1023.5168896622067,
+        "mean_loss_ev": 0.0036457326658499863,
+        "fwhm_ev": 0.4240621315480755,
+        "purity": 0.996190076198476
+      },
+      {
+        "loss_ev": 0.8,
+        "emitted": 33333,
+        "detected": 33333,
+        "passed_slit": 33333,
+        "mean_px": 1027.220502205022,
+        "mean_loss_ev": 0.8031397901400069,
+        "fwhm_ev": 0.3908953674298362,
+        "purity": 0.988929889298893
+      },
+      {
+        "loss_ev": 1.6,
+        "emitted": 33333,
+        "detected": 33333,
+        "passed_slit": 33333,
+        "mean_px": 1030.9324693246933,
+        "mean_loss_ev": 1.604426530780971,
+        "fwhm_ev": 0.40608549846955944,
+        "purity": 0.972459724597246
+      }
+    ],
+    "peaks": [
+      {
+        "channel": 1024,
+        "height": 13761,
+        "loss_ev": 0.10793492229881377,
+        "fwhm_ev": 0.4240621315480755
+      },
+      {
+        "channel": 1027,
+        "height": 15939,
+        "loss_ev": 0.7555407948925528,
+        "fwhm_ev": 0.3908953674298362
+      },
+      {
+        "channel": 1031,
+        "height": 16559,
+        "loss_ev": 1.6190042704351744,
+        "fwhm_ev": 0.40608549846955944
+      }
+    ],
+    "separation_px": 3,
+    "valley_ratios": [
+      0.24235157328682508,
+      0.14185331576635923
+    ],
+    "events": {
+      "detected": 100000,
+      "entrance": 0,
+      "m12_bore": 0,
+      "prism_wall": 0,
+      "slit": 0,
+      "transfer_bore": 0,
+      "electrode": 0,
+      "off_strip": 0,
+      "field_domain": 0,
+      "turned": 0
+    }
+  },
+  {
+    "status": "PASS",
+    "reason": "Three separated detector peaks with verified energy assignments",
+    "source_sigma_um": 0.1,
+    "angle_mrad": 0.15,
+    "source_fwhm_ev": 0.3,
+    "spacing_ev": 0.9,
+    "voltage_kv": 300.0,
+    "seed": 1249,
+    "refine": true,
+    "emitted": 100000,
+    "detected": 100000,
+    "lines": [
+      {
+        "loss_ev": 0.0,
+        "emitted": 33334,
+        "detected": 33334,
+        "passed_slit": 33334,
+        "mean_px": 1023.5168896622067,
+        "mean_loss_ev": 0.0036457326658499863,
+        "fwhm_ev": 0.44974907683075777,
+        "purity": 0.996190076198476
+      },
+      {
+        "loss_ev": 0.9,
+        "emitted": 33333,
+        "detected": 33333,
+        "passed_slit": 33333,
+        "mean_px": 1027.6815468154682,
+        "mean_loss_ev": 0.90266417594652,
+        "fwhm_ev": 0.4239801836248208,
+        "purity": 0.991089910899109
+      },
+      {
+        "loss_ev": 1.8,
+        "emitted": 33333,
+        "detected": 33333,
+        "passed_slit": 33333,
+        "mean_px": 1031.8574685746858,
+        "mean_loss_ev": 1.8041003792320676,
+        "fwhm_ev": 0.41663995264207454,
+        "purity": 0.999579995799958
+      }
+    ],
+    "peaks": [
+      {
+        "channel": 1024,
+        "height": 13758,
+        "loss_ev": 0.10793492229881377,
+        "fwhm_ev": 0.44974907683075777
+      },
+      {
+        "channel": 1028,
+        "height": 15373,
+        "loss_ev": 0.9714079151187126,
+        "fwhm_ev": 0.4239801836248208
+      },
+      {
+        "channel": 1032,
+        "height": 16394,
+        "loss_ev": 1.8348679473434326,
+        "fwhm_ev": 0.41663995264207454
+      }
+    ],
+    "separation_px": 4,
+    "valley_ratios": [
+      0.13911905800261665,
+      0.08983282378195538
+    ],
+    "events": {
+      "detected": 100000,
+      "entrance": 0,
+      "m12_bore": 0,
+      "prism_wall": 0,
+      "slit": 0,
+      "transfer_bore": 0,
+      "electrode": 0,
+      "off_strip": 0,
+      "field_domain": 0,
+      "turned": 0
+    }
+  },
+  {
+    "status": "PASS",
+    "reason": "Three separated detector peaks with verified energy assignments",
+    "source_sigma_um": 0.1,
+    "angle_mrad": 0.15,
+    "source_fwhm_ev": 0.3,
+    "spacing_ev": 0.9,
+    "voltage_kv": 300.0,
+    "seed": 6245,
+    "refine": true,
+    "emitted": 100000,
+    "detected": 100000,
+    "lines": [
+      {
+        "loss_ev": 0.0,
+        "emitted": 33334,
+        "detected": 33334,
+        "passed_slit": 33334,
+        "mean_px": 1023.5168596628067,
+        "mean_loss_ev": 0.003639257210842114,
+        "fwhm_ev": 0.4453124257715112,
+        "purity": 0.99655006899862
+      },
+      {
+        "loss_ev": 0.9,
+        "emitted": 33333,
+        "detected": 33333,
+        "passed_slit": 33333,
+        "mean_px": 1027.6829568295682,
+        "mean_loss_ev": 0.9029685512956263,
+        "fwhm_ev": 0.4241982469800466,
+        "purity": 0.991719917199172
+      },
+      {
+        "loss_ev": 1.8,
+        "emitted": 33333,
+        "detected": 33333,
+        "passed_slit": 33333,
+        "mean_px": 1031.8570485704856,
+        "mean_loss_ev": 1.804009713484455,
+        "fwhm_ev": 0.4198340408661021,
+        "purity": 0.999189991899919
+      }
+    ],
+    "peaks": [
+      {
+        "channel": 1024,
+        "height": 13975,
+        "loss_ev": 0.10793492229881377,
+        "fwhm_ev": 0.4453124257715112
+      },
+      {
+        "channel": 1028,
+        "height": 15377,
+        "loss_ev": 0.9714079151187126,
+        "fwhm_ev": 0.4241982469800466
+      },
+      {
+        "channel": 1032,
+        "height": 16298,
+        "loss_ev": 1.8348679473434326,
+        "fwhm_ev": 0.4198340408661021
+      }
+    ],
+    "separation_px": 4,
+    "valley_ratios": [
+      0.1371019677996422,
+      0.08909410158028223
+    ],
+    "events": {
+      "detected": 100000,
+      "entrance": 0,
+      "m12_bore": 0,
+      "prism_wall": 0,
+      "slit": 0,
+      "transfer_bore": 0,
+      "electrode": 0,
+      "off_strip": 0,
+      "field_domain": 0,
+      "turned": 0
+    }
+  },
+  {
+    "status": "PASS",
+    "reason": "Three separated detector peaks with verified energy assignments",
+    "source_sigma_um": 0.1,
+    "angle_mrad": 0.15,
+    "source_fwhm_ev": 0.3,
+    "spacing_ev": 1.0,
+    "voltage_kv": 300.0,
+    "seed": 6245,
+    "refine": true,
+    "emitted": 100000,
+    "detected": 100000,
+    "lines": [
+      {
+        "loss_ev": 0.0,
+        "emitted": 33334,
+        "detected": 33334,
+        "passed_slit": 33334,
+        "mean_px": 1023.5168596628067,
+        "mean_loss_ev": 0.003639257210842114,
+        "fwhm_ev": 0.47174998354638165,
+        "purity": 0.99655006899862
+      },
+      {
+        "loss_ev": 1.0,
+        "emitted": 33333,
+        "detected": 33333,
+        "passed_slit": 33333,
+        "mean_px": 1028.1472114721148,
+        "mean_loss_ev": 1.0031857052189224,
+        "fwhm_ev": 0.417716237187578,
+        "purity": 0.999069990699907
+      },
+      {
+        "loss_ev": 2.0,
+        "emitted": 33333,
+        "detected": 33333,
+        "passed_slit": 33333,
+        "mean_px": 1032.7842978429785,
+        "mean_loss_ev": 2.0041685449389766,
+        "fwhm_ev": 0.40778769047782726,
+        "purity": 0.998709987099871
+      }
+    ],
+    "peaks": [
+      {
+        "channel": 1024,
+        "height": 13975,
+        "loss_ev": 0.10793492229881377,
+        "fwhm_ev": 0.47174998354638165
+      },
+      {
+        "channel": 1028,
+        "height": 16376,
+        "loss_ev": 0.9714079151187126,
+        "fwhm_ev": 0.417716237187578
+      },
+      {
+        "channel": 1033,
+        "height": 15954,
+        "loss_ev": 2.050730822537703,
+        "fwhm_ev": 0.40778769047782726
+      }
+    ],
+    "separation_px": 4,
+    "valley_ratios": [
+      0.039785330948121644,
+      0.07258367807446409
+    ],
+    "events": {
+      "detected": 100000,
+      "entrance": 0,
+      "m12_bore": 0,
+      "prism_wall": 0,
+      "slit": 0,
+      "transfer_bore": 0,
+      "electrode": 0,
+      "off_strip": 0,
+      "field_domain": 0,
+      "turned": 0
+    }
+  }
+]

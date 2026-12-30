@@ -1,0 +1,117 @@
+{
+  "relative_bore_fit": 0.03130735316321874,
+  "field": "856bbdf18fcf4bef76f5b0959923ba5f9b7bd82f66585f66dde27ffd04360180",
+  "fixed_currents": [
+    {
+      "mesh_scale": 2.0,
+      "step_mm": 0.25,
+      "n": 3330,
+      "detected": 3291,
+      "reference_hits": 3291,
+      "common_hits": 3291,
+      "changed_channels": 64,
+      "abs_dx_px_p50_p95_max": [
+        0.01675357355484281,
+        0.017379511935272353,
+        0.04152790959897702
+      ]
+    },
+    {
+      "mesh_scale": 1.0,
+      "step_mm": 0.5,
+      "n": 3330,
+      "detected": 0,
+      "reference_hits": 3291,
+      "common_hits": 0,
+      "changed_channels": 3291,
+      "abs_dx_px_p50_p95_max": []
+    }
+  ],
+  "doublets": [
+    {
+      "spacing_ev": 0.5,
+      "hits": 12000,
+      "lines_ev": [
+        0.2770382552672667,
+        0.7770382552672668
+      ],
+      "channels": [
+        1034,
+        1050
+      ],
+      "separation_px": 16,
+      "valley_ratios": [
+        0.6051832045396186
+      ],
+      "resolved": false
+    },
+    {
+      "spacing_ev": 0.75,
+      "hits": 12000,
+      "lines_ev": [
+        0.2770382552672667,
+        1.0270382552672668
+      ],
+      "channels": [
+        1033,
+        1059
+      ],
+      "separation_px": 26,
+      "valley_ratios": [
+        0.33113239010398815
+      ],
+      "resolved": false
+    },
+    {
+      "spacing_ev": 1.0,
+      "hits": 12000,
+      "lines_ev": [
+        0.2770382552672667,
+        1.2770382552672668
+      ],
+      "channels": [
+        1033,
+        1068
+      ],
+      "separation_px": 35,
+      "valley_ratios": [
+        0.1844110545635597
+      ],
+      "resolved": true
+    },
+    {
+      "spacing_ev": 1.5,
+      "hits": 12000,
+      "lines_ev": [
+        0.2770382552672667,
+        1.7770382552672668
+      ],
+      "channels": [
+        1033,
+        1085
+      ],
+      "separation_px": 52,
+      "valley_ratios": [
+        0.037574502150264345
+      ],
+      "resolved": true
+    },
+    {
+      "spacing_ev": 2.0,
+      "hits": 12000,
+      "lines_ev": [
+        0.2770382552672667,
+        2.2770382552672666
+      ],
+      "channels": [
+        1033,
+        1102
+      ],
+      "separation_px": 69,
+      "valley_ratios": [
+        0.00761973121691341
+      ],
+      "resolved": true
+    }
+  ]
+}

@@ -54,7 +54,28 @@ def _build(occ, shape):
         if (len(zr) < 3 or len(set(zr)) != len(zr) or not np.isfinite(zr).all()
                 or min(r for _, r in zr) < 0 or max(r for _, r in zr) <= 0):
             raise ValueError("Invalid revolved section")
-        return [_revolve(occ, zr)]
+        span = math.radians(shape.get("span_deg", 360.))
+        if not 0 < span <= math.tau:
+            raise ValueError("Invalid angular span")
+        return [_revolve(occ, zr, span)]
+    if kind == "section_extrusion":
+        a, b = float(shape["start_mm"]), float(shape["end_mm"])
+        xy = np.asarray(shape["section_xy_mm"], dtype=float)
+        if (xy.ndim != 2 or xy.shape[1] != 2 or len(xy) < 3 or not np.isfinite(xy).all()
+                or not b > a or not math.isfinite(b-a)):
+            raise ValueError("Invalid extrusion section")
+        points = [occ.addPoint(x, y, a) for x, y in xy]
+        edges = [occ.addLine(u, v) for u, v in zip(points, points[1:]+points[:1])]
+        face = occ.addPlaneSurface([occ.addCurveLoop(edges)])
+        volume, = [item for item in occ.extrude([(2, face)], 0., 0., b-a) if item[0] == 3]
+        return [volume]
+    if kind == "annular_sector":
+        from temsim.cad.geometry import annulus
+        body = annulus(shape["start_mm"], shape["end_mm"], shape["inner_mm"], shape["outer_mm"])
+        span = shape["span_deg"]
+        pieces = _build(occ, dict(body, span_deg=span))
+        occ.rotate(pieces, 0., 0., 0., 0., 0., 1., math.radians(shape["angle_deg"]-span/2))
+        return pieces
     if kind == "box":
         size = _vector(shape["size_mm"])
         if np.any(size <= 0):

@@ -1,0 +1,83 @@
+{
+  "open_peaks": [
+    {
+      "channel": 1024,
+      "height": 13758,
+      "loss_ev": 0.10793492229193796,
+      "fwhm_ev": 0.47601130698942984
+    },
+    {
+      "channel": 1028,
+      "height": 16245,
+      "loss_ev": 0.9714079150490937,
+      "fwhm_ev": 0.42293798243315683
+    },
+    {
+      "channel": 1033,
+      "height": 16044,
+      "loss_ev": 2.050730822443997,
+      "fwhm_ev": 0.4064135509624345
+    }
+  ],
+  "valley_ratios": [
+    0.04092164558802151,
+    0.06968337073049115
+  ],
+  "labelled_check": [
+    {
+      "loss_ev": 0.0,
+      "emitted": 33334,
+      "detected": 33334,
+      "passed_slit": 33334,
+      "mean_px": 1023.5168896622067,
+      "mean_loss_ev": 0.003645732663069709,
+      "fwhm_ev": 0.47601130698942984,
+      "purity": 0.996190076198476
+    },
+    {
+      "loss_ev": 1.0,
+      "emitted": 33333,
+      "detected": 33333,
+      "passed_slit": 33333,
+      "mean_px": 1028.1472114721148,
+      "mean_loss_ev": 1.003185703863871,
+      "fwhm_ev": 0.42293798243315683,
+      "purity": 0.998919989199892
+    },
+    {
+      "loss_ev": 2.0,
+      "emitted": 33333,
+      "detected": 33333,
+      "passed_slit": 33333,
+      "mean_px": 1032.7841778417785,
+      "mean_loss_ev": 2.0041426441268224,
+      "fwhm_ev": 0.4064135509624345,
+      "purity": 0.999249992499925
+    }
+  ],
+  "merged_peaks": [
+    {
+      "channel": 1024,
+      "height": 44627,
+      "loss_ev": 0.10793492233482692,
+      "fwhm_ev": 0.4689025230196767
+    }
+  ],
+  "replay_identical": true,
+  "selected_counts": [
+    7,
+    33144,
+    8
+  ],
+  "target_transmission": 0.994329943299433,
+  "selected_purity": 0.9995476341264815,
+  "slit_stops": 66841,
+  "additional_stops_inside_blades": 29,
+  "gap_um": 2.46608342685143,
+  "archives": [
+    "ba5f26646b642a8411545734e5c48b73c642a0733dd7451632f825d849d8be9b",
+    "d729390fd0a8d870a7440a623b75f8fb8419e3839ff75d78e6a1414f3a18674d",
+    "fb699a8fba439bf77b3be861dab63f56822e3f73579465090d60efb86a3c2466",
+    "73fefa15deeaae7ef54f32fde670264ae6e7b08f2d7aa2c502aa87d5cd306cab"
+  ]
+}

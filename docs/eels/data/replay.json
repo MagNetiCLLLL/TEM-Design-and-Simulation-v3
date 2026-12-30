@@ -1,0 +1,259 @@
+{
+  "slit_centre_mm": 0.0,
+  "slit_gap_um": 12500.0,
+  "slit_um_ev": 2.740077203702473,
+  "dispersion_um_ev": 64.85380518689001,
+  "ev_per_pixel": 0.21587013991940837,
+  "pitch_um": 14.0,
+  "pixels": 2048,
+  "active_height_mm": 0.8,
+  "aperture_mm": 5.0,
+  "slit_s_mm": 522.057504117311,
+  "slit_ev": null,
+  "centre_ev": 0.0,
+  "calibration_interval_ev": [
+    -177.9115345159796,
+    177.91153451597958
+  ],
+  "events": {
+    "detected": 100000,
+    "entrance": 0,
+    "m12_bore": 0,
+    "prism_wall": 0,
+    "slit": 0,
+    "transfer_bore": 0,
+    "electrode": 0,
+    "off_strip": 0,
+    "field_domain": 0,
+    "turned": 0
+  },
+  "emitted": 100000,
+  "entered": 100000,
+  "at_slit": 100000,
+  "passed_slit": 100000,
+  "detected": 100000,
+  "stations": [
+    [
+      0.0,
+      "EA"
+    ],
+    [
+      25.0,
+      "M01"
+    ],
+    [
+      49.0,
+      "M02"
+    ],
+    [
+      73.0,
+      "M03"
+    ],
+    [
+      105.0,
+      "Prism in"
+    ],
+    [
+      317.05750411731105,
+      "Prism out"
+    ],
+    [
+      349.05750411731105,
+      "M04"
+    ],
+    [
+      395.05750411731105,
+      "M05"
+    ],
+    [
+      442.05750411731105,
+      "M06"
+    ],
+    [
+      489.05750411731105,
+      "M07"
+    ],
+    [
+      522.057504117311,
+      "Slit"
+    ],
+    [
+      562.057504117311,
+      "M08"
+    ],
+    [
+      647.057504117311,
+      "M09"
+    ],
+    [
+      732.057504117311,
+      "M10"
+    ],
+    [
+      792.057504117311,
+      "EELS"
+    ]
+  ],
+  "voltage_kv": 300.0,
+  "prism_current_a": 1.0404251174774042,
+  "prism_field_mt": 15.567713789517697,
+  "quad_currents_a": [
+    0.6807911980861575,
+    2.0650108673652396,
+    -0.21927859437342162,
+    -1.0494209021888794,
+    2.9609922883477235,
+    2.830129043459196,
+    -0.3317271457569815,
+    -3.2537666933637865,
+    1.681946870228445,
+    2.145516899754588
+  ],
+  "path_step_mm": 0.25,
+  "magnets": [
+    {
+      "kind": "prism",
+      "schema": "eels-transverse-v1",
+      "mesh_triangles": 19776,
+      "solver": "NGSolve H1 transverse Az, straight section, zero Az on outer box",
+      "order": 3,
+      "dofs": 89137,
+      "refinement": 1,
+      "relative_residual": 1.896040742713616e-12,
+      "relative_permeability": 4000.0,
+      "turns_per_coil": 180,
+      "iron_domains": 4,
+      "copper_domains": 4,
+      "net_ampere_turns": 1.1368683772161603e-13,
+      "max_iron_pitch_mm": 1.875,
+      "half_box_mm": 360.0,
+      "contour_radius_mm": 14.399999999999999,
+      "expansion_radius_mm": 14.399999999999999,
+      "central_by_t_per_a": 0.014962839254845067,
+      "gradient_t_m_per_a": -0.008883720968057203,
+      "sextupole_t_m2_per_a": -0.026707768525862336,
+      "inputs_sha256": "b958b7a6df03cc344182b3bb8fdc1e2f519ad9c2e2e59afae55b3c9a6a6dd2f9",
+      "validation_samples": 776,
+      "max_error_over_ring_peak": 1.0004460970966284e-05,
+      "relative_l2_error": 1.3474411563210683e-06,
+      "coeff_t_per_a": [
+        0.014962839254845067,
+        -8.883720968057204e-06,
+        -2.6707768525862335e-08,
+        -1.733273605726404e-10,
+        -9.978599958277518e-11,
+        -2.7112637512986443e-13,
+        -1.4358322264950154e-13,
+        -1.315945173223066e-16,
+        -1.0982422467972292e-16,
+        -3.7827142691618585e-20,
+        -4.219309771722471e-20,
+        -4.888345043203654e-22,
+        4.3066633644530744e-23,
+        -2.7158951078699623e-24,
+        2.404430943588565e-25,
+        -1.2846345429677053e-26,
+        3.9494552261553644e-28,
+        -5.610284020573154e-29,
+        -2.298199462845733e-30,
+        -9.972869019634826e-32,
+        -1.8470063349620085e-32,
+        1.1380672264547922e-33,
+        -5.901769219672774e-35,
+        1.2456609993856534e-35
+      ]
+    },
+    {
+      "kind": "quad",
+      "schema": "eels-transverse-v1",
+      "mesh_triangles": 19998,
+      "solver": "NGSolve H1 transverse Az, straight section, zero Az on outer box",
+      "order": 3,
+      "dofs": 90136,
+      "refinement": 1,
+      "relative_residual": 7.77094906335182e-13,
+      "relative_permeability": 4000.0,
+      "turns_per_coil": 36,
+      "iron_domains": 12,
+      "copper_domains": 24,
+      "net_ampere_turns": 1.1013412404281553e-13,
+      "max_iron_pitch_mm": 0.7083333333333334,
+      "half_box_mm": 136.0,
+      "contour_radius_mm": 7.199999999999999,
+      "expansion_radius_mm": 5.039999999999999,
+      "central_by_t_per_a": 0.0,
+      "gradient_t_m_per_a": 1.4781782162217778,
+      "sextupole_t_m2_per_a": 0.0,
+      "inputs_sha256": "b958b7a6df03cc344182b3bb8fdc1e2f519ad9c2e2e59afae55b3c9a6a6dd2f9",
+      "validation_samples": 776,
+      "max_error_over_ring_peak": 0.0029128667472772905,
+      "relative_l2_error": 0.0005688782490738752,
+      "coeff_t_per_a": [
+        0.0,
+        0.0014781782162217778,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.3494022616435126e-10,
+        0.0,
+        0.0,
+        0.0,
+        -3.240796830397152e-14,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.5259006290068955e-21,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "strip_index": 2,
+  "schema": "eels-fem-transfer-v1",
+  "entrance_sha256": "c7175a131547c300c2a956760562721dba6cc8c187dca56f5ac126acc8dbd115",
+  "entrance_name": "bare.npz",
+  "refine": true,
+  "seed": null,
+  "spacing_ev": null,
+  "angle_mrad": null,
+  "source_fwhm_ev": null,
+  "source_sigma_um": null,
+  "scope": "Post-column entrance. Linear 2D magnet FEM with finite axial envelopes. Central strip, no detector PSF, auxiliary electrostatic drives grounded.",
+  "peaks": [
+    {
+      "channel": 1024,
+      "height": 13758,
+      "loss_ev": 0.10793492231557524,
+      "fwhm_ev": 0.4760113071007751
+    },
+    {
+      "channel": 1028,
+      "height": 16245,
+      "loss_ev": 0.971407915293139,
+      "fwhm_ev": 0.4229379825412176
+    },
+    {
+      "channel": 1033,
+      "height": 16044,
+      "loss_ev": 2.0507308229252077,
+      "fwhm_ev": 0.40641355103394194
+    }
+  ],
+  "valley_ratios": [
+    0.04092164558802151,
+    0.06968337073049115
+  ],
+  "separation_px": 4,
+  "lines": [],
+  "status": "MEASURED",
+  "reason": "Imported beam \u00b7 detector counts only",
+  "sha256": "73fefa15deeaae7ef54f32fde670264ae6e7b08f2d7aa2c502aa87d5cd306cab"
+}

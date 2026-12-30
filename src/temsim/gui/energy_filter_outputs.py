@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QLabel, QTabWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QTabWidget, QVBoxLayout, QWidget
 
 
 class EnergyFilterOutputsView(QWidget):
@@ -33,7 +33,15 @@ class EnergyFilterOutputsView(QWidget):
         self.summary.setStyleSheet("color: #64748b; font-weight: 600;")
         self.summary.setToolTip(self.OUTPUT_GUIDANCE)
         layout = QVBoxLayout(self)
-        layout.addWidget(self.heading)
+        from temsim.gui.fem_eels import calibration_button
+        header = QHBoxLayout()
+        header.addWidget(self.heading, 1)
+        self.eels_fem = calibration_button(self)
+        header.addWidget(self.eels_fem)
+        from temsim.gui.eels_column import column_button
+        self.eels_column = column_button(self)
+        header.addWidget(self.eels_column)
+        layout.addLayout(header)
         layout.addWidget(self._create_output_tabs(), 1)
         layout.addWidget(self.summary)
 

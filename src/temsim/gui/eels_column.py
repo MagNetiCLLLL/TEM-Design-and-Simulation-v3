@@ -1,0 +1,462 @@
+"""Run and review one independent gun-to-EELS Si [110] FEM experiment."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import sys
+from uuid import uuid4
+from zipfile import BadZipFile
+
+from PySide6.QtCore import QProcess, QSignalBlocker, Qt, QUrl
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QDialog,
+    QFileDialog,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QStackedWidget,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from temsim.branding import application_cache_root
+from temsim.gui.eels_column_views import ColumnRays, ColumnSpectrum, SpectrometerField
+from temsim.gui.fem_eels import _text
+from temsim.gui.input_policy import WheelSafeComboBox, WheelSafeDoubleSpinBox
+from temsim.paths import bundled_root
+
+
+def column_button(parent):
+    button = QPushButton("Si [110] EELS…", parent)
+    button.setObjectName("eelsFEMColumn")
+    button.setToolTip(
+        "Trace an independent FEM exposure from the gun through Si [110] "
+        "and the projector to the 3D EELS spectrometer."
+    )
+
+    def open_dialog():
+        dialog = EELSColumnDialog(parent)
+        dialog.exec()
+        dialog.deleteLater()
+
+    button.clicked.connect(open_dialog)
+    return button
+
+
+def _load(folder):
+    from temsim.fem.eels_joint import load_result
+
+    return load_result(folder)
+
+
+def _energy(label, lo, value):
+    box = WheelSafeDoubleSpinBox()
+    box.setAccessibleName(label)
+    box.setDecimals(3)
+    box.setSuffix(" eV")
+    box.setRange(lo, 200.0)
+    box.setValue(value)
+    box.setSingleStep(0.25)
+    box.setKeyboardTracking(False)
+    return box
+
+
+class _Flow(QWidget):
+    """Integer transport populations. Read noise is deliberately excluded."""
+
+    def __init__(self):
+        super().__init__()
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 2, 0, 2)
+        row.setSpacing(4)
+        self.values = []
+        for name in (
+            "Gun emission",
+            "Gun exit",
+            "Through C2",
+            "Si [110]",
+            "Projector exit",
+            "Through EA",
+            "Through slit",
+            "EELS hits",
+        ):
+            if self.values:
+                arrow = QLabel("→")
+                arrow.setStyleSheet("color: #7890af; font-size: 16px;")
+                row.addWidget(arrow)
+            block = QVBoxLayout()
+            block.setSpacing(1)
+            label, value = QLabel(name), QLabel()
+            label.setAlignment(Qt.AlignCenter)
+            value.setAlignment(Qt.AlignCenter)
+            label.setStyleSheet("color: #acc2dc;")
+            colour = "#67e8f9" if name == "EELS hits" else "#e1ecff"
+            value.setStyleSheet(f"font-size: 18px; font-weight: 600; color: {colour};")
+            block.addWidget(label)
+            block.addWidget(value)
+            row.addLayout(block, 1)
+            self.values.append(value)
+
+    def display(self, report, arrays):
+        column = report["column"]
+        counts = [
+            column[key] for key in ("emitted", "gun_exit", "C2_transmitted", "sample", "passed_projector")
+        ]
+        counts += [report["entered"], report["passed_slit"], report["detected"]]
+        if (
+            counts[4] != report["emitted"]
+            or not counts[0]
+            or any(n < 0 or int(n) != n for n in counts)
+            or any(a < b for a, b in zip(counts, counts[1:]))
+        ):
+            raise ValueError("Population counts are inconsistent from gun to detector")
+        currents = [
+            column.get(key + "_pA")
+            for key in ("emitted", "gun_exit", "C2_transmitted", "sample", "passed_projector")
+        ]
+        currents.extend([None, None, None])
+        if "current_uA" in arrays:
+            currents[-1] = 1.0e6 * arrays["current_uA"][arrays["pixel"] >= 0].sum()
+        for value, n, current in zip(self.values, counts, currents):
+            value.setText(f"{n:,}")
+            tip = f"{n / counts[0]:.4%} of the simulated launches, unweighted"
+            if current is not None:
+                tip += f"\nWeighted current {current:,.6g} pA"
+            value.setToolTip(tip)
+        return currents[-1]
+
+
+class EELSColumnDialog(QDialog):
+    """Archived measurements are opened explicitly and never populate a new run."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Si [110] EELS · Full column and 3D spectrometer")
+        self.resize(1420, 850)
+        self.destination = self.output = self.column = self.field = None
+        self.process = QProcess(self)
+        self.process.setWorkingDirectory(str(bundled_root()))
+        self.process.setProcessChannelMode(QProcess.MergedChannels)
+        self.process.readyReadStandardOutput.connect(self._read)
+        self.process.finished.connect(self._finished)
+        self.process.errorOccurred.connect(self._error)
+
+        layout = QVBoxLayout(self)
+        layout.setSpacing(7)
+        header = QHBoxLayout()
+        title = QLabel("Si [110]   /   EELS")
+        title.setStyleSheet("font-size: 19px; font-weight: 600;")
+        header.addWidget(title)
+        subtitle = QLabel("    Gun to detector     ·     3D magnetic FEM")
+        subtitle.setStyleSheet("color: #b1cae6; font-size: 13px;")
+        header.addWidget(subtitle, 1)
+
+        def action(text, slot, row=header):
+            button = QPushButton(text)
+            button.setAutoDefault(False)
+            button.clicked.connect(slot)
+            row.addWidget(button)
+            return button
+
+        self.run = action("Run 100,000 electrons", self.start)
+        self.run.setProperty("calculationAction", True)
+        self.cancel = action("Cancel", self.cancel_run)
+        self.browse = action("Open run…", self._browse)
+        self.folder = action(
+            "Open folder", lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.output)))
+        )
+        action("Close", self.reject)
+        layout.addLayout(header)
+        self.controls = QWidget()
+        layout.addWidget(self.controls)
+        inputs = QHBoxLayout(self.controls)
+        inputs.setContentsMargins(0, 0, 0, 0)
+        self.slit = QCheckBox("Select band")
+        self.slit.setToolTip("Use a narrow energy window. The 480 µm/eV survey uses a 400 µm guard gap.")
+        self.centre = _energy("Slit centre", 0.0, 0.0)
+        self.width = _energy("Slit width", 0.05, 1.0)
+        for widget in (self.slit, QLabel("Centre"), self.centre, QLabel("Width"), self.width):
+            inputs.addWidget(widget)
+        self.mesh = WheelSafeComboBox()
+        self.mesh.setAccessibleName("3D mesh scale")
+        self.mesh.addItem("Fine", 2)
+        self.mesh.addItem("Coarse", 1)
+        self.mesh.setToolTip("Use the mesh in the selected field file when reusing a solve.")
+        self.dispersion = WheelSafeComboBox()
+        self.dispersion.setAccessibleName("Target detector dispersion")
+        self.dispersion.addItem("240 µm/eV", 240.0)
+        self.dispersion.addItem("65 µm/eV", 65.0)
+        self.dispersion.addItem("480 µm/eV", 480.0)
+        self.dispersion.setToolTip(
+            "65 µm/eV for a wide spectrum, 240 for the overview, 480 for high resolution."
+        )
+        for label, widget in (("3D mesh", self.mesh), ("Target dispersion", self.dispersion)):
+            inputs.addWidget(QLabel(label))
+            inputs.addWidget(widget)
+            widget.currentIndexChanged.connect(self._clear)
+        self.slit.toggled.connect(self._clear)
+        self.centre.valueChanged.connect(self._clear)
+        self.width.valueChanged.connect(self._clear)
+        inputs.addStretch()
+        self.column_button = action("Reuse column…", self._column, inputs)
+        self.field_button = action("Reuse 3D field…", self._field, inputs)
+        self.reset = action("Clear reuse", lambda: self.set_inputs(), inputs)
+        self.status = _text()
+        layout.addWidget(self.status)
+        self.pages = QStackedWidget()
+        layout.addWidget(self.pages, 1)
+        self.intro = _text()
+        self.intro.setAlignment(Qt.AlignCenter)
+        self.intro.setStyleSheet("background: #080e1b; color: #b1c7e3; font-size: 15px;")
+        self.pages.addWidget(self.intro)
+        self.data = QWidget()
+        self.pages.addWidget(self.data)
+        body = QVBoxLayout(self.data)
+        body.setContentsMargins(0, 0, 0, 0)
+        self.flow = _Flow()
+        body.addWidget(self.flow)
+        self.tabs = QTabWidget()
+        body.addWidget(self.tabs, 1)
+        self.rays = ColumnRays()
+        self.spectrum = ColumnSpectrum()
+        self.field_view = SpectrometerField()
+        self.tabs.addTab(self.rays, "Full ray diagram")
+        self.tabs.addTab(self.spectrum, "EELS spectrum")
+        self.tabs.addTab(self.field_view, "3D FEM field")
+        self.metrics = _text()
+        self.metrics.setStyleSheet("color: #b1cae6;")
+        body.addWidget(self.metrics)
+        self._busy(False)
+        self.set_inputs()
+
+    def _browse(self):
+        folder = QFileDialog.getExistingDirectory(
+            self, "Open a completed Si [110] EELS run", str(application_cache_root("fem_eels_joint"))
+        )
+        if folder:
+            self.open_result(folder)
+
+    def _column(self):
+        folder = QFileDialog.getExistingDirectory(self, "Choose a completed column directory")
+        if folder:
+            self.set_inputs(folder, self.field)
+
+    def _field(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Choose a solved 3D field", "", "NumPy archives (*.npz)")
+        if path:
+            self.set_inputs(self.column, path)
+
+    def set_inputs(self, column=None, field=None):
+        if self.destination is not None:
+            raise RuntimeError("A trace is active")
+        self.column = Path(column).absolute() if column is not None else None
+        self.field = Path(field).absolute() if field is not None else None
+        for button, file, name in (
+            (self.column_button, self.column, "column"),
+            (self.field_button, self.field, "3D field"),
+        ):
+            button.setText(f"Change {name}…" if file else f"Reuse {name}…")
+            button.setToolTip(str(file) if file else f"Use an explicitly selected {name} in the next run")
+        self.reset.setEnabled(bool(self.column or self.field))
+        self.mesh.setEnabled(self.field is None)
+        self.run.setText("Trace from entrance" if self.column else "Run 100,000 electrons")
+        self._clear()
+
+    def arguments(self):
+        args = []
+        if self.field is None and self.mesh.currentData() != 2:
+            args.extend(["--scale", str(self.mesh.currentData())])
+        if self.dispersion.currentData() != 240.0:
+            args.extend(["--dispersion", str(self.dispersion.currentData())])
+        if self.slit.isChecked():
+            args.extend(["--slit-ev", str(self.width.value()), "--centre-ev", str(self.centre.value())])
+        for flag, source in (("--column", self.column), ("--field", self.field)):
+            if source is not None:
+                args.extend((flag, str(source)))
+        return args
+
+    def _clear(self):
+        self.pages.setCurrentWidget(self.intro)
+        self.output = None
+        self.folder.setEnabled(False)
+        self.centre.setEnabled(self.slit.isChecked())
+        self.width.setEnabled(self.slit.isChecked())
+        self.status.setStyleSheet("color: #acc2dc;")
+        self.status.setToolTip("")
+        self.status.setText(
+            "   ·   ".join(
+                (
+                    f"Column: {self.column}" if self.column else "New gun and column trace",
+                    f"Field: {self.field}" if self.field else "New spectrometer solve",
+                )
+            )
+        )
+        self.intro.setText(
+            "Run a Si [110] exposure or open a completed run.\n\n"
+            "The detector spectrum is measured from active-strip arrivals.\n"
+            "Point spread and electronic noise are applied to a separate readout."
+        )
+
+    def open_result(self, directory, *, fresh=False):
+        if self.destination is not None:
+            raise RuntimeError("A trace is active")
+        self._clear()
+        try:
+            directory = Path(directory)
+            report, arrays = _load(directory)
+            slit = report["slit_ev"]
+            if fresh:
+                width = self.width.value() if self.slit.isChecked() else None
+                if (
+                    slit != width
+                    or (width is not None and report["centre_ev"] != self.centre.value())
+                    or report.get("target_um_ev", 240.0) != self.dispersion.currentData()
+                    or (self.field is None and report["field"].get("scale", 2) != self.mesh.currentData())
+                    or (self.column is None and report["column"]["emitted"] != 100_000)
+                ):
+                    raise ValueError("The result does not match the submitted exposure")
+            current = self.flow.display(report, arrays)
+            self.rays.display(report, arrays)
+            self.spectrum.display(report, arrays)
+            self.field_view.display(report, arrays)
+            sensor = report["sensor"]
+            field = report["field"]
+            sensor_note = "Slit retracted"
+            if report.get("guard_gap_mm") is not None:
+                sensor_note = f"Survey guard {report['slit_gap_um']:.5g} µm"
+            if slit is not None:
+                sensor_note = (
+                    f"Slit {slit:g} eV at {report['centre_ev']:g} eV   ·   Gap {report['slit_gap_um']:.5g} µm"
+                )
+                selection = sensor.get("selection") or {}
+                for key, name in (("purity", "Kinetic-energy purity"), ("transmission", "Transmission")):
+                    if selection.get(key) is not None:
+                        sensor_note += f"   ·   {name} {selection[key]:.3%}"
+            text = f"{field['elements']:,} elements   ·   {report['ev_per_pixel']:.5g} eV / channel"
+            if current is not None:
+                text += f"   ·   Weighted detector current {current:,.5g} pA"
+            measurements = report.get("measurement", {})
+            if "inelastic_hits" in measurements:
+                text += f"   ·   {measurements['inelastic_hits']:,} inelastic arrivals"
+            self.metrics.setText(text + "   ·   " + sensor_note)
+            if not fresh:
+                self.set_inputs()
+                with QSignalBlocker(self.slit), QSignalBlocker(self.width), QSignalBlocker(self.centre):
+                    self.slit.setChecked(slit is not None)
+                    if slit is not None:
+                        self.centre.setValue(report["centre_ev"])
+                        self.width.setValue(slit)
+                with QSignalBlocker(self.mesh), QSignalBlocker(self.dispersion):
+                    self.mesh.setCurrentIndex(int(field.get("scale", 2) == 1))
+                    self.dispersion.setCurrentIndex(
+                        self.dispersion.findData(report.get("target_um_ev", 240.0))
+                    )
+                self._clear()
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            IndexError,
+            ArithmeticError,
+            RuntimeError,
+            BadZipFile,
+        ) as exc:
+            self._failed(str(exc))
+            return False
+        self.status.setStyleSheet("color: #67e8f9;")
+        mode = "Completed trace" if fresh else "Opened reference"
+        reused = []
+        if fresh and self.column:
+            reused.append("column reused")
+        if fresh and self.field:
+            reused.append("field reused")
+        if sensor.get("uncalibrated_hits"):
+            reused.append(f"{sensor['uncalibrated_hits']:,} hits outside the calibration interval")
+            self.status.setStyleSheet("color: #ffbd65;")
+        if report.get("events", {}).get("field_domain"):
+            reused.append(f"{report['events']['field_domain']:,} rays left the field domain")
+            self.status.setStyleSheet("color: #ffbd65;")
+        self.status.setText("   ·   ".join([mode, directory.name, *reused]))
+        self.status.setToolTip(str(directory))
+        self.pages.setCurrentWidget(self.data)
+        self.output = directory
+        self.folder.setEnabled(True)
+        return True
+
+    def _busy(self, active):
+        self.controls.setEnabled(not active)
+        self.browse.setEnabled(not active)
+        self.run.setEnabled(not active)
+        self.cancel.setEnabled(active)
+
+    def start(self):
+        if self.destination is not None or self.process.state() != QProcess.NotRunning:
+            return
+        self._clear()
+        self._busy(True)
+        self.destination = application_cache_root("fem_eels_joint") / uuid4().hex
+        self._log = ""
+        self.status.setText("Starting Si [110] EELS acquisition…")
+        self.intro.setText("Preparing the column and spectrometer…")
+        self.process.start(
+            sys.executable,
+            ["-u", "-m", "tools.nanoprobe_total_field.eels_joint", str(self.destination), *self.arguments()],
+        )
+
+    def _read(self):
+        self._log = (self._log + bytes(self.process.readAllStandardOutput()).decode(errors="replace"))[-8000:]
+        if self.destination is not None and self._log.strip():
+            self.intro.setText(self._log.strip().splitlines()[-1][-400:])
+
+    def _failed(self, detail):
+        self.status.setStyleSheet("color: #ffbd65;")
+        self.status.setText("No spectrum displayed.")
+        self.intro.setText(detail)
+
+    def _error(self, error):
+        if error == QProcess.FailedToStart:
+            self._finished(1, QProcess.CrashExit)
+
+    def _finished(self, code, status):
+        if self.destination is None:
+            return
+        self._read()
+        output, self.destination = self.destination, None
+        self._busy(False)
+        if code or status != QProcess.NormalExit:
+            self._failed(self._log.strip()[-1600:] or self.process.errorString())
+            return
+        self.open_result(output, fresh=True)
+
+    def cancel_run(self):
+        if self.destination is None:
+            return
+        if self.process.state() != QProcess.NotRunning:
+            import psutil
+
+            pid = self.process.processId()
+            try:
+                children = psutil.Process(pid).children(recursive=True) if pid else []
+                for child in reversed(children):
+                    try:
+                        child.kill()
+                    except psutil.NoSuchProcess:
+                        pass
+            except psutil.NoSuchProcess:
+                pass
+            self.destination = None
+            self.process.kill()
+            self.process.waitForFinished(3000)
+        self.destination = None
+        self._busy(False)
+        self._clear()
+        self.status.setText("Trace cancelled.")
+
+    def done(self, result):
+        self.cancel_run()
+        if self.process.state() == QProcess.NotRunning:
+            super().done(result)

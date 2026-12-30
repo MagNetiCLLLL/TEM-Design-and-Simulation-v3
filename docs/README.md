@@ -6,6 +6,10 @@ Start with [Hard-Edge Lens FEM](hard_edge_lens_fem.md) for the field model, the 
 
 The [FEM input audit](ui/hard-edge.md) traces editor values into computation requests and distinguishes view controls, solver parameters and saved results.
 
+Open **Hard-Edge Lens FEM → Si [110] EELS…** for the [complete gun-to-detector run](eels/joint/README.md). It links 100,000 launches, a 10 nm crystal, a dedicated projection relay, joint 3D magnetostatics and a finite noisy detector. The standalone entrance experiment below is a separate calibration.
+
+See [post-column EELS](eels/README.md) for the 3D spectrometer, magnet FEM, finite slit, detector counts and the reproducible 100,000-electron acceptance runs.
+
 ## Full instrument
 
 The [mechanical register](mechanical/instrument/README.md) links the [part definitions](mechanical/instrument/Parts.csv), [material regions](mechanical/instrument/Regions.csv), [assembly combinations](mechanical/instrument/Assemblies.csv) and [fit checks](mechanical/instrument/Checks.csv). See the [CAD sections](mechanical/instrument/Fit-trials.png) for the C3 plate and objective bridge studies. See [corrector fits and vacuum continuity](mechanical/qualification/README.md) for the interface checks across seven columns and 84 assemblies.

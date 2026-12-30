@@ -50,6 +50,12 @@ def revolve(section):
     return {"kind": "revolve", "section_zr_mm": [list(p) for p in section]}
 
 
+def extrusion(section, start, end):
+    """Extrude one simple transverse polygon between two longitudinal planes."""
+    return {"kind": "section_extrusion", "section_xy_mm": [list(p) for p in section],
+            "start_mm": start, "end_mm": end}
+
+
 def annulus(start, end, inner, outer):
     return revolve([(start, inner), (start, outer), (end, outer), (end, inner)])
 

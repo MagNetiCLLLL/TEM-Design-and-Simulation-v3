@@ -1,0 +1,39 @@
+# Proposed electron spectrometer sections. All unreported dimensions, turn
+# counts and permeability are design parameters, not manufacturer measurements.
+# Aperture, bend radius and field index come from the energy filter assembly.
+schema = "eels-transverse-v1"
+relative_permeability = 4000.0
+
+[prism]
+# Each pole has one loop winding. The two side columns close the iron circuit.
+yoke_half_width_mm = 90.0
+yoke_half_height_mm = 82.0
+return_thickness_mm = 20.0
+shoe_half_width_mm = 43.0
+shoe_back_mm = 24.0
+neck_half_width_mm = 33.0
+neck_start_mm = 32.0
+coil_x_mm = [35.0, 57.0]
+coil_y_mm = [33.0, 59.0]
+turns = 180
+
+[m12]
+# All twelve saddles have the same turn count. Their drive currents are
+# proportional to sin(2 phi) and sin(3 phi) for normal quadrupole/sextupole.
+outer_radius_mm = 34.0
+neck_end_mm = 26.0
+neck_half_width_mm = 1.5
+tip_half_width_mm = 1.7
+tip_back_mm = 11.0
+tip_back_half_width_mm = 2.5
+coil_x_mm = [15.0, 25.0]
+coil_y_mm = [1.9, 3.6]
+turns = 36
+
+[calibration]
+# Signed gradients in units of 10^-3 mm^-2, from a first-order focus and
+# dispersion fit. M03 and M09 are retuned using the transported FE pencils.
+gradient_seed = [
+    -0.47905505, -1.45309441, 0.15429, 0.73845018, -2.08357322,
+    -1.99148816, 0.23342776, 2.28959095, -1.18354, -1.50974441,
+]

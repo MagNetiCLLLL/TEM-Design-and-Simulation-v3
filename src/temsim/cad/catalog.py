@@ -208,6 +208,14 @@ def is_reconstruction_region(part, region):
     if part.get("key")=="feg_monochromator_wien":
         return region in {"housing","return_yoke"} or region.startswith("pole_")
     if part.get("branch_path_only"):
+        if (part.get("mechanical_profile") in ("tapered_sector_prism", "energy_filter_multipole_carrier")
+                and region.startswith(("coil_", "return_"))):
+            return True
+        if (part.get("mechanical_profile") == "xo_energy_slit_assembly"
+                and region in {"guide_negative", "guide_positive", "carriage_negative", "carriage_positive"}):
+            return True
+        if "support_sleeve_wall_mm" in part and region.startswith("insulator_"):
+            return True
         return (region in {"pole_positive","pole_negative","blade_negative","blade_positive",
                            "electrode_negative","electrode_positive","housing","return_yoke"}
                 or region.startswith("pole_") or region.startswith("electrode_"))

@@ -115,6 +115,20 @@ def _manifold(shape, count):
         if size.shape != (3,) or np.any(size <= 0) or not np.isfinite(size).all():
             raise ValueError("CAD box dimensions must be finite and positive")
         return m.Manifold.cube(tuple(size), center=True).translate(tuple(shape["center_mm"]))
+    if kind == "section_extrusion":
+        a, b = float(shape["start_mm"]), float(shape["end_mm"])
+        points = np.asarray(shape["section_xy_mm"], float)
+        if (points.ndim != 2 or points.shape[1] != 2 or len(points) < 3
+                or not np.isfinite(points).all() or not math.isfinite(b-a) or not b > a):
+            raise ValueError("A CAD extrusion needs a finite polygon and positive depth")
+        return m.CrossSection([points]).extrude(b-a).translate((0., 0., a))
+    if kind == "revolve" and "span_deg" in shape:
+        span = float(shape["span_deg"])
+        points = np.asarray(shape["section_zr_mm"], float)
+        if (points.ndim != 2 or points.shape[1] != 2 or len(points) < 3
+                or not np.isfinite(points).all() or np.any(points[:, 1] < 0) or not 0 < span <= 360):
+            raise ValueError("A CAD sweep needs a finite profile, nonnegative radii and a valid span")
+        return m.CrossSection([points[:, ::-1].copy()]).revolve(max(8, math.ceil(count*span/360)), span)
     if kind == "revolve":
         from temsim.assembly.part_model_3d import revolve_section
         mesh = revolve_section(shape["section_zr_mm"], key="cad", angular_segments=count)

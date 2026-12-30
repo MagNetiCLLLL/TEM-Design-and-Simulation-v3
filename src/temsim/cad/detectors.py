@@ -29,6 +29,7 @@ EDS_FIELDS = ("mechanical_sensor_thickness_mm", "mechanical_support_thickness_mm
 EELS_FIELDS = ("mechanical_scintillator_thickness_mm", "mechanical_optical_coupling_depth_mm",
                "mechanical_frame_margin_mm", "mechanical_housing_depth_mm",
                "mechanical_housing_wall_mm")
+EELS_READOUT = ("mechanical_sensor_thickness_mm", "mechanical_support_thickness_mm")
 PROVENANCE_FIELDS = ("detector_material_geometry_status", "detector_material_geometry_source")
 
 
@@ -92,6 +93,8 @@ def eds_head_geometry(part, by_key):
 def _declared_fields(part):
     profile = part.get("mechanical_profile")
     fields = EDS_FIELDS if profile == EDS_PROFILE else EELS_FIELDS if profile == EELS_PROFILE else ()
+    if profile == EELS_PROFILE and any(field in part for field in EELS_READOUT):
+        fields += EELS_READOUT
     if not fields or not any(field in part for field in (*fields, *PROVENANCE_FIELDS)):
         return ()
     missing = [field for field in (*fields, *PROVENANCE_FIELDS) if field not in part]
@@ -138,8 +141,8 @@ def validate_detector_material_geometry(part, by_key):
         layer = values["mechanical_scintillator_thickness_mm"]
         coupling = values["mechanical_optical_coupling_depth_mm"]
         depth, wall = values["mechanical_housing_depth_mm"], values["mechanical_housing_wall_mm"]
-        if layer+coupling >= depth-wall:
-            raise ValueError("EELS scintillator and optical backing must fit ahead of the housing back wall")
+        if layer+coupling+sum(values.get(k, 0.) for k in EELS_READOUT) >= depth-wall:
+            raise ValueError("EELS conversion, coupling and readout layers must fit ahead of the rear wall")
         if wall >= values["mechanical_frame_margin_mm"]:
             raise ValueError("EELS housing wall must fit inside the declared frame margin")
 
@@ -215,7 +218,7 @@ def _eels_solids(part, by_key):
     lower, upper = corners.min(axis=0), corners.max(axis=0)
     width, height = upper[0]-lower[0], upper[1]-lower[1]
     cx, cy = (upper[:2]+lower[:2])/2
-    parameters = {field: part[field] for field in EELS_FIELDS}
+    parameters = {field: part[field] for field in _declared_fields(part)}
     parameters.update(mechanical_footprint_shape="rectangle", active_strip_count=len(strips), readout_datum_mm=0.,
         mechanical_front_width_mm=float(width+2*margin), mechanical_front_height_mm=float(height+2*margin),
         alignment_scope="unchanged_overlapping_reference_guide_not_second_material_sensor")
@@ -233,6 +236,16 @@ def _eels_solids(part, by_key):
         (REFERENCE, EELS_SOURCE, INDIRECT_SOURCE), STATUS,
         "Simplified optical backing behind indirect EELS strips; source supports optical coupling topology, "
         "not the Zebra lens/fibre construction, material or thickness. No internal circuitry is represented.", dict(parameters)))
+    if EELS_READOUT[0] in part:
+        sensor, support = (float(part[name]) for name in EELS_READOUT)
+        for region, material, start, thickness in (
+                ("optical_sensor", "silicon", layer+coupling, sensor),
+                ("sensor_support", "insulator", layer+coupling+sensor, support)):
+            values.append(SolidSpec(part["key"], region, material,
+                box((cx, cy, start+thickness/2), (width, height, thickness)),
+                (REFERENCE, INDIRECT_SOURCE), STATUS,
+                "Proposed indirect optical readout stack. The receiving strips remain at the upstream datum. "
+                "Die construction, optical transfer and electronics are unverified.", dict(parameters)))
     outer = box((cx, cy, depth/2), (width+2*margin, height+2*margin, depth))
     # Cut through the front. Interior clears the unchanged strips and backing;
     # the back wall starts beyond both rather than overlapping the sensor.

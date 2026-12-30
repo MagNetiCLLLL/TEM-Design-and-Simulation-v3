@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
+from temsim.fem.diffraction_zoom import LENGTHS
+from temsim.fem.normal_default import matches_tem_b
 from temsim.fem.profiles import default_fem_profile, load_profile, validate_active_fem_profile
 from temsim.fem.projector import solve_projector, trial_trace
 from temsim.fem.projector_zoom import TARGETS
@@ -47,7 +49,9 @@ def probe(tracer, receipt):
 
 def run(profile, report, output):
     cases = [("imaging", "camera", m) for m in TARGETS]
-    cases.extend(("diffraction", name, 50) for name in ("flu_screen", "camera"))
+    cases.append(("diffraction", "flu_screen", 50))
+    cases.extend(("diffraction", "camera", length)
+                 for length in (LENGTHS if matches_tem_b(report, profile) else (50,)))
     rows = []
     for mode, detector, target in cases:
         tracer, receipt = solve_projector(profile, report, mode, detector, target=target, selected_area_um=20.)

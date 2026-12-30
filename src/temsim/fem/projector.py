@@ -134,13 +134,19 @@ def _normal_settings(profile, report, mode, detector, target, ol, energy, *, pre
         return None
     if target is None:
         target = 50. if mode == "diffraction" else 100000.
-    if name == "normal_projector_cartridge.json" and (mode, detector) == ("imaging", "camera"):
-        from .projector_zoom import TARGETS, setting
-        if target in TARGETS:
+    if name == "normal_projector_cartridge.json":
+        from . import diffraction_zoom, projector_zoom
+        beam = report["illumination"].get("mode", "nano_probe")
+        image = (mode, detector) == ("imaging", "camera") and target in projector_zoom.TARGETS
+        diff = (mode == "diffraction" and beam == "micro_probe"
+                and (detector == "camera" and target in diffraction_zoom.LENGTHS
+                     or detector == "flu_screen" and target == 50.))
+        if image or diff:
             reference_entry, = (row for row in config["branches"]
-                                if (row["mode"], row["detector"], row["target"]) == (mode, detector, 100000))
-            return config, setting(reference_entry, target,
-                                   illumination_mode=report["illumination"].get("mode", "nano_probe"))
+                                if (row["mode"], row["detector"], row["target"]) == ("imaging", "camera", 100000))
+            if diff:
+                return config, diffraction_zoom.setting(reference_entry, target, detector)
+            return config, projector_zoom.setting(reference_entry, target, illumination_mode=beam)
     for entry in config["branches"]:
         if (entry["mode"], entry["detector"], entry["target"]) == (mode, detector, target):
             return config, entry
@@ -198,8 +204,8 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
             geometry = aperture(geometry)
         if entry.get("camera_adapter"):
             from .camera_adapter import camera_adapter
-            if mode != "imaging" or "zoom_band" not in entry:
-                raise ValueError("The camera adapter requires a Normal B imaging preset")
+            if "zoom_band" not in entry and not entry.get("diffraction_zoom"):
+                raise ValueError("The camera adapter requires a calibrated B preset")
             geometry = camera_adapter(profile, geometry, wide=entry["wide_exit"])
         if 'cartridge_A' in entry:
             from .sa_mount import install, mount_manifest
@@ -234,7 +240,7 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
                 if corrector["energy_ev"] != energy:
                     raise ValueError("Corrector energy differs from the installed voltage")
         rotation_deg = None
-        if settings and "zoom_band" in entry:
+        if settings and ("zoom_band" in entry or entry.get("diffraction_zoom")):
             from .projector_zoom import ANGLE_DEG
             rotation_deg = ANGLE_DEG
         # Nanoprobe Mh is the high-angle reference. Its four projector currents were
@@ -250,7 +256,8 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
             solution = validate_setting(field, geometry, mode, target, energy, amps,
                                         rotation_deg=rotation_deg, sa_plane=True)
     tracer = ProjectorTransport(field, geometry, solution.currents_a,
-                                subdivide=2 if mode=="imaging" else 1, corrector=corrector)
+                                subdivide=2 if mode == "imaging" or settings and entry.get("diffraction_zoom") else 1,
+                                corrector=corrector)
     receipt = dict(reference=reference(profile), incident_sha256=report["field_sha256"],
                    field=field.meta, geometry=geometry.summary(), calibration=solution.report(),
                    validation=verify_projector(tracer, solution))
@@ -258,6 +265,8 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         receipt["illumination_mode"] = plan["mode"]
         if "alpha95_mrad" in (report.get("geometric_probe") or {}):
             receipt["illumination_alpha95_mrad"] = report["geometric_probe"]["alpha95_mrad"]
+        if "d95_nm" in (report.get("geometric_probe") or {}):
+            receipt["illumination_d95_nm"] = report["geometric_probe"]["d95_nm"]
     if drives is not None:
         cal = receipt["calibration"]
         if entry.get("camera_adapter"):
@@ -284,6 +293,9 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
                 from .projector_zoom import readout
                 cal["zoom"] = readout(cal, receipt["validation"],
                                       illumination_mode=plan.get("mode", "nano_probe"))
+            if entry.get("diffraction_zoom"):
+                from .diffraction_zoom import readout
+                cal["diffraction_zoom"] = readout(cal, receipt["validation"])
         if corrector is not None:
             centre = [field.meta["peak_z_mm"][k] for k in field.names]
             images = cal["intermediate_planes"]["images"]
@@ -363,6 +375,9 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
     if "zoom" in receipt["calibration"]:
         from .zoom_survey import survey
         receipt["zoom_survey"] = survey(tracer, receipt)
+    if "diffraction_zoom" in receipt["calibration"]:
+        from .diffraction_survey import survey
+        receipt["diffraction_survey"] = survey(tracer, receipt)
     if energy is None:
         energy = np.full(len(ids), receipt["calibration"]["energy_ev"])
         receipt["energy_source"] = "Design energy (legacy landing file has no energy column)"

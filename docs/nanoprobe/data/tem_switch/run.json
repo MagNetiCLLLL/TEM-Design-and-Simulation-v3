@@ -1,0 +1,308 @@
+{
+  "emitted": 100000,
+  "gun_exit": 87662,
+  "C2_transmitted": 87500,
+  "sample": 87500,
+  "sample_nA": 1.865737698804783,
+  "source_sampling": {
+    "method": "angular_quadrature",
+    "runs": [
+      {
+        "emitted": 65536,
+        "seed": 1249
+      },
+      {
+        "emitted": 32768,
+        "seed": 1250
+      },
+      {
+        "emitted": 1024,
+        "seed": 1251
+      },
+      {
+        "emitted": 512,
+        "seed": 1252
+      },
+      {
+        "emitted": 128,
+        "seed": 1253
+      },
+      {
+        "emitted": 32,
+        "seed": 1254
+      }
+    ]
+  },
+  "landings_sha256": "c4329c1f79e34592cd978ea5891e3af86daecfacd0d71479bc83fc193956cf7b",
+  "paths_sha256": "ab66b485a49237aa117d7315bf2bab0d5c518be87a082005722f5fa1fac68195",
+  "field_sha256": "cb5d0addf15c6a407fd8f28ec16203a7d34517b3daca5f288d9cac2426ab95c1",
+  "alpha95_mrad": 0.41732149924451784,
+  "diameter95_nm": 1374.4636284548742,
+  "geometry": {
+    "detector": "camera",
+    "detector_z_mm": 3586.65,
+    "sample_z_mm": 1599.1999974999999,
+    "active_shape": "square",
+    "inner_mm": 0.0,
+    "outer_mm": 28.672,
+    "pixels": 2048,
+    "pitch_um": 28.0,
+    "retracted_upstream": [
+      "haadf",
+      "flu_screen",
+      "df",
+      "bf"
+    ],
+    "lens_z_mm": {
+      "DL": 2496.9,
+      "IL": 2666.9,
+      "P1": 2846.9,
+      "P2": 3049.4
+    },
+    "planes_mm": {
+      "sample": 1599.2,
+      "objective_lens": 1599.2,
+      "objective_aperture": 1600.7,
+      "descan_deflector": 1686.9,
+      "image_diffraction_deflector": 1686.9,
+      "objective_stigmator": 1746.9,
+      "selected_area_aperture": 1715.120346,
+      "diffraction_stigmator": 2439.4,
+      "diffraction_lens": 2496.9,
+      "intermediate_lens": 2666.9,
+      "projector_lens_1": 2846.9,
+      "projector_lens_2": 3049.4,
+      "projection_chamber_dpa_aperture": 3186.9,
+      "haadf": 3194.15,
+      "flu_screen": 3314.15,
+      "df": 3404.15,
+      "bf": 3474.15,
+      "camera": 3586.65,
+      "TL11": 1830.0,
+      "HX1": 1900.0,
+      "TL12": 2000.0,
+      "HX2": 2045.0,
+      "HP1": 2090.0,
+      "TL21": 2130.0,
+      "TL22": 2210.0,
+      "HP2": 2250.0,
+      "ADL": 2290.0,
+      "DP": 2332.0
+    },
+    "stops": [
+      {
+        "start_mm": 1599.1999974999999,
+        "end_mm": 1601.9,
+        "radius_mm": 2.5,
+        "key": "grounded_liner"
+      },
+      {
+        "start_mm": 1599.46,
+        "end_mm": 1610.76,
+        "radius_mm": 0.35,
+        "key": "ol_cartridge"
+      },
+      {
+        "start_mm": 1601.9,
+        "end_mm": 2414.4,
+        "radius_mm": 2.88,
+        "key": "grounded_liner"
+      },
+      {
+        "start_mm": 2414.4,
+        "end_mm": 3080.0,
+        "radius_mm": 10.0,
+        "key": "grounded_liner"
+      },
+      {
+        "start_mm": 3080.0,
+        "end_mm": 3187.0,
+        "radius_mm": 16.0,
+        "key": "grounded_liner"
+      },
+      {
+        "start_mm": 3186.8,
+        "end_mm": 3187.0,
+        "radius_mm": 14.0,
+        "key": "projection_chamber_dpa_aperture"
+      },
+      {
+        "start_mm": 3187.0,
+        "end_mm": 3586.65,
+        "radius_mm": 41.0,
+        "key": "camera_adapter"
+      }
+    ]
+  },
+  "adapter": {
+    "schema": "tem-b-wide-exit-v1",
+    "start_mm": 3080.0,
+    "end_mm": 3586.65,
+    "length_mm": 506.6500000000001,
+    "inlet_radius_mm": 10.0,
+    "throat_radius_mm": 16.0,
+    "dpa_z_mm": 3186.9,
+    "dpa_radius_mm": 14.0,
+    "dpa_plate_radius_mm": 16.0,
+    "dpa_thickness_mm": 0.2,
+    "inner_radius_mm": 41.0,
+    "outer_radius_mm": 41.75,
+    "wall_mm": 0.75,
+    "sensor_width_mm": 57.344,
+    "scope": "Proposed grounded nonmagnetic outlet, fixed DPA and holder in the flared P2 exit. Upstream detectors retracted. Pumping, side pockets and mechanical fit unverified."
+  },
+  "sa_mount": {
+    "schema": "normal-b-internal-sa-v1",
+    "centre_mm": 1715.120346,
+    "foil_mm": 0.2,
+    "length_mm": 6.0,
+    "outer_diameter_mm": 36.0,
+    "clear_bore_mm": 5.76,
+    "previous_mm": 2424.4,
+    "scope": "Proposed grounded nonmagnetic slide inside the lower OL sleeve. The previous station is an empty spacer. Feedthrough and CAD fit are unverified."
+  },
+  "insert_angles_rad": {
+    "HP1": 0.0,
+    "HP2": 0.12678343,
+    "DP": 0.3014196108674982,
+    "HX1": -0.026063359365365496,
+    "HX2": 0.9400026205140765
+  },
+  "joint_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+  "main_ol_A": -11.961822103187144,
+  "rotation_span_deg": 6.735007275437965e-06,
+  "results": [
+    {
+      "name": "LM-100x",
+      "path_sha256": "a30a5ddcd44b1b46689006ccda24fe8cd7b5e42b1493f50274226d5f80135a87",
+      "display_ids": 64,
+      "png_sha256": "563cacbab6c1a3346fde5aff4df24a8a8f584ae6029c7aad44f92662adda4b86"
+    },
+    {
+      "name": "LM-200x",
+      "path_sha256": "b74d04a4c01e97def941e140a5bb6865312b71ada3d7acae17089f1161f63673",
+      "display_ids": 64,
+      "png_sha256": "f0fbe3fbaa8d5ca70ba8c7078bec2e882b287d8fe2a76abc92c65bdfdf40e9f1"
+    },
+    {
+      "name": "LM-500x",
+      "path_sha256": "2aac4aaf68daaf12a6f6ad18ca85f827357a5bf98e9a21bf0d70e40f9340ba2d",
+      "display_ids": 64,
+      "png_sha256": "d2df77fb33c7226e23aaa0fd1f7cb42f7683f29c74c740b7116ca47a5212982e"
+    },
+    {
+      "name": "Mi-1000x",
+      "path_sha256": "c140e18f6de02fcd12a15a25e610938f3ccca3a494ebd8c55a82f56dc3927735",
+      "display_ids": 64,
+      "png_sha256": "094270506c8ead0f053575a40c63e5f1121b9cec2d615fb00d21c3bafb28e93b"
+    },
+    {
+      "name": "Mi-2000x",
+      "path_sha256": "827a2759b4837315609de4646f87128d459dbd942e9cc378fac76bcf76e67e1e",
+      "display_ids": 64,
+      "png_sha256": "b1dc6dafcaf5e5aaad2924a16b5a0bfce6650067acac46fc460396782c299b47"
+    },
+    {
+      "name": "Mi-5000x",
+      "path_sha256": "614db0f54bfe341ce3b0f24e1dcf3cb5e269daa656a6785806363c9cd752fa16",
+      "display_ids": 64,
+      "png_sha256": "3ac4c96a60463d80b9cbf1f42cecf5411ea0fc70b629e532461e43b2c0c250bc"
+    },
+    {
+      "name": "SA-10000x",
+      "path_sha256": "9cc30b7bf3a9bc67042d46bb4c95395ed6b6c96556ec84a594b63ed756db4556",
+      "display_ids": 64,
+      "png_sha256": "415939e1256e2da5718905e4bd9520c9f8aca2c20eebb4602e2eccc75c1bde6f"
+    },
+    {
+      "name": "SA-20000x",
+      "path_sha256": "8f9d84e9d0ba56f1e125af9728e9f23a5c5be4c10e8d577e6b0c25d2bfc41b62",
+      "display_ids": 64,
+      "png_sha256": "db268db3d3c33be5d9d9d22fd905680224341fe3dfe2adb0948933362b7cd567"
+    },
+    {
+      "name": "SA-50000x",
+      "path_sha256": "67fa6b8728be78368d4b3cc8bc1c84e66053ceabb244d968c9c7d52ffd202248",
+      "display_ids": 64,
+      "png_sha256": "8ded0706796b9acd744e6d1907a1efa572cbc09fc1b28a30baf31ecf8b6fe36e"
+    },
+    {
+      "name": "Mh-100000x",
+      "path_sha256": "02ef9ebcd6ed49ae419875a213d1063d6fc67dba25dd1f4ff81c74970eb998e0",
+      "display_ids": 64,
+      "png_sha256": "4899e590bee91203123f4462124772e44a11a12013f73683e50197f56358c130"
+    },
+    {
+      "name": "DP-50mm",
+      "path_sha256": "d428bad59de413c709581ca4d04c3bd667b9f1df50ce80a9cfaa62edf84d1099",
+      "display_ids": 64,
+      "png_sha256": "d4524f65220724c008a5728535aebf2db1a76d07a082d96693b8a0b1e6d9dd1b"
+    },
+    {
+      "name": "DP-100mm",
+      "path_sha256": "28e780ac0b790a8648627554331cfabc55691330b232db556f06dd8f1e64196d",
+      "display_ids": 64,
+      "png_sha256": "a50f295b68611b64c8d538edb5473f4b0e0ff1bae3557c88a122332766334087"
+    },
+    {
+      "name": "DP-200mm",
+      "path_sha256": "48a5b575b036d4f1603039912da5ae30658ac6ee7d31b4a49a4040497812b04e",
+      "display_ids": 64,
+      "png_sha256": "80cc5703f86558127bb083fb10e5754de7c7facce189a6cba7f28f3e7a549c6c"
+    },
+    {
+      "name": "DP-300mm",
+      "path_sha256": "07bfa69715bd48cb7a62d4165ff45329231bd9a0952635b798398b3f7bbfa33f",
+      "display_ids": 64,
+      "png_sha256": "7c2a46d355b659fc15593e93c223cf86fd1b0e11ea3c57ab6d76aa859f35f59f"
+    },
+    {
+      "name": "DP-500mm",
+      "path_sha256": "10c66869e64eb42b3d24e6ab8d36fd33595fd5698950615a5ebb0baea64d4a49",
+      "display_ids": 64,
+      "png_sha256": "9530a7d046f9ad70c27f316ba483bcdf82585d002f509244ed1e80d0438340f6"
+    },
+    {
+      "name": "DP-800mm",
+      "path_sha256": "1accdb7488cc1ac500bc1d1cbb097e123af257c12d3881022a989a6c9828bd3a",
+      "display_ids": 64,
+      "png_sha256": "a43456faa5499146464e4cf4bb9ac560c945cd518d3812f255c6f8b17591910e"
+    },
+    {
+      "name": "DP-1000mm",
+      "path_sha256": "06327e7961fab9adc17985db82944131b4147aa69e36f596d2bcbe7a5481481a",
+      "display_ids": 64,
+      "png_sha256": "ea9637f60eb2d1afa20104eb62b6f5fc92a334aaada5acc9dfbe6bc44e9f7ea7"
+    },
+    {
+      "name": "DP-1500mm",
+      "path_sha256": "7f7a58bb7e80dc4784d1412d8141f72d63045ef7484a23832dee7cbcb44df1b8",
+      "display_ids": 64,
+      "png_sha256": "b561f768f4a112cfe574f93644bb37784d50c9b4f879a485746260f0b8d04701"
+    },
+    {
+      "name": "DP-2000mm",
+      "path_sha256": "0dc0b7ed6a0b56ae3511cb36eaeec52d698bc9aab62268f0bc2616ecc9ba8fbd",
+      "display_ids": 64,
+      "png_sha256": "7b6dde7f96e2e1274913e20631e668f42f66083d3988c9d3d6da1e2ebcd89a26"
+    },
+    {
+      "name": "DP-3000mm",
+      "path_sha256": "12e0683b78eb91108bee18356d75d4560eb18791c0a94c63a7791ebb294b1dd8",
+      "display_ids": 64,
+      "png_sha256": "2f4f202ea36e528331020252504583c2473e48de57d0ef704f352c62c9dffead"
+    },
+    {
+      "name": "DP-5000mm",
+      "path_sha256": "913ad23ae7b91891ca49dbab306a1d293e17f288d46dab5627d7f967a1256e3d",
+      "display_ids": 64,
+      "png_sha256": "9670556bd6b8932ba167d997af938cf445c6a5a2a3d94d35f01a905826faead1"
+    },
+    {
+      "name": "screen-50mm",
+      "path_sha256": "be7e683e3ae16f35b827c2a08f1f08ac9c7758cf81f456bc7614f4b548246ac1",
+      "display_ids": 64,
+      "png_sha256": "e7d3e0ca440f52cd2e82ebd93d5dd9b3586a87300cf4ece43e6f78fa60a33c9c"
+    }
+  ]
+}

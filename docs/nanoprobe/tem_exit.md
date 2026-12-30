@@ -1,5 +1,7 @@
 # TEM Microprobe imaging through the P2 outlet
 
+This study describes the original imaging upgrade. The subsequent [TEM camera switching study](tem_switch.md) extends the same exit hardware to the calibrated parallel TEM diffraction presets and supersedes the separate diffraction model described below.
+
 In **Ray Diagram → Column Rays → Hard-Edge Lens FEM**, select **B · Dual-gap · Microprobe · Parallel TEM**, **Installed · linear, no saturation** and **Imaging · camera**. Select a magnification next to the projector controls. The GUI marks the DPA from the actual transport stop. Its tooltip gives both faces. Recalibrate earlier Microprobe projections before overlaying them.
 
 ## What changed

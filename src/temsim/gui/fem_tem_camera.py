@@ -8,7 +8,7 @@ from pathlib import Path
 from uuid import uuid4
 from zipfile import BadZipFile
 
-from PySide6.QtCore import QProcess, Qt, QUrl
+from PySide6.QtCore import QProcess, QSignalBlocker, Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QPixmap
 from PySide6.QtWidgets import (
     QDialog, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QStackedLayout, QVBoxLayout, QWidget,
@@ -22,7 +22,7 @@ from temsim.fem.tem_camera import (
 )
 from temsim.gui.illumination_controls import TEM_B, supports_tem_b, tem_b_options
 from temsim.gui.input_policy import WheelSafeComboBox, WheelSafeDoubleSpinBox, WheelSafeSpinBox
-from temsim.gui.projector_controls import ProjectorModelBox
+from temsim.gui.projector_controls import CameraMatch, ProjectorModelBox
 from temsim.gui.projector_fields import post_field_caption
 from temsim.paths import bundled_root
 
@@ -189,6 +189,10 @@ class TEMCameraDialog(QDialog):
         self.material = ProjectorModelBox(projector_model)
         model.addWidget(QLabel("Projector"))
         model.addWidget(self.material)
+        # Exposure settings start independently at 10,000× and 50 mm.
+        self.auto_match = CameraMatch(checked=False)
+        model.addWidget(self.auto_match)
+        model.addWidget(self.auto_match.preview)
         self.note = QLabel()
         self.note.setWordWrap(True)
         model.addWidget(self.note, 1)
@@ -216,10 +220,14 @@ class TEMCameraDialog(QDialog):
         self._saved = {}
         for field in self._initial:
             field.valueChanged.connect(self._reset)
-        self.mode.currentIndexChanged.connect(self._reset)
+        self.mode.currentIndexChanged.connect(self._mode_changed)
+        self.length.valueChanged.connect(self._sync_match)
+        self.magnification.valueChanged.connect(self._sync_match)
+        self.auto_match.toggled.connect(self._sync_match)
         self.chip.currentIndexChanged.connect(self._reset)
         self.source.currentIndexChanged.connect(self._select_source)
         self.material.currentIndexChanged.connect(self._reset)
+        self.material.currentIndexChanged.connect(self._sync_match)
         self._select_source()
 
     def _default_source(self, model):
@@ -254,16 +262,46 @@ class TEMCameraDialog(QDialog):
             self.image_aperture.setMaximum(100. if normal else 34.)
             self.diffraction_aperture.setRange(*((1., 280.) if normal else (0., 500.)))
             self.diffraction_aperture.setSpecialValueText("" if normal else "Out")
-            self.length.setMinimum(150. if family == "legacy" else 50.)
+            self.length.setRange(150. if family == "legacy" else 50., 5000. if family == TEM_B else 1200.)
+            self.magnification.setMinimum(100 if family == TEM_B else 10000)
             self.exposure.setSingleStep(.1 if normal else 100.)
             for field, value in values.items():
                 field.setValue(value)
                 field.blockSignals(False)
+        self._sync_match()
+        self._reset()
+
+    def _sync_match(self, *, restore=None):
+        enabled = self._family == TEM_B and self.material.currentData() == "linear"
+        self.auto_match.setVisible(enabled)
+        mode = self.mode.currentData()
+        target = None
+        if enabled:
+            from temsim.fem.diffraction_zoom import LENGTHS
+            from temsim.fem.projector_zoom import TARGETS
+            if self.magnification.value() in TARGETS and self.length.value() in LENGTHS:
+                target = self.magnification.value() if mode == "imaging" else self.length.value()
+            self.length.setToolTip("Calibrated lengths (mm) · " + ", ".join(map(str, LENGTHS)))
+        else:
+            self.length.setToolTip("")
+        self.auto_match.sync((mode, "camera"), target, restore=restore)
+
+    def _mode_changed(self):
+        mode = self.mode.currentData()
+        origin, destination = self.magnification, self.length
+        if mode == "imaging":
+            origin, destination = destination, origin
+        target, restore = self.auto_match.transition((mode, "camera"), origin.value())
+        if target is not None:
+            with QSignalBlocker(destination):
+                destination.setValue(target)
+        self._sync_match(restore=restore)
         self._reset()
 
     def _defaults(self):
         self._saved.clear()
         self._family = None
+        self.auto_match.setChecked(False)
         self.chip.blockSignals(True)
         self.chip.setCurrentIndex(0)
         self.chip.blockSignals(False)

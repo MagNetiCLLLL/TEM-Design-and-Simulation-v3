@@ -68,6 +68,15 @@ class CameraAdapterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             camera_adapter(self.profile, replace(self.original, stops=self.original.stops[:-1]), wide=True)
 
+    def test_screen_intercepts_the_same_tube_before_the_camera(self):
+        before = geometry(self.profile, "flu_screen", 100., 400., shield=True, auxiliary=True)
+        screen = camera_adapter(self.profile, before, wide=True)
+        camera = camera_adapter(self.profile, self.original, wide=True)
+        self.assertEqual(screen.stops[:-1], camera.stops[:-1])
+        self.assertEqual(screen.stops[-1], (3187., 3314.15, 41., "camera_adapter"))
+        validate_adapter(dict(geometry=screen.summary(), camera_adapter=adapter_manifest(wide=True),
+                              illumination_mode="micro_probe"))
+
     def test_tem_exit_still_blocks_both_rims_and_checks_the_earlier_fringe(self):
         g = camera_adapter(self.profile, self.original, wide=True)
         g = replace(g, sample_z_mm=SHOULDER-10.,

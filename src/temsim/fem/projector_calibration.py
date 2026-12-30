@@ -326,9 +326,9 @@ def _settings(nodes, field, geometry, mode, target, ol_a, energy_ev):
     return amps
 
 
-def _rotation_error(larmor_rad, signed_a, rotation_deg):
-    """Signed camera azimuth error in radians, including real-image inversion."""
-    angle = larmor_rad + (math.pi if signed_a < 0. else 0.)
+def _rotation_error(larmor_rad, signed_gain, rotation_deg):
+    """Use the parity of A for a real image and of B for an angular image."""
+    angle = larmor_rad + (math.pi if signed_gain < 0. else 0.)
     return math.remainder(angle - math.radians(rotation_deg), math.tau)
 
 
@@ -340,8 +340,8 @@ def refine_branch(nodes, mode, target, objective_a, drives, *, rotation_deg=None
     """
     if set(drives) != set(_NAMES[1:]) or not all(math.isfinite(v) for v in drives.values()):
         raise ValueError("Expected four finite projector currents")
-    if rotation_deg is not None and (mode != "imaging" or not math.isfinite(rotation_deg)):
-        raise ValueError("Rotation lock requires a finite image orientation")
+    if rotation_deg is not None and not math.isfinite(rotation_deg):
+        raise ValueError("Rotation lock requires a finite orientation")
     initial = np.array([drives[key] for key in _NAMES[1:]], float)
     _, h, u, v, _ = nodes
     # Integrate each signed basis on the same Gauss nodes used in _path.
@@ -362,7 +362,7 @@ def refine_branch(nodes, mode, target, objective_a, drives, *, rotation_deg=None
         ab = endpoint(x)
         err = (ab-goal)/scale
         if phase is not None:
-            err = np.r_[err, _rotation_error(phase @ np.r_[objective_a, x], ab[0], rotation_deg)]
+            err = np.r_[err, _rotation_error(phase @ np.r_[objective_a, x], ab[int(diff)], rotation_deg)]
         if np.linalg.norm(err) < 1.e-11:
             if np.max(abs(x-initial)) > .5:
                 break
@@ -384,7 +384,7 @@ def calibrate(field, geometry, mode, *, objective_a=None, energy_ev=300000., tar
     if mode not in ("diffraction", "imaging"):
         raise ValueError("Choose diffraction or imaging")
     if rotation_deg is not None and drives is None:
-        raise ValueError("Rotation lock requires a selected imaging branch")
+        raise ValueError("Rotation lock requires a selected branch")
     diff = mode == "diffraction"
     if target is None:
         target = 50. if diff else 100000.
@@ -422,8 +422,8 @@ def validate_setting(field, geometry, mode, target, energy_ev, amps, nodes=None,
                       maximum_step_mm=float(np.max(fine[1])))
     if rotation_deg is not None:
         from .projector_zoom import TOLERANCE_DEG
-        error_deg = math.degrees(_rotation_error(rotation[-1], a, rotation_deg))
+        error_deg = math.degrees(_rotation_error(rotation[-1], b if diff else a, rotation_deg))
         if not abs(error_deg) <= TOLERANCE_DEG:
-            raise ValueError("Refined imaging orientation exceeds the rotation tolerance")
+            raise ValueError("Refined projector orientation exceeds the rotation tolerance")
         validation.update(target_rotation_deg=rotation_deg, angle_error_deg=error_deg)
     return _result(nodes, geometry, amps, energy_ev, mode=mode, target=float(target), validation=validation)

@@ -210,6 +210,9 @@ def load_camera(directory, profile, *, repeat_draw=False):
         joint = insert.get("revision") == INSERT_REVISION
         multipoles = ("HP1", "HP2", "DP") if joint else ("HP1", "HP2")
         powered = meta["mode"] == "imaging"
+        if tem_b and meta["mode"] == "diffraction" and cal.get("physical_objective"):
+            from .diffraction_zoom import validate_diffraction
+            validate_diffraction(pr)
         if "zoom" in cal:
             from .projector_zoom import readout
             if tem_b:

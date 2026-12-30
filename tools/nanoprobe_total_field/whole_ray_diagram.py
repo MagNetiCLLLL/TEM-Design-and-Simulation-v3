@@ -87,7 +87,7 @@ def capture(incident, projection, output, *, imaging=False, diffraction_camera=F
         page.profile = load_profile(page.total_field_manifest)
         validate_active_fem_profile(page.profile)
         mode, receiver = select_receiver(page.projector, imaging=imaging, diffraction_camera=diffraction_camera)
-        if imaging:
+        if imaging or diffraction_camera:
             page.projector.scale.setValue(load_profile(projection / "projection.json")["calibration"]["target"])
         illumination, options = _launch(load_profile(incident / "proposal.json"))
         page.resize(2460, 1160)
@@ -121,6 +121,10 @@ def capture(incident, projection, output, *, imaging=False, diffraction_camera=F
             if (not page.projector.zoom.isVisible()
                     or page.projector.zoom.currentData() != calibration["target"]):
                 raise ValueError("The displayed preset does not match the calibrated projection")
+        if diffraction_camera and "diffraction_zoom" in calibration:
+            if (not page.projector.length.isVisible()
+                    or page.projector.length.currentData() != calibration["target"]):
+                raise ValueError("The displayed camera length does not match the calibrated projection")
         if not page.grab().save(str(output), "PNG"):
             raise OSError(f"Cannot write {output}")
         print(page.projector.info.text())
@@ -137,7 +141,7 @@ def capture(incident, projection, output, *, imaging=False, diffraction_camera=F
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("incident", type=Path, help="Completed B Nanoprobe Normal or B Microprobe TEM replay")
-    parser.add_argument("projection", type=Path, help="Matching 50 mm diffraction or camera imaging projection")
+    parser.add_argument("projection", type=Path, help="Matching diffraction or camera imaging projection")
     parser.add_argument("output", type=Path, help="Output PNG")
     parser.add_argument("--image-corrector", type=Path, metavar="PNG",
                         help="Additionally export the physical image corrector and signed winding currents")

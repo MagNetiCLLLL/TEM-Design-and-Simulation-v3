@@ -379,6 +379,203 @@ class ProjectorFieldDialogTests(unittest.TestCase):
             bar.reset()
             self.assertEqual(bar.sa.currentIndex(), 0)
 
+    def bind_tem(self, *, projection=None, mode="micro_probe"):
+        self.enterContext(patch("temsim.gui.projector_controls._normal_b", return_value=True))
+        self.enterContext(patch("temsim.gui.projector_controls.application_cache_root", return_value=Path("fake")))
+        launch = self.enterContext(patch("temsim.gui.projector_controls.QProcess.start"))
+        self.bar.bind(Path("profile"), {}, dict(illumination=dict(mode=mode), sample=5), None,
+                      Path("incident"), projection=projection)
+        return launch
+
+    def test_camera_switch_restores_origin_after_many_to_one_and_reanchors_on_edit(self):
+        from temsim.fem.diffraction_zoom import LENGTHS
+        bar = self.bar
+        bar.mode.setCurrentIndex(bar.mode.findText("Imaging · camera"))
+        with patch("temsim.fem.diffraction_zoom.nearest",
+                   side_effect=lambda mode, target: (500, 1.25) if mode == "imaging" else (2000, 3.5)):
+            launch = self.bind_tem()
+            self.assertTrue(bar.auto_match.isChecked())
+            self.assertEqual(bar.zoom.currentData(), 10000)
+            bar.sa.setCurrentIndex(bar.sa.findData(20))
+            bar.zoom.setCurrentIndex(bar.zoom.findData(50000))
+            self.assertIn("500 mm", bar.match.text())
+            calls = launch.call_count
+            bar.mode.setCurrentIndex(bar.mode.findText("Diffraction · camera"))
+            self.assertEqual(launch.call_count, calls+1)
+            self.assertEqual([bar.length.itemData(i) for i in range(bar.length.count()-1)], list(LENGTHS))
+            self.assertEqual(bar.length.currentData(), 500)
+            self.assertIn("Return 50,000×", bar.match.text())
+            self.assertIn("1.25 A", bar.match.text())
+            args = launch.call_args.args[1]
+            for flag, value in (("--incident", "incident"), ("--selected-area-um", "20"),
+                                ("--mode", "diffraction"), ("--detector", "camera"), ("--target", "500.0")):
+                self.assertEqual(args[args.index(flag)+1], value)
+            bar.mode.setCurrentIndex(bar.mode.findText("Imaging · camera"))
+            self.assertEqual(bar.zoom.currentData(), 50000)
+            bar.mode.setCurrentIndex(bar.mode.findText("Diffraction · camera"))
+            bar.length.setCurrentIndex(bar.length.findData(5000))
+            self.assertIn("Nearest 2,000×", bar.match.text())
+            bar.mode.setCurrentIndex(bar.mode.findText("Imaging · camera"))
+            self.assertEqual(bar.zoom.currentData(), 2000)
+            bar.mode.setCurrentIndex(bar.mode.findText("Diffraction · camera"))
+            self.assertEqual(bar.length.currentData(), 5000)
+
+    def test_manual_camera_targets_are_isolated_by_source_model_and_receiver(self):
+        bar = self.bar
+        bar.mode.setCurrentIndex(bar.mode.findText("Diffraction · camera"))
+        self.bind_tem()
+        bar.auto_match.setChecked(False)
+        self.assertTrue(bar.match.isHidden())
+        bar.length.setCurrentIndex(bar.length.findData(1500))
+        bar.mode.setCurrentIndex(bar.mode.findText("Imaging · camera"))
+        bar.zoom.setCurrentIndex(bar.zoom.findData(100000))
+        bar.mode.setCurrentIndex(bar.mode.findText("Diffraction · camera"))
+        self.assertEqual(bar.length.currentData(), 1500)
+        bar.mode.setCurrentIndex(bar.mode.findText("Diffraction · fluorescent screen"))
+        self.assertEqual(bar.scale.value(), 50.)
+        self.assertTrue(bar.length.isHidden())
+        self.assertFalse(bar.sa.isHidden())
+        bar.mode.setCurrentIndex(bar.mode.findText("Diffraction · camera"))
+        bar.material.setCurrentIndex(bar.material.findData("compact_linear"))
+        self.assertTrue(bar.auto_match.isHidden())
+        self.assertEqual(bar.scale.value(), 50.)
+        bar.material.setCurrentIndex(bar.material.findData("linear"))
+        self.assertEqual(bar.length.currentData(), 1500)
+        self.bind_tem(mode="nano_probe")
+        self.assertTrue(bar.length.isHidden())
+        self.assertEqual(bar.scale.value(), 50.)
+        self.bind_tem()
+        self.assertEqual(bar.length.currentData(), 1500)
+        bar.auto_match.setChecked(True)
+        bar.length.setCurrentIndex(bar.length.count()-1)
+        bar.scale.setValue(500.25)
+        self.assertIsNone(bar.length.currentData())
+        self.assertIn("manual", bar.match.text())
+        self.assertTrue(bar.sa.isHidden())
+        self.assertFalse(bar.scale.isHidden())
+        bar.mode.setCurrentIndex(bar.mode.findText("Imaging · camera"))
+        self.assertIn("manual", bar.match.text())
+        bar.mode.setCurrentIndex(bar.mode.findText("Diffraction · camera"))
+        self.assertEqual(bar.scale.value(), 500.25)
+        bar.length.setCurrentIndex(bar.length.findData(500))
+        self.assertIn("Nearest", bar.match.text())
+
+    def test_custom_editor_does_not_remove_an_inserted_foil_before_an_edit(self):
+        bar = self.bar
+        bar.mode.setCurrentIndex(bar.mode.findText("Diffraction · camera"))
+        launch = self.bind_tem()
+        bar.sa.setCurrentIndex(bar.sa.findData(20))
+        bar.cancel()  # The mocked QProcess never emits finished.
+        bar.length.setCurrentIndex(bar.length.count()-1)
+        self.assertFalse(bar.sa.isHidden())
+        bar.apply.click()
+        self.assertEqual(bar.length.currentData(), 50)
+        args = launch.call_args.args[1]
+        self.assertEqual(args[args.index("--selected-area-um")+1], "20")
+
+    def test_all_tem_camera_presets_use_the_fitted_currents_and_restore_each_origin(self):
+        from temsim.fem.diffraction_zoom import LENGTHS, nearest
+        from temsim.fem.projector_zoom import TARGETS
+        bar = self.bar
+        image = bar.mode.findText("Imaging · camera")
+        diff = bar.mode.findText("Diffraction · camera")
+        for mode, origin, other, combo, targets in (("imaging", image, diff, bar.zoom, TARGETS),
+                                                    ("diffraction", diff, image, bar.length, LENGTHS)):
+            bar.reset()
+            bar.mode.setCurrentIndex(origin)
+            launch = self.bind_tem()
+            for target in targets:
+                combo.setCurrentIndex(combo.findData(target))
+                expected, distance = nearest(mode, target)
+                bar.mode.setCurrentIndex(other)
+                self.assertEqual(bar.scale.value(), expected)
+                self.assertIn(f"{distance:.3g} A", bar.match.text())
+                args = launch.call_args.args[1]
+                self.assertEqual(float(args[args.index("--target")+1]), expected)
+                bar.mode.setCurrentIndex(origin)
+                self.assertEqual(combo.currentData(), target)
+
+    def test_diffraction_capture_binds_requested_length_without_auto_switch(self):
+        bar = self.bar
+        bar.mode.setCurrentIndex(bar.mode.findText("Diffraction · camera"))
+        bar.scale.setValue(2000)
+        self.data["calibration"].update(target=2000., diffraction_zoom=dict(
+            rotation_deg=-105.33, angle_error_deg=.0002, target_rotation_deg=-105.3302))
+        self.data["validation"]["b_norm_mm"] = 2000.
+        self.data["geometry"]["stops"] = []
+        self.data["diffraction_survey"] = dict(clear_mrad=4.55, usable_mrad=4.6, azimuths=20,
+                                               diameter95_nm=200., alpha95_mrad=.01)
+        with patch("temsim.gui.projector_controls.load_projection", return_value=(self.data, None)) as read:
+            launch = self.bind_tem(projection=Path("capture"))
+        launch.assert_not_called()
+        self.assertEqual(read.call_args.args[-3:], ("diffraction", "camera", 2000.))
+        self.assertEqual(bar.length.currentData(), 2000)
+        self.assertIn("Diffraction rotation -105.33000°", bar.info.text())
+        self.assertIn("4.55 mrad", bar.info.text())
+        self.assertIn("D95 200 nm", bar.info.toolTip())
+
+    def test_reject_unmatched_or_legacy_tem_diffraction_record(self):
+        report = dict(illumination=dict(mode="micro_probe"))
+        self.data["illumination_mode"] = "micro_probe"
+        with (patch("temsim.gui.projector_controls._normal_b", return_value=True),
+              patch("temsim.gui.projector_controls.load_profile", return_value=self.data),
+              patch("temsim.fem.diffraction_zoom.validate_diffraction") as check):
+            with self.assertRaisesRegex(ValueError, "length calibration"):
+                load_projection(Path("old"), {}, report, None, "diffraction", "camera", 50.)
+            self.data["calibration"]["diffraction_zoom"] = {}
+            check.side_effect = ValueError("Mismatched adapter")
+            for detector in ("camera", "flu_screen"):
+                with self.assertRaisesRegex(ValueError, "Mismatched adapter"):
+                    load_projection(Path("old"), {}, report, None, "diffraction", detector, 50.)
+            with self.assertRaisesRegex(ValueError, "selected beam"):
+                load_projection(Path("old"), {}, report, None, "diffraction", "camera", 55.)
+            check.side_effect = None
+            self.data["diffraction_survey"] = dict(alpha95_mrad=.01, diameter95_nm=200.)
+            report["geometric_probe"] = dict(alpha95_mrad=.01, d95_nm=180.)
+            with self.assertRaisesRegex(ValueError, "survey differs"):
+                load_projection(Path("old"), {}, report, None, "diffraction", "camera", 50.)
+
+    def test_return_rechecks_current_beam_only_and_calibrate_always_retraces(self):
+        bar = self.bar
+        image = bar.mode.findText("Imaging · camera")
+        diff = bar.mode.findText("Diffraction · camera")
+        bar.mode.setCurrentIndex(image)
+        self.data["geometry"]["stops"] = []
+        with patch("temsim.gui.projector_controls.load_projection", return_value=(self.data, None)) as read:
+            launch = self.bind_tem(projection=Path("known"))
+            launch.assert_not_called()
+            bar.mode.setCurrentIndex(diff)
+            self.assertEqual(launch.call_count, 1)
+            bar.mode.setCurrentIndex(image)
+            self.assertIsNone(bar.worker)
+            self.assertIn("Rechecked session result", bar.info.text())
+            self.assertEqual(read.call_args.args[0], Path("known"))
+            self.assertEqual(launch.call_count, 1)
+            bar.apply.click()
+            self.assertEqual(launch.call_count, 2)
+            bar.worker.finished.emit(0, QProcess.NormalExit)
+            bar.mode.setCurrentIndex(diff)
+            read.side_effect = ValueError("Corrupt paths")
+            bar.mode.setCurrentIndex(image)
+            self.assertEqual(launch.call_count, 4)
+            self.assertIsNone(bar.output)
+            self.assertFalse(bar.fields.isEnabled())
+            self.assertIn("Calibrating", bar.info.text())
+            read.side_effect = None
+            bar.worker.finished.emit(0, QProcess.NormalExit)
+            bar.sa.setCurrentIndex(bar.sa.findData(20))
+            bar.mode.setCurrentIndex(diff)
+            bar.mode.setCurrentIndex(image)
+            self.assertEqual(launch.call_count, 7)
+            self.assertIsNone(bar.output)
+            bar.sa.setCurrentIndex(0)
+            bar.worker.finished.emit(0, QProcess.NormalExit)
+            bar.bind(Path("profile"), {}, dict(illumination=dict(mode="micro_probe"), sample=5), None,
+                     Path("new_incident"))
+            self.assertEqual(launch.call_count, 9)
+            self.assertIn("new_incident", launch.call_args.args[1])
+            self.assertIsNone(bar.output)
+
     def test_normal_b_imaging_presets_only_retrace_the_bound_specimen_arrivals(self):
         bar = self.bar
         args = self.normal_trace()

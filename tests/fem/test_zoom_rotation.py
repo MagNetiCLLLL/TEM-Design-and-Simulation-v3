@@ -50,10 +50,23 @@ class ZoomRotationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "orientation"):
             validate_setting(*args, rotation_deg=180.)
 
-    def test_only_finite_imaging_branch_targets_may_lock(self):
+    def test_diffraction_parity_is_the_sign_of_b_even_when_a_is_zero(self):
+        drives = dict.fromkeys(("DL", "IL", "P1", "P2"), 1.)
+        for phase in (np.pi/2, 3*np.pi/2):
+            field, geom = fixture(phase)
+            result = calibrate(field, geom, "diffraction", target=10./phase,
+                               drives=drives, rotation_deg=90.)
+            self.assertAlmostEqual(result.a[-1], 0., places=8)
+            self.assertEqual(np.sign(result.b_mm[-1]), np.sign(np.sin(phase)))
+            self.assertAlmostEqual(result.validation["angle_error_deg"], 0., places=7)
+            with self.assertRaisesRegex(ValueError, "orientation"):
+                validate_setting(field, geom, "diffraction", 10./phase, 300000.,
+                                 np.ones(5), rotation_deg=-90.)
+
+    def test_only_finite_branch_targets_may_lock(self):
         field, geom = fixture(np.pi)
         nominal = dict.fromkeys(field.names[1:], 1.)
-        for mode, angle, drives in (("imaging", np.nan, nominal), ("diffraction", 0., nominal),
+        for mode, angle, drives in (("imaging", np.nan, nominal), ("diffraction", np.inf, nominal),
                                     ("imaging", 0., None)):
             with self.assertRaisesRegex(ValueError, "Rotation lock"):
                 calibrate(field, geom, mode, target=1., drives=drives, rotation_deg=angle)

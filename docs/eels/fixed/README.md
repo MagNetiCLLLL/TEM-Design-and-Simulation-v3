@@ -10,6 +10,14 @@ The abscissa follows the 4,417.96 mm reference orbit from the emitting tip throu
 
 [Linear scale](survey-ray-diagram.png) · [Magnetic field](survey-field.png) · [Fixed high-dispersion paths](zoom-ray-expanded.png)
 
+## Locked operating mesh
+
+The standard GUI and command line now use [one versioned mesh](../../../configs/physics/fem_inputs/eels-mesh-v1.npz) for all Si EELS settings. Its ordered transverse section has 1,249 nodes and 2,234 triangles. The same 321 axial planes define 320 spans with 4,096 equal finite-element sublayers per span. The condensed system retains 400,929 nodes and 714,880 macro prisms. Three BLAS threads are requested for the magnetic solve.
+
+The file stores the transverse coordinates and connectivity, axial planes, winding boundaries, bend radius and the interpolation stencil for the outer vacuum field. A new exposure solves for the potentials and recomputes the magnetic field. The solver checks the file digest and the magnetic input identity before use. Reusing a 3D field additionally requires the locked mesh version, matching subdivisions, node coordinates, connectivity, planes and boundary mask. Rebuild older fields once. Previously saved detector results can still be opened as references.
+
+The lock removes remeshing from routine runs. The transverse sensitivity documented below remains a limitation. To test another discretization, use the explicit `--experimental-mesh` switch on the research commands below. [Mesh export](../../../tools/nanoprobe_total_field/eels_freeze_mesh.py) creates a separate candidate from the geometry for review. It cannot replace the installed mesh automatically.
+
 ## Si spectrum from actual simulated impacts
 
 ![Detector hits and electronic readout in the GUI](survey-spectrum.png)
@@ -131,11 +139,11 @@ Reproduce the frozen comparisons. The refinement command uses the original setti
 ```powershell
 $vol = "temsim.fem.eels_volume"
 $test = "tools.nanoprobe_total_field.eels_refinement"
-& $py -m $vol "$run/coarse.npz" --scale 1 --section-scale 2
-& $py -m $vol "$run/b.npz" --scale 2 --section-scale 2.5
-& $py -m $vol "$run/c.npz" --scale 2 --section-scale 2.75 --threads 4
-& $py -m $vol "$run/control.npz" --scale 2 --section-scale 2.75 --threads 3
-& $py -m $vol "$run/stress.npz" --scale 2 --section-scale 1
+& $py -m $vol "$run/coarse.npz" --experimental-mesh --scale 1 --section-scale 2
+& $py -m $vol "$run/b.npz" --experimental-mesh --scale 2 --section-scale 2.5
+& $py -m $vol "$run/c.npz" --experimental-mesh --scale 2 --section-scale 2.75 --threads 4
+& $py -m $vol "$run/control.npz" --experimental-mesh --scale 2 --section-scale 2.75 --threads 3
+& $py -m $vol "$run/stress.npz" --experimental-mesh --scale 2 --section-scale 1
 foreach ($mode in "survey","narrow","band") {
     & $py -m $test "$run/$mode" "$run/axial-$mode.json" "$run/coarse.npz"
     & $py -m $test "$run/$mode" "$run/steps-$mode.json" $field --step 0.25
@@ -156,9 +164,9 @@ foreach ($mode in "survey","narrow","band") {
 Recalibrate the held-out field for the separate control.
 
 ```powershell
-& $py -m $task "$run/refit" --column $column --field "$run/c.npz" --dispersion 1600
-& $py -m $task "$run/refit480" --column $column --field "$run/c.npz" --dispersion 480
-& $py -m $task "$run/refit-band" --column $column --field "$run/c.npz" --dispersion 480 --centre-ev 16.7 --slit-ev 3.2
+& $py -m $task "$run/refit" --experimental-mesh --column $column --field "$run/c.npz" --dispersion 1600
+& $py -m $task "$run/refit480" --experimental-mesh --column $column --field "$run/c.npz" --dispersion 480
+& $py -m $task "$run/refit-band" --experimental-mesh --column $column --field "$run/c.npz" --dispersion 480 --centre-ev 16.7 --slit-ev 3.2
 & $py -m $lines "$run/refit480" "$run/refit" "$run/c.npz" "$run/refit-test"
 & $py -m tools.nanoprobe_total_field.eels_audit "$run/refit480" "$run/refit-band" "$run/refit-audit"
 ```

@@ -66,3 +66,7 @@ configs/subassemblies/energy_filter.toml -text whitespace=cr-at-eol
 docs/eels/**/*.json text eol=lf
 src/temsim/gui/diagnostic_tabs.py whitespace=cr-at-eol
 src/temsim/gui/energy_filter_outputs.py whitespace=cr-at-eol
+tools/nanoprobe_total_field/checkpoint.py whitespace=cr-at-eol
+tools/nanoprobe_total_field/gun_shield_electric.py whitespace=cr-at-eol
+tools/nanoprobe_total_field/gun_shield_field.py whitespace=cr-at-eol
+tools/nanoprobe_total_field/magnetic.py whitespace=cr-at-eol

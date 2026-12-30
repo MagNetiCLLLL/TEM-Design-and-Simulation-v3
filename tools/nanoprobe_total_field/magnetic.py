@@ -228,7 +228,7 @@ def linear_winding_solutions(mesh, space, mu, meta, recipe, drives, order):
     try:
         for key, source in recipe["sources"].items():
             current = drives[key]
-            if not current:
+            if not current and key not in meta.get("winding_supports", ()):
                 continue
             expected = _amplitudes(key, source, current)
             block = meta["lifts"][index:index + len(expected)]
@@ -237,6 +237,10 @@ def linear_winding_solutions(mesh, space, mu, meta, recipe, drives, order):
                 for row, (kind, value) in zip(block, expected)
             ):
                 raise ValueError(f"Mesh lifts differ from the excitation of {key}")
+            if not current:
+                # A powered-down winding retains its actual domains on the fixed mesh.
+                index += len(expected)
+                continue
             T = winding_potential(mesh, meta, set(range(index, index + len(expected))))
             index += len(expected)
             rhs = ng.LinearForm(space)

@@ -39,7 +39,7 @@ class AxisymmetricCutField:
     """Solve a graded rectangular grid clipped by an optional tip conductor."""
 
     def __init__(self, r, z, fixed, values, *, geometry=None, tolerance=1e-9,
-                 floating_conductors=(), relative_permittivity=None):
+                 floating_conductors=(), relative_permittivity=None, mesh_check=None):
         self.r, self.z = np.asarray(r, float), np.asarray(z, float)
         nr, nz = len(r), len(z)
         if (nr < 3 or nz < 3 or self.r[0] != 0 or not np.all(np.isfinite(self.r))
@@ -129,6 +129,8 @@ class AxisymmetricCutField:
                 vertices = np.vstack((vertices, added))
                 known = np.r_[known, np.ones(len(added),bool)]
                 voltage = np.r_[voltage, np.zeros(len(added))]
+        if mesh_check is not None:
+            mesh_check(vertices, triangles, parents)
         points = vertices[triangles]
         e1, e2 = points[:,1]-points[:,0], points[:,2]-points[:,0]
         determinant = e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0]

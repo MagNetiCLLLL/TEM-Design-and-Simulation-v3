@@ -8,13 +8,21 @@ from unittest.mock import patch
 
 import numpy as np
 from PySide6.QtCore import QProcess
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLabel
 
+from temsim.fem.eels_mesh import FIXED_METADATA
 from temsim.gui import eels_column
 
 
 def _packet():
+    from temsim.fem import illumination_mesh as im, projector_mesh as pm
+
+    grid = dict(mesh_id=pm.MESH_ID, mesh_sha256=pm.MESH_SHA256)
     column = dict(
+        schema="normal-b-eels-column-v2",
+        illumination_sha256="field",
+        illumination_mesh=dict(mesh_id=im.MESH_ID, mesh_sha256=im.MESH_SHA256, field_sha256="field"),
+        projector=dict(mesh=grid, transfer_fem=dict(mesh=grid)),
         emitted=100000,
         gun_exit=80000,
         C2_transmitted=70000,
@@ -33,7 +41,7 @@ def _packet():
         detected=4,
         passed_slit=4,
         ev_per_pixel=1.0,
-        field=dict(elements=12345, nodes=5678, residual=1.0e-8),
+        field=dict(FIXED_METADATA, residual=1.0e-8),
         slit_ev=None,
         centre_ev=0.0,
         slit_gap_um=1.0,
@@ -259,7 +267,7 @@ class ColumnViewTests(unittest.TestCase):
         for target in (480.0, 1600.0):
             self.ui.dispersion.setCurrentIndex(self.ui.paired_indices[target])
             self.assertEqual(self.ui.arguments(), ["--dispersion", str(target), "--paired"])
-            self.assertIn("Other meshes", self.ui.intro.text())
+            self.assertIn("locked 3D mesh", self.ui.intro.text())
             self.ui.dispersion.setCurrentIndex(0)
             self.load.return_value[0].update(paired=True, target_um_ev=target)
             self.assertTrue(self.ui.open_result(self.root))
@@ -282,9 +290,7 @@ class ColumnViewTests(unittest.TestCase):
         ui.slit.click()
         ui.emitted.setCurrentIndex(ui.emitted.findData(200_000))
         ui.start()
-        self.assertEqual(
-            self.launch.call_args.args[1][4:], ["--emitted", "200000", "--dispersion", "1600.0"]
-        )
+        self.assertEqual(self.launch.call_args.args[1][4:], ["--emitted", "200000", "--dispersion", "1600.0"])
         report, packet = self.load.return_value
         report["column"]["emitted"] = 200_000
         report.update(target_um_ev=1600.0, guard_gap_mm=0.16, slit_gap_um=160.0)
@@ -300,17 +306,95 @@ class ColumnViewTests(unittest.TestCase):
         self.assertTrue(ui.open_result(self.root))
         self.assertEqual(ui.dispersion.currentData(), 1600.0)
 
+    def test_high_dispersion_400k_emission_and_guard(self):
+        ui = self.ui
+        ui.emitted.setCurrentIndex(ui.emitted.findData(400_000))
+        ui.dispersion.setCurrentIndex(ui.dispersion.findData(4800.0))
+        self.assertIn("±3.05 eV", ui.intro.text())
+        self.assertIn("50 µm guard", ui.intro.text())
+        self.assertIn("50 µm guard", ui.dispersion.toolTip())
+        self.assertIn("Fixed mesh", ui.mesh.text())
+        ui.start()
+        self.assertEqual(self.launch.call_args.args[1][4:], ["--emitted", "400000", "--dispersion", "4800.0"])
+        report, packet = self.load.return_value
+        report["column"]["emitted"] = 400_000
+        report.update(target_um_ev=4800.0, guard_gap_mm=0.05, slit_gap_um=50.0)
+        packet["loss_axis_ev"] = np.linspace(-2.985, 2.985, len(packet["counts"]))
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIn("Completed trace", ui.status.text())
+        self.assertEqual(ui.flow.values[0].text(), "400,000")
+        self.assertIn("Survey guard 50 µm", ui.metrics.text())
+        self.assertTrue(ui.spectrum.zero_loss_strip)
+        self.assertTrue(ui.spectrum.detail.isHidden())
+        ui.emitted.setCurrentIndex(0)
+        ui.dispersion.setCurrentIndex(0)
+        self.assertTrue(ui.open_result(self.root))
+        self.assertEqual(ui.emitted.currentData(), 400_000)
+        self.assertEqual(ui.dispersion.currentData(), 4800.0)
+        ui.slit.click()
+        self.assertNotIn("guard", ui.intro.text())
+        ui.width.setValue(0.5)
+        self.assertEqual(ui.arguments()[-4:], ["--slit-ev", "0.5", "--centre-ev", "0.0"])
+
+    def test_mesh_is_read_only_and_reuse_cannot_override_the_lock(self):
+        ui = self.ui
+        self.assertIsInstance(ui.mesh, QLabel)
+        self.assertIn("Fixed mesh", ui.mesh.text())
+        self.assertIn("1249 × 321", ui.mesh.text())
+        self.assertIn("4096/span", ui.mesh.text())
+        self.assertIn("fixed 3D mesh", ui.field_button.toolTip())
+        for field in (None, self.root / "cached.npz"):
+            ui.set_inputs(field=field)
+            self.assertIn("fixed 3D mesh", ui.field_button.toolTip())
+            self.assertNotIn("--scale", ui.arguments())
+            self.assertNotIn("--section-scale", ui.arguments())
+            report, _ = self.load.return_value
+            for key in FIXED_METADATA:
+                with self.subTest(reuse=field is not None, key=key):
+                    report["field"] = dict(FIXED_METADATA, residual=1.0e-8)
+                    del report["field"][key]
+                    self.assertFalse(ui.open_result(self.root, fresh=True))
+                    self.assertIsNone(ui.output)
+                    self.assertIn("fixed 3D mesh", ui.intro.text())
+            report["field"] = dict(FIXED_METADATA, residual=1.0e-8, subdivisions=2048)
+            self.assertFalse(ui.open_result(self.root, fresh=True))
+            report["field"]["subdivisions"] = 4096
+            self.assertTrue(ui.open_result(self.root, fresh=True))
+            with patch.dict(report["column"]["illumination_mesh"], mesh_id="unverified"):
+                self.assertFalse(ui.open_result(self.root, fresh=True))
+                self.assertTrue(ui.open_result(self.root))
+                self.assertIn("Historical column", ui.status.text())
+
+    def test_historical_mesh_shows_its_own_counts_and_never_sets_the_next_mesh(self):
+        ui = self.ui
+        report, _ = self.load.return_value
+        report["field"] = dict(elements=12345, nodes=5678, residual=1.0e-8)
+        self.assertTrue(ui.open_result(self.root))
+        self.assertIn("Reference mesh", ui.mesh.text())
+        self.assertIn("12,345 elements", ui.mesh.text())
+        self.assertNotIn("4096", ui.mesh.text())
+        report["field"].update(transverse_nodes=723, observation_planes=157, subdivisions=2048)
+        self.assertTrue(ui.open_result(self.root))
+        self.assertIn("723 × 157", ui.mesh.text())
+        self.assertIn("2048/span", ui.mesh.text())
+        ui.start()
+        self.assertIn("1249 × 321", ui.mesh.text())
+        self.assertIn("4096/span", ui.mesh.text())
+        self.assertEqual(self.launch.call_args.args[1][4:], [])
+        ui._finished(0, QProcess.NormalExit)
+        self.assertIsNone(ui.output)
+        self.assertIn("fixed 3D mesh", ui.intro.text())
+
     def test_submit_then_cancel_and_verify_slit_request(self):
         ui = self.ui
         self.assertEqual(ui.arguments(), [])
-        ui.mesh.setCurrentIndex(1)
         ui.dispersion.setCurrentIndex(1)
-        self.assertEqual(ui.arguments(), ["--scale", "1", "--dispersion", "65.0"])
+        self.assertEqual(ui.arguments(), ["--dispersion", "65.0"])
         ui.dispersion.setCurrentIndex(2)
-        self.assertEqual(ui.arguments(), ["--scale", "1", "--dispersion", "480.0"])
+        self.assertEqual(ui.arguments(), ["--dispersion", "480.0"])
         ui.dispersion.setCurrentIndex(0)
         ui.set_inputs(self.root / "col", self.root / "field.npz")
-        self.assertFalse(ui.mesh.isEnabled())
+        self.assertIn("Fixed mesh", ui.mesh.text())
         ui.slit.click()
         ui.centre.setValue(16.7)
         ui.width.setValue(2.2)
@@ -343,7 +427,6 @@ class ColumnViewTests(unittest.TestCase):
         self.assertIn("does not match", ui.intro.text())
         self.assertIsNone(ui.output)
         ui.set_inputs()
-        ui.mesh.setCurrentIndex(0)
         ui.slit.click()
         ui.start()
         ui._finished(0, QProcess.NormalExit)

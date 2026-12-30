@@ -55,13 +55,9 @@ def _axis(edges, bands, coarse, padding):
     return np.concatenate([left, *core, cuts[-1]+air])*.001
 
 
-@lru_cache(maxsize=2)
-def _solve(recipe_json, pitch_mm, padding_mm):
-    """Five right-hand sides share one P1 triangular mesh and reluctivity matrix."""
-    spec = json.loads(recipe_json)
-    packs = [[Pack(**p) for p in spec["packs"][name]] for name in LENSES]
-    sections = spec["iron"]
-    zr = np.vstack([row["zr_mm"] for row in sections.values()])
+def _partition(spec, packs, pitch_mm, padding_mm):
+    """Original interface-snapped partition for mesh export and resolution studies."""
+    zr = np.vstack([row["zr_mm"] for row in spec["iron"].values()])
     radial = [0., *zr[:, 1], *(v for group in packs for p in group for v in (p.inner, p.outer))]
     axial = [*zr[:, 0], *(v for group in packs for p in group for v in (p.start, p.stop))]
     # Resolve the small objective bore more tightly than the projector stack.
@@ -72,7 +68,26 @@ def _solve(recipe_json, pitch_mm, padding_mm):
         zbands.append((a-radius, b+radius, pitch_mm/3 if name == "OL" else pitch_mm))
     r = _axis(radial, rbands, 3*pitch_mm, padding_mm)
     z = _axis(axial, zbands, 3*pitch_mm, padding_mm)
+    return r, z
+
+
+@lru_cache(maxsize=2)
+def _solve(recipe_json, pitch_mm, padding_mm, *, fixed=False):
+    """Five right-hand sides share one P1 triangular mesh and reluctivity matrix."""
+    from . import projector_mesh
+
+    spec = json.loads(recipe_json)
+    packs = [[Pack(**p) for p in spec["packs"][name]] for name in LENSES]
+    sections = spec["iron"]
+    if fixed:
+        lock = projector_mesh.load()
+        r, z = lock["r_m"], lock["z_m"]
+    else:
+        r, z = _partition(spec, packs, pitch_mm, padding_mm)
     mesh = prepared_mesh(tuple(r), tuple(z))
+    identity = dict(mesh_id="experimental", nodes_rz=[len(r), len(z)], pitch_mm=pitch_mm, padding_mm=padding_mm)
+    if fixed:
+        identity = projector_mesh.verify_round(lock, mesh, recipe_json, LENSES, pitch_mm, padding_mm)
     rr, zz = mesh.centres.T
     points = mesh.centres[:, ::-1]
     mu = np.ones(len(rr))
@@ -82,12 +97,16 @@ def _solve(recipe_json, pitch_mm, padding_mm):
         if np.any(inside & (mu != 1) & (mu != row["mu_r"])):
             raise ValueError("Overlapping magnetic bodies have conflicting permeability")
         mu[inside] = row["mu_r"]
-    rhs = []
+    rhs, active = [], []
     for group in packs:
         j = sum(p.density(rr, zz) for p in group)
         if np.any((mu != 1) & (j != 0)):
             raise ValueError("An excitation pack intersects the magnetic return")
+        if fixed:
+            active.append(np.flatnonzero(j))
         rhs.append(mesh.forcing(j)[mesh.free])
+    if fixed:
+        projector_mesh.verify_partition(mu, active)
     rhs = np.column_stack(rhs)
     local = np.einsum("tqci,tqcj,tq,t->tij", mesh.curl, mesh.curl, mesh.weights, 1/(MU0*mu))
     matrix = mesh.assemble_matrix(local)[mesh.free][:, mesh.free]
@@ -103,9 +122,7 @@ def _solve(recipe_json, pitch_mm, padding_mm):
     bz = np.gradient(a, r[:nr], axis=0, edge_order=2)
     bz[0] *= 2
     bz[1:] += a[1:]/r[1:nr, None, None]
-    return z*1000., r[:nr]*1000., bz, dict(
-        nodes_rz=[len(r), len(z)], relative_residuals=residuals.tolist(),
-        pitch_mm=pitch_mm, padding_mm=padding_mm)
+    return z*1000., r[:nr]*1000., bz, dict(relative_residuals=residuals.tolist(), **identity)
 
 
 def _extract(profile):
@@ -283,7 +300,8 @@ def projector_field(profile, detector_z_mm, *, step_mm=.05, pitch_mm=.5, padding
         spec = json.dumps(section, sort_keys=True, allow_nan=False)
         if detector_z_mm <= windows["P2"]["window_from_tip_mm"][1]:
             raise ValueError("Detector must be downstream of the compact P2 window")
-    knots, radial, raw, diagnostics = _solve(spec, pitch_mm, padding_mm)
+    fixed = not compact and (pitch_mm, padding_mm) == (.5, 170.)
+    knots, radial, raw, diagnostics = _solve(spec, pitch_mm, padding_mm, fixed=fixed)
     unit = np.zeros((len(z), len(LENSES)))
     radii = np.arange(41)*.25
     bore = np.zeros((len(z), len(radii), len(LENSES)))
@@ -340,7 +358,7 @@ def projector_field(profile, detector_z_mm, *, step_mm=.05, pitch_mm=.5, padding
                 linear_relative_permeability={v["material"]: v["mu_r"] for v in section["iron"].values()},
                 **shape,
                 scope="Linear axisymmetric A-phi projector solve with symmetric continuation of archived 3-D OL",
-                section_sha256=hashlib.sha256(spec.encode()).hexdigest(), mesh=diagnostics,
+                section_sha256=hashlib.sha256(spec.encode()).hexdigest(), mesh=diagnostics.copy(),
                 ol_centre_mm=centre, ol_3d_to_rz_ratio=ratio, ol_overlap_mm=float(overlap),
                 ol_overlap_max_difference_T=float(np.max(abs(mismatch))*abs(currents[0])),
                 ol_radial_overlap_max_difference_T=float(np.max(abs(radial_difference))*abs(currents[0])),

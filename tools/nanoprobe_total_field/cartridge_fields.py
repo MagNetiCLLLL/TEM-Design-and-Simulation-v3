@@ -25,7 +25,8 @@ def load(path):
 def solve(output, refined=False, *, dense_tail=True):
     tic = time.monotonic()
     args = dict(scale=.9, pitch=.035, refined=True) if refined else {}
-    fields, info, local = mc.coupled(**args, dense_tail=dense_tail)
+    fields, info, local = mc.coupled(**args, dense_tail=dense_tail,
+                                     experimental_mesh=refined or not dense_tail)
     with output.open("xb") as f:
         np.savez_compressed(f, **fields, info=json.dumps(info),
                             **{"local_"+k:v for k,v in local.items()})

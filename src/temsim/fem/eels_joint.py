@@ -128,19 +128,30 @@ def expose(
     corrected=True,
     full_gap=False,
     paired=False,
+    experimental_mesh=False,
+    standard_focus=False,
 ):
+    if standard_focus and (dispersion != 480 or not corrected or paired):
+        raise ValueError("Standard blade focus requires the automatic corrected 480 µm/eV setting")
     if paired and (dispersion not in (480.0, 1600.0) or not corrected):
         raise ValueError("Paired excitation requires corrected 480 or 1600 µm/eV optics")
     if full_gap and slit_ev is not None:
         raise ValueError("Full-gap control is incompatible with a selected band")
     column, a = column_data(column_folder)
-    meta, data = read(field_file)
-    if slit_ev is not None and dispersion == 1600.0 and centre_ev - slit_ev / 2 > 9.2:
+    meta, data = read(field_file, require_fixed=not experimental_mesh)
+    if slit_ev is not None and dispersion >= 1600.0 and centre_ev - slit_ev / 2 > 14720 / dispersion:
         raise ValueError("Selected window misses the zero-loss strip. Use 480 µm/eV for the Si survey.")
     drives = paired_drives(meta, column["reference_ev"], dispersion) if paired else None
     print("Using fixed paired currents" if paired else "Matching orbit, foci and multipoles", flush=True)
     beam = JointFilter(
-        meta, data, column["reference_ev"], dispersion, step=step, corrected=corrected, drives=drives
+        meta,
+        data,
+        column["reference_ev"],
+        dispersion,
+        step=step,
+        corrected=corrected,
+        drives=drives,
+        standard_focus=standard_focus,
     )
     print(f"Propagating {len(a['entrance']):,} unique projector survivors", flush=True)
     r, rays = acquire(
@@ -152,12 +163,16 @@ def expose(
         # At 5 um/eV, +/-200 um covers +/-40 eV, wider than the entire
         # low-loss strip. Stop far-dispersed trajectories before the final
         # relay can refocus them onto an unrelated channel.
-        guard_gap_mm={480.0: 0.4, 1600.0: 0.16}.get(dispersion) if slit_ev is None and not full_gap else None,
+        guard_gap_mm={480.0: 0.4, 1600.0: 0.16, 4800.0: 0.05}.get(dispersion)
+        if slit_ev is None and not full_gap
+        else None,
         keep=int(np.sum(a["groups"] == 4)),
     )
     _join(column, a, beam, rays)
     if paired:
         r["paired"] = True
+    if standard_focus:
+        r["standard_focus"] = True
     r.update(
         schema=SCHEMA,
         column=column,
@@ -176,6 +191,12 @@ def expose(
 def load_result(folder):
     r, a = _read(folder, "result")
     column = r["column"]
+    if column.get("schema") == "normal-b-eels-column-v2":
+        from . import eels_mesh, projector_mesh
+
+        if not eels_mesh.fixed_column(column):
+            raise ValueError("EELS illumination or projection mesh mismatch")
+        projector_mesh.verify_receipt(column["projector"])
     if (
         r["schema"] != SCHEMA
         or r["field"]["version"] not in (VERSION, LEGACY)

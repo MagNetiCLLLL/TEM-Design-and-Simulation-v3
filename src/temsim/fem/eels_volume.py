@@ -23,6 +23,7 @@ from scipy.sparse import coo_matrix
 from threadpoolctl import threadpool_limits
 
 from temsim.paths import project_root
+from . import eels_mesh
 from .eels_magnets import inputs_sha256, sections
 from .eels_transport import layout, parts
 
@@ -31,7 +32,7 @@ LEGACY = "joint-eels-prism-v1"
 VERSION = "joint-eels-prism-v2"
 # Match the BLAS reduction order used to calibrate both fixed-current profiles.
 # Small eigenvector differences are magnified by the 1600 µm/eV relay.
-PROFILE_THREADS = 3
+PROFILE_THREADS = eels_mesh.FIXED_METADATA["blas_threads"]
 # Dipole and sextupole trims share the carrier windings. Order 1, 2, 3
 # all have odd scalar potential in y for the sine excitation pattern.
 DRIVES = ["prism"] + [f"{prefix}{i:02d}" for prefix in ("Q", "D", "S") for i in range(1, 11)]
@@ -332,16 +333,23 @@ def _bore(xy, unknown):
     return c, error
 
 
-def solve(scale=1.0, threads=PROFILE_THREADS, *, section_scale=2.0):
+def solve(scale=2.0, threads=PROFILE_THREADS, *, section_scale=2.0, experimental_mesh=False):
     from .eels_layers import assemble
 
     if scale not in (1, 2) or not 1.0 <= section_scale <= 3.0:
         raise ValueError("Choose axial level 1 or 2 and transverse resolution from 1 to 3")
-    # Observation planes and bore fitting remain fixed during axial refinement.
-    # The transverse discretization is a separate convergence axis.
-    levels = 10 + int(scale)
-    xy, tri = _mesh(section_scale, symmetric=True)
-    s, ends, radius = _longitudinal(2.0)
+    if experimental_mesh:
+        levels = 10 + int(scale)
+        xy, tri = _mesh(section_scale, symmetric=True)
+        s, ends, radius = _longitudinal(2.0)
+    else:
+        if (scale, section_scale, threads) != (2, 2.0, PROFILE_THREADS):
+            raise ValueError(
+                "The operating EELS mesh is fixed. Use an explicit experimental mesh for studies."
+            )
+        mesh = eels_mesh.load()
+        xy, tri, s = mesh["points"], mesh["triangles"], mesh["s"]
+        ends, radius, levels = mesh["ends"], float(mesh["radius"]), int(mesh["levels"])
     print(f"Joint 3D magnetostatics / {len(s) * len(xy):,} nodes / {len(DRIVES)} winding modes", flush=True)
     with threadpool_limits(limits=threads, user_api="blas"):
         free, diagonal, adjacent, rhs = assemble(xy, tri, s, ends, radius, levels)
@@ -349,6 +357,9 @@ def solve(scale=1.0, threads=PROFILE_THREADS, *, section_scale=2.0):
         c, fit = _bore(xy[free], potential)
     report = dict(
         version=VERSION,
+        mesh_id="experimental" if experimental_mesh else eels_mesh.FIXED_METADATA["mesh_id"],
+        mesh_sha256=None if experimental_mesh else eels_mesh.MESH_SHA256,
+        blas_threads=threads,
         inputs_sha256=inputs_sha256(),
         nodes=len(s) * len(xy),
         elements=(len(s) - 1) * len(tri),
@@ -367,7 +378,10 @@ def solve(scale=1.0, threads=PROFILE_THREADS, *, section_scale=2.0):
         drives=DRIVES,
         method="Layer-condensed triangular-prism FEM, T/Omega, odd median plane, zero normal outer flux",
     )
-    return report, dict(s=s, coefficients=c, points=xy, triangles=tri, free=free, potential=potential)
+    data = dict(s=s, coefficients=c, points=xy, triangles=tri, free=free, potential=potential)
+    if not experimental_mesh:
+        eels_mesh.verify(report, data)
+    return report, data
 
 
 def _checksum(data):
@@ -378,15 +392,15 @@ def _checksum(data):
     return h.hexdigest()
 
 
-def save(path, scale=1.0, threads=PROFILE_THREADS, *, section_scale=2.0):
-    meta, data = solve(scale, threads, section_scale=section_scale)
+def save(path, scale=2.0, threads=PROFILE_THREADS, *, section_scale=2.0, experimental_mesh=False):
+    meta, data = solve(scale, threads, section_scale=section_scale, experimental_mesh=experimental_mesh)
     meta["digest"] = _checksum(data)
     with Path(path).open("xb") as f:
         np.savez(f, metadata=json.dumps(meta), **data)
     print(f"Relative magnetic residual {meta['residual']:.3g}", flush=True)
 
 
-def read(path):
+def read(path, *, require_fixed=False):
     with np.load(path, allow_pickle=False) as archive:
         meta = json.loads(str(archive["metadata"]))
         data = {key: archive[key] for key in archive.files if key != "metadata"}
@@ -397,6 +411,8 @@ def read(path):
         or meta["digest"] != _checksum(data)
     ):
         raise ValueError("Stale or inconsistent 3D field archive")
+    if require_fixed or meta.get("mesh_id") == eels_mesh.FIXED_METADATA["mesh_id"]:
+        eels_mesh.verify(meta, data)
     return meta, data
 
 
@@ -405,10 +421,21 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", type=Path)
-    parser.add_argument("--scale", type=float, default=1.0)
+    parser.add_argument(
+        "--experimental-mesh", action="store_true", help="Enable independent remeshing for numerical studies"
+    )
+    parser.add_argument("--scale", type=float, default=2.0)
     parser.add_argument("--section-scale", type=float, default=2.0)
-    parser.add_argument("--threads", type=int, default=PROFILE_THREADS, help="BLAS threads for the magnetic solve")
+    parser.add_argument(
+        "--threads", type=int, default=PROFILE_THREADS, help="BLAS threads for the magnetic solve"
+    )
     args = parser.parse_args()
     if args.threads < 1:
         parser.error("Choose a positive thread count")
-    save(args.path, args.scale, threads=args.threads, section_scale=args.section_scale)
+    save(
+        args.path,
+        args.scale,
+        threads=args.threads,
+        section_scale=args.section_scale,
+        experimental_mesh=args.experimental_mesh,
+    )

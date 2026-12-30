@@ -42,7 +42,7 @@ def checkpoint(name, comparison):
     lifts = iter(mesh["lifts"][1:])
     for key, src in recipe["sources"].items():
         ni = drives[key] * src["turns"]
-        if not ni:
+        if not ni and key not in mesh.get("winding_supports", ()):
             continue
         if src["kind"] == "round":
             ((z0, z1),) = src["intervals"]
@@ -296,6 +296,9 @@ def checkpoint(name, comparison):
                 ).hexdigest(),
             )
         manifest["assets"][key] = entry
+    if mesh.get("mesh_id"):
+        from temsim.fem.illumination_mesh import verify_inputs
+        manifest["mesh_lock"] = verify_inputs(manifest)
     write("working-point.json", manifest)
 
 

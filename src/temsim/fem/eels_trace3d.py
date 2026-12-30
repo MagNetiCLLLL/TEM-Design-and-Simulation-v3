@@ -9,19 +9,24 @@ from numba import njit, prange
 from scipy.constants import mu_0
 from scipy.interpolate import CubicSpline, LinearNDInterpolator
 
+from . import eels_mesh
 from .eels_focus import Match, _correct, _measures, _step
 from .eels_transport import rigidity, _stop
 from .eels_volume import DRIVES
 
 
-def _outer(data, drive, g):
+def _outer(data, drive, g, *, fixed):
     """Direct FE vacuum potential samples for dispersed rays leaving the central disk."""
     xy = data["points"]
     potential = np.zeros((len(xy), len(data["s"])))
     potential[data["free"]] = (data["potential"] @ drive).T * (-mu_0 * 1.0e3)
-    x = np.arange(-39.0, 40.0)
-    y = np.arange(0.0, 23.0)
-    phi = LinearNDInterpolator(xy, potential)(x[:, None], y[None, :]).transpose(2, 0, 1)
+    if fixed:
+        samples = eels_mesh.interpolate(potential)
+    else:
+        x = np.arange(-39.0, 40.0)
+        y = np.arange(0.0, 23.0)
+        samples = LinearNDInterpolator(xy, potential)(x[:, None], y[None, :])
+    phi = samples.transpose(2, 0, 1)
     if not np.isfinite(phi).all():
         raise ValueError("Incomplete FE field around spectrometer")
     bx, by = np.gradient(phi, axis=(1, 2))
@@ -134,9 +139,20 @@ def _batch(states, inv, steps, field, outer, pos, hardware, blade, keep):
 class JointFilter:
     """Calibrated instrument for the actual projector reference energy."""
 
-    def __init__(self, meta, data, energy_ev, dispersion=240.0, *, step=0.5, drives=None, corrected=True):
-        if not 299900.0 < energy_ev < 300100.0 or dispersion not in (65.0, 240.0, 480.0, 1600.0):
-            raise ValueError("Expected 300 kV and 65, 240, 480 or 1600 micrometres per eV")
+    def __init__(
+        self,
+        meta,
+        data,
+        energy_ev,
+        dispersion=240.0,
+        *,
+        step=0.5,
+        drives=None,
+        corrected=True,
+        standard_focus=False,
+    ):
+        if not 299900.0 < energy_ev < 300100.0 or dispersion not in (65.0, 240.0, 480.0, 1600.0, 4800.0):
+            raise ValueError("Expected 300 kV and 65, 240, 480, 1600 or 4800 micrometres per eV")
         self.energy_ev = energy_ev
         self.meta = meta
         model = Match(data, energy_ev, step)
@@ -178,14 +194,26 @@ class JointFilter:
                 # Optimise the finite slit acceptance at the survey setting.
                 # Preserve the established orbit if the extra constraints
                 # cannot be met on this mesh.
-                refined = _correct(model, drives, d, gain, True, repeats=18, bounded=True, blade=True)
+                refined = _correct(
+                    model, drives, d, gain, True, repeats=18, bounded=True, blade_margin_ev=0.32
+                )
                 refined = _correct(model, refined, d, gain, repeats=9)
                 if matched(refined):
                     drives = refined
+                if not standard_focus and eels_mesh.is_fixed(meta):
+                    # Reduce angular blur and incline the chief ray across the
+                    # finite blades. The specified opening still spans 3.2 eV.
+                    refined = _correct(
+                        model, drives, d, gain, True, repeats=45, bounded=True, blade_margin_ev=0.50
+                    )
+                    drives = _correct(model, refined, d, gain, repeats=9)
+                    travel = np.diff(model.slit_positions(drives))[0]
+                    if not matched(drives) or abs(travel + 0.50 * gain) > 0.00002:
+                        raise ValueError("Finite-blade EELS focus did not converge")
             if dispersion > 480.0:
                 # A 17 eV off-energy pencil misses this narrow strip.
                 model.test_loss_ev = 3.0
-                for value in (520, 580, 650, 720, 800, *range(900, int(dispersion) + 1, 100)):
+                for value in (520, 580, 650, 720, 800, *range(900, 1601, 100)):
                     d = value * 0.001
                     drives = _correct(model, drives, d, gain, repeats=7)
                 if corrected:
@@ -195,14 +223,26 @@ class JointFilter:
                         drives = refined
                 if not matched(drives):
                     raise ValueError("Narrow-band EELS dispersion did not converge")
+                # Continue from the 1600 setting. Keep the off-energy
+                # aberration pencil inside the central part of the relay.
+                for target in range(2400, int(dispersion) + 1, 800):
+                    model.test_loss_ev = min(2.0, 6500.0 / target)
+                    for value in range(target - 700, target + 1, 100):
+                        d = value * 0.001
+                        drives = _correct(model, drives, d, gain)
+                    if corrected:
+                        drives = _correct(model, drives, d, gain, True, repeats=45, bounded=True)
+                        drives = _correct(model, drives, d, gain, repeats=12)
+                if not matched(drives):
+                    raise ValueError("High-dispersion EELS focus did not converge")
         if dispersion > 480.0:
-            model.test_loss_ev = 3.0
+            model.test_loss_ev = min(3.0, 6500.0 / dispersion)
         self.drives = drives
         self.field = model.field(drives)
         self.measured = _measures(model, drives, True)
         self.test_loss_ev = model.test_loss_ev
         self.slit_positions_um = model.slit_positions(drives) * 1000
-        self.outer, self.pos = _outer(data, drives, g)
+        self.outer, self.pos = _outer(data, drives, g, fixed=eels_mesh.is_fixed(meta))
         # Only the joint 3D mesh supplies magnetic forces. The longitudinal
         # table contributes physical stops and sector curvature exclusively.
         self.hardware = np.array(

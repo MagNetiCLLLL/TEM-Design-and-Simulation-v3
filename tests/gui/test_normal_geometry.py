@@ -79,7 +79,8 @@ class NormalGeometryTests(unittest.TestCase):
         for mode in ("nano_probe_large_angle", "micro_probe"):
             ui = self.dialog(mode)
             self.assertEqual(ui.design.findData("normal_geometry"), -1)
-            self.assertEqual(ui.design.currentData(), "coupled")
+            self.assertEqual(ui.design.currentData(), "tem_b" if mode == "micro_probe" else "coupled")
+            self.assertNotIn("--relay", ui.arguments())
         for trial in (FileNotFoundError(), self.base, self.fit | dict(reference={}), self.fit | dict(current_A={})):
             ui = self.dialog(trial=trial)
             self.assertEqual(ui.design.findData("normal_geometry"), -1)

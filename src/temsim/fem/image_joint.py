@@ -116,14 +116,21 @@ class Grid:
 
 
 def grid(scale, padding, hp2_rad, shield, angular_scale, *, radial_pitch=None, dense_fringe=False, auxiliary=False,
-         cartridge=None):
-    from matplotlib.path import Path as Boundary
+         cartridge=None, axes=None):
     blocks, packs, sample = layout(shield)
     d = design()
     if cartridge is not None:
         from .image_cartridge import mount
         mount(blocks, packs, sample, cartridge)
     centres = dict(HP1=PERIOD/2., HP2=PERIOD/2.+hp2_rad)
+    if axes is None:
+        axes = _partition(d, centres, blocks, packs, sample, scale, padding, angular_scale,
+                          radial_pitch, dense_fringe, auxiliary, cartridge)
+    return _classify(d, centres, blocks, packs, sample, auxiliary, *axes)
+
+
+def _partition(d, centres, blocks, packs, sample, scale, padding, angular_scale,
+               radial_pitch, dense_fringe, auxiliary, cartridge):
     theta = angular_grid(d, centres, angular_scale)
     r, _, local = _axes(d, scale, padding)
     corners = np.vstack([b["zr_mm"] for b in blocks.values()])
@@ -178,6 +185,12 @@ def grid(scale, padding, hp2_rad, shield, angular_scale, *, radial_pitch=None, d
         h *= 1.+.2/scale
     extra.append(padding)
     z = np.r_[z[0]-np.array(extra[:0:-1]), inner, z[-1]+np.array(extra[1:])]
+    return r, theta, z
+
+
+def _classify(d, centres, blocks, packs, sample, auxiliary, r, theta, z):
+    from matplotlib.path import Path as Boundary
+
     rr, zz = np.meshgrid(.5*(r[1:]+r[:-1]), .5*(z[1:]+z[:-1]), indexing="ij")
     points = np.column_stack((zz.ravel(), rr.ravel()))
     mu, region = np.ones_like(rr), np.zeros_like(rr, dtype=np.int8)
@@ -200,10 +213,17 @@ def grid(scale, padding, hp2_rad, shield, angular_scale, *, radial_pitch=None, d
     return Grid(r, theta, z, mu, region, border, centres, packs, sample, auxiliary)
 
 
+def meridian_cells(mesh, region_id):
+    """The Q1 solver and mesh verification use the same ordered meridian cells."""
+    i, j = np.nonzero(mesh.region == region_id)
+    nz = len(mesh.z)
+    return i, j, (i*nz+j)[:,None]+np.array([0, 1, nz, nz+1])
+
+
 def meridian(mesh, region_id, names):
     """Element stiffnesses and weak source integrals on a meridional section."""
     r, z = mesh.r, mesh.z
-    i, j = np.nonzero(mesh.region == region_id)
+    i, j, elements = meridian_cells(mesh, region_id)
     mu = mesh.mu[i, j]
     h, g = np.diff(r)[i], np.diff(z)[j]
     a, b = r[i], r[i+1]
@@ -221,7 +241,6 @@ def meridian(mesh, region_id, names):
     mz = g[:,None,None]*np.array([[2., 1.], [1., 2.]])/6.
     base = tensor(kr, mz)+tensor(mass(h[:,None]*radius), kz)
     angle = tensor(mass(h[:,None]/radius), mz)
-    elements = (i*len(z)+j)[:,None]+np.array([0, 1, len(z), len(z)+1])
     n = len(r)*len(z)
     rows = np.broadcast_to(elements[:,:,None], base.shape)
     def matrix(local):

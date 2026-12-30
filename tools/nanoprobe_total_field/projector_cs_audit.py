@@ -84,7 +84,8 @@ def inspect_mesh(profile, report, energies, pitch, step, curves):
         blocks = checks[mode+"_"+detector] = {}
         for tag in ("previous", "corrected"):
             tr, record = pj.solve_projector(profile, report, mode, detector, target=target,
-                previous=tag=="previous", equivalent=tag=="corrected", pitch_mm=pitch, step_mm=step)
+                previous=tag=="previous", equivalent=tag=="corrected", pitch_mm=pitch, step_mm=step,
+                experimental_mesh=pitch != .5)
             cal = record["calibration"]
             if (cal["branch"] != ("normal-b-projection-v1" if tag=="previous" else "normal-b-projection-v2")
                     or cal["currents_a"]["OL"] != pj.objective_current(profile, report)

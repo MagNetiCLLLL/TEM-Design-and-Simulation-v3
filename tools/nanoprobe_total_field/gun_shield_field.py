@@ -162,6 +162,26 @@ def named_material_volumes(mesh, meta, volumes):
     return regions
 
 
+def fixed_native_mesh(common, *, stage):
+    """Stage the pinned Netgen volume with the live winding loads, or verify it before solving."""
+    from shutil import copyfile
+    from excitation_field import _amplitudes
+    from temsim.fem.illumination_mesh import rebuild_mesh
+
+    common.inputs()  # Validate the live excitation and geometry pair.
+    path = common.OUT / "magnetic-input.json"
+    source, meta = rebuild_mesh(common.read(path), _amplitudes)
+    meta.update(input_sha256=common.sha(path), excitation_sha256=common.sha(common.excitation_file()))
+    native = common.OUT / "mesh2.vol.gz"
+    receipt = common.OUT / "mesh2.json"
+    if stage and not native.exists() and not receipt.exists():
+        copyfile(source, native)
+        common.write(receipt.name, meta)
+    if common.read(receipt) != meta or common.sha(native) != meta["sha256"]:
+        raise ValueError("Fixed magnetic mesh or winding loads differ from this capture")
+    print("Verified fixed 3-D magnetic mesh", meta["sha256"], flush=True)
+
+
 def make_native_mesh(common):
     import numpy as np
     import ngsolve as ng
@@ -398,7 +418,10 @@ def main():
             )
     else:
         common.write(saved.name, expected)
-    if args.stage in ("mesh", "all"):
+    from temsim.fem.illumination_mesh import fixed_rebuild
+    if args.level == 2 and fixed_rebuild(common.BASE_PROFILE):
+        fixed_native_mesh(common, stage=args.stage in ("mesh", "all"))
+    elif args.stage in ("mesh", "all"):
         if args.level == 2:
             make_native_mesh(common)
         else:

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from temsim.fem import eels_relay, eels_silicon, normal_default
+from temsim.fem import eels_relay, eels_silicon, illumination_mesh, normal_default, projector_mesh
 from temsim.fem.profiles import default_fem_profile, input_file, load_profile, validate_active_fem_profile
 from temsim.fem.projector import objective_current, trial_trace
 from temsim.fem.ray_paths import incident_lens_markers, load_illumination_paths, representative_indices
@@ -19,7 +19,7 @@ from temsim.paths import BUNDLED_SI_CIF, project_root
 from temsim.physics.fem_source_sampling import angular_budgets
 
 
-EMITTED_COUNTS = (normal_default.COUNT, 2 * normal_default.COUNT)
+EMITTED_COUNTS = (normal_default.COUNT, 2 * normal_default.COUNT, 4 * normal_default.COUNT)
 
 
 def _sampling(emitted):
@@ -28,7 +28,10 @@ def _sampling(emitted):
         raise ValueError(f"Choose an EELS emission count in {EMITTED_COUNTS}")
     return dict(
         method="angular_quadrature",
-        runs=[dict(emitted=size, seed=normal_default.SEED + i) for i, size in enumerate(angular_budgets(emitted))],
+        runs=[
+            dict(emitted=size, seed=normal_default.SEED + i)
+            for i, size in enumerate(angular_budgets(emitted))
+        ],
     )
 
 
@@ -102,6 +105,8 @@ def _join(illumination, selected, ids, stops, z, paths):
 
 
 def continue_trace(out, beam, profile, tracer, projector, *, seed=91903):
+    illumination_lock = illumination_mesh.verify_normal_mesh(beam)
+    projector_mesh.verify_receipt(projector)
     report, rays = trial_trace(beam, profile)
     if (
         not normal_default.matches_b_projector(report, profile)
@@ -141,7 +146,8 @@ def continue_trace(out, beam, profile, tracer, projector, *, seed=91903):
         losses[name] = losses.get(name, 0) + int(np.sum(stops == i))
     entrance = traced[code == -1]
     record = dict(
-        schema="normal-b-eels-column-v1",
+        schema="normal-b-eels-column-v2",
+        illumination_mesh=illumination_lock,
         reference_ev=projector["probe_reference_ev"],
         column_inputs_sha256=_input_digest(profile),
         passed_projector=len(live),
@@ -237,8 +243,8 @@ def load_column(folder):
     validate_active_fem_profile(profile)
     path = folder / "column.npz"
     if (
-        record["schema"] != "normal-b-eels-column-v1"
-        or ("column_inputs_sha256" in record and record["column_inputs_sha256"] != _input_digest(profile))
+        record["schema"] != "normal-b-eels-column-v2"
+        or record.get("column_inputs_sha256") != _input_digest(profile)
         or record["sha256"] != hashlib.sha256(path.read_bytes()).hexdigest()
         or record["source_sha256"] != profile["source_phase_current_sha256"]
         or not 0
@@ -251,6 +257,7 @@ def load_column(folder):
         or record["illumination_seed"] != normal_default.SEED
     ):
         raise ValueError("EELS upstream settings, source or archive changed")
+    _check_mesh(record, profile)
     with np.load(path, allow_pickle=False) as data:
         arrays = dict(data)
     validate(record, arrays)
@@ -290,6 +297,17 @@ def load_column(folder):
     ):
         raise ValueError("EELS launch weights, specimen or relay mismatch")
     return record, arrays
+
+
+def _check_mesh(record, profile):
+    expected = illumination_mesh.verify_inputs(profile)
+    lock = record.get("illumination_mesh", {})
+    if (
+        any(lock.get(k) != v for k, v in expected.items())
+        or lock.get("field_sha256") != record["illumination_sha256"]
+    ):
+        raise ValueError("Incompatible Normal B illumination mesh or field")
+    projector_mesh.verify_receipt(record["projector"])
 
 
 def main():

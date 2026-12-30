@@ -162,8 +162,11 @@ def normal_projection_drives(profile, report, mode, detector, target, ol, energy
 
 def solve_projector(profile, report, mode, detector, *, target=None, objective_um=None,
                     selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False,
+                    experimental_mesh=False,
                     include_profiles=False, baseline=False, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False, prior_chromatic=False):
     """Calibrate at one reference energy and hold every winding fixed during transport."""
+    if pitch_mm != .5 and not (experimental_mesh or compact or nonlinear):
+        raise ValueError("The installed projector mesh is fixed. Use experimental_mesh=True for a resolution study.")
     if sum((baseline, previous, equivalent, original_insert, prior_joint, prior_band, prior_chromatic)) > 1:
         raise ValueError("Select only one historical Normal B calibration")
     ol = objective_current(profile, report)
@@ -312,6 +315,9 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
     if include_profiles and not compact and not nonlinear:
         from temsim.fem.projector_profiles import installed_lens_profiles
         receipt["lens_profiles"] = installed_lens_profiles(profile, field, solution.currents_a)
+    if mount and not experimental_mesh:
+        from . import projector_mesh
+        projector_mesh.verify_receipt(receipt)
     return tracer, receipt
 
 
@@ -356,6 +362,7 @@ def _specimen(profile, directory):
 
 def project_bundle(profile, directory, mode, detector, *, target=None, objective_um=None,
                    selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False,
+                   experimental_mesh=False,
                    baseline=False, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False, prior_chromatic=False):
     """Continue the open-beam diagram. Si scattering is evaluated separately for each dwell."""
     report, ids, end, current, energy = _specimen(profile, directory)
@@ -367,6 +374,7 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
     tracer, receipt = solve_projector(profile, report, mode, detector, target=target,
                                       objective_um=objective_um, selected_area_um=selected_area_um,
                                       step_mm=step_mm, pitch_mm=pitch_mm, nonlinear=nonlinear, compact=compact,
+                                      experimental_mesh=experimental_mesh,
                                       include_profiles=True, baseline=baseline, previous=previous,
                                       equivalent=equivalent, original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band, prior_chromatic=prior_chromatic)
     if directory is not None and "illumination" in report:

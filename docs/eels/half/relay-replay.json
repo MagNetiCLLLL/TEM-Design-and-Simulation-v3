@@ -1,0 +1,43 @@
+{
+  "projector_field": "734359c81ad33df6ecb41218cc9880dba25aefca0f0720c12333832ba964ddac",
+  "illumination": {
+    "mesh_id": "normal-b-illumination-v1",
+    "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999",
+    "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+    "receipt": "independently reconstructed"
+  },
+  "compared_arrays": [
+    "current_uA",
+    "energy_ev",
+    "entrance",
+    "groups",
+    "incident_ev",
+    "ionisation",
+    "kick",
+    "loss_ev",
+    "order",
+    "path_ids",
+    "plasmon",
+    "projector_stop",
+    "projector_stop_z_mm",
+    "source_ids",
+    "specimen_current_uA",
+    "specimen_ids",
+    "specimen_incident_ev",
+    "specimen_loss_ev",
+    "specimen_out_mm",
+    "xy_mm",
+    "z_mm"
+  ],
+  "differing_arrays": [],
+  "identical_retraces": true,
+  "purpose": "Two relay solves, one 400k Normal B launch. Independent field, Si and projection replay checks.",
+  "sample_pA": 774.8663834331854,
+  "alpha95_mrad": 29.506958257002573,
+  "emitted": 400000,
+  "specimen": 306552,
+  "entrance": 306552,
+  "zero_loss_at_entrance": 289728,
+  "incident_sha256": "a02ab3806e9bdab69e81ce2b556111adc1b74f6b09a2d03317b0e4e0d4129d6b",
+  "projector_grid_sha256": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732"
+}

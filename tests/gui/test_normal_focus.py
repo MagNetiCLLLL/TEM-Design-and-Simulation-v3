@@ -87,7 +87,8 @@ class NormalFocusTests(unittest.TestCase):
         for mode in ("nano_probe_large_angle", "micro_probe"):
             ui = self.dialog(mode)
             self.assertEqual(ui.design.findData("normal_focus"), -1)
-            self.assertEqual(ui.design.currentData(), "coupled")
+            self.assertEqual(ui.design.currentData(), "tem_b" if mode == "micro_probe" else "coupled")
+            self.assertNotIn("--relay", ui.arguments())
         currents = self.trial["current_A"] | {"objective_lens/physical-pack-4": 0.}
         for trial in (FileNotFoundError(), self.trial | dict(reference={}), self.trial | dict(current_A=currents),
                       self.trial | dict(normal_geometry="unrecognized")):

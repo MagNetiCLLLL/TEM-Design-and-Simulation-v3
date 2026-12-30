@@ -203,7 +203,8 @@ class ColumnRays(QWidget):
             parts.append(f"Si [110] {column['specimen']['thickness_nm']:.3f} nm")
         if "magnification" in projector:
             parts.append(f"Relay {abs(projector['magnification']):,.6g}×")
-        parts += [f"{tracked} detector paths shown", f"{self.extent:,.2f} mm from tip"]
+        noun = "path" if tracked == 1 else "paths"
+        parts += [f"{tracked} detector {noun} shown", f"{self.extent:,.2f} mm from tip"]
         self.summary.setText("   ·   ".join(parts))
         self.summary.setToolTip("Representative histories only. The spectrum includes every detector hit.")
         z0 = report["column"]["entrance_z_mm"]
@@ -395,7 +396,7 @@ class ColumnSpectrum(QWidget):
         sensor = report["sensor"]
         self.slit = report["slit_ev"]
         self.centre = report["centre_ev"]
-        self.zero_loss_strip = report.get("target_um_ev") == 1600.0
+        self.zero_loss_strip = report.get("target_um_ev", 240.0) >= 1600.0
         text = (
             f"PSF width {sensor['psf_fwhm_px']:.3g} px FWHM"
             f"    ·    Read noise {sensor['read_noise_e']:.4g} e⁻ RMS"
@@ -460,7 +461,7 @@ class ColumnSpectrum(QWidget):
             if band:
                 band = (max(band[0], loss[self.valid].min()), min(band[1], loss[self.valid].max()))
                 select = self.valid & (loss >= band[0]) & (loss <= band[1])
-                show = select.sum() > 1 and bool(counts[select].any())
+                show = bool(select.sum() > 1 and counts[select].any())
                 plot.setVisible(show)
                 if not show:
                     continue

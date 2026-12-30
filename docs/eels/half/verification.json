@@ -1,0 +1,178 @@
+{
+  "open": {
+    "launched": 400000,
+    "detected": 303707,
+    "total_pA": 766.8577822400626,
+    "zero_loss": 289728,
+    "inelastic": 13979,
+    "fwhm_ev": 0.40076465487461266,
+    "uncalibrated": 0,
+    "events": {
+      "detected": 303707,
+      "entrance": 0,
+      "m12_bore": 1,
+      "prism_wall": 0,
+      "slit": 2291,
+      "transfer_bore": 310,
+      "electrode": 0,
+      "off_strip": 243,
+      "field_domain": 0,
+      "turned": 0
+    }
+  },
+  "selected": {
+    "launched": 400000,
+    "detected": 6690,
+    "total_pA": 16.591936249454168,
+    "zero_loss": 0,
+    "inelastic": 6690,
+    "fwhm_ev": null,
+    "uncalibrated": 0,
+    "events": {
+      "detected": 6690,
+      "entrance": 0,
+      "m12_bore": 1,
+      "prism_wall": 0,
+      "slit": 299861,
+      "transfer_bore": 0,
+      "electrode": 0,
+      "off_strip": 0,
+      "field_domain": 0,
+      "turned": 0
+    }
+  },
+  "surviving_pixels_unchanged": true,
+  "selection": {
+    "purity": 1.0,
+    "transmission": 0.8898643256185156,
+    "leakage": 0.0,
+    "target_at_slit": 7518,
+    "target_detected": 6690,
+    "other_detected": 0,
+    "weighted": {
+      "purity": 1.0,
+      "transmission": 0.8831671866284276,
+      "leakage": 0.0
+    }
+  },
+  "specimen_band": {
+    "purity": 0.9862481315396113,
+    "transmission": 0.8654249737670514,
+    "leakage": 0.0003077674482398713,
+    "target_at_slit": 7624,
+    "target_detected": 6598,
+    "other_detected": 92,
+    "weighted": {
+      "purity": 0.979338623788163,
+      "transmission": 0.8635671725642842,
+      "leakage": 0.0004534269114869347
+    }
+  },
+  "loss_definition": "projector reference kinetic energy minus final electron kinetic energy",
+  "centre_ev": 16.7,
+  "width_ev": 3.2,
+  "controls": {
+    "narrow": {
+      "launched": 400000,
+      "detected": 290066,
+      "total_pA": 732.5347875012875,
+      "zero_loss": 289728,
+      "inelastic": 338,
+      "fwhm_ev": 0.2926919356117027,
+      "uncalibrated": 0,
+      "events": {
+        "detected": 290066,
+        "entrance": 0,
+        "m12_bore": 2,
+        "prism_wall": 0,
+        "slit": 11881,
+        "transfer_bore": 3920,
+        "electrode": 0,
+        "off_strip": 683,
+        "field_domain": 0,
+        "turned": 0
+      },
+      "dispersion_um_ev": 1599.5897070278727,
+      "raw_fwhm_ev": 0.25443482450862626,
+      "median_error_ev": 0.003639125792245207,
+      "selection": null,
+      "specimen_band": null
+    },
+    "high": {
+      "launched": 400000,
+      "detected": 289755,
+      "total_pA": 731.7261331399155,
+      "zero_loss": 289728,
+      "inelastic": 27,
+      "fwhm_ev": 0.25255929798306936,
+      "uncalibrated": 0,
+      "events": {
+        "detected": 289755,
+        "entrance": 0,
+        "m12_bore": 3,
+        "prism_wall": 0,
+        "slit": 16737,
+        "transfer_bore": 19,
+        "electrode": 0,
+        "off_strip": 38,
+        "field_domain": 0,
+        "turned": 0
+      },
+      "dispersion_um_ev": 4786.757126980537,
+      "raw_fwhm_ev": 0.18631633919207233,
+      "median_error_ev": 0.005538618984610458,
+      "selection": null,
+      "specimen_band": null
+    },
+    "standard": {
+      "launched": 400000,
+      "detected": 7021,
+      "total_pA": 17.51390821223066,
+      "zero_loss": 0,
+      "inelastic": 7021,
+      "fwhm_ev": null,
+      "uncalibrated": 0,
+      "events": {
+        "detected": 7021,
+        "entrance": 0,
+        "m12_bore": 2,
+        "prism_wall": 0,
+        "slit": 299529,
+        "transfer_bore": 0,
+        "electrode": 0,
+        "off_strip": 0,
+        "field_domain": 0,
+        "turned": 0
+      },
+      "dispersion_um_ev": 479.99217589627295,
+      "raw_fwhm_ev": null,
+      "median_error_ev": 0.0388493439513109,
+      "selection": {
+        "purity": 1.0,
+        "transmission": 0.9338919925512105,
+        "leakage": 0.0,
+        "target_at_slit": 7518,
+        "target_detected": 7021,
+        "other_detected": 0,
+        "weighted": {
+          "purity": 1.0,
+          "transmission": 0.9322425550648507,
+          "leakage": 0.0
+        }
+      },
+      "specimen_band": {
+        "purity": 0.9802022503916821,
+        "transmission": 0.9026757607555089,
+        "leakage": 0.00046499802626737054,
+        "target_at_slit": 7624,
+        "target_detected": 6882,
+        "other_detected": 139,
+        "weighted": {
+          "purity": 0.973749842233751,
+          "transmission": 0.9063514653333434,
+          "leakage": 0.0006080878771018493
+        }
+      }
+    }
+  }
+}

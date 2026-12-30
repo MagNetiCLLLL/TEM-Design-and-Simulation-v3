@@ -123,7 +123,7 @@ def with_transfer(base, ol, drives, pitch=.5, shield=False, *, joint=None):
         bore[use, :13, 0] += (drives[key]/ol)*tube
         bore[use, 13:, 0] += (drives[key]/ol)*tube[:, -1:]
     axis = bore[:,0,:].copy()
-    meta.update(transfer_fem=info, round_transfer_A=drives,
+    meta.update(transfer_fem=deepcopy(info), round_transfer_A=drives,
                 basis_sha256=hashlib.sha256(axis).hexdigest(),
                 radial_basis_sha256=hashlib.sha256(bore).hexdigest(),
                 scope="Fixed OL plus post-field trim and five fixed round FEM transfer excitations. "

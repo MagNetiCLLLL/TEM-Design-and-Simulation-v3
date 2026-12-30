@@ -22,9 +22,9 @@ from temsim.fem.window_study import WindowStudy
 from temsim.paths import bundled_root
 from temsim.physics.fem_column_geometry import foil_intervals
 if __package__:
-    from .population_trace import _column, evaluate_population, prepare_population
+    from .population_trace import GUN_STEP_SCALE, _column, evaluate_population, prepare_population
 else:
-    from population_trace import _column, evaluate_population, prepare_population
+    from population_trace import GUN_STEP_SCALE, _column, evaluate_population, prepare_population
 
 
 def trace(profile, mesh, table, rays, foil, output):
@@ -115,6 +115,10 @@ def run(args, *, flat_output=False):
         return
     # Reject missing settings or an incompatible basis before any expensive gun transport.
     selected = None
+    mesh_lock = None
+    if args.split_return or args.tem_b or args.tecnai:
+        from temsim.fem.illumination_mesh import verify_inputs
+        mesh_lock = verify_inputs(profile, gun_step=GUN_STEP_SCALE)
     if args.split_return:
         dual_drives = normal_default.dual_gap_drives(profile)
     elif args.relay:
@@ -131,6 +135,9 @@ def run(args, *, flat_output=False):
         profile, angular=True, count=args.count, seed=args.seed, gun_cache=args.gun_cache, record_gun=True,
         capture_display=not args.propose_only)
     source = effective_source_mm(rays[0])
+    if mesh_lock and not args.propose_only:
+        from temsim.fem.illumination_mesh import check_transport
+        check_transport(mesh["z"], GUN_STEP_SCALE)
     original_stops = mesh["radius"]
     study = WindowStudy(profile, table)
     nominal = study.currents
@@ -218,6 +225,8 @@ def run(args, *, flat_output=False):
                     focus_calibration=focus, round_only=round_only, field_sha256=str(trial["field_sha"]),
                     effective_source_mm=source, foil_diameter_um=diameter,
                     pencil=model.predict(excitation) if model else None)
+        if mesh_lock is not None:
+            plan["mesh_lock"] = mesh_lock
         if coupled is not None:
             plan["coupled"] = coupled
         if args.tem_b:
@@ -355,6 +364,8 @@ def parse_args(argv=None):
             args.aperture_um = normal_default.APERTURE_UM
     if args.pitch_mm is None:
         args.pitch_mm = normal_default.DUAL_PITCH_MM if args.split_return else 1.
+    if args.split_return and args.pitch_mm != .5:
+        parser.error("Normal B uses the fixed 0.5 mm C1/C2 mesh. Use --split for resolution studies.")
     if (args.split_return or args.split) and not .5 <= args.pitch_mm <= 2.:
         parser.error("Choose a C1/C2 mesh pitch between 0.5 and 2 mm")
     if args.count is None:

@@ -28,6 +28,10 @@ class EELSEmissionTests(TestCase):
         nets = _sampling(200_000)["runs"]
         self.assertEqual([row["emitted"] for row in nets], [131072, 65536, 2048, 1024, 256, 64])
         self.assertEqual([row["seed"] for row in nets], list(range(1249, 1255)))
+        weights, parents = normal_default.launch_records(profile, emitted=400_000)
+        self.assertEqual((len(weights), len(parents)), (400_000, 400_000))
+        self.assertAlmostEqual(weights.sum(), default.sum(), places=10)
+        self.assertEqual([r["emitted"] for r in _sampling(400_000)["runs"]], [2*r["emitted"] for r in nets])
         for n in (0, 100_001, True, 200_000.0):
             with self.assertRaises(ValueError):
                 _sampling(n)
@@ -38,7 +42,7 @@ class EELSEmissionTests(TestCase):
             with (patch("tools.nanoprobe_total_field.illumination.run_dual_gap") as gun,
                   patch.object(normal_default, "verify", side_effect=ValueError("different count")) as verify,
                   patch.object(relay, "assembly") as build):
-                for settings, count in (({}, 100_000), (dict(emitted=200_000), 200_000)):
+                for settings, count in (({}, 100_000), (dict(emitted=200_000), 200_000), (dict(emitted=400_000), 400_000)):
                     with self.assertRaisesRegex(ValueError, "different count"):
                         run_column(out, **settings)
                     self.assertEqual(gun.call_args.kwargs, dict(count=count, seed=normal_default.SEED))

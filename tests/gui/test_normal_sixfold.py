@@ -28,6 +28,11 @@ class NormalSixfoldTests(unittest.TestCase):
     def dialog(self, mode="nano_probe", *, trial=None, missing_sixfold=False):
         def read(path):
             if path == self.halo:
+                # Parallel TEM checks the installed B drive configuration.
+                # A Nanoprobe relay override must never be applied to it.
+                if mode == "micro_probe":
+                    self.assertEqual(path.name, "fem_normal.json")
+                    return load_profile(path)
                 self.assertEqual(mode, "nano_probe")
                 if isinstance(trial, Exception):
                     raise trial
@@ -161,8 +166,14 @@ class NormalSixfoldTests(unittest.TestCase):
             ui = self.dialog(mode)
             self.assertEqual(ui.design.findData("normal_halo"), -1)
             self.assertEqual(ui.design.findData("normal_sixfold"), -1)
-            self.assertEqual(ui.design.currentData(), "coupled")
-            self.assertEqual(ui.count.currentText(), "4096")
+            if mode == "micro_probe":
+                self.assertEqual(ui.design.currentData(), "tem_b")
+                self.assertEqual(ui.count.currentText(), "100000")
+                self.assertEqual(ui.arguments(), ["--mode", mode, "--tem-b", "--count", "100000",
+                                                  "--seed", "1249"])
+            else:
+                self.assertEqual(ui.design.currentData(), "coupled")
+                self.assertEqual(ui.count.currentText(), "4096")
         for trial in (FileNotFoundError(), self.trial | {"reference": {}}, self.trial | {"current_A": {}}):
             ui = self.dialog(trial=trial)
             self.assertEqual(ui.design.findData("normal_halo"), -1)

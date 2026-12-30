@@ -32,7 +32,7 @@ def optical_check(profile, report, record):
     results = []
     for pitch in (.5, .375):
         _, pr = solve_projector(profile, report, cal["mode"], cal["detector"], pitch_mm=pitch,
-                                include_profiles=True, **settings)
+                                include_profiles=True, experimental_mesh=pitch != .5, **settings)
         if pitch == .5 and any(projection[k] != pr[k] for k in
                                 ("calibration", "geometry", "field", "validation", "incident_sha256")):
             raise ValueError("Rebuilt nominal lens model or calibration differs from exposure")

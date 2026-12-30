@@ -4,12 +4,13 @@ import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import numpy as np
 from scipy.sparse import csr_matrix
 from threadpoolctl import threadpool_limits
 
-from temsim.fem import eels_layers
+from temsim.fem import eels_layers, eels_mesh
 from temsim.fem import eels_volume as volume
 from temsim.fem.eels import acquire
 from temsim.fem.eels_joint import paired_drives
@@ -21,7 +22,7 @@ from temsim.fem.eels_transport import layout
 class VolumeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.meta, cls.data = volume.solve(1.0)
+        cls.meta, cls.data = volume.solve(1.0, experimental_mesh=True)
         cls.filter = JointFilter(cls.meta, cls.data, 300000.5510803412)
 
     def test_global_equilibrium_and_coil_reciprocity(self):
@@ -117,10 +118,18 @@ class VolumeTests(unittest.TestCase):
         self.assertGreater(r["slit_gap_um"], 10.0)
 
     def test_frozen_currents_and_blades_after_axial_refinement(self):
-        info, volume_data = volume.solve(2.0)
+        with (
+            patch.object(volume, "Delaunay", side_effect=AssertionError("dynamic triangulation")),
+            patch.object(volume, "_longitudinal", side_effect=AssertionError("dynamic slicing")),
+        ):
+            info, volume_data = volume.solve()
+        self.assertTrue(eels_mesh.is_fixed(info))
         self.assertEqual(info["subdivisions"], 2 * self.meta["subdivisions"])
         # Do not align the second field, move a blade, or calibrate its axis.
-        ref = JointFilter(info, volume_data, self.filter.energy_ev, 1600.0)
+        with patch(
+            "temsim.fem.eels_trace3d.LinearNDInterpolator", side_effect=AssertionError("outer remesh")
+        ):
+            ref = JointFilter(info, volume_data, self.filter.energy_ev, 1600.0)
         coarse = JointFilter(self.meta, self.data, ref.energy_ev, 1600.0, drives=ref.drives.copy())
         states = np.zeros((4, 4))
         energy = ref.energy_ev - np.array([0.0, 0.75, 1.0, 3.0])
@@ -130,6 +139,19 @@ class VolumeTests(unittest.TestCase):
             np.testing.assert_equal(trace[:, 0], np.zeros(4))
             self.assertGreater(trace[1, 4] - trace[0, 4], 1.1)
         self.assertLess(max(abs(p[0][:, 4] - p[1][:, 4])) / ref.geometry.pitch_mm, 0.1)
+        # Both new operating settings use the exact same 31 solved drive bases.
+        zoom = JointFilter(info, volume_data, ref.energy_ev, 4800.0)
+        stats, hit = acquire(zoom, states, ref.energy_ev - np.array([0.0, 0.5, 1.0, 16.7]), guard_gap_mm=0.05)
+        self.assertAlmostEqual(stats["dispersion_um_ev"], 4800.0, delta=20.0)
+        self.assertEqual(stats["detected"], 3)
+        self.assertGreater(hit["pixel"][1] - hit["pixel"][0], 165)
+        self.assertEqual(hit["pixel"][-1], -1)
+        selected = JointFilter(info, volume_data, ref.energy_ev, 480.0)
+        self.assertAlmostEqual(np.diff(selected.slit_positions_um)[0], -2.50, delta=0.02)
+        _, a = acquire(
+            selected, states, ref.energy_ev - np.array([15.1, 16.7, 18.3, 17.9]), centre_ev=16.7, slit_ev=3.2
+        )
+        np.testing.assert_array_equal(a["pixel"] >= 0, [False, True, False, True])
 
     def test_paired_survey_profile_is_frozen_and_bound_to_column(self):
         energy = self.filter.energy_ev

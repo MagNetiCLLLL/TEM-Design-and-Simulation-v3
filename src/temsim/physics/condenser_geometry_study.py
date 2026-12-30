@@ -175,8 +175,8 @@ def mesh_axes(sections, packs, pitch_mm, padding_mm):
     return r, z
 
 
-def solve_pair_maps(axes, section, packs, mu_r, *, excitations=((1., 0.), (0., 1.))):
-    """Solve each drive vector directly, with both pole systems and windings present."""
+def section_permeability(section, packs, mu_r):
+    """The same triangle-centre material rule for preflight and assembly."""
     if len(packs) != 2 or not np.isfinite(mu_r) or mu_r < 1:
         raise ValueError("Expected two winding packs and a positive iron permeability")
     paths = [Path(np.asarray(shape)*.001) for shape in section.values()]
@@ -190,6 +190,12 @@ def solve_pair_maps(axes, section, packs, mu_r, *, excitations=((1., 0.), (0., 1
             raise ValueError("Magnetic material intersects a winding pack")
         return np.where(iron, mu_r, 1.)
 
+    return permeability
+
+
+def solve_pair_maps(axes, section, packs, mu_r, *, excitations=((1., 0.), (0., 1.))):
+    """Solve each drive vector directly, with both pole systems and windings present."""
+    permeability = section_permeability(section, packs, mu_r)
     drives = np.asarray(excitations, dtype=float)
     if drives.ndim != 2 or drives.shape[1] != 2 or not len(drives) or not np.isfinite(drives).all():
         raise ValueError("Each excitation must contain two finite currents")

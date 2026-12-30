@@ -1,0 +1,133 @@
+{
+  "mesh_id": "normal-b-illumination-v1",
+  "refinement_sha256": "f43872dbc3be9d6e8af4b4b37eb674e5395d4a49182aa7b9402280f03e63cd47",
+  "magnetic": {
+    "geometry_sha256": "1364d1743e14a16576c3aab4c595eae1b1e6497d64106eb1cebe5b0244b93158",
+    "source_order": [
+      "probe_hp2_hexapole",
+      "probe_hp1_hexapole",
+      "probe_tl22_lens",
+      "probe_tl21_lens",
+      "adapter_lens",
+      "probe_tl12_lens",
+      "probe_hpol_hexapole_x",
+      "probe_hpol_hexapole_y",
+      "condenser_lens_1/physical-pack-0",
+      "condenser_lens_2/physical-pack-1",
+      "condenser_lens_3/physical-pack-2",
+      "mini_condenser/physical-pack-3",
+      "objective_lens/physical-pack-4",
+      "objective_lens/physical-pack-5",
+      "diffraction_lens/physical-pack-6",
+      "intermediate_lens/physical-pack-7",
+      "projector_lens_1/physical-pack-8",
+      "projector_lens_2/physical-pack-9",
+      "ac/0/x",
+      "ac/0/y",
+      "ac/1/x",
+      "ac/1/y",
+      "probe_hpc_hexapole_x",
+      "probe_hpc_hexapole_y",
+      "entrance0x",
+      "entrance0y",
+      "entrance1x",
+      "entrance1y",
+      "qpolx",
+      "qpoly"
+    ],
+    "mesh_sha256": "e98438e9c265eb6480a5e6a2577c7a4cada94331d123689cc5b70d4d0bb4b152",
+    "nodes": 398354,
+    "elements": 2369149,
+    "order": 2,
+    "material_sha256": "cd10c9c816a7782531b4d75d777bd37aa92973453dcb6d062c23fb88331509cb",
+    "mark_gun_mm": 6.0,
+    "mark_c1_mm": 1.85,
+    "refinement_flags": [
+      40161,
+      2
+    ]
+  },
+  "gun_bore": {
+    "shape": [
+      909,
+      49,
+      40
+    ],
+    "axes_sha256": "ecc5dfca460611d47d419c8dd5f7339c33bf2e3e5c17cbc25d8b0ffce13ca58c"
+  },
+  "column_bore": {
+    "shape": [
+      4609,
+      21,
+      32
+    ],
+    "axes_sha256": "3cb1e3ed439715484bad5d9dacbcdd50e7e76bc07560e157bb849f2ab7827032"
+  },
+  "transport": {
+    "gun_step_scale": 0.5,
+    "column_planes": 28404,
+    "column_sha256": "c1d1d382a796768c882991e1d0e618406805980447da836b2f163c7f8df8fe4f"
+  },
+  "electric": {
+    "shape": [
+      649,
+      3058
+    ],
+    "nodes": 1985768,
+    "elements": 3867149,
+    "axes_sha256": "9ebb68170e0da461f664ed2c3c139b9c55caf768ea8e4c1518289db54a5391bb",
+    "cut_sha256": "e04a32305285f197eae109a8844ca214fb5d24b4d077ef15a5fe4e83bba72616"
+  },
+  "gun_triangles": {
+    "nodes": 1985768,
+    "elements": 3867149,
+    "coordinates_sha256": "c876a5ba354dc6f187db4147811e0893d64d9475fdb92597db2a68ce8459a050",
+    "connectivity_sha256": "044054cb67d22d4d4c75ca6362a6cc1fb30ab8b8596fa027310ed1b66f25fa5c"
+  },
+  "split_return": {
+    "pitch_mm": 0.5,
+    "padding_mm": 170.0,
+    "shape": [
+      211,
+      679
+    ],
+    "nodes": 143269,
+    "elements": 284760,
+    "geometry_sha256": "2c98fde59bae01d451db2da9d186ef160168ef850e4f2ad27c388479ef4c0737",
+    "coordinates_sha256": "cffcd9002e635213e46061861d540d87bdf59a19fc701b84eb063e742c8d3740",
+    "connectivity_sha256": "2c386f584fe63f08ad401ff26c0d098f76ae2fc4bebb68c5119f7fda4559459b"
+  },
+  "native_files": {
+    "mesh": {
+      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/mesh2.vol.gz",
+      "sha256": "e98438e9c265eb6480a5e6a2577c7a4cada94331d123689cc5b70d4d0bb4b152"
+    },
+    "mesh_recipe": {
+      "path": "configs/operating_modes/hard_edge_fem/nanoprobe/mesh2.json",
+      "sha256": "3afbe419f4379cd05fba8dfec83492024fc79bc5a278664e9bab89dbdbb8785b"
+    }
+  },
+  "supports": [
+    "probe_hp2_hexapole",
+    "probe_hp1_hexapole",
+    "probe_tl22_lens",
+    "probe_tl21_lens",
+    "adapter_lens",
+    "probe_tl12_lens",
+    "probe_hpol_hexapole_x",
+    "probe_hpol_hexapole_y",
+    "condenser_lens_1/physical-pack-0",
+    "condenser_lens_3/physical-pack-2",
+    "mini_condenser/physical-pack-3",
+    "objective_lens/physical-pack-4",
+    "objective_lens/physical-pack-5",
+    "diffraction_lens/physical-pack-6",
+    "intermediate_lens/physical-pack-7",
+    "projector_lens_1/physical-pack-8",
+    "projector_lens_2/physical-pack-9",
+    "probe_hpc_hexapole_x",
+    "probe_hpc_hexapole_y",
+    "qpolx",
+    "qpoly"
+  ]
+}

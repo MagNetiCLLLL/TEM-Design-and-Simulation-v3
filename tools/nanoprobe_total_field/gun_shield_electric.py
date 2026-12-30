@@ -142,6 +142,9 @@ def installed_axes_and_request(electric, gun=None, *, opening_edits=None, gun_le
             raise ValueError("Gun exit must follow the first accelerator electrode")
         z = z + shift * np.clip((z - first) / (seed_exit - first), 0., 1.)
     r, z = stack_mesh(request, r, z, electric.extend_axis)
+    from temsim.fem.illumination_mesh import check_axes, fixed_rebuild
+    if fixed_rebuild(electric.BASE_PROFILE):
+        check_axes(r, z)
     return request, r, z, geometry
 
 
@@ -189,7 +192,12 @@ def run(common, electric, c1_aperture_diameter_um=None, *, opening_edits=None):
     materials = material_arguments(request, r, z)
     floats = materials["floating_conductors"]
     print("Solving the installed gun electrodes, dielectric and isolated metal on", (len(r),len(z)), flush=True)
+    from temsim.fem.illumination_mesh import check_electrodes, check_gun_triangles, fixed_rebuild
+    locked = fixed_rebuild(common.BASE_PROFILE)
+    if locked:
+        check_electrodes(fixed, materials)
     fem = AxisymmetricCutField(r,z,fixed,values,geometry=geometry,**materials,
+                               mesh_check=check_gun_triangles if locked else None,
                                tolerance=common.DEFAULTS["electrostatic"]["relative_residual"])
     if fem.vertex_count > maximum:
         raise ValueError("Complete electrode mesh including curved-tip cut vertices exceeds its budget")

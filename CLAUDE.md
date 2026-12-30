@@ -5,6 +5,10 @@
 - Chat with the user in **Chinese**, even when the user writes in English.
 - Write everything that goes into files in **English**: code, code comments, docstrings, commit messages, Markdown, configs and Claude Docs.
 
+## FEM comparisons
+
+Keep the installed column and EELS FEM meshes fixed across runs. Preserve node coordinates, element counts, connectivity, ordering, material partitions and interpolation rules. Check mesh identities before comparing excitation, beam or detector settings. Change discretization only for an explicitly requested mesh study, in separate outputs. A repeatable fixed-mesh solution alone does not establish mesh convergence.
+
 ## Project
 
 `temsim` (package `tem-design-simulation` 3.0.0, GPL-3.0, Python 3.11–3.13) is a PySide6 desktop TEM/STEM design and simulation workbench. It is driven by TOML module definitions in `configs/` and precomputed field data, with an optional CUDA extra.

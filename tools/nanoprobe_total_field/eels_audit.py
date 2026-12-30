@@ -32,7 +32,7 @@ def recount(r, a):
     )
 
 
-def audit(open_folder, selected_folder, output):
+def audit(open_folder, selected_folder, output, controls=()):
     r, a = load_result(open_folder)
     s, b = load_result(selected_folder)
     if r["slit_ev"] is not None or s["slit_ev"] is None:
@@ -63,6 +63,34 @@ def audit(open_folder, selected_folder, output):
         centre_ev=s["centre_ev"],
         width_ev=s["slit_ev"],
     )
+    # Recompute each comparison from all finite-strip endpoints. The two
+    # blade settings above must have the same currents. These further
+    # exposures change drives on the same mesh with identical entrance IDs.
+    for folder in controls:
+        test, rays = load_result(folder)
+        if (
+            test["column"] != r["column"]
+            or test["field"]["digest"] != r["field"]["digest"]
+            or any(
+                not np.array_equal(a[k], rays[k])
+                for k in ("source_ids", "current_uA", "entrance", "energy_ev", "loss_ev")
+            )
+            or any(test["sensor"][k] != r["sensor"][k] for k in ("seed", "psf_fwhm_px", "read_noise_e"))
+        ):
+            raise ValueError("Comparison changed upstream trajectories, FEM field or detector settings")
+        record = recount(test, rays)
+        record.update(
+            dispersion_um_ev=test["dispersion_um_ev"],
+            raw_fwhm_ev=test["sensor"]["raw_fwhm_ev"],
+            median_error_ev=test["measurement"].get("median_abs_energy_error_ev"),
+            selection=test["sensor"]["selection"],
+            specimen_band=test["measurement"].get("specimen_band"),
+        )
+        name = Path(folder).name
+        comparisons = result.setdefault("controls", {})
+        if name in comparisons:
+            raise ValueError("Give comparison folders distinct names")
+        comparisons[name] = record
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     with (output / "spectrum.csv").open("w", newline="", encoding="utf8") as f:
@@ -104,6 +132,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("open_folder", "selected_folder", "output"):
         parser.add_argument(key, type=Path)
+    parser.add_argument(
+        "--controls",
+        nargs="+",
+        type=Path,
+        default=(),
+        help="Additional settings to recount using the same source IDs, field and detector",
+    )
     result = audit(**vars(parser.parse_args()))
     print("Open and selected sensor recounts passed", result["selected"]["detected"])
 

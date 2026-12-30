@@ -1,5 +1,7 @@
 # Si [110] EELS from the emitting tip to the spectrometer
 
+New runs use the [fixed FEM meshes](meshes.md). See the [400,000-launch comparison](half/README.md) for the latest EELS settings.
+
 This is the upstream half of the coupled measurement. The [column worker](../../tools/nanoprobe_total_field/eels_column.py) launches the existing **Normal B Nanoprobe** and follows unique source IDs through the specimen and the physical post-specimen lens train. A dedicated set of DL, IL, P1 and P2 currents images the sample on the spectrometer entrance. The TEM camera and screen are retracted. The ordinary TEM calibration, camera length, mechanical SA location and other calculation methods are unchanged.
 
 ## Reference run

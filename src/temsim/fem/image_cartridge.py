@@ -67,10 +67,10 @@ def aperture(g):
     return replace(g, stops=tuple(sorted((*g.stops,stop))))
 
 
-def geometry(angle, scale, pitch, refined=False, installed=True, *, dense_tail=True):
+def geometry(angle, scale, pitch, refined=False, installed=True, *, dense_tail=True, axes=None):
     return joint.grid(scale,1250. if refined else 800.,angle,True,1. if refined else scale,
                       radial_pitch=.2 if refined else None,dense_fringe=True,auxiliary=True,
-                      cartridge=dict(pitch=pitch,installed=installed,dense_tail=dense_tail))
+                      cartridge=dict(pitch=pitch,installed=installed,dense_tail=dense_tail),axes=axes)
 
 
 def meridian(mesh, names):
@@ -123,10 +123,21 @@ def round_check(angle=.12678343,scale=.65,pitch=PITCH,refined=False):
     return dict(offset_mm=z,coils=v[:,:,2:],main=v[:,:,:2].sum(axis=2),bare=bare.sum(axis=2))
 
 
-def coupled(angle=.12678343, scale=.65, pitch=PITCH, refined=False, *, dense_tail=True):
+def coupled(angle=.12678343, scale=.65, pitch=PITCH, refined=False, *, dense_tail=True, experimental_mesh=False):
     """Resolve both parity sectors. Keep a bore witness inside all local poles."""
     from .image_bore import field_digest
-    mesh = geometry(angle,scale,pitch,refined,dense_tail=dense_tail)
+    from . import projector_mesh
+    axes = None
+    fixed = not experimental_mesh
+    if fixed:
+        if (angle,scale,pitch,refined,dense_tail) != (.12678343,.65,.055,False,True):
+            raise ValueError("The installed cartridge mesh is fixed. Use experimental_mesh=True for a study.")
+        lock = projector_mesh.load()
+        axes = lock["insert_r_mm"], lock["insert_theta_rad"], lock["insert_z_mm"]
+    mesh = geometry(angle,scale,pitch,refined,dense_tail=dense_tail,axes=axes)
+    empty = geometry(angle,scale,pitch,refined,False,dense_tail=dense_tail,axes=axes)
+    if fixed:
+        identity = projector_mesh.verify_insert(lock,mesh,empty)
     witness = dict(radius=RING)
     even,axis,mb = joint.sector_solve(mesh,False,witness=witness)
     odd,_,ma = joint.sector_solve(mesh,True)
@@ -136,7 +147,6 @@ def coupled(angle=.12678343, scale=.65, pitch=PITCH, refined=False, *, dense_tai
     sub = replace(mesh,packs={k:mesh.packs[k] for k in ROUND})
     fields = joint.basis_fields(sub,odd,even[:,:,ids])
     z,v = continuation(mesh,witness["potential"],mb["names"])
-    empty = geometry(angle,scale,pitch,refined,False,dense_tail=dense_tail)
     _,bare = continuation(empty,meridian(empty,MAIN),MAIN)
     start = len(ROUND)
     stop = start+len(MAIN)
@@ -153,6 +163,9 @@ def coupled(angle=.12678343, scale=.65, pitch=PITCH, refined=False, *, dense_tai
                 local_sha256=local_digest(local),hardware=hardware())
     if dense_tail:
         info["dense_tail"] = True
+    if fixed:
+        info["mesh"] = identity
+        projector_mesh.verify_transfer(info,lock["insert"])
     return fields,info,local
 
 

@@ -43,7 +43,11 @@ class SplitCondenser:
         data = study(profile, meshes=())
         sections = data["sections_local_zr_mm"]
         packs = [Pack(**p) for p in data["packs_mm"]]
-        axes = mesh_axes(sections, packs, pitch_mm, 170.)
+        padding_mm = 170.
+        axes = mesh_axes(sections, packs, pitch_mm, padding_mm)
+        if return_plate and pitch_mm == .5:
+            from .illumination_mesh import check_split
+            check_split(data, axes, pitch_mm, padding_mm)
         section = sections["split_return" if return_plate else "split"]
         maps = solve_pair_maps(axes, section, packs, data["relative_permeability"])
         if retain_native:

@@ -40,6 +40,8 @@ def assembly(profile):
 
 def calibrate(system):
     """Recheck the 200-fold crossover relay at the EELS aperture on each fresh field."""
+    from . import projector_mesh
+
     field, geometry, ol, e, insert = system
     length, radius = branch()
     recipe = load_profile(project_root() / "configs/physics/eels_relay.json")
@@ -75,9 +77,12 @@ def calibrate(system):
         cutoff_mrad=sol.cutoff_mrad,
         intermediate=sol.intermediate_planes(),
         field_sha256=field.meta["radial_basis_sha256"],
+        mesh=field.meta["mesh"],
+        transfer_fem=field.meta["transfer_fem"],
         image_corrector=insert,
         stops=geometry.summary()["stops"],
     )
+    projector_mesh.verify_receipt(info)
     return tracer, info
 
 

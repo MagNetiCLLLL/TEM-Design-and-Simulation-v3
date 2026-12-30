@@ -1,6 +1,8 @@
 # Post-column EELS energy selection
 
-Open **Hard-Edge Lens FEM → Si [110] EELS…** for the [200,000-electron gun-to-detector study](fixed/README.md). It includes Si spectra, a separate 0.75 eV doublet test and fixed-current 3D FEM comparisons. Axial refinement is stable. Independent transverse meshes still disagree. The [100,000-electron study](joint/README.md) documents the earlier solver.
+Open **Hard-Edge Lens FEM → Si [110] EELS…** for the [400,000-launch comparison](half/README.md), including full ray diagrams, Si spectra and a separate 0.50 eV doublet test. Both the [column and spectrometer meshes](meshes.md) are fixed in operating mode.
+
+The [200,000-launch study](fixed/README.md) documents the 0.75 eV calibration and fixed-current 3D FEM comparisons. Independent transverse meshes still disagree. The [100,000-launch study](joint/README.md) documents the earlier solver.
 
 **The simulated spectrometer resolves 0, 1 and 2 eV loss at 300 kV under the entrance conditions below.** With a 0.9 eV slit centred on 1 eV, the detector receives 33,144 target electrons and 15 from the other two populations. A repeat with 0.1 eV spacing and the slit retracted produces one peak.
 

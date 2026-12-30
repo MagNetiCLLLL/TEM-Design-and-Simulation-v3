@@ -297,7 +297,7 @@ def _correct(
     verbose=False,
     *,
     bounded=False,
-    blade=False,
+    blade_margin_ev=None,
 ):
     # Gauss-Newton on the full 3-D trajectory response. Smallest scaled
     # current changes retain the selected branch of the multipole transfer.
@@ -308,18 +308,18 @@ def _correct(
         weights = np.r_[weights, np.full(10, 0.6)]
         target = np.r_[target, np.zeros(6)]
         units = np.r_[units, 0.00005, 0.003, 0.00005, 0.003, 0.00003, 0.002]
-    if blade:
+    if blade_margin_ev is not None:
         # The two finite blade faces see different positions even with
         # perfect focus at the slit centre. At the Si plasmon, reserve
-        # 10% of the nominal 3.2 eV window as a geometric rejection margin.
+        # part of the nominal 3.2 eV window as a geometric rejection margin.
         # Adjust only the chief-ray inclination. The physical blades
         # still determine acceptance at each transport step.
-        target = np.r_[target, -slit_gain * 0.32]
+        target = np.r_[target, -slit_gain * blade_margin_ev]
         units = np.r_[units, 0.00015]
 
     def residual(current):
         value = _measures(model, current, nonlinear)
-        if blade:
+        if blade_margin_ev is not None:
             front, back = model.slit_positions(current)
             value = np.r_[value, back - front]
         return (value - target) / units

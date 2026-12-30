@@ -23,10 +23,15 @@ from PySide6.QtWidgets import (
 )
 
 from temsim.branding import application_cache_root
+from temsim.fem.eels_mesh import FIXED_METADATA, fixed_column, is_fixed
 from temsim.gui.eels_column_views import ColumnRays, ColumnSpectrum, SpectrometerField
 from temsim.gui.fem_eels import _text
 from temsim.gui.input_policy import WheelSafeComboBox, WheelSafeDoubleSpinBox
 from temsim.paths import bundled_root
+
+
+# Survey limits approximate the detector half-width in eV. Guard gaps are in µm.
+_ZERO_LOSS_SURVEYS = {1600.0: (9.0, 160), 4800.0: (3.05, 50)}
 
 
 def column_button(parent):
@@ -50,6 +55,13 @@ def _load(folder):
     from temsim.fem.eels_joint import load_result
 
     return load_result(folder)
+
+
+def _mesh_summary(field):
+    keys = ("transverse_nodes", "observation_planes", "subdivisions")
+    if all(field.get(key) is not None for key in keys):
+        return f"{field['transverse_nodes']} × {field['observation_planes']}  ·  {field['subdivisions']}/span"
+    return f"{field['elements']:,} elements"
 
 
 def _energy(label, lo, value):
@@ -150,9 +162,14 @@ class EELSColumnDialog(QDialog):
         title = QLabel("Si [110]   /   EELS")
         title.setStyleSheet("font-size: 19px; font-weight: 600;")
         header.addWidget(title)
-        subtitle = QLabel("    Gun to detector     ·     3D magnetic FEM")
+        subtitle = _text("    Gun to detector     ·     3D magnetic FEM")
         subtitle.setStyleSheet("color: #b1cae6; font-size: 13px;")
         header.addWidget(subtitle, 1)
+        self.mesh = _text()
+        self.mesh.setAccessibleName("3D mesh and axial subdivisions")
+        self.mesh.setAlignment(Qt.AlignCenter)
+        self.mesh.setStyleSheet("color: #b1cae6;")
+        header.addWidget(self.mesh, 1)
 
         def action(text, slot, row=header):
             button = QPushButton(text)
@@ -164,7 +181,7 @@ class EELSColumnDialog(QDialog):
         self.emitted = WheelSafeComboBox()
         self.emitted.setAccessibleName("Gun emission")
         self.emitted.setToolTip("Number of simulated electrons launched for a new column trace.")
-        for count in (100_000, 200_000):
+        for count in (100_000, 200_000, 400_000):
             self.emitted.addItem(f"{count:,} electrons", count)
         self.emitted.currentIndexChanged.connect(self._clear)
         header.addWidget(self.emitted)
@@ -190,33 +207,27 @@ class EELSColumnDialog(QDialog):
         self.width = _energy("Slit width", 0.05, 1.0)
         for widget in (self.slit, QLabel("Centre"), self.centre, QLabel("Width"), self.width):
             inputs.addWidget(widget)
-        self.mesh = WheelSafeComboBox()
-        self.mesh.setAccessibleName("3D mesh axial refinement")
-        self.mesh.addItem("Fine axial", 2)
-        self.mesh.addItem("Coarse axial", 1)
-        self.mesh.setToolTip(
-            "Refine axial layers with a fixed symmetric transverse mesh. A reused solve keeps its own mesh."
-        )
         self.dispersion = WheelSafeComboBox()
         self.dispersion.setAccessibleName("Target detector dispersion")
-        self.dispersion.addItem("240 µm/eV", 240.0)
-        self.dispersion.addItem("65 µm/eV", 65.0)
-        self.dispersion.addItem("480 µm/eV", 480.0)
-        self.dispersion.addItem("1600 µm/eV", 1600.0)
+        for value in (240.0, 65.0, 480.0, *_ZERO_LOSS_SURVEYS):
+            self.dispersion.addItem(f"{value:g} µm/eV", value)
         self.paired_indices = {}
         for value in (480.0, 1600.0):
             self.paired_indices[value] = self.dispersion.count()
             self.dispersion.addItem(f"{value:g} µm/eV · fixed", value)
+        zero_loss_hint = "".join(
+            f"{value:g} µm/eV for zero loss, about ±{limit:g} eV ({gap} µm guard).\n"
+            for value, (limit, gap) in _ZERO_LOSS_SURVEYS.items()
+        )
         self.dispersion.setToolTip(
             "65 µm/eV for a wide spectrum, 240 for the overview.\n"
             "480 µm/eV for the Si low-loss survey (400 µm guard).\n"
-            "1600 µm/eV for zero loss, about ±9 eV (160 µm guard).\n"
-            "Fixed profiles use one set of currents fitted to two specific transverse meshes."
+            f"{zero_loss_hint}"
+            "Fixed profiles use currents fitted on two meshes. All new traces use the same locked mesh."
         )
-        for label, widget in (("3D mesh", self.mesh), ("Target dispersion", self.dispersion)):
-            inputs.addWidget(QLabel(label))
-            inputs.addWidget(widget)
-            widget.currentIndexChanged.connect(self._clear)
+        inputs.addWidget(QLabel("Target dispersion"))
+        inputs.addWidget(self.dispersion)
+        self.dispersion.currentIndexChanged.connect(self._clear)
         self.slit.toggled.connect(self._clear)
         self.centre.valueChanged.connect(self._clear)
         self.width.valueChanged.connect(self._clear)
@@ -280,8 +291,10 @@ class EELSColumnDialog(QDialog):
         ):
             button.setText(f"Change {name}…" if file else f"Reuse {name}…")
             button.setToolTip(str(file) if file else f"Use an explicitly selected {name} in the next run")
+        self.field_button.setToolTip(
+            self.field_button.toolTip() + "\nOnly fields solved on the fixed 3D mesh can be reused."
+        )
         self.reset.setEnabled(bool(self.column or self.field))
-        self.mesh.setEnabled(self.field is None)
         self.emitted.setVisible(self.column is None)
         self.emitted.setEnabled(self.column is None)
         self.run.setText("Trace from entrance" if self.column else "Run from gun")
@@ -294,8 +307,6 @@ class EELSColumnDialog(QDialog):
         args = []
         if self.column is None and self.emitted.currentData() != 100_000:
             args.extend(["--emitted", str(self.emitted.currentData())])
-        if self.field is None and self.mesh.currentData() != 2:
-            args.extend(["--scale", str(self.mesh.currentData())])
         if self.dispersion.currentData() != 240.0:
             args.extend(["--dispersion", str(self.dispersion.currentData())])
         if self._paired():
@@ -310,6 +321,11 @@ class EELSColumnDialog(QDialog):
     def _clear(self):
         self.pages.setCurrentWidget(self.intro)
         self.output = None
+        self.mesh.setText("Fixed mesh  " + _mesh_summary(FIXED_METADATA))
+        self.mesh.setToolTip(
+            "EELS transverse nodes × observation planes and axial subdivisions per span.\n"
+            "New runs also check the installed gun, condenser, projector and image-corrector meshes."
+        )
         self.folder.setEnabled(False)
         self.centre.setEnabled(self.slit.isChecked())
         self.width.setEnabled(self.slit.isChecked())
@@ -324,14 +340,15 @@ class EELSColumnDialog(QDialog):
             )
         )
         guide = ""
-        if self.dispersion.currentData() == 1600.0:
-            guide = "Zero-loss detail spans about ±9 eV. Use 480 µm/eV for the Si 12–22 eV region.\n"
+        if self.dispersion.currentData() in _ZERO_LOSS_SURVEYS:
+            limit, gap = _ZERO_LOSS_SURVEYS[self.dispersion.currentData()]
+            guide = f"Zero-loss detail spans about ±{limit:g} eV. Use 480 µm/eV for the Si 12–22 eV region.\n"
             if not self.slit.isChecked():
-                guide += "A 160 µm guard gap limits the transmitted spectrum.\n"
+                guide += f"Survey mode uses a {gap} µm guard gap.\n"
         elif self.dispersion.currentData() == 480.0 and not self.slit.isChecked():
             guide = "The Si low-loss survey uses a 400 µm guard gap.\n"
         if self._paired():
-            guide += "Experimental fixed currents fitted at section scales 2 and 2.5. Other meshes may miss the strip.\n"
+            guide += "The fixed currents were fitted on two meshes. This trace uses the locked 3D mesh.\n"
         self.intro.setText(
             f"Run a Si [110] exposure or open a completed run.\n\n{guide}"
             "The detector spectrum is measured from active-strip arrivals.\n"
@@ -346,14 +363,20 @@ class EELSColumnDialog(QDialog):
             directory = Path(directory)
             report, arrays = _load(directory)
             slit = report["slit_ev"]
+            field = report["field"]
             if fresh:
+                if not is_fixed(field):
+                    raise ValueError("The returned field does not match the fixed 3D mesh and subdivisions.")
+                if not fixed_column(report["column"]):
+                    raise ValueError(
+                        "The returned column does not match the fixed illumination and projector meshes."
+                    )
                 width = self.width.value() if self.slit.isChecked() else None
                 if (
                     slit != width
                     or (width is not None and report["centre_ev"] != self.centre.value())
                     or report.get("target_um_ev", 240.0) != self.dispersion.currentData()
                     or report.get("paired", False) != self._paired()
-                    or (self.field is None and report["field"].get("scale", 2) != self.mesh.currentData())
                     or (self.column is None and report["column"]["emitted"] != self.emitted.currentData())
                 ):
                     raise ValueError("The result does not match the submitted exposure")
@@ -362,7 +385,6 @@ class EELSColumnDialog(QDialog):
             self.spectrum.display(report, arrays)
             self.field_view.display(report, arrays)
             sensor = report["sensor"]
-            field = report["field"]
             sensor_note = "Slit retracted"
             if report.get("guard_gap_mm") is not None:
                 sensor_note = f"Survey guard {report['slit_gap_um']:.5g} µm"
@@ -388,10 +410,9 @@ class EELSColumnDialog(QDialog):
                     if slit is not None:
                         self.centre.setValue(report["centre_ev"])
                         self.width.setValue(slit)
-                with QSignalBlocker(self.emitted), QSignalBlocker(self.mesh), QSignalBlocker(self.dispersion):
+                with QSignalBlocker(self.emitted), QSignalBlocker(self.dispersion):
                     count_index = self.emitted.findData(report["column"]["emitted"])
                     self.emitted.setCurrentIndex(max(count_index, 0))
-                    self.mesh.setCurrentIndex(int(field.get("scale", 2) == 1))
                     target = report.get("target_um_ev", 240.0)
                     index = (
                         self.paired_indices[target]
@@ -400,6 +421,9 @@ class EELSColumnDialog(QDialog):
                     )
                     self.dispersion.setCurrentIndex(index)
                 self._clear()
+                if not is_fixed(field):
+                    self.mesh.setText("Reference mesh  " + _mesh_summary(field))
+                    self.mesh.setToolTip("Historical result. New traces use the fixed 3D mesh.")
         except (
             OSError,
             ValueError,
@@ -415,6 +439,12 @@ class EELSColumnDialog(QDialog):
         self.status.setStyleSheet("color: #67e8f9;")
         mode = "Completed trace" if fresh else "Opened reference"
         reused = []
+        if fixed_column(report["column"]):
+            reused.append("Fixed column mesh")
+        elif is_fixed(field):
+            reused.append("Historical column")
+        if report.get("standard_focus"):
+            reused.append("Standard blade focus control")
         if report.get("paired"):
             reused.append("Fixed currents · two-mesh fit")
         if fresh and self.column:

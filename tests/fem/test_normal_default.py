@@ -196,12 +196,14 @@ class NormalOperatingPointTests(unittest.TestCase):
               patch.object(illumination, "WindowStudy") as original,
               patch("temsim.fem.split_condenser.SplitCondenser") as split,
               patch.object(illumination, "compose_field", return_value=dict(field_sha="fresh")) as compose):
-            original.return_value.currents = {k: self.profile["current_A"][k] for k in settings}
+            split.return_value.study.currents = {k: self.profile["current_A"][k] for k in settings}
             split.return_value.summary.return_value = dict(return_plate=True)
             illumination.run(args)
-        split.assert_called_once_with(self.profile, table, pitch_mm=.5, return_plate=True, session=None)
+        original.assert_not_called()
+        split.assert_called_once_with(self.profile, table, pitch_mm=.5, return_plate=True, session=None,
+                                      keep_study=True)
         expected = set_lenses(settings | relay, dict(C1=.25, C2=-.75))
-        compose.assert_called_once_with(original.return_value, expected, split.return_value, round_only=False)
+        compose.assert_called_once_with(split.return_value.study, expected, split.return_value, round_only=False)
         plan = load_profile(folder / "nano_probe" / "proposal.json")
         self.assertEqual(plan["geometry"], normal.DUAL_GAP)
         self.assertEqual(plan["current_A"], expected)

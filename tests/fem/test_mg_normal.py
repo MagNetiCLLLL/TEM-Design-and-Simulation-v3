@@ -68,11 +68,12 @@ class MatchedRelayTests(TestCase):
             patch.object(illumination, "restrict_aperture", return_value=100.),
             patch.object(split_condenser, "SplitCondenser") as condenser,
         ):
-            study.return_value.currents = normal.configured_currents(self.profile)
+            condenser.return_value.study.currents = normal.configured_currents(self.profile)
             condenser.return_value.summary.return_value = split
             for law in ("regulated", "young", "quadrature"):
                 args.output = self.root / law
                 illumination.run(args, flat_output=True, mg_feg=law == "regulated", cold_feg=law == "young")
+                study.assert_not_called()
                 plan = load_profile(args.output / "proposal.json")
                 self.assertEqual("relay_id" in plan, law == "regulated")
                 expected = (normal.mg_relay(self.profile)["current_A"] if law == "regulated"

@@ -341,7 +341,11 @@ def _trace_batch(initial, factor, canonical, z, coeff, dr, radii, owners, obs, k
         for j in range(len(z)-1):
             h = z[j+1]-z[j]
             record = oi < len(obs) and j+1 == obs[oi]
-            if j >= retry_at and alive == end-start and j != cs_index and block >= 8:
+            # A short preview packet can also take the field-free drift.
+            # This avoids four complex multipole evaluations per ray even
+            # when there are too few lanes for the other vector kernels.
+            if (j >= retry_at and alive == end-start and j != cs_index
+                    and (block >= 8 or (len(initial) >= 8 and unpowered[j]))):
                 ok = False
                 if (not len(hexes) or
                         (hexes[2*j, 0] == 0. and hexes[2*j+1, 0] == 0. and hexes[2*j+2, 0] == 0.)):

@@ -16,7 +16,6 @@ import numpy as np
 from scipy.constants import c
 from scipy.interpolate import CubicHermiteSpline, CubicSpline
 from scipy.optimize import brentq, least_squares
-from scipy.stats import qmc
 
 from temsim.physics.fei_tip_transport import REST_EV
 
@@ -244,6 +243,8 @@ def _basis_tables(nodes, field, ol_a, phase_pi=1.5):
 
 def _image_seeds(objective, tables):
     """Bracket B=0 for DL at fixed IL, P1 and P2 on the higher imaging branches."""
+    from scipy.stats import qmc
+
     triplets = qmc.Sobol(d=3, seed=145).random_base2(12)
     downstream = tables[3](triplets[:, 2]) @ tables[2](triplets[:, 1]) @ tables[1](triplets[:, 0])
     grid = np.linspace(0., 1., 40)
@@ -260,6 +261,8 @@ def _image_seeds(objective, tables):
 
 
 def _search(nodes, field, geometry, mode, target, ol_a, energy_ev, *, extended=False):
+    from scipy.stats import qmc
+
     drive, objective, tables = _basis_tables(nodes, field, ol_a, phase_pi=2.5 if extended else 1.5)
     diff = mode == "diffraction"
     goal = np.array([0., target]) if diff else np.array([target, 0.])

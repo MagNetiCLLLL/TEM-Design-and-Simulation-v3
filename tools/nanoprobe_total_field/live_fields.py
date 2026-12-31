@@ -47,7 +47,7 @@ class _Field:
         edges = np.flatnonzero(np.diff(changed, prepend=False, append=False))*64
         return [(slice(i, j), (sample[i:j]-ref[i:j]).ravel()) for i, j in edges.reshape(-1, 2)]
 
-    def combine(self, terms):
+    def combine(self, terms, interrupt=None):
         # Restore only touched intervals. Always start at the capture to
         # prevent accumulated roundoff during large or reversing gestures.
         key = tuple((name, scale) for name, scale, _ in terms)
@@ -58,22 +58,35 @@ class _Field:
         for section in self.dirty:
             if (section.start, section.stop) not in pending:
                 self.output[section] = self.reference[section]
-        self.dirty.clear()
+        # On interruption the next command restores every possibly touched
+        # block. Never mark a partial field as a completed superposition.
+        self.dirty = [slice(*bounds) for bounds in pending]
         # Partition only the scratch writes. Reset each overlapping block
         # once, fused with its first addition in winding order.
         stride = self.output[0].size
         edges = sorted({x for section in pending for x in section})
+        written = 0
         for start, end in zip(edges, edges[1:]):
-            end = min(end, len(self.output))
-            reset = True
-            for _, scale, parts in terms:
-                for section, delta in parts:
-                    if section.start <= start < section.stop:
-                        i = (start-section.start)*stride
-                        _add(self.output[start:end].ravel(), self.reference[start:end].ravel(),
-                             delta[i:i+(end-start)*stride], scale, reset)
-                        reset = False
-        self.dirty.extend(slice(*bounds) for bounds in pending)
+            stop = min(end, len(self.output))
+            blocks = [(scale, delta, (start-section.start)*stride)
+                      for _, scale, parts in terms for section, delta in parts
+                      if section.start <= start < section.stop]
+            if not blocks:
+                continue
+            target = self.output[start:stop].ravel()
+            ref = self.reference[start:stop].ravel()
+            # Keep a repeatedly updated overlapping span in cache. Poll once
+            # per 16 MiB of drive data during large simultaneous changes.
+            chunk = (1 << 15) if len(blocks) > 1 else (1 << 21)
+            for lo in range(0, len(target), chunk):
+                hi = min(lo+chunk, len(target))
+                for j, (scale, delta, offset) in enumerate(blocks):
+                    _add(target[lo:hi], ref[lo:hi], delta[offset+lo:offset+hi], scale, j == 0)
+                written += (hi-lo)*len(blocks)
+                if interrupt and written >= 1 << 21:
+                    if interrupt():
+                        raise InterruptedError("Superseded field combination")
+                    written = 0
         self.previous = key
 
 
@@ -91,22 +104,30 @@ class DisplayFields:
         self.model = model
         self.tracer = copy(session.base)
         self.column = session.bundle
-        self.fields = (_Field(self.column.inner), _Field(session.base.coeff), _Field(session.base.hexes))
-        _, self.tracer.coeff, self.tracer.hexes = [f.output for f in self.fields]
+        self.fields = (None, _Field(session.base.coeff), _Field(session.base.hexes))
+        if self.column is not None:
+            self.attach_column(self.column)
+        self.tracer.coeff, self.tracer.hexes = (f.output for f in self.fields[1:])
+        from tools.nanoprobe_total_field.live_projector import DisplayRelay
+        self.relay = DisplayRelay(self.tracer, getattr(session, "original", None), model.reference)
         self.basis = {}
         self.valid = set()
         self.limits = {}
         self.used = 0
         self.last = None
 
+    def attach_column(self, column):
+        self.column = column
+        self.fields = (_Field(column.inner), *self.fields[1:])
+
     def capture(self, name, delta):
-        """Called right after numerical transport of a single signed drive."""
+        """Called after assembling a single signed drive on the fixed grid."""
         if name in self.basis or not delta:
             return
         s = self.session
         incident = name in self.model.lenses or name in self.model.trims
         projected = name in self.model.down
-        arrays = (self.column.inner, s.base.coeff, s.base.hexes)
+        arrays = (self.column.inner if incident else None, s.base.coeff, s.base.hexes)
         changes = tuple(f.difference(a) if enabled else [] for f, a, enabled in
                         zip(self.fields, arrays, (incident, projected, projected)))
         # Hexapole order and orientation tags must never vary with excitation.
@@ -126,7 +147,8 @@ class DisplayFields:
             self.used -= sum(a.nbytes for blocks in maps for _, a in blocks)
             self.last = None
             for field in self.fields:
-                field.previous = None
+                if field is not None:
+                    field.previous = None
 
     def validate(self, name, predicted, actual):
         """After the independent opposite-drive test, assess headroom for wide drags.
@@ -181,17 +203,18 @@ class DisplayFields:
                     part.append((name, factor, blocks))
         return terms
 
-    def _projector(self, terms):
+    def _projector(self, terms, interrupt):
         for field, part in zip(self.fields[1:], terms[1:]):
-            field.combine(part)
+            field.combine(part, interrupt)
 
-    def trace(self, up, down, stop, checking=None):
+    def trace(self, up, down, stop, checking=None, *, interactive=False):
         terms = self.factors(up, down, checking)
         if terms is None:
             return None
         s = self.session
         c = self.column
         task = None
+        interrupt = stop if interactive else None
         survivors = None
         info = {}
         if up == self.model.up:
@@ -204,9 +227,9 @@ class DisplayFields:
             # Only the calling thread enters parallel RK. Overlap the
             # independent serial projector writes on an existing helper.
             if c.pool is not None and (terms[1] or terms[2]):
-                task = c.pool.submit(self._projector, terms)
+                task = c.pool.submit(self._projector, terms, interrupt)
             try:
-                self.fields[0].combine(terms[0])
+                self.fields[0].combine(terms[0], interrupt)
                 if stop and stop():
                     raise InterruptedError
                 end, loss, paths = _batch(c.initial, c.energies, c.mesh["z"], c.aperture2, c.obs,
@@ -243,19 +266,19 @@ class DisplayFields:
                 return dict(upstream=upstream, z_mm=z, xy_mm=xy,
                             hit=hit, source_ids=s.ids, exit_state=end, **info)
         if task is None:
-            self._projector(terms)
+            self._projector(terms, interrupt)
             if stop and stop():
                 raise InterruptedError
         states = end.copy() if survivors is None else end[survivors]
         if survivors is not None:
             energies = energies[survivors]
         states[:, :2] *= 1000.
-        result = self.tracer.trace(states, energies, keep=len(states))
+        paths, hits = self.relay.trace(states, energies, terms, beam is s.original, interrupt)
         if stop and stop():
             raise InterruptedError
         if survivors is None:
-            xy, hit = result.xy_mm, result.hit
+            xy, hit = paths, hits
         else:
-            xy[survivors], hit[survivors] = result.xy_mm, result.hit
-        return dict(upstream=upstream, z_mm=result.z_mm, xy_mm=xy,
+            xy[survivors], hit[survivors] = paths, hits
+        return dict(upstream=upstream, z_mm=self.tracer.z[self.tracer.obs], xy_mm=xy,
                     hit=hit, source_ids=s.ids, exit_state=end, **info)

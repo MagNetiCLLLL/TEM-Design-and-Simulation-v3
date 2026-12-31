@@ -93,7 +93,10 @@ class ProjectorTransportTests(unittest.TestCase):
 
         grouped = run(slice(None))
         self.assertTrue((grouped[2] >= 0).any() and (grouped[2] == -1).any())
-        scalar = [run(slice(i, i+17)) for i in range(0, len(states), 17)]
+        scalar = [run(slice(i, i+7)) for i in range(0, len(states), 7)]
+        preview = [run(slice(i, i+16)) for i in range(0, len(states), 16)]
+        for a, pieces in zip(grouped, zip(*preview), strict=True):
+            self.assertEqual(a.tobytes(), np.concatenate(pieces).tobytes())
         for a, pieces in zip(grouped, zip(*scalar), strict=True):
             self.assertEqual(a.tobytes(), np.concatenate(pieces).tobytes())
         for a, b in zip(grouped[:-1], run(slice(None), False), strict=True):

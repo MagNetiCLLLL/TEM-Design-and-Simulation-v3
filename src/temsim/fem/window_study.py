@@ -79,7 +79,9 @@ class WindowStudy:
     dictionary. Treat its arrays as read-only throughout the study.
     """
 
-    def __init__(self, profile, table):
+    def __init__(self, profile, table, *, session=None):
+        from .illumination_session import winding_basis
+
         if (profile["refinement"]["magnetic"]["material_model"] != "linear"
                 or str(table["field_sha"]) != profile["solution_sha256"]):
             raise ValueError("A window study requires the original linear magnetic field")
@@ -117,7 +119,9 @@ class WindowStudy:
         if len(windows) != len(edge["windows"]) or windows.keys() != edge["contributions"].keys():
             raise ValueError("Inconsistent winding windows and contributions")
         total = np.zeros_like(samples)
-        with np.load(input_file(profile, "winding_basis"), allow_pickle=False) as basis:
+        source = input_file(profile, "winding_basis")
+        names = tuple(row["column"]["key"] for row in edge["contributions"].values() if "column" in row)
+        with winding_basis(session, source, edge["basis_sha256"], names) as basis:
             for key, row in edge["contributions"].items():
                 if "gun" in row:
                     raise ValueError("Cannot re-window a gun response in a column-only study")
@@ -128,8 +132,8 @@ class WindowStudy:
                     raise ValueError(f"Inconsistent reference current for {key}")
                 part = self._register(windows[key], row, current, basis)
                 total[part.section] += part.field
-        if not self._responses or not np.array_equal(total, samples):
-            raise ValueError("The winding basis does not reproduce this column table")
+            if not self._responses or not np.array_equal(total, samples):
+                raise ValueError("The winding basis does not reproduce this column table")
         del total
         unit = _c2_response(profile, path)
         if unit is not None:

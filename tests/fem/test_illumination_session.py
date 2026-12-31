@@ -25,6 +25,46 @@ class IlluminationSessionTests(unittest.TestCase):
     def fields(self, *, mu=2000., section=None, axes=None):
         return session.split_maps(self.folder, axes or self.axes, section or {}, self.packs, mu, self.solve)
 
+    def test_column_session_recovers_input_arrays_and_preserves_order(self):
+        source = self.folder / "compressed.npz"
+        expected = {"a": np.arange(24.).reshape(2, 3, 4), "b": np.array([[1., -0.]])}
+        np.savez_compressed(source, **expected)
+
+        def check(identity="first", folder=self.folder):
+            with session.winding_basis(folder, source, identity, tuple(expected)) as data:
+                for name, arr in expected.items():
+                    self.assertEqual(data[name].shape, arr.shape)
+                    self.assertEqual(data[name].dtype, arr.dtype)
+                    self.assertEqual(data[name].tobytes(), arr.tobytes())
+
+        check(folder=None)
+        self.assertFalse(list(self.folder.glob("windings-*")))
+        check()
+        path, = self.folder.glob("windings-*")
+        with patch.object(session.np, "load", wraps=np.load) as read:
+            check()
+            read.assert_called_once()
+            opened = read.call_args.args[0]
+            self.assertEqual(opened if isinstance(opened, Path) else Path(opened.name), path)
+            self.assertFalse(read.call_args.kwargs["allow_pickle"])
+        with np.load(path, allow_pickle=False) as data:
+            packet = dict(data)
+        packet["b"][0, 1] = 0.  # Even an edited sign bit invalidates the packet.
+        np.savez(path, **packet)
+        check()
+        path.write_bytes(b"PK")
+        check()
+        check(identity="replacement")
+        self.assertEqual(len(list(self.folder.glob("windings-*"))), 2)
+
+    def test_failed_window_validation_does_not_publish_fields(self):
+        source = self.folder / "basis.npz"
+        np.savez_compressed(source, a=np.arange(4.))
+        with self.assertRaisesRegex(ValueError, "window"):
+            with session.winding_basis(self.folder, source, "first", ("a",)):
+                raise ValueError("Invalid window")
+        self.assertFalse(list(self.folder.glob("windings-*")))
+
     def test_maps_hold_only_linear_basis_and_change_with_physical_inputs(self):
         first = self.fields()
         second = self.fields()

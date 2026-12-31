@@ -216,11 +216,17 @@ def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5, *, live_basis=None
         spec["winding_currents_a"] = entry["winding_currents_a"].copy()
         read(spec)
     joint = None
+    preview_packet = bore_path = None
+    if cartridge and pitch_mm == .5:
+        from . import projector_session
+        bore_path = projector_session.preview_bore_file(profile, g, step_mm, spec)
+        if live_basis is not None:
+            preview_packet = projector_session.read_preview_bore(bore_path, profile)
     if shield:
         from .image_bore import basis, SCALE
         if cartridge:
             from . import image_cartridge as mc
-            fields,info,local = mc.basis(phase)
+            fields,info,local = preview_packet[1] if preview_packet is not None else mc.basis(phase)
             joint = fields,info
             spec.update(cartridge_A=entry['cartridge_A'], local_sha256=info['local_sha256'])
         else:
@@ -237,7 +243,12 @@ def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5, *, live_basis=None
         if not auxiliary or entry["mode"] != "imaging":
             raise ValueError("Chromatic trim requires the complete imaging insert")
         spec["post_axis_T"] = list(coefficients)
-    fixed = blank(profile, g, ol, step_mm, pitch_mm, coefficients=coefficients, untrimmed=cartridge)
+    if preview_packet is not None:
+        fixed = preview_packet[0]
+    else:
+        fixed = blank(profile, g, ol, step_mm, pitch_mm, coefficients=coefficients, untrimmed=cartridge)
+        if bore_path is not None and live_basis is None:
+            projector_session.write_preview_bore(bore_path, fixed, info)
     if cartridge:
         if live_basis is not None:
             live_basis.update(fields=fields, local=local, bare=fixed.bz_t_per_a_r[:, :, 0].copy())

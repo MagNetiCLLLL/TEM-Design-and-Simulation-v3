@@ -1,10 +1,13 @@
-"""Session-local axial unit fields for the installed linear B condenser."""
+"""Session-local unit fields and verified winding tables for B illumination."""
 
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from zipfile import BadZipFile
+from zlib import error as ZlibError
 
 import numpy as np
 import scipy
@@ -26,6 +29,50 @@ def _key(axes, section, packs, mu_r):
                 [asdict(p) for p in packs], mu_r, solver_source_identity(),
                 np.__version__, scipy.__version__)
     return sha256(json.dumps(identity, allow_nan=False, sort_keys=True).encode()).hexdigest()
+
+
+def _winding_digest(identity, fields):
+    # Bind the exact decoded data to its verified source and winding names.
+    digest = sha256(identity.encode())
+    for name, field in fields.items():
+        digest.update(json.dumps((name, field.shape, field.dtype.str)).encode())
+        digest.update(np.ascontiguousarray(field).view(np.uint8))
+    return digest.hexdigest()
+
+
+@contextmanager
+def winding_basis(folder, source, identity, names):
+    """Avoid repeatedly inflating the same immutable column data in one GUI session.
+
+    The caller has already checked the source archive checksum and still
+    verifies its window supports and reconstruction of the full bore table.
+    """
+    if folder is None:
+        with np.load(source, allow_pickle=False) as basis:
+            yield basis
+        return
+    path = Path(folder) / ("windings-" + identity + ".npz")
+    try:
+        with path.open("rb") as stream, np.load(stream, allow_pickle=False) as packet:
+            fields = {name: packet[name] for name in names}
+            valid = packet["checksum"].item() == _winding_digest(identity, fields)
+    except (OSError, TypeError, ValueError, KeyError, BadZipFile, EOFError, IndexError, ZlibError):
+        valid = False
+    if valid:
+        yield fields
+        return
+    with np.load(source, allow_pickle=False) as basis:
+        fields = {name: basis[name] for name in names if name in basis}
+    yield fields
+    # Publish only if every winding passed validation. An interrupt should
+    # leave any concurrent reader with a complete file or no file.
+    try:
+        with TemporaryDirectory(dir=path.parent) as temp:
+            staged = Path(temp) / "basis.npz"
+            np.savez(staged, checksum=_winding_digest(identity, fields), **fields)
+            staged.replace(path)
+    except (OSError, ValueError, TypeError):
+        pass
 
 
 def split_maps(folder, axes, section, packs, mu_r, solve):

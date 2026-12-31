@@ -150,13 +150,16 @@ def run(args, *, flat_output=False, cold_feg=False, mg_feg=False, share=None):
         from temsim.fem.illumination_mesh import check_transport
         check_transport(mesh["z"], GUN_STEP_SCALE)
     original_stops = mesh["radius"]
-    study = WindowStudy(profile, table)
-    nominal = study.currents
     split = None
     if args.split or args.split_return:
         from temsim.fem.split_condenser import SplitCondenser
         split = SplitCondenser(profile, table, pitch_mm=args.pitch_mm, return_plate=True,
-                               session=args.gun_cache_dir if args.tem_b or args.split_return else None)
+                               session=args.gun_cache_dir if args.tem_b or args.split_return else None,
+                               keep_study=True)
+        study = split.study
+    else:
+        study = WindowStudy(profile, table)
+    nominal = study.currents
     for mode in args.mode:
         dest = args.output if flat_output else args.output / mode
         if not flat_output:

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
+from copy import copy
 import hashlib
 from io import BytesIO
 import json
@@ -36,7 +37,6 @@ from temsim.fem.live_relay import LiveRelay
 from temsim.fem.ray_paths import load_illumination_paths
 from temsim.fem.resources import _spread, capacity, limit_worker
 from temsim.fem.split_condenser import SplitCondenser
-from temsim.fem.window_study import WindowStudy
 
 # Numba records the importing module in the cached dispatcher. Use the
 # same qualified names in the GUI subprocess and the test runner.
@@ -105,8 +105,8 @@ class LivePaths:
         request = load_profile(input_file(profile, "electrodes"))["request"]
         foil, = (r for r in request["rings"] if r["key"] == "condenser_aperture_2")
         restrict_aperture(mesh, foil, plan["foil_diameter_um"])
-        study = WindowStudy(profile, table)
-        split = SplitCondenser(profile, table, pitch_mm=normal.DUAL_PITCH_MM, session=gun)
+        split = SplitCondenser(profile, table, pitch_mm=normal.DUAL_PITCH_MM, session=gun, keep_study=True)
+        study = split.study
         observations = np.searchsorted(mesh["z"]*1000, self.column_z)
         if not np.array_equal(mesh["z"][observations]*1000, self.column_z):
             raise ValueError("Observation planes changed")
@@ -234,6 +234,41 @@ def _resume(pool, session, busy):
         session.bundle.enable_parallel_updates()
 
 
+class _Headroom:
+    """Recheck after startup using the load *outside* this admitted worker."""
+
+    def __init__(self, admitted):
+        self.admitted = admitted
+        self.process = psutil.Process()
+        self.sample()
+
+    def sample(self):
+        busy = psutil.cpu_percent(interval=None)
+        # psutil reports a process's usage as a sum across logical CPUs,
+        # while the host sample is already divided by that CPU count.
+        try:
+            own = self.process.cpu_percent(interval=None)
+        except (OSError, psutil.Error):
+            return busy
+        return max(0., busy - min(100.*self.admitted, own)/(os.cpu_count() or 1))
+
+
+def _interactive_affinity(pool):
+    """Allow the small workqueue team to migrate inside the original CPU pool.
+
+    The worker mask still limits concurrent RK packets. Pinning a larger
+    sleeping queue to one or two busy logical CPUs can stall dispatch even
+    when the other cores of this GUI job are available.
+    """
+    import numba
+
+    if pool and numba.get_num_threads() < min(4, len(pool)):
+        try:
+            psutil.Process().cpu_affinity(pool[-4:])
+        except (OSError, psutil.Error):
+            pass
+
+
 def _superseded(marker, serial):
     # A partial read or a missing file is harmless. The GUI independently
     # verifies each returned serial, path digest and set of electron IDs.
@@ -241,6 +276,29 @@ def _superseded(marker, serial):
         return int(marker.read_text(encoding="ascii")) > serial
     except (ValueError, OSError):
         return False
+
+
+def _early_projection(session, rows, marker):
+    """Check projector-only drives while the independent column field is assembling."""
+    if rows is None or session._staged is None or session._staged.done():
+        return None
+    # The staging thread still needs the full set of gun IDs. Only this
+    # command thread touches the relay, reference and parallel RK kernels.
+    compact = copy(session)
+    compact.select_display(rows)
+    response = LiveResponse(compact, compact.reference)
+    response.enable_fields()
+    if response.fields is None:
+        return None
+    for name in response.down:
+        if name in response.lenses:
+            continue  # The two halves of the OL must always move together.
+        if session._staged.done() or marker.exists():
+            break
+        response.prepare((name,), marker.exists)
+    if response.checked:
+        print("PROJECTOR_CHECKED", len(response.checked), flush=True)
+    return response
 
 
 def main():
@@ -255,18 +313,27 @@ def main():
     # Capture may overlap an unrelated calculation. If that job leaves
     # before prewarm finishes, reassess headroom within the original cap.
     narrow = len(selected) < min(4, len(pool))
-    if narrow:
-        psutil.cpu_percent(interval=None)
+    headroom = _Headroom(len(selected)) if narrow else None
+    rows = request.get("display_rows")
+    marker = folder / "released"
     with (ThreadPoolExecutor(1) if len(selected) > 1 else nullcontext()) as stage:
         session = LivePaths(*(Path(p) for p in request["paths"]), request["sa"], stage=stage)
-    print("RELAY_READY", flush=True)
+        print("RELAY_READY", flush=True)
+        response = _early_projection(session, rows, marker) if request.get("prime") else None
     try:
         session.prepare_column()
     except (OSError, ValueError, KeyError, ArithmeticError) as exc:
         session.bundle = None
         print(f"Column display unavailable: {exc}", flush=True)
-    if request.get("display_rows") is not None:
-        session.select_display(request["display_rows"])
+    if rows is not None:
+        session.select_display(rows)
+    if response is not None:
+        # Never promote the speculative projection until all column
+        # handoffs have matched the accepted specimen population.
+        if session.bundle is None:
+            response = None
+        else:
+            response.attach_verified_column(session)
     shared = None
     if request.get("mapped"):
         try:
@@ -281,24 +348,24 @@ def main():
         except (psutil.Error, OSError):
             pass
     if narrow:
-        _resume(pool, session, psutil.cpu_percent(interval=None))
+        _resume(pool, session, headroom.sample())
     print("PATHS_READY", int(session.bundle is not None), flush=True)
     session.allow_partial_preview = True
-    response = LiveResponse(session, session.reference) if session.bundle is not None else None
-    if response and request.get("display_rows") is not None:
-        response.enable_fields()
-    marker = folder / "released"
+    if response is None and session.bundle is not None:
+        response = LiveResponse(session, session.reference)
+        if rows is not None:
+            response.enable_fields()
     released = time.monotonic() if narrow else None
     activity = session.fixed[1] / "preview-active"
     for line in sys.stdin:
         cmd = json.loads(line)
         if cmd.get("projection_finished"):
             if narrow:
-                psutil.cpu_percent(interval=None)
+                headroom.sample()
                 released = time.monotonic()
             continue
         if released is not None and time.monotonic()-released >= .35:
-            _resume(pool, session, psutil.cpu_percent(interval=None))
+            _resume(pool, session, headroom.sample())
             released = None
         if cmd.get("recheck_capacity"):
             continue
@@ -307,8 +374,13 @@ def main():
             return _superseded(marker, cmd["serial"])
 
         if "prepare" in cmd:
+            checked_at = time.monotonic()
             complete = response is None or response.prepare(cmd["prepare"], superseded)
-            fitted = list(response.tables) if response else []
+            if narrow and complete and time.monotonic()-checked_at >= .35:
+                _resume(pool, session, headroom.sample())
+                _interactive_affinity(pool)
+                released = None
+            fitted = sorted(response.prepared) if response else []
             print("RESPONSE", int(complete), json.dumps(fitted), flush=True)
             continue
 

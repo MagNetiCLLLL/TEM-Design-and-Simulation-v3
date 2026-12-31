@@ -81,8 +81,9 @@ tab, scan controls and receiver choice remain separate.
 
 ### All winding controls with 100,000 launches
 
-See the [large-change and startup measurements](extreme.md) for the current
-implementation. The [combined-drive measurements](wide.md),
+See the [field preparation, all-drive checks and release intervals](latency.md)
+for the current implementation and Windows benchmark. The
+[earlier large-change measurements](extreme.md), [combined-drive measurements](wide.md),
 [first local interpolation measurements](response.md),
 [earlier numerical checks](all-drives.md) and C2 results below document
 previous implementations.
@@ -95,13 +96,16 @@ panel reports usable ranges for the selected drives only. C1, C2, ADL
 and HPOL Y have priority when present. A new edit interrupts the checks.
 A quiet period of 750 ms lets the worker resume.
 
-**Interpolated paths** estimates the trajectory change for a single drive
-near the captured setting. **Field superposition** combines checked winding
-fields before tracing through the adjusted lenses. This supports larger
-steps and simultaneous changes to both sides of the specimen. OL remains
-a single physical supply. Beyond the field scaling limit, or if checks are
-unavailable, the display falls back to ordinary numerical tracing. Capture
-again after a large adjustment to center the checks on the accepted setting.
+**Field superposition** combines checked winding fields and integrates the
+display trajectories at the requested currents, including small steps.
+The worker builds each response from the capture and a negative increment,
+then checks the opposite increment against independent field assembly and
+transport. It can check projector drives while the column field is being
+assembled. OL remains a single physical supply. **Interpolated paths**
+is a local, single-drive fallback where a field response could not be
+certified. Ordinary numerical tracing handles unsupported settings.
+Capture again after a large adjustment to center the checks on the accepted
+setting.
 
 After verifying the original 64 paths the worker follows the same 16
 electrons as the display for an open beam. A capture with detector misses

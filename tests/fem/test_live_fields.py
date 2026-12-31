@@ -32,6 +32,19 @@ class DisplayTests(unittest.TestCase):
         np.testing.assert_array_equal(field.output, source)
         np.testing.assert_array_equal(field.reference, source)
 
+    def test_interrupted_overlapping_writes_restore_the_entire_region(self):
+        reference = np.zeros((4096, 512))
+        field = _Field(reference)
+        parts = [(slice(0, len(reference)), np.ones(reference.size))]
+        terms = [("C1", .5, parts), ("C2", 3., parts)]
+        with self.assertRaises(InterruptedError):
+            field.combine(terms, lambda: True)
+        self.assertIsNone(field.previous)
+        field.combine([])
+        np.testing.assert_array_equal(field.output, reference)
+        field.combine(terms)
+        np.testing.assert_array_equal(field.output, 3.5)
+
     def make_bank(self):
         up = {v+"/a": 1. for v in LENSES.values()}
         up.update({"objective_lens/b": 1., "probe_hpol_hexapole_y": -.1})
@@ -41,6 +54,26 @@ class DisplayTests(unittest.TestCase):
             base=SimpleNamespace(coeff=np.zeros((7, 2, 4)), hexes=np.zeros((7, 11))))
         model = LiveResponse(s, {})
         return model, DisplayFields(s, model)
+
+    def test_early_checks_keep_reset_packet_exact_after_column_verification(self):
+        model, model_fields = self.make_bank()
+        model.fields = model_fields
+        accepted = SimpleNamespace(reference={}, bundle=model_fields.column)
+        self.assertIsNot(model.reference, accepted.reference)
+        model.attach_verified_column(accepted)
+        self.assertIs(model.lookup(model.up, model.down), accepted.reference)
+        self.assertIs(model_fields.session, accepted)
+        self.assertIs(model.session, accepted)
+
+    def test_early_checks_release_field_bank_on_allocation_failure(self):
+        model, bank = self.make_bank()
+        model.fields = bank
+        model.checked.add("P1")
+        model.fields.attach_column = Mock(side_effect=MemoryError)
+        model.attach_verified_column(SimpleNamespace(reference={}, bundle=None))
+        self.assertIsNone(model.fields)
+        self.assertNotIn("P1", model.checked)
+        self.assertIsNone(model.lookup(*model._setting("P1", -2.1)))
 
     def test_series_objective_requires_matching_both_sides_and_validation(self):
         model, bank = self.make_bank()
@@ -162,6 +195,37 @@ class DisplayTests(unittest.TestCase):
             self.assertFalse(pending["hit"].any())
         self.assertIsNone(bank.trace(*model._setting("C1", .96), None, checking="C1"))
         t.trace.assert_not_called()
+
+    def test_current_interpolation_checked_on_opposite_numerical_paths(self):
+        model, bank = self.make_bank()
+        s = bank.session
+        model.fields = bank
+        truth = dict(upstream=np.zeros((2, 3, 2)), xy_mm=np.zeros((2, 4, 2)),
+                     exit_state=np.zeros((2, 4)), hit=np.ones(2, bool),
+                     z_mm=np.arange(4.), source_ids=np.arange(2))
+        model.reference = truth
+        s.original = (None, None, None)
+        s.trace = Mock(return_value=truth)
+        s.relay = SimpleNamespace(parts=["old"], update=Mock())
+        s.bundle.prepare_field = Mock(side_effect=lambda *_: s.bundle.inner.fill(.25))
+        bank.trace = Mock(return_value=truth)
+        self.assertTrue(model.prepare(["OL"], lambda: False))
+        self.assertFalse(s.relay.parts)
+        self.assertEqual(s.relay.update.call_args.args[0]["OL"], .99)
+        self.assertEqual(s.trace.call_args.args[1]["OL"], 1.01)
+        self.assertEqual(bank.trace.call_args.kwargs["checking"], "OL")
+        self.assertEqual(model.prepared, {"OL"})
+        self.assertEqual(bank.limits["OL"], 100.)
+        self.assertFalse(model.tables)
+        self.assertIs(model.lookup(*model._setting("OL", 1.005)), truth)
+        self.assertTrue(model.field_trace)
+        # Reject a mismatched handoff and never publish a partial fit.
+        bank.trace.return_value = truth | {"exit_state": np.ones((2, 4))}
+        self.assertFalse(model._field_fit("C1", lambda: False))
+        self.assertNotIn("C1", bank.basis)
+        with self.assertRaises(InterruptedError):
+            model._field_fit("C1", lambda: True)
+        self.assertEqual(model.prepared, {"OL"})
 
     def test_selection_preserves_paired_ids_and_planes(self):
         s = object.__new__(LivePaths)

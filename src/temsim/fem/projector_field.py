@@ -13,7 +13,6 @@ from functools import lru_cache
 import hashlib
 import json
 
-from matplotlib.path import Path
 import numpy as np
 from scipy.integrate import trapezoid
 from scipy.interpolate import CubicSpline
@@ -97,6 +96,7 @@ def _round_solution(matrix, rhs, identity):
 @lru_cache(maxsize=2)
 def _solve(recipe_json, pitch_mm, padding_mm, *, fixed=False):
     """Five right-hand sides share one P1 triangular mesh and reluctivity matrix."""
+    from matplotlib.path import Path
     from . import projector_mesh
 
     spec = json.loads(recipe_json)

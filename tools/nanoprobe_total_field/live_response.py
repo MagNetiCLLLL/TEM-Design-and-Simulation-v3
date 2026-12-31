@@ -104,6 +104,66 @@ class LiveResponse:
         except MemoryError:
             self.fields = None
 
+    @property
+    def prepared(self):
+        """Names with a validated field response or an independent path fit."""
+        return self.tables.keys() | (self.fields.valid if self.fields is not None else set())
+
+    def attach_verified_column(self, session):
+        """Adopt the verified reference object so reset packets remain exact."""
+        self.session = self.fields.session = session
+        self.reference = session.reference
+        try:
+            self.fields.attach_column(session.bundle)
+        except MemoryError:
+            self.fields = None
+            self.checked.intersection_update(self.tables)
+
+    def _field_fit(self, name, stop):
+        """Interpolate *fields* for compact live packets, even near the capture.
+
+        At fixed geometry the magnetic response is linear. Form its slope
+        from the negative endpoint and the capture. Check the opposite
+        endpoint against an independently assembled field and a numerical
+        trace of every displayed electron. A nonlinear trajectory polynomial
+        is unnecessary when we integrate each requested current directly.
+        """
+        centre = self.values[name]
+        radius = max(abs(centre)*.01, .001)
+        if name == "OL":
+            radius = min(radius, abs(centre)*.25)
+        s, fields = self.session, self.fields
+        fields.discard(name)
+        if not radius or not np.isfinite(centre):
+            return False
+        up, down = self._setting(name, centre-radius)
+        try:
+            # The negative endpoint is a field sample only. No transport is
+            # needed there, even if this drive would intercept the beam.
+            if up != self.up:
+                s.last = self.up, s.original
+                s.bundle.prepare_field(up, stop)
+            if down != self.down:
+                s.relay.parts.clear()
+                s.relay.update(down, stop)
+            if stop():
+                raise InterruptedError
+            fields.capture(name, (centre-radius)-centre)
+            if name not in fields.basis:
+                return False
+            args = self._setting(name, centre+radius)
+            truth = s.trace(*args, superseded=stop)
+            if not self._eligible(truth):
+                return False
+            other = fields.trace(*args, stop, checking=name)
+            if other is None or not self._eligible(other) or not _matches(other, truth):
+                return False
+            fields.validate(name, other, truth)
+            return True
+        finally:
+            if name not in fields.valid:
+                fields.discard(name)
+
     def _fit(self, name, stop):
         base = self.reference
         centre = self.values[name]
@@ -183,6 +243,13 @@ class LiveResponse:
             try:
                 if not self._eligible(self.reference):
                     return True
+                if self.fields is not None:
+                    try:
+                        if self._field_fit(name, stop):
+                            self.checked.add(name)
+                            continue
+                    except (ValueError, ArithmeticError):
+                        pass  # Try shrinking the range with direct trajectory samples.
                 table = self._fit(name, stop)
                 if table is not None:
                     size = sum(a.nbytes for pair in table[1:] if pair for a in pair)
@@ -210,7 +277,7 @@ class LiveResponse:
             if result is not None:
                 return result
             try:
-                packet = self.fields.trace(up, down, superseded)
+                packet = self.fields.trace(up, down, superseded, interactive=True)
                 self.field_trace = packet is not None
                 return packet
             except (ValueError, ArithmeticError, MemoryError):

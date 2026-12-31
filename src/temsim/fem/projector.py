@@ -335,7 +335,8 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
     subdivision = 2 if mode == "imaging" or settings and (
         entry.get("diffraction_zoom") or entry.get("fixed_image_insert")) else 1
     tracer = ProjectorTransport(field, geometry, solution.currents_a,
-                                subdivide=subdivision, corrector=corrector)
+                                subdivide=subdivision, corrector=corrector,
+                                verification_fields=live_basis.get("fields") if live_basis else None)
     if retain_linear_basis and settings and not nonlinear and corrector is None:
         tracer.linear_basis = field, subdivision
         if live_basis:

@@ -80,3 +80,79 @@ class RoundSessionTests(unittest.TestCase):
             actual, residuals = self.run_unit()
             self.assertTrue(np.all(residuals < 1.e-7))
             np.testing.assert_allclose(self.matrix @ actual, self.rhs)
+
+    def test_preview_handoff_scoped_to_geometry_design_and_profile(self):
+        from types import SimpleNamespace
+        from temsim.fem.profiles import default_fem_profile, load_profile
+
+        profile = load_profile(default_fem_profile())
+        geometry = SimpleNamespace(sample_z_mm=1599.2, detector_z_mm=3314.15)
+        spec = dict(hex_sha256="hex", round_sha256="round", rotation_rad={"HP2": .12678343})
+
+        def key(step=.05):
+            return session.preview_bore_file(profile, geometry, step, spec)
+
+        self.assertIsNone(key())
+        with session.local_basis(self.folder):
+            current = key()
+            self.assertIsNotNone(current)
+            self.assertNotEqual(current, key(.025))
+            geometry.detector_z_mm += 1.
+            self.assertNotEqual(current, key())
+            geometry.detector_z_mm -= 1.
+            spec["hex_sha256"] = "changed"
+            self.assertNotEqual(current, key())
+            spec["hex_sha256"] = "hex"
+            with patch.object(projector_mesh, "ROUND_PARTITION_SHA256", "different"):
+                self.assertNotEqual(current, key())
+            profile["solution_sha256"] = "other"
+            self.assertIsNone(key())
+
+    def test_preview_requires_matching_round_bore_insert_and_all_residuals(self):
+        from hashlib import sha256
+        from temsim.fem.profiles import default_fem_profile, load_profile
+
+        profile = load_profile(default_fem_profile())
+        lock = projector_mesh.load()
+        geometry = field._extract(profile)
+        mesh = projector_mesh._identity(lock["round"])
+        mesh["relative_residuals"] = [1.e-12]*5
+        bore = np.arange(60.).reshape(4, 3, 5)
+        axis = bore[:, 0].copy()
+        meta = dict(mesh=mesh, solution_sha256=profile["solution_sha256"],
+                    section_sha256=mesh["section_sha256"], basis_sha256=sha256(axis).hexdigest(),
+                    radial_basis_sha256=sha256(bore).hexdigest())
+        blank = field.ProjectorField(np.arange(4.), tuple(field.LENSES), axis, geometry[1],
+                                     meta, np.arange(3.), bore)
+        info = dict(local_sha256="local", bore_sha256="joint")
+        path = self.folder / "round-bore-preview.npz"
+        self.enterContext(session.local_basis(self.folder))
+        self.enterContext(patch.object(field, "_extract", return_value=geometry))
+        self.enterContext(patch("temsim.fem.profiles.input_file"))
+        joint = self.enterContext(patch.object(session, "read_basis", return_value=({}, info, {})))
+
+        def read():
+            return session.read_preview_bore(path, profile)
+
+        self.assertIsNone(read())
+        session.write_preview_bore(path, blank, info)
+        actual, insert = read()
+        np.testing.assert_array_equal(actual.bz_t_per_a_r.view(np.uint64), bore.view(np.uint64))
+        np.testing.assert_array_equal(actual.bz_t_per_a, axis)
+        self.assertEqual(insert[1], info)
+        other = path.with_name("other.npz")
+        other.write_bytes(path.read_bytes())
+        self.assertIsNone(session.read_preview_bore(other, profile))
+        joint.return_value = ({}, dict(info, local_sha256="stale"), {})
+        self.assertIsNone(read())
+        joint.return_value = ({}, info, {})
+        self.assertIsNotNone(read())
+        mesh["relative_residuals"][-1] = 1.e-7
+        session.write_preview_bore(path, blank, info)
+        self.assertIsNone(read())
+        mesh["relative_residuals"][-1] = 1.e-12
+        bore[-1, -1, -1] += 1.
+        session.write_preview_bore(path, blank, info)
+        self.assertIsNone(read())
+        path.write_bytes(path.read_bytes()[:80])
+        self.assertIsNone(read())

@@ -36,10 +36,16 @@ def dual_gap_currents():
 class SplitCondenser:
     """Keep both gaps in each 1 A solve so mutual magnetic coupling survives."""
 
-    def __init__(self, profile, table, *, pitch_mm=1., return_plate=True, retain_native=False, session=None):
+    def __init__(self, profile, table, *, pitch_mm=1., return_plate=True, retain_native=False,
+                 session=None, keep_study=False):
         if not isinstance(return_plate, bool) or not .5 <= _number(pitch_mm) <= 2.:
             raise ValueError("Choose a boolean return flag and a mesh pitch between 0.5 and 2 mm")
-        verified = WindowStudy(profile, table)
+        verified = WindowStudy(profile, table, session=session)
+        # A live column also needs the verified winding windows for downstream
+        # edits. Share this very instance rather than decompressing the entire
+        # basis twice. Ordinary solves can still release it after assembly.
+        if keep_study:
+            self.study = verified
         data = study(profile, meshes=())
         sections = data["sections_local_zr_mm"]
         packs = [Pack(**p) for p in data["packs_mm"]]

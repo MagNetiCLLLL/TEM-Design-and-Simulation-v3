@@ -74,6 +74,97 @@ def write_round(path, solution):
         pass  # A session write must never invalidate a verified field.
 
 
+def preview_bore_file(profile, geometry, step, spec):
+    """Bind a private pre-trim bore to all inputs of the installed cartridge.
+
+    Only the preview reads this handoff. The population solver still validates
+    the mesh partitions and the five sparse residuals on every fresh assembly.
+    """
+    from . import projector_mesh
+    from .profiles import default_fem_profile, load_profile
+
+    if not active() or profile != load_profile(default_fem_profile()):
+        return None
+    key = ("untrimmed-v1", projector_mesh.MESH_SHA256, projector_mesh.ROUND_PARTITION_SHA256,
+           profile, geometry.sample_z_mm, geometry.detector_z_mm, step, spec["hex_sha256"],
+           spec["round_sha256"], spec["rotation_rad"]["HP2"])
+    return session_file(key, kind="round-bore")
+
+
+def _header_digest(header, *arrays):
+    h = sha256(header.encode())
+    for a in arrays:
+        h.update(str((a.shape, a.dtype)).encode())
+        h.update(np.ascontiguousarray(a))
+    return h.hexdigest()
+
+
+def write_preview_bore(path, field, info):
+    """Publish unit fields before OL and corrector excitation. Never store particles."""
+    if path is None:
+        return
+    try:
+        header = json.dumps(dict(key=path.stem, meta=field.meta, joint=info["bore_sha256"],
+                                 local=info["local_sha256"]), allow_nan=False)
+        digest = _header_digest(header, field.z_mm, field.radii_mm, field.currents_a)
+        with TemporaryDirectory(dir=path.parent) as folder:
+            staged = Path(folder) / "bore.npz"
+            np.savez(staged, header=header, digest=digest, z=field.z_mm, r=field.radii_mm,
+                     currents=field.currents_a, bore=field.bz_t_per_a_r)
+            staged.replace(path)
+    except (OSError, KeyError, TypeError, ValueError):
+        pass
+
+
+def read_preview_bore(path, profile):
+    """Revalidate active inputs and both field digests before the display worker uses them."""
+    if path is None or not path.is_file():
+        return None
+    from . import projector_mesh
+    from .profiles import input_file
+    from .projector_field import _extract, LENSES, ProjectorField
+
+    # Re-evaluate the mechanical manifest, magnetic recipe and input checksums.
+    # Only a solve of this exact installed section can have published the packet.
+    lock = projector_mesh.load()
+    _, expected, _, _, section = _extract(profile)
+    input_file(profile, "column_table")
+    if sha256(section.encode()).hexdigest() != lock["round"]["section_sha256"]:
+        return None
+    try:
+        with path.open('rb') as source, np.load(source, allow_pickle=False) as packet:
+            header = packet["header"].item()
+            z, r, currents = (packet[k] for k in ("z", "r", "currents"))
+            if packet["digest"].item() != _header_digest(header, z, r, currents):
+                return None
+            record = json.loads(header)
+            meta = record["meta"]
+            mesh = meta["mesh"]
+            projector_mesh._check(mesh, projector_mesh._identity(lock["round"]), "preview bore")
+            residuals = np.asarray(mesh["relative_residuals"])
+            if (record["key"] != path.stem or meta["solution_sha256"] != profile["solution_sha256"]
+                    or meta["section_sha256"] != lock["round"]["section_sha256"]
+                    or not np.array_equal(currents, expected) or residuals.shape != expected.shape
+                    or not np.all((residuals >= 0.) & (residuals < 1.e-7))):
+                return None
+            bore = packet["bore"]
+        if (bore.dtype != np.float64 or bore.shape != (len(z), len(r), len(LENSES))
+                or not bore.flags.c_contiguous or sha256(bore).hexdigest() != meta["radial_basis_sha256"]):
+            return None
+        axis = bore[:, 0].copy()
+        if sha256(axis).hexdigest() != meta["basis_sha256"]:
+            return None
+        joint = read_basis(session_file(projector_mesh._identity(lock["insert"])), lock)
+        if joint is None or (joint[1]["bore_sha256"], joint[1]["local_sha256"]) != (
+                record["joint"], record["local"]):
+            return None
+        print("Reusing verified untrimmed projection bore for preview", flush=True)
+        return ProjectorField(z, tuple(LENSES), axis, currents, meta, r, bore), joint
+    except (KeyError, TypeError, ValueError, OSError, BadZipFile, EOFError, IndexError, ZlibError,
+            AttributeError, BufferError):
+        return None
+
+
 def read_basis(path, lock):
     if path is None:
         return None

@@ -173,7 +173,8 @@ class PathPreview(QObject):
                      source_ids=paths.source_ids, hit=paths.groups == 4)
             self.priming = True
         setup = dict(paths=[str(page.total_field_manifest), str(page.trial_directory), str(output),
-                            gun.path(), bar._basis_session.path()], sa=bar.sa.currentData())
+                            gun.path(), bar._basis_session.path()], sa=bar.sa.currentData(),
+                     prime=initial is not None)
         # Keep the full reference for adoption and verification. Only the
         # same sixteen rays that would be drawn are needed on every edit.
         count = len(self.projection.source_ids)

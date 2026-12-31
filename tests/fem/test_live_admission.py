@@ -25,6 +25,25 @@ class LiveAdmissionTests(unittest.TestCase):
         backend.get_num_threads.return_value = 4
         self.enterContext(patch.dict(sys.modules, {"numba": backend}))
 
+    def test_headroom_excludes_only_admitted_workers(self):
+        self.busy.return_value = 90.
+        self.proc.cpu_percent.return_value = 160.
+        monitor = live_paths._Headroom(2)
+        self.assertEqual(monitor.sample(), 50.)
+        self.proc.cpu_percent.return_value = 360.
+        self.assertEqual(monitor.sample(), 40.)
+        self.busy.return_value = 15.
+        self.assertEqual(monitor.sample(), 0.)
+
+    def test_interactive_migration_respects_pool_and_active_thread_count(self):
+        backend = sys.modules["numba"]
+        backend.get_num_threads.return_value = 2
+        live_paths._interactive_affinity([1, 3])
+        self.proc.cpu_affinity.assert_not_called()
+        live_paths._interactive_affinity([1, 3, 5, 7, 9])
+        self.proc.cpu_affinity.assert_called_once_with([3, 5, 7, 9])
+        backend.set_num_threads.assert_not_called()
+
     def test_wait_rechecks_cpu_and_memory_before_admission(self):
         self.clock.monotonic.side_effect = (0., 1., 3.)
         self.busy.side_effect = [98., 20., 20.]

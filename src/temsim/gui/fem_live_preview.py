@@ -9,9 +9,10 @@ import sys
 from zipfile import BadZipFile
 
 import numpy as np
-from PySide6.QtCore import QObject, QProcess, QTemporaryDir, QTimer, Signal
+from PySide6.QtCore import QObject, QProcess, QTemporaryDir, Signal
 
 from temsim.fem.illumination import LENSES, set_lenses
+from temsim.fem.live_buffer import LiveBuffer
 from temsim.fem.normal_default import PROBE_TRIMS
 from temsim.fem.ray_paths import FEMRayPaths
 from temsim.paths import bundled_root
@@ -23,6 +24,10 @@ def unpack(payload, digest, incident, projection):
         raise ValueError("Corrupt display packet")
     with np.load(BytesIO(payload), allow_pickle=False) as file:
         up, ids, z, xy, hit = (file[k] for k in ("upstream", "source_ids", "z_mm", "xy_mm", "hit"))
+    return _checked(incident, projection, up, ids, z, xy, hit)
+
+
+def _checked(incident, projection, up, ids, z, xy, hit):
     chosen = incident.groups == 3
     if (not np.array_equal(ids, incident.source_ids[chosen]) or not len(ids)
             or not np.array_equal(z, projection.z_mm) or hit.dtype.kind != "b" or hit.shape != ids.shape
@@ -45,17 +50,18 @@ class PathPreview(QObject):
         super().__init__(parent)
         self.worker = None
         self.serial = 0
-        self.throttle = QTimer(self, singleShot=True, interval=0)
-        self.throttle.timeout.connect(self._send)
+        self.buffer = None
         self.close()
 
     def close(self):
-        self.throttle.stop()
         worker, self.worker = self.worker, None
         if worker is not None:
             worker.kill()
             worker.waitForFinished(1000)
             worker.deleteLater()
+        if self.buffer is not None:
+            self.buffer.close()
+            self.buffer = None
         self.folder = self.incident = self.projection = self.data = self.request = None
         self.busy = self.active = self.priming = False
         self.values = {}
@@ -107,6 +113,13 @@ class PathPreview(QObject):
             self.priming = True
         setup = dict(paths=[str(page.total_field_manifest), str(page.trial_directory), str(output),
                             gun.path(), bar._basis_session.path()], sa=bar.sa.currentData())
+        if self.incident.xy_mm.dtype == np.float32 and self.projection.xy_mm.dtype == np.float64:
+            try:
+                self.buffer = LiveBuffer(Path(self.folder.path()), len(self.projection.source_ids),
+                                         len(self.incident.z_mm), len(self.projection.z_mm), create=True)
+                setup["mapped"] = True
+            except (OSError, ValueError):
+                pass  # The checked NPZ exchange also supports other display layouts.
         self.worker = proc = QProcess(self)
         proc.setProcessChannelMode(QProcess.MergedChannels)
         proc.readyReadStandardOutput.connect(lambda: self._receive(proc))
@@ -126,8 +139,9 @@ class PathPreview(QObject):
         self.values[key] = value
         self.serial += 1
         self.request = self.serial
-        if not self.throttle.isActive():
-            self.throttle.start()
+        # Dispatch the first edit before the GUI starts its population worker.
+        # While busy only the latest command remains queued.
+        self._send()
 
     def _send(self):
         if not self.active or self.busy or self.request is None:
@@ -163,8 +177,11 @@ class PathPreview(QObject):
                     self.unavailable.emit("Waiting for new matched rays from the full calculation.")
                 if fields[0] == "PATHS":
                     try:
-                        raw = (Path(self.folder.path()) / "rays.npz").read_bytes()
-                        up, down = unpack(raw, fields[2], self.incident, self.projection)
+                        if self.buffer is not None and fields[3:4] == ["mapped"]:
+                            up, down = _checked(self.incident, self.projection, *self.buffer.read(fields[2]))
+                        else:
+                            raw = (Path(self.folder.path()) / "rays.npz").read_bytes()
+                            up, down = unpack(raw, fields[2], self.incident, self.projection)
                         metadata = dict(geometry=self.data["geometry"], field=self.data["field"],
                                         calibration={k: v for k, v in self.data["calibration"].items()
                                                      if k in ("image_corrector", "physical_objective")},
@@ -173,9 +190,11 @@ class PathPreview(QObject):
                         if serial == self.serial:
                             self.ready.emit(packet)
                         elif self.request is not None:
-                            # Do not starve the plot under a continuous drag.
-                            # Never report this as the latest requested result.
+                            # The packet is immutable. Start the latest trace
+                            # before Qt paints the intermediate frame.
+                            self._send()
                             self.tracking.emit(packet, values)
+                            continue
                     except (OSError, IndexError, KeyError, ValueError, EOFError, BadZipFile):
                         self.unavailable.emit("Invalid preview. Waiting for the full worker.")
                 self._send()

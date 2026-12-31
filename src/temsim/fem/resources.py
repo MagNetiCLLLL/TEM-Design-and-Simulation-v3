@@ -16,7 +16,51 @@ def capacity(total_cpus, busy_percent, total_bytes, available_bytes, requested):
     return cores, memory
 
 
-def limit_worker(*, wait_for_capacity=False):
+def _physical_cores(available):
+    """Group allowed logical CPUs by core. Unknown topologies keep OS order."""
+    try:
+        if sys.platform == "win32":
+            import ctypes as ct
+
+            # SYSTEM_LOGICAL_PROCESSOR_INFORMATION ends with a 16-byte union.
+            class Info(ct.Structure):
+                _fields_ = [("mask", ct.c_size_t), ("relationship", ct.c_int),
+                            ("data", ct.c_uint64 * 2)]
+
+            query = ct.windll.kernel32.GetLogicalProcessorInformation
+            size = ct.c_ulong()
+            query(None, ct.byref(size))
+            if not size.value or size.value % ct.sizeof(Info):
+                return []
+            rows = (Info * (size.value // ct.sizeof(Info)))()
+            if not query(rows, ct.byref(size)):
+                return []
+            return [[i for i in available if row.mask & (1 << i)]
+                    for row in rows if row.relationship == 0]
+        if sys.platform.startswith("linux"):
+            from pathlib import Path
+
+            groups = {}
+            for i in available:
+                topology = Path(f"/sys/devices/system/cpu/cpu{i}/topology")
+                key = (topology / "thread_siblings_list").read_text(encoding="ascii")
+                groups.setdefault(key, []).append(i)
+            return list(groups.values())
+    except (OSError, AttributeError, ValueError):
+        pass
+    return []
+
+
+def _spread(available):
+    """Use one hardware thread from each physical core before SMT siblings."""
+    groups = [g for g in _physical_cores(available) if g]
+    if not groups or sorted(i for group in groups for i in group) != available:
+        return available
+    return [group[lane] for lane in range(max(map(len, groups)))
+            for group in groups if lane < len(group)]
+
+
+def limit_worker(*, wait_for_capacity=False, preview=False):
     """Apply the same CPU subset to concurrent FEM workers and respect lower user limits."""
     proc = psutil.Process()
     available = sorted(proc.cpu_affinity())
@@ -40,7 +84,13 @@ def limit_worker(*, wait_for_capacity=False):
                 raise
             print(f"Waiting for available FEM capacity ({remaining:.0f} s remaining)", flush=True)
             time.sleep(min(2., remaining))
-    selected = available[:cores]
+    if wait_for_capacity:
+        # Share one bounded set across GUI workers. A short preview starts at
+        # the opposite end so two narrow teams need not contend for CPU 0.
+        pool = _spread(available)[:min(requested, max(1, (os.cpu_count() or len(available)) // 2))]
+        selected = pool[-cores:] if preview else pool[:cores]
+    else:
+        selected = available[:cores]
     proc.cpu_affinity(selected)
     for key in ("OMP_NUM_THREADS", "OMP_THREAD_LIMIT"):
         os.environ[key] = str(cores)

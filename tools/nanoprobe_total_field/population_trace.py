@@ -103,7 +103,12 @@ def prepare_population(profile, *, angular=False, seed=17, count=100000, gun_cac
 
 def _column(mesh, table, exits, observations, *, chunk=4096, specimen=None):
     """Prepare the full RK grid once, then retain only common beam observation planes."""
-    initial, energies, field, scales, ep, r2, factor, polar = column_inputs(mesh, table, exits)
+    # Ten RK output rings cover the usual beam envelope and all four
+    # cubic neighbours through eight radial cells. Keep the original full radii,
+    # material partitions and native stencils. Expand on any domain loss.
+    installed = bool(mesh.get("batch_fixed_b"))
+    initial, energies, field, scales, ep, r2, factor, polar = column_inputs(
+        mesh, table, exits, output_rings=10 if installed else None)
     inner = inner_coefficients(field) if polar else np.empty((0, 21, 3))
     end = np.empty_like(initial)
     loss = np.empty(len(initial), dtype=np.int64)
@@ -113,7 +118,6 @@ def _column(mesh, table, exits, observations, *, chunk=4096, specimen=None):
     propagate = _trace_column
     from temsim.physics.mg_emission import METHOD as regulated
     matched = (mesh.get("capture_normal_entrance") and mesh.get("population", {}).get("method") == regulated)
-    installed = bool(mesh.get("batch_fixed_b"))
     if mesh.get("capture_large_angle_entrance") or matched or installed:
         from functools import partial
         from temsim.physics.fem_inner_batch import trace_batch
@@ -123,6 +127,14 @@ def _column(mesh, table, exits, observations, *, chunk=4096, specimen=None):
         final, losses, history = propagate(
             initial[block], energies[block], mesh["z"], mesh["radius"], observations,
             field, scales, ep, r2, factor, polar, None, inner)
+        if installed and polar and field.shape[1] < len(scales) and np.any(losses < -1):
+            # A complete block must be scored on the same field. Rebuild
+            # once and retain all rings for the remaining particles too.
+            initial, energies, field, scales, ep, r2, factor, polar = column_inputs(mesh, table, exits)
+            inner = inner_coefficients(field)
+            final, losses, history = propagate(
+                initial[block], energies[block], mesh["z"], mesh["radius"], observations,
+                field, scales, ep, r2, factor, polar, None, inner)
         if (installed or matched) and not start:
             # Check the first vector packets against the scalar RK4 code on
             # this actual field, including aperture events and all observations.

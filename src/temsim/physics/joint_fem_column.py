@@ -132,6 +132,12 @@ def _inner_value(x, y, coeff):
 def polar_field(x, y, radius, node, field, radii, slopes=None, inner=None):
     """Use a regular Taylor field near the axis and a periodic cubic farther out."""
     nr, na = len(radii), field.shape[2]
+    # A population trial can materialize only the central RK tables on
+    # its first pass. Never clamp the physical radius to the shorter table.
+    # An unavailable four-point stencil at *any* stage invalidates this
+    # trajectory, including steps which would end in an aperture stop.
+    if field.shape[1] < nr and (not np.isfinite(radius) or radius/radii[1] >= field.shape[1]-2):
+        return np.nan, np.nan, np.nan
     r = min(nr - 1.0, radius / radii[1])
     blend = 0.
     ix = iy = iz = 0.
@@ -361,8 +367,8 @@ def column_launch(mesh, gun_exit):
     return initial, energy, np.ascontiguousarray(ep), r2, factor
 
 
-def column_inputs(mesh, table, gun_exit):
-    """Prepare the common Lorentz integration data for full and split traces."""
+def column_inputs(mesh, table, gun_exit, *, output_rings=None):
+    """Prepare the common Lorentz data. A restricted trial must replay any domain loss."""
     z = mesh["z"]
     nodes = np.empty(2 * len(z) - 1)
     nodes[::2], nodes[1::2] = z, (z[:-1] + z[1:]) / 2
@@ -374,9 +380,15 @@ def column_inputs(mesh, table, gun_exit):
             raise ValueError("Unsupported magnetic field interpolation order")
         scales = table["scales"]
         samples = table["layers"].swapaxes(0, 1)
-    field = CubicSpline(table["z_m"], samples, axis=0)(nodes)
+    if not polar or "objective_field" in table:
+        output_rings = None
+    if output_rings is not None and output_rings < 4:
+        raise ValueError("The Taylor and cubic stencils need at least four rings")
+    # The ring outputs are independent along Z. The flux correction still
+    # uses every native radial sample and the original reduction order.
+    field = CubicSpline(table["z_m"], samples[:, :output_rings], axis=0)(nodes)
     if polar:
-        RoundFlux(table["z_m"], scales, samples).apply(nodes, field)
+        RoundFlux(table["z_m"], scales, samples, output_rings=output_rings).apply(nodes, field)
         if "objective_field" in table:
             from temsim.fem.objective_field import add_at_nodes
             add_at_nodes(table, nodes, field)

@@ -208,6 +208,8 @@ class FEMLiveTuning(QWidget):
     def _prime_finished(self, accepted):
         if self.preview.priming and not accepted:
             self.preview.close()
+        elif self.preview.priming and self.preview.worker:
+            self.preview.worker.write(b'{"projection_finished":true}\n')
 
     def _warmed(self):
         if self.armed and not self.running and not self.pending:
@@ -237,6 +239,10 @@ class FEMLiveTuning(QWidget):
         if self._view and p.plot.viewRange() != self._view[0]:
             (x, y), _ = self._view
             p.plot.setRange(xRange=x, yRange=y, padding=0)
+        # Complete the viewport paint before wrapped dock text can trigger a
+        # much larger layout pass through all the other instrument pages.
+        if p.plot.isVisible():
+            p.plot.viewport().repaint()
         if tracking is not None:
             values = ", ".join(f"{k[1]} {tracking[k]:+.12g} A" for k in self.rows if k in tracking)
             self.context.setText(f"Intermediate paths · {values}")
@@ -244,8 +250,10 @@ class FEMLiveTuning(QWidget):
             return
         if self.preview_seconds is None:
             self.preview_seconds = monotonic()-self._last_edit
-        self.context.setText(f"Preview in {self.preview_seconds:.3f} s · Full detector counts pending.")
-        self.status.setText("Showing the requested paths. Verifying the full population…")
+        # Avoid reflowing the entire dock for each change of the timer digits.
+        # Publish the measured time on the normal activity tick after a pause.
+        self.context.setText("Matched paths · Full detector counts pending.")
+        self.status.setText("Live preview active. Verifying the full population…")
 
     def _schedule(self, *_):
         self.settle.start()
@@ -270,6 +278,9 @@ class FEMLiveTuning(QWidget):
         if not self.clock.isActive():
             self._started = monotonic()
             self.clock.start()
+        if (self.preview_seconds is not None and p._preview and not self.pending
+                and monotonic()-self._last_edit > self.preview_seconds + .5):
+            self.context.setText(f"Preview in {self.preview_seconds:.3f} s · Full detector counts pending.")
         stage = ("Checking stored FEM result" if self._checking else
                  "Projecting specimen arrivals" if p.projector.worker is not None else
                  "Tracing illumination" if p._trial is not None else "Preparing FEM fields")
@@ -427,7 +438,8 @@ class FEMLiveTuning(QWidget):
         self.preview.edit(key, value)
         self._last_edit = monotonic()
         self.timer.start()
-        self.status.setText("Current changes queued. Waiting for updated paths.")
+        if not self.page._preview:
+            self.status.setText("Current changes queued. Waiting for updated paths.")
 
     def _submit(self):
         self.timer.stop()
@@ -468,7 +480,11 @@ class FEMLiveTuning(QWidget):
         if side == "Illumination":
             self.page._run_illumination(*live_illumination_options(self.page, edits))
         else:
-            apply_live_projector(self.page.projector, edits)
+            self.page._hold_live_axes = self.preview.active and not self.page._preview
+            try:
+                apply_live_projector(self.page.projector, edits)
+            finally:
+                self.page._hold_live_axes = False
 
     @Slot(object, bool)
     def _checked(self, job, valid):

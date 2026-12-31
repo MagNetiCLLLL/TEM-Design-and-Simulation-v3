@@ -62,6 +62,46 @@ class PopulationTests(unittest.TestCase):
         self.assertTrue(np.isnan(paths[1, 1:]).all())
         np.testing.assert_array_equal(paths[:, 0], rays[:, :2])
 
+    def test_restricted_rk_outputs_retain_every_native_ring_in_the_flux_integral(self):
+        from temsim.physics import joint_fem_column as column
+        from temsim.physics.bore_interpolation import CYLINDER_STENCIL
+
+        rng = np.random.default_rng(418)
+        radii = np.arange(21)*.000144
+        data = rng.normal(size=(15, 21, 32, 3))
+        data[:, 0] = data[:, 0, :1]
+        mesh = dict(z=np.linspace(.45, .52, 35))
+        table = dict(z_m=np.linspace(.45, .52, 15), radii_m=radii, polar_field_T=data,
+                     cylinder_stencil=CYLINDER_STENCIL)
+        with patch.object(column, "column_launch", return_value=(None,)*5):
+            full = column.column_inputs(mesh, table, None)
+            trial = column.column_inputs(mesh, table, None, output_rings=10)
+        self.assertEqual(full[2][:, :10].tobytes(), trial[2].tobytes())
+        self.assertEqual(full[3].tobytes(), trial[3].tobytes())
+
+    def test_unavailable_rk_stencil_replays_entire_block_before_accepting_a_stop(self):
+        from tests.fem.test_inner_batch import inputs
+
+        args = inputs(n=21, steps=4)
+        initial, energy, z, radius, obs, field, scales, ep, r2, factor, polar, _, _ = args
+        initial[14, :2] = .00038, 0.
+        radius[0] = .00035
+        expected = trace._trace_column(*args)
+        self.assertEqual(expected[1][14], 0)
+
+        def prepared(*args, output_rings=None):
+            trial = field[:, :4].copy() if output_rings else field
+            return initial, energy, trial, scales, ep, r2, factor, polar
+
+        mesh = dict(z=z, radius=radius, batch_fixed_b=True)
+        with patch.object(trace, "column_inputs", side_effect=prepared) as build, redirect_stdout(StringIO()):
+            actual = trace._column(mesh, {}, None, obs, chunk=8)
+        self.assertEqual(build.call_count, 2)
+        self.assertTrue(build.call_args_list[0].kwargs["output_rings"])
+        self.assertFalse(build.call_args_list[1].kwargs.get("output_rings"))
+        for a, b in zip(actual, expected, strict=True):
+            self.assertEqual(a.tobytes(), b.tobytes())
+
     def test_all_modes_use_full_history_but_specimen_uses_only_arrivals(self):
         grid = np.arange(9)*.001 + .45
         profile = dict(specimen_upper_surface_z_mm=grid[-1]*1e3, source_current_uA=15.,

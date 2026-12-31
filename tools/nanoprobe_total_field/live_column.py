@@ -11,13 +11,13 @@ from scipy.interpolate import CubicSpline
 
 from temsim.fem.illumination import compose_field, read_lenses, set_lenses
 from temsim.fem.symmetry import single_order
-from temsim.physics.bore_interpolation import column_samples, inner_coefficients
+from temsim.physics.bore_interpolation import CYLINDER_STENCIL, column_samples, inner_coefficients
 from temsim.physics.fem_inner_batch import _batch, _REPLAY
-from temsim.physics.live_spline import LiveSpline, coefficients
+from temsim.physics.live_spline import LiveSpline, _coeff, coefficients
 from temsim.physics.joint_fem_column import RoundFlux, column_launch, polar_samples
 
 
-@njit(cache=True)
+@njit(nogil=True, cache=True)
 def _axial(intervals, nodes, knots, coeff, delta, direction, out):
     """Evaluate the installed PPoly in increasing powers at pre-indexed RK nodes."""
     for j in range(len(nodes)):
@@ -36,10 +36,15 @@ def _axial(intervals, nodes, knots, coeff, delta, direction, out):
     return out[:len(nodes)]
 
 
-@njit(cache=True)
-def _combine(unit_a, unit_b, a, b, direction, project):
+def _combine(unit_a, unit_b, a, b, direction, project, out=None):
+    if out is None:
+        out = np.empty_like(unit_a)
+    return _mix(unit_a, unit_b, a, b, direction, project, out)
+
+
+@njit(nogil=True, cache=True)
+def _mix(unit_a, unit_b, a, b, direction, project, out):
     """Exact winding superposition followed by the installed 32-angle round projection."""
-    out = np.empty_like(unit_a)
     for i in range(out.shape[0]):
         for r in range(out.shape[1]):
             for j in range(out.shape[2]):
@@ -59,6 +64,88 @@ def _combine(unit_a, unit_b, a, b, direction, project):
                     out[i, r, j, 1] = radial*direction[j, 1]+0.*direction[j, 0] if r else 0.
                     out[i, r, j, 2] = axial
     return out
+
+
+@njit(nogil=True, cache=True)
+def _m3(block, ct, st, projection):
+    """Third harmonic in the original angular order, excluding the direct outer ring."""
+    bt = np.empty((len(block), block.shape[1]-1), dtype=np.complex128)
+    bz = np.empty((len(block), block.shape[1]-2), dtype=np.complex128)
+    for i in range(len(block)):
+        for r in range(block.shape[1]-1):
+            cx = cy = ax = 0j
+            for q in range(32):
+                cx += block[i, r, q, 1]*ct[q]
+                cy += block[i, r, q, 0]*st[q]
+                ax += block[i, r, q, 2]*projection[q]
+            bt[i, r] = cx-cy
+            if r:
+                bz[i, r-1] = ax
+    return bt, bz
+
+
+def _add3(block, radial, azimuthal, axial, mode, direction):
+    # NumPy's vector complex product may round differently from Numba's.
+    # Preserve the reference reconstruction for all three components.
+    cs, sn = direction.T
+    br = 2*(radial[..., None]*mode).real
+    bt = 2*(azimuthal[..., None]*mode).real
+    block[:, 1:4, :, 0] += br*cs - bt*sn
+    block[:, 1:4, :, 1] += br*sn + bt*cs
+    block[:, 1:-1, :, 2] += 2*(axial[..., None]*mode).real
+
+
+def _continue(table, block, direction):
+    """In-place equivalent of column_samples for four inner Taylor rings.
+
+    The derivative at the first three nonzero radii uses the complete
+    radial spline. Every axial ring contributes to the flux integral.
+    """
+    r = table["radii_m"][:-1]
+    s = r[1:]**2
+    bias = r[1]**2/8
+    scale = (1 + bias/s[-1])/(s + bias)
+    mode = np.exp(3j*(np.arange(32)*(2*np.pi/32)))
+    projection = mode.conj()/32
+    start = np.searchsorted(table["z_m"], float(table.get("gun_exit_m", .45)) + .02)
+    block = block[start:]
+    if not len(block):
+        return
+    bt, bz = _m3(block, direction[:, 0]*projection, direction[:, 1]*projection, projection)
+    g = bt[:, 1:] * scale / (3j)
+    dg = CubicSpline(s, g, axis=1)(s[:3], 1)
+    # Interior centred differences, preserving gradient operation order.
+    old = (bt[:, 2:5]*r[2:5]/(3j)-bt[:, :3]*r[:3]/(3j))/(2*r[1])
+    radial = (3*g[:, :3]+2*s[:3]*dg)*s[:3]-old
+    azimuthal = 3j*s[:3]*g[:, :3]-bt[:, 1:4]
+    _add3(block, radial, azimuthal, bz*(s*scale-1), mode, direction)
+
+
+@njit(nogil=True, cache=True)
+def _radial(intervals, nodes, z, c):
+    """Negative derivative of potential minus radial field, in SciPy PPoly order."""
+    result = np.empty((len(nodes), 4))
+    for j in range(len(nodes)):
+        i = intervals[j]
+        x = nodes[j]-z[i]
+        x2, x3 = x*x, x*x*x
+        for k in range(4):
+            v = c[2, i, k]+2*c[1, i, k]*x
+            v += 3*(c[0, i, k]*x2)
+            r = c[3, i, k+4]+c[2, i, k+4]*x
+            r += c[1, i, k+4]*x2
+            r += c[0, i, k+4]*x3
+            result[j, k] = -v-r
+    return result
+
+
+@njit(nogil=True, cache=True)
+def _last_change(derivatives, previous, begin):
+    for i in range(len(derivatives)-1, begin-1, -1):
+        for j in range(derivatives.shape[1]):
+            if derivatives[i, j] != previous[i, j]:
+                return i
+    return begin-1
 
 
 class LiveColumn:
@@ -85,8 +172,13 @@ class LiveColumn:
         self.vector = bool(get_host_cpu_features().get("avx512f", False))
         self.previous = None
         self.other_drives = None
-        self.pool = ThreadPoolExecutor(1) if get_num_threads() > 1 else None
+        self.pool = None
+        self.enable_parallel_updates()
         self.direct = True
+
+    def enable_parallel_updates(self):
+        if self.pool is None and get_num_threads() > 1:
+            self.pool = ThreadPoolExecutor(1)
 
     def _both(self, first, second):
         # Two independent jobs at most. Never run them during the Numba
@@ -113,6 +205,8 @@ class LiveColumn:
         self.initial, self.energies, self.factor = initial, energies, factor
         self.z, self.r = trial["z_m"], scales
         self.spline = LiveSpline(self.z)
+        self.round_spline = LiveSpline(self.z)
+        self.coeff = np.empty((4, len(self.z)-1, 4*field.shape[2]*3))
         theta = np.arange(field.shape[2])*(2*np.pi/field.shape[2])
         self.direction = np.column_stack((np.cos(theta), np.sin(theta)))
         self.paired = (field.shape[2] == 32 and trial["polar_field_T"].dtype == np.float64
@@ -120,7 +214,6 @@ class LiveColumn:
         index = np.searchsorted(self.z, self.nodes, side="right")-1
         self.intervals = np.minimum(index, len(self.z)-2)
         self.inner = np.empty((len(self.nodes), 21, 3))
-        self.buffer = np.empty((len(self.nodes), 4, field.shape[2], 3))
         return field
 
     def _flux(self, samples, full):
@@ -136,9 +229,10 @@ class LiveColumn:
         block = slice(None) if full else self.split.span
         self.br[block] = np.einsum("zrac,ac->zr", samples[block, ..., :2], self.direction)/len(self.direction)
         self.bz[block] = np.mean(samples[block, ..., 2], axis=2)
-        potential = CubicSpline(self.z, (self.bz @ self.weights.T)[:, :4], axis=0, extrapolate=False)
-        radial = CubicSpline(self.z, self.br[:, :4], axis=0, extrapolate=False)
-        return -potential(self.nodes, 1)-radial(self.nodes)
+        values = np.column_stack(((self.bz @ self.weights.T)[:, :4], self.br[:, :4]))
+        slopes = self.round_spline.slopes(values)
+        coeff = coefficients(self.z, values, slopes)
+        return _radial(self.intervals, self.nodes, self.z, coeff)
 
     def _reference(self, samples):
         # SciPy remains the reference on hosts with different FP behaviour.
@@ -154,59 +248,66 @@ class LiveColumn:
             lambda: self._flux(samples, full),
             lambda: self.spline.slopes(values, None if full else self.split.span.stop),
         )
-        if not np.isfinite(delta).all() or not np.isfinite(slopes).all():
-            raise ValueError("Live column left the tabulated radial flux field")
-        if full:
-            end = len(self.z)
-            changed = len(self.nodes)
-        else:
-            # The changed magnetic samples occupy only the split cartridge.
-            # Determine the exact last affected interval including spline tails.
-            different = np.any(slopes.view(np.uint64) != self.previous.view(np.uint64), axis=1)
-            last = np.flatnonzero(different)
-            end = min(len(self.z), max(self.split.span.stop, 1+last[-1] if len(last) else 0)+1)
-            changed = np.searchsorted(self.intervals, end-1)
-            delta_diff = np.flatnonzero(np.any(delta.view(np.uint64) != self.delta.view(np.uint64), axis=1))
-            if len(delta_diff) and delta_diff[-1] >= changed:
-                changed = delta_diff[-1]+1
+        # Only the split cartridge has new raw field samples. The global
+        # solve above includes all spline tails. Check both the derivatives
+        # and the round flux correction before retaining a previous node.
+        old = slopes if full else self.previous
+        begin = len(self.z) if full else self.split.span.stop
+        last = _last_change(slopes.view(np.uint64), old.view(np.uint64), int(begin))
+        end = min(len(self.z), last+2)
+        changed = int(np.searchsorted(self.intervals, end-1))
+        if not full:
+            last = _last_change(delta.view(np.uint64), self.delta.view(np.uint64), changed)
+            if last >= changed:
+                changed = last+1
                 end = self.intervals[changed-1]+2
-        co = coefficients(self.z[:end], values[:end], slopes[:end])
-        co = co.reshape(4, end-1, 4, len(self.direction), 3)
-        field = _axial(self.intervals, self.nodes[:changed], self.z, co, delta, self.direction, self.buffer)
-        if self.previous is None:
-            exact = self._reference(samples)
-            if not np.array_equal(field.view(np.uint64), exact.view(np.uint64)):
-                self.direct = False
-                field = exact
-        half = len(field)//2
-        left, right = self._both(lambda: inner_coefficients(field[:half]),
-                                 lambda: inner_coefficients(field[half:]))
-        self.inner[:half] = left
-        self.inner[half:changed] = right
+        if not np.isfinite(delta[:changed]).all() or not np.isfinite(slopes[:end]).all():
+            raise ValueError("Live column left the tabulated radial flux field")
+        # Keep the same contiguous coefficient layout on the first edit,
+        # avoiding an additional JIT signature after the capture.
+        _coeff(self.z[:end], values[:end], slopes[:end], self.coeff)
+        co = self.coeff.reshape(4, len(self.z)-1, 4, len(self.direction), 3)
+        exact = self._reference(samples) if self.previous is None else None
+
+        def compute(start, stop):
+            # Project each block while it is hot. Never materialise the
+            # full angular field on a warm edit.
+            scratch = np.empty((512, 4, len(self.direction), 3))
+            for low in range(start, stop, len(scratch)):
+                part = slice(low, min(stop, low+len(scratch)))
+                field = _axial(self.intervals[part], self.nodes[part], self.z, co,
+                               delta[part], self.direction, scratch)
+                if exact is not None and not np.array_equal(field.view(np.uint64), exact[part].view(np.uint64)):
+                    return False
+                self.inner[part] = inner_coefficients(field)
+            return True
+
+        valid = self._both(lambda: compute(0, changed//2), lambda: compute(changed//2, changed))
+        if not all(valid):
+            self.direct = False
+            self.inner[:] = inner_coefficients(exact)
         self.previous, self.delta = slopes, delta
 
-    def _pair(self, lenses):
-        # SplitCondenser.apply replaces exactly this span in a blank cartridge.
-        # Preserve the assignment dtype before projecting the m=0 component.
+    def _pair(self, lenses, out=None):
         a, b = float(lenses["C1"]), float(lenses["C2"])
-        if self.paired:
-            block = _combine(*self.split.units, a, b, self.direction, self.round_only)
-        else:
-            block = (a*self.split.units[0] + b*self.split.units[1]).astype(self.native_dtype, copy=False)
-        if self.round_only and not self.paired:
+        if self.paired and str(self.pair_table.get("cylinder_stencil", "")) == CYLINDER_STENCIL:
+            if out is None:
+                out = np.empty_like(self.split.units[0])
+
+            def project(part):
+                table = dict(self.pair_table, z_m=self.pair_table["z_m"][part])
+                ua, ub = self.split.units
+                _combine(ua[part], ub[part], a, b, self.direction, self.round_only, out[part])
+                _continue(table, out[part], self.direction)
+
+            half = len(out)//2
+            self._both(lambda: project(slice(None, half)), lambda: project(slice(half, None)))
+            return out
+        block = (a*self.split.units[0]+b*self.split.units[1]).astype(self.native_dtype, copy=False)
+        if self.round_only:
             for j in range(0, len(block), 128):
                 block[j:j+128] = single_order(block[j:j+128], 0)
-        # The cylindrical continuation is independent at each native z.
-        # Use the full radial stencil, including the direct outer ring.
-        if not self.paired or len(block) <= 512 or "cylinder_stencil" not in self.pair_table:
-            return column_samples(self.pair_table, block, transverse_rings=4)
-
-        def project(part):
-            table = dict(self.pair_table, z_m=self.pair_table["z_m"][part])
-            block[part] = column_samples(table, block[part], transverse_rings=4)
-
-        self._both(lambda: project(slice(None, 512)), lambda: project(slice(512, None)))
-        return block
+        return column_samples(self.pair_table, block, transverse_rings=4)
 
     def _samples(self, currents):
         lenses = read_lenses(currents)
@@ -233,7 +334,7 @@ class LiveColumn:
                     raise ValueError("Live condenser continuation differs from the full field")
             self.samples, self.other_drives = samples, other
         else:
-            self.samples[span] = self._pair(lenses)
+            self.samples[span] = self._pair(lenses, self.samples[span])
         return self.samples, full
 
     def trace(self, currents):

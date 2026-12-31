@@ -4,22 +4,25 @@ from __future__ import annotations
 import hashlib
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import sys
 import time
 
 import numpy as np
+import psutil
 
 from temsim.fem import normal_default as normal
 from temsim.fem.illumination import restrict_aperture
 from temsim.fem.illumination_mesh import check_transport, verify_inputs
 from temsim.fem.profiles import input_file, load_profile
+from temsim.fem.live_buffer import LiveBuffer
 from temsim.fem.projection_state import freeze_projection
 from temsim.fem.projector import solve_projector, trial_trace
 from temsim.fem.projector_session import local_basis
 from temsim.fem.live_relay import LiveRelay
 from temsim.fem.ray_paths import load_illumination_paths
-from temsim.fem.resources import limit_worker
+from temsim.fem.resources import _spread, capacity, limit_worker
 from temsim.fem.split_condenser import SplitCondenser
 from temsim.fem.window_study import WindowStudy
 
@@ -117,10 +120,40 @@ class LivePaths:
         return dict(upstream=upstream, z_mm=z, xy_mm=xy, hit=hit, source_ids=self.ids)
 
 
+def _interactive_pool():
+    """Preserve the parent limits before concurrent calibration narrows them."""
+    if sys.platform != "win32":
+        return ()
+    import numba
+
+    allowed = sorted(psutil.Process().cpu_affinity())
+    limit = min(int(os.environ["OMP_THREAD_LIMIT"]), numba.get_num_threads(),
+                max(1, (os.cpu_count() or len(allowed)) // 2))
+    return _spread(allowed)[:limit]
+
+
+def _resume(pool, session, busy):
+    """Recheck headroom once the initial projection has released its CPUs."""
+    import numba
+
+    vm = psutil.virtual_memory()
+    try:
+        count, _ = capacity(os.cpu_count() or len(pool), busy, vm.total, vm.available, len(pool))
+        if count <= numba.get_num_threads():
+            return
+        psutil.Process().cpu_affinity(pool[-count:])
+    except (RuntimeError, OSError, psutil.Error):
+        return  # The initial admission remains valid.
+    numba.set_num_threads(count)
+    if session.bundle is not None:
+        session.bundle.enable_parallel_updates()
+
+
 def main():
     folder = Path(sys.argv[1])
     request = json.loads(sys.stdin.readline())
-    limit_worker(wait_for_capacity=True)
+    pool = _interactive_pool()
+    selected, _ = limit_worker(wait_for_capacity=True, preview=True)
     session = LivePaths(*(Path(p) for p in request["paths"]), request["sa"])
     print("RELAY_READY", flush=True)
     try:
@@ -128,12 +161,43 @@ def main():
     except (OSError, ValueError, KeyError, ArithmeticError) as exc:
         session.bundle = None
         print(f"Column display unavailable: {exc}", flush=True)
+    shared = None
+    if request.get("mapped"):
+        try:
+            shared = LiveBuffer(folder, len(session.ids), session.original[2].shape[1], len(session.base.obs))
+        except (OSError, ValueError):
+            pass
+    if sys.platform == "win32":
+        # Only the short display process gets a scheduling preference. The
+        # population, application and other processes retain their priorities.
+        try:
+            psutil.Process().nice(psutil.ABOVE_NORMAL_PRIORITY_CLASS)
+        except (psutil.Error, OSError):
+            pass
     print("PATHS_READY", int(session.bundle is not None), flush=True)
+    released = None
     for line in sys.stdin:
         cmd = json.loads(line)
+        if cmd.get("projection_finished"):
+            if len(pool) > len(selected):
+                psutil.cpu_percent(interval=None)
+                released = time.monotonic()
+            continue
+        if released is not None and time.monotonic()-released >= .35:
+            _resume(pool, session, psutil.cpu_percent(interval=None))
+            released = None
         start = time.perf_counter()
         try:
             data = session.trace(cmd["currents"], cmd["amps"])
+            if shared is not None:
+                try:
+                    digest = shared.publish(data)
+                except ValueError:
+                    shared.close()
+                    shared = None
+                else:
+                    print("PATHS", cmd["serial"], digest, "mapped", time.perf_counter()-start, flush=True)
+                    continue
             path = folder / "rays.npz"
             buffer = BytesIO()
             np.savez(buffer, **data)
@@ -143,6 +207,8 @@ def main():
             print("PATHS", cmd["serial"], digest, time.perf_counter()-start, flush=True)
         except (ValueError, ArithmeticError, OSError, KeyError) as exc:
             print("NO_PATHS", cmd["serial"], str(exc), flush=True)
+    if shared is not None:
+        shared.close()
 
 
 if __name__ == "__main__":

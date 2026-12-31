@@ -26,6 +26,22 @@ class LiveColumnTests(unittest.TestCase):
                 actual = live_column._combine(a, b, x, y, direction, project)
                 np.testing.assert_array_equal(expected.view(np.uint64), actual.view(np.uint64))
 
+    def test_warm_pair_preserves_axial_and_direct_rings_across_the_gun_boundary(self):
+        rng = np.random.default_rng(502)
+        z = np.linspace(.453, .69, 137)
+        r = np.arange(21)*.00012
+        table = dict(z_m=z, radii_m=r, cylinder_stencil=CYLINDER_STENCIL)
+        angles = np.arange(32)*(2*np.pi/32)
+        direction = np.column_stack((np.cos(angles), np.sin(angles)))
+        field = rng.normal(size=(len(z), len(r), 32, 3))
+        for rounded in (False, True):
+            raw = single_order(field, 0) if rounded else field
+            expected = column_samples(table, raw, transverse_rings=4)
+            actual = raw.copy()
+            for part in (slice(None, 68), slice(68, None)):
+                live_column._continue(dict(table, z_m=z[part]), actual[part], direction)
+            np.testing.assert_array_equal(actual.view(np.uint64), expected.view(np.uint64))
+
     def test_live_hermite_and_flux_keep_all_knots_and_nonlocal_tails(self):
         rng = np.random.default_rng(843)
         z = .46 + np.cumsum(rng.uniform(.0001, .0005, 207))

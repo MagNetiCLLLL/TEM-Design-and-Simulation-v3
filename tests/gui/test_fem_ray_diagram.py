@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QApplication
 from temsim.fem.profiles import default_fem_profile, load_profile
 from temsim.fem.projector import save_projection
 from temsim.fem.projector_geometry import projector_geometry
-from temsim.fem.ray_paths import load_illumination_paths
+from temsim.fem.ray_paths import FEMRayPaths, load_illumination_paths
 from temsim.fem.relay import reference
 from temsim.gui.joint_fem_page import JointFEMPage, _aperture_planes
 from temsim.gui.projector_controls import _projection_tooltip, load_projection
@@ -180,6 +180,31 @@ class FullDiagramTests(unittest.TestCase):
         self.assertFalse(images[0].isVisible())
         page.view_controls_scroll.references.click()
         self.assertTrue(images[0].isVisible())
+
+        # Keep the static apertures and zoom while replacing both ray sections.
+        # Previously measured image planes must stay hidden on provisional data.
+        up = page.ray_paths
+        selected = up.groups == 3
+        front = FEMRayPaths(up.z_mm, up.xy_mm[selected], up.source_ids[selected], up.groups[selected])
+        preview = dict(report, calibration={}, preview_only=True)
+        curve = page._curves[4]
+        view.setRange(xRange=(620., 690.), yRange=(-.1, .15), padding=0.)
+        zoom = view.viewRange()
+        page._draw_rays(preview=(front, (preview, rays)))
+        self.assertIs(page._curves[4], curve)
+        self.assertEqual(set(page._curves), {3, 4})
+        self.assertEqual(view.viewRange(), zoom)
+        self.assertFalse(page.plane_cursor.isVisible())
+        self.assertFalse(page.beam_panel.isEnabled())
+        self.assertIn("Full counts pending", page.heading.text())
+        page.view_controls_scroll.references.click()
+        page.view_controls_scroll.references.click()
+        self.assertFalse(images[0].isVisible())
+        self.assertFalse(page._reuse_live_axes((front, (dict(preview, geometry={}), rays))))
+        page._overlay((report, rays))
+        self.assertTrue(page.plane_cursor.isVisible())
+        self.assertTrue(page._image_planes[0].isVisible())
+        self.assertTrue(page.beam_panel.isEnabled())
         report["calibration"]["cs_corrector"] = {"z_mm": 1625.}
         page._overlay((report, rays))
         correction = [item for item in page.plot.getPlotItem().items if "Equivalent projection" in item.toolTip()]

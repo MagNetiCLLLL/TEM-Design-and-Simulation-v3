@@ -55,7 +55,112 @@ specimen wave transfer until the relay supports that transfer again.
 Use **Calibrate** to return to the specified projection target. The Sample
 tab, scan controls and receiver choice remain separate.
 
-### Live projection with 100,000 launches
+### C2 live tuning with 100,000 launches
+
+C2 changes the incident beam. The GUI retraces both illumination and
+projection at the held projector currents. The matched display contains 64
+identified particles from the emitting tip to the fluorescent screen. The
+detector total and weighted current wait for the population calculation.
+No detector value is inferred from the displayed fraction.
+
+The population solver now builds the inner ten radial outputs of the RK
+interpolator first. It retains every native input ring in the flux integral
+and uses the original angular samples, radial spacing, full RK grid and
+aperture events. If any substep requires a missing interpolation neighbour,
+the solver repeats the affected block on all rings and keeps them for the
+remaining blocks. Independent crossover windows run concurrently, retaining
+the particle order within each covariance. The projector batches trajectories
+for vector instructions without changing the floating-point equations.
+
+The display worker verifies its initial paths against the population. During
+live edits it updates the affected field coefficients and transfers the
+matched paths through a private, digest-checked buffer. A checked NPZ exchange
+remains available. Zoom, aperture markers and the fixed layout survive the
+first repaint. Superseded crossovers, intermediate planes and quantitative
+readouts stay hidden until the new result arrives. On Windows, the preview
+worker checks available CPUs again when initial projection has finished.
+A busy host can still limit its CPU allocation. Only the interactive display
+worker receives above-normal priority.
+
+#### Native Windows GUI measurements
+
+On a Xeon w3-2425, each session ran one hidden 2350 × 1320 Qt main window
+with a real C2 slider. Plan B used the default 100,000 launches, seed 1249,
+a 100 µm C2 aperture, vacuum, 50 mm diffraction and a fluorescent screen
+3,314.15 mm from the tip. Both sessions reused verified gun exits and unit
+fields. The initial column and projection were calculated again.
+The first C2 edit moved from tick 5000 to 5080 after the display worker
+was ready. No projector checkpoint for the edited illumination was supplied.
+
+Paint latency runs from the slider change through the return of the ray
+viewport's paint event with the requested paths. It excludes monitor scanout
+and subsequent processing of other Qt events. The raw file also gives the
+time to the next event-loop turn. This distinction matters when comparing
+with the earlier GUI timings below. The high-load series adds four busy CPU
+processes, the saturation series nine. CPU percentages cover each edit
+through the following event-loop turn. A population calculation can overlap
+the series. Each new test value follows the preceding update by 100 ms.
+
+| Mode | First paint | High CPU mean | High-load median | P95 | ≤200 ms | Saturated CPU mean | Saturated median |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Microprobe | 225.6 ms | 84.1% | 166.6 ms | 201.9 ms | 14/16 | 100% | 273.2 ms |
+| Nanoprobe Normal | 236.7 ms | 74.5% | 168.8 ms | 199.9 ms | 15/16 | 99.3% | 277.2 ms |
+
+The display worker was ready 70.67 s and 63.37 s after window construction
+began respectively. Initial results followed at 72.36 s and 82.09 s.
+Other numerical tests ran during part of this series. Both high-load medians
+met the target. First paints, occasional individual updates and all 12
+saturated updates in each mode exceeded 200 ms.
+
+| Mode | Edited C2 | First full confirmation | Gun exits | Specimen | Screen | Weighted screen current |
+|---|---:|---:|---:|---:|---:|---:|
+| Microprobe | −7.18377852021977 A | 53.44 s | 87,662 | 87,500 | 87,500 | 1,865.738 pA |
+| Nanoprobe Normal | −1.01283792 A | 62.25 s | 87,662 | 76,584 | 76,584 | 770.247 pA |
+
+At both the initial and edited C2 settings, the specimen arrival digest,
+post-specimen crossover report, screen current and all saved trajectory and
+receiver arrays agreed with revision `b4f1e69`. The first display packet
+matched the subsequently accepted source IDs, coordinates and hit flags
+in each mode. The illumination, projector and EELS mesh locks all validated.
+No EELS exposure was needed for this open-beam screen test.
+
+#### Reopened session and shorter intervals
+
+The final GUI also starts the next queued calculation before presenting an
+intermediate frame and defers the changing time label while dragging. For
+the repeat, the test reopened the initial trace with verified gun, field
+and projection checkpoint files, as in the earlier single-mode test. It
+moved P2 to 5050 and back, moved C2 to 5080, then returned C2 to 5000.
+Checkpoint reuse requires matching specimen states, energies, weights,
+geometry, solver identity and upstream coefficients. All specimen arrivals
+still contribute to the result. The comparison uses one timed release per
+configuration. CPU scheduling and cache state can affect the timings.
+
+| Mode | Column before → after | C2 full confirmation before → after | Reduction | Restore original |
+|---|---:|---:|---:|---:|
+| Microprobe | 18.90 → 12.53 s | 50.42 → 40.42 s | 19.8% | 1.81 s |
+| Nanoprobe Normal | 17.58 → 12.00 s | 51.91 → 42.56 s | 18.0% | 1.61 s |
+
+Column time starts just after scalar verification and ends at 87,662
+completed gun exits. Full confirmation includes the projection and screen
+statistics. The shorter series paused 55 ms after each processed update.
+
+| Mode | First C2 paint | Mean CPU | Median | P95 | ≤200 ms | Median at ≥99% mean CPU |
+|---|---:|---:|---:|---:|---:|---:|
+| Microprobe | 254.0 ms | 73.5% | 181.2 ms | 228.6 ms | 12/16 | 302.0 ms |
+| Nanoprobe Normal | 243.9 ms | 73.6% | 186.7 ms | 245.4 ms | 9/16 | 316.6 ms |
+
+A further 51-tick continuous C2 drag delivered 31 intermediate frames
+in each mode. Including GUI processing, the scripted drags took 7.64 s and
+7.10 s. Release to final matched preview took 396 and 486 ms respectively.
+Thus isolated paint latency does not guarantee steady frame pacing. The
+Microprobe screenshot shows the accepted edit. The Nanoprobe screenshot
+reopens the accepted edit on the Position X-Y tab. Both show the full
+tip-to-screen diagram.
+
+[Measured times and array checks](c2-100k.json) · [Microprobe GUI](microprobe-c2-100k.png) · [Nanoprobe GUI](nanoprobe-c2-100k.png)
+
+### Earlier live projection measurements with 100,000 launches
 
 The initial linear Plan B projection can prepare the display worker in parallel
 with the detector calculation. **Capture current settings** checks this worker

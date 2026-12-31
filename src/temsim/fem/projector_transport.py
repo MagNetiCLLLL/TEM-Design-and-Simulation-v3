@@ -12,7 +12,9 @@ from dataclasses import dataclass
 from math import sqrt
 
 import numpy as np
-from numba import njit, prange
+from llvmlite.binding import get_host_cpu_features
+from numba import njit, prange, types
+from numba.extending import intrinsic
 from scipy.constants import c
 from scipy.interpolate import CubicSpline, CubicHermiteSpline
 
@@ -179,6 +181,21 @@ def _first_cell(p, coeff, node, factor):
     return _derivative(x, y, u, v, k, dk, w2), s
 
 
+@intrinsic
+def _prefer_wide_vectors(typingctx):
+    """Ask LLVM for eight double lanes on AVX-512 hosts, locally to this loop.
+
+    The hint leaves vectorization legality and instruction selection to LLVM.
+    No fast math, target feature overrides or process-wide flags are applied.
+    """
+    def codegen(context, builder, signature, args):
+        if get_host_cpu_features().get("avx512f", False):
+            builder.function.attributes.update({'"prefer-vector-width"="512"'})
+        return context.get_dummy_value()
+
+    return types.void(), codegen
+
+
 @njit(error_model="numpy")
 def _try_first_cell(state, target, coeff, j, h, factors, limit, radius2):
     """Vectorize independent rays with a common interpolation cell.
@@ -187,6 +204,7 @@ def _try_first_cell(state, target, coeff, j, h, factors, limit, radius2):
     the entire step with full cell selection and individual loss handling.
     IEEE infinities/NaNs in the speculative evaluation force that retry.
     """
+    _prefer_wide_vectors()
     invalid = 0
     for i in range(len(factors)):
         p = state[0, i], state[1, i], state[2, i], state[3, i]
@@ -207,6 +225,7 @@ def _try_first_cell(state, target, coeff, j, h, factors, limit, radius2):
 
 @njit(error_model="numpy")
 def _try_hex(state, target, hexes, j, h, factors, radius2):
+    _prefer_wide_vectors()
     invalid = 0
     for i in range(len(factors)):
         p = state[0, i], state[1, i], state[2, i], state[3, i]
@@ -249,6 +268,7 @@ def _try_unpowered(state, target, n, h, radius2):
     unlike the round-field reciprocal multiply. Signed-zero momenta and
     invalid or nearly turning states fall back to the scalar equations.
     """
+    _prefer_wide_vectors()
     invalid = 0
     for i in range(n):
         x, y, u, v = state[0, i], state[1, i], state[2, i], state[3, i]
@@ -287,7 +307,12 @@ def _trace_batch(initial, factor, canonical, z, coeff, dr, radii, owners, obs, k
     # Advance a small group together so each field row stays hot in cache.
     # The outer index and returned arrays retain the original electron order.
     unpowered = _unpowered_steps(hexes, len(z)-1)
-    block = min(64, max(1, len(initial)//8))
+    # Eight-ray groups can miss LLVM's vector loop entirely. Give the
+    # 64 displayed rays four packets. Full censuses amortize each field
+    # lookup and runtime alias check across up to 128 independent rays.
+    block = min(128, max(1, len(initial)//8))
+    if 8 <= block < 16:
+        block = 16
     for ib in prange((len(initial)+block-1)//block):
         start = np.int64(ib)*block
         end = min(start+block, len(initial))

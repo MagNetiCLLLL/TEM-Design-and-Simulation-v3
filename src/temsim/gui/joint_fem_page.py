@@ -13,6 +13,7 @@ from PySide6.QtCore import QObject, QProcess, QRunnable, QSignalBlocker, Qt, QTh
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QComboBox,
+    QGraphicsItem,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -403,6 +404,10 @@ class JointFEMPage(QWidget):
         self.arrivals.setChecked(True)
         self.arrivals.toggled.connect(self._show_ray_groups)
         self._crossovers = []
+        self._image_planes = []
+        self._scene_projection = None
+        self._hold_live_axes = False
+        self._axis_angle = None
         bar.references.toggled.connect(self._show_markers)
         bar.crossovers.toggled.connect(self._show_markers)
         ray_layout.addWidget(bar)
@@ -425,6 +430,9 @@ class JointFEMPage(QWidget):
         self.plot.setLabel("left", "X", units="mm")
         for axis in ("left", "bottom"):
             self.plot.getAxis(axis).enableAutoSIPrefix(False)
+            # QPicture replays every grid line even when only the rays change.
+            # Qt invalidates the device cache on axis edits, zoom or resize.
+            self.plot.getAxis(axis).setCacheMode(QGraphicsItem.DeviceCoordinateCache)
         self.plot.showGrid(x=True, y=True, alpha=0.18)
         self.plot.addLegend(offset=(8, -8))
         self._curves = {}
@@ -468,6 +476,8 @@ class JointFEMPage(QWidget):
         self.validation_label.hide()
         self.hrtem.hide()
         self.plot.clear()
+        self._scene_projection = None
+        self._image_planes.clear()
         self._crossovers.clear()
         self.heading.setText("Electron ray paths — waiting for FEM trajectories")
         self.beam_panel.clear()
@@ -485,15 +495,20 @@ class JointFEMPage(QWidget):
     def _project_rays(self, angle, *, downstream_only=False):
         # Only the projection changes. Leave both axes at the user's chosen zoom.
         self.plot.disableAutoRange()
-        self.plot.setLabel("left", projection_axis_name(angle), units="mm")
+        if angle != self._axis_angle:
+            self.plot.setLabel("left", projection_axis_name(angle), units="mm")
+            self._axis_angle = angle
         incident, projection = self._preview or (self.ray_paths, self.projection)
         if incident is None:
             return
         for group, curve in self._curves.items():
             if downstream_only and group <= 3:
                 continue
+            if group > 3 and projection is None:
+                continue
             paths = incident if group <= 3 else projection[1]
-            xy = paths.xy_mm[paths.groups == group]
+            chosen = paths.groups == group
+            xy = paths.xy_mm if chosen.all() else paths.xy_mm[chosen]
             projected = project_transverse_values(xy[:, :, 0], xy[:, :, 1], angle)
             # A NaN per row breaks the line between different source particles.
             y = np.pad(projected, ((0, 0), (0, 1)), constant_values=np.nan).ravel()
@@ -502,7 +517,9 @@ class JointFEMPage(QWidget):
 
     def _show_markers(self):
         for item in self.plot.plotItem.items:
-            if item in self._crossovers:
+            if self._preview and (item in self._crossovers or item in self._image_planes):
+                item.hide()
+            elif item in self._crossovers:
                 item.setVisible(self.view_controls_scroll.crossovers.isChecked())
             elif isinstance(item, pg.InfiniteLine) and item is not self.plane_cursor:
                 item.setVisible(self.view_controls_scroll.references.isChecked())
@@ -608,7 +625,16 @@ class JointFEMPage(QWidget):
     def _overlay(self, projection):
         self.projection = projection
         if self.ray_paths is not None:
-            self._draw_rays()
+            if self._hold_live_axes and projection is None and self._scene_projection:
+                # Manual projector commands clear the accepted census on launch.
+                # Keep only the static layout until the worker returns paths.
+                self.beam_panel.clear()
+                self.plane_cursor.hide()
+                for item in (*self._curves.values(), *self._crossovers, *self._image_planes):
+                    item.hide()
+                self.heading.setText("Waiting for updated projector paths")
+            else:
+                self._draw_rays()
             if projection and self.projector.mode.currentData() == ("imaging", "flu_screen"):
                 self.beam_panel.select_z(projection[1].z_mm[-1])
         self._sync_validation()
@@ -619,6 +645,35 @@ class JointFEMPage(QWidget):
         self.column_observation.bind(manifest, trial, self.projector.output, projection[0])
         if self.column_observation.beam and self.beam_panel.tabs.currentIndex() != self.scan_tab:
             self._observe_receiver()
+
+    def _reuse_live_axes(self, preview):
+        """Retain only the geometry of an unchanged, full tip-to-receiver plot."""
+        if not self._scene_projection or not preview[1] or 3 not in self._curves:
+            return False
+        front, (data, back) = preview
+        original, old_back = self._scene_projection
+        if (not data.get("preview_only") or not np.all(front.groups == 3)
+                or data["geometry"] != original["geometry"]
+                or data["field"]["peak_z_mm"] != original["field"]["peak_z_mm"]
+                or any(original["calibration"].get(k) != data["calibration"].get(k)
+                       for k in ("image_corrector", "physical_objective", "cs_corrector"))
+                or not np.array_equal(front.z_mm, self.ray_paths.z_mm)
+                or not np.array_equal(back.z_mm, old_back.z_mm)
+                or not np.array_equal(front.source_ids, old_back.source_ids)
+                or not np.array_equal(back.groups, old_back.groups)):
+            return False
+        self._preview = preview
+        self.beam_panel.clear()
+        self.plane_cursor.hide()
+        for item in (*self._crossovers, *self._image_planes):
+            item.hide()
+        for key in tuple(self._curves):
+            if key < 3:
+                self.plot.removeItem(self._curves.pop(key))
+        self._project_rays(self.projection_controls.angle_deg)
+        self._show_ray_groups()
+        self.heading.setText(self._scene_title + " | Live preview | Full counts pending")
+        return True
 
     def _draw_rays(self, *, preview=None):
         from temsim.fem.ray_paths import incident_lens_markers
@@ -643,9 +698,13 @@ class JointFEMPage(QWidget):
             self.validation_label.hide()
             self.projector.crossovers.hide()
             self.hrtem.hide()
+            if not self._preview and self._reuse_live_axes(preview):
+                return
         elif self._preview:
             self.projector.crossovers.setVisible(bool(self.projector.crossovers.text()))
         self.plot.clear()
+        self._scene_projection = None
+        self._image_planes.clear()
         self._crossovers.clear()
         self._curves = {}
         self._preview = preview
@@ -736,6 +795,7 @@ class JointFEMPage(QWidget):
                                          labelOpts={"position": .04, "color": "#fbbf24",
                                                     "fill": pg.mkBrush(5, 8, 22, 185),
                                                     "anchors": [(.5, 1)]*2})
+                self._image_planes.append(marker)
                 marker.setToolTip(f"Paraxial specimen image {i} (B = 0) at {z:.4f} mm\n"
                                   f"Cumulative |A| = {abs(plane['a']):,.5g} ×")
                 self.plot.addItem(marker, ignoreBounds=True)
@@ -748,6 +808,9 @@ class JointFEMPage(QWidget):
         self.plane_cursor.setBounds((incident.z_mm[0], end))
         self.plane_cursor.setValue(self.beam_panel.z_spin.value())
         if not preview:
+            self._scene_projection = projection
+            self._scene_title = self.heading.text()
+            self.plane_cursor.show()
             self.plot.addItem(self.plane_cursor, ignoreBounds=True)
         self.fit.setEnabled(True)
         self.arrivals.setEnabled(3 in self._curves)

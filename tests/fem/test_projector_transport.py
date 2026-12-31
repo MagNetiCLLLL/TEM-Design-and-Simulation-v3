@@ -99,6 +99,25 @@ class ProjectorTransportTests(unittest.TestCase):
         for a, b in zip(grouped[:-1], run(slice(None), False), strict=True):
             self.assertEqual(a.tobytes(), b.tobytes())
 
+    def test_live_and_bulk_packet_widths_keep_the_same_ordered_observations(self):
+        g = replace(self.haadf, sample_z_mm=0., detector_z_mm=5., inner_mm=0.,
+                    stops=((0., 5., 3., "bore"),))
+        tracer = ProjectorTransport(uniform_field(g, -.03), g, {"OL": 1.})
+        rng = np.random.default_rng(682)
+        field = np.zeros((2*len(tracer.z)-1, 11))
+        field[150:450, 0] = 1.
+        field[260:450, 3:] = rng.normal(size=(190, 8))*.001
+        tracer.hexes = field
+        states = rng.normal(size=(1031, 4))*[.02, .02, .001, .001]
+        energies = np.linspace(299998., 300002., len(states))
+        reference = [tracer.trace(states[i:i+19], energies[i:i+19], keep=19)
+                     for i in range(0, len(states), 19)]
+        for size in (64, 1031):
+            result = tracer.trace(states[:size], energies[:size], keep=size)
+            for name in ("xy_mm", "final_mm", "hit", "stop_index", "stop_z_mm"):
+                expected = np.concatenate([getattr(piece, name) for piece in reference])[:size]
+                self.assertEqual(getattr(result, name).tobytes(), expected.tobytes(), name)
+
     def test_relativistic_helix_at_two_energies(self):
         g = replace(self.haadf, sample_z_mm=0., detector_z_mm=12., stops=((0., 12., 10., "bore"),))
         tracer = ProjectorTransport(uniform_field(g, .7), g, {"OL": 1.})

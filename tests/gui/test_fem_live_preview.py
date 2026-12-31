@@ -11,6 +11,7 @@ import numpy as np
 from PySide6.QtCore import QProcess
 from PySide6.QtWidgets import QApplication
 
+from temsim.fem.live_buffer import LiveBuffer
 from temsim.fem.ray_paths import FEMRayPaths
 from temsim.gui.fem_live_preview import PathPreview, unpack
 from temsim.gui.fem_live_tuning import _Drive
@@ -21,6 +22,34 @@ class PreviewTests(unittest.TestCase):
     def setUpClass(cls):
         with patch.dict("os.environ", {"QT_QPA_PLATFORM": "offscreen"}):
             cls.app = QApplication.instance() or QApplication([])
+
+    def test_mapped_packets_keep_exact_values_and_previous_snapshot(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        reader = LiveBuffer(folder, 2, 3, 4, create=True)
+        self.addCleanup(reader.close)
+        writer = LiveBuffer(folder, 2, 3, 4)
+        self.addCleanup(writer.close)
+        data = dict(upstream=np.arange(12, dtype=np.float32).reshape(2, 3, 2),
+                    source_ids=np.array([9, 27], dtype=np.int64),
+                    z_mm=np.arange(4, dtype=np.float64),
+                    xy_mm=np.arange(16, dtype=np.float64).reshape(2, 4, 2) / 7.,
+                    hit=np.array([True, False]))
+        digest = writer.publish(data)
+        first = reader.read(digest)
+        for actual, expected in zip(first, data.values(), strict=True):
+            self.assertEqual(actual.dtype, expected.dtype)
+            self.assertFalse(actual.flags.writeable)
+            np.testing.assert_array_equal(actual, expected)
+        data["xy_mm"][0, 0, 0] = 1.e-15
+        second = reader.read(writer.publish(data))
+        self.assertEqual(first[3][0, 0, 0], 0.)
+        self.assertEqual(second[3][0, 0, 0], 1.e-15)
+        with self.assertRaisesRegex(ValueError, "Corrupt"):
+            reader.read(digest)
+        with self.assertRaisesRegex(ValueError, "layout"):
+            writer.publish(dict(data, xy_mm=data["xy_mm"].astype(np.float32)))
+        with self.assertRaisesRegex(ValueError, "size"):
+            LiveBuffer(folder, 2, 3, 5)
 
     def test_prewarm_requires_same_controls_landings_and_matched_paths(self):
         preview = PathPreview(None)

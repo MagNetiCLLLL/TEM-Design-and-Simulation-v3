@@ -82,9 +82,9 @@ def _batch(initial, energies, z, aperture2, observations, cell, factor, inner, v
     paths = np.full((len(initial), len(observations), 2), np.nan, np.float32)
     endpoint = initial.copy()
     loss = np.full(len(initial), -1)
-    # Two complete SIMD packets let the 64 live paths share the same
-    # compiled transport as a full column run, including interception logic.
-    packet = 32 if len(initial) <= 64 else _BLOCK
+    # Four independent packets let 64 live paths occupy four workers.
+    # Both widths retain complete SIMD lanes and use the same cached kernel.
+    packet = 16 if len(initial) <= 64 else _BLOCK
     for block in prange((len(initial)+packet-1)//packet):
         start = block*packet
         n = min(packet, len(initial)-start)

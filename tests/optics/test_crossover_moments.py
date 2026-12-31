@@ -55,6 +55,24 @@ class CrossoverMomentTests(unittest.TestCase):
         self.assertIn("reappears", all_planes["message"])
         self.assertIn("end", tail["intervals"])
 
+    def test_parallel_moments_keep_particle_order_and_support_at_chunk_boundary(self):
+        rng = np.random.default_rng(445)
+        xy = rng.normal(size=(64, 32000, 2)).astype(np.float32).swapaxes(0, 1)
+        w = rng.random(len(xy))
+        xy[::8, 32:] = np.nan
+        cache = rc.CrossoverMoments(xy, w)
+        with patch("numba.get_num_threads", return_value=2):
+            rc.sampled_relative_crossover_report(np.arange(64.), xy, w, regions=self.survey, cache=cache)
+        for center in (1, 30, 31, 32, 33, 62):
+            live = np.isfinite(xy[:, center+1, 0])
+            weights = w[live] / w[live].sum()
+            for index, actual in enumerate(cache.triples[center], start=center-1):
+                x, y = xy[:, index].T
+                points = np.column_stack((x[live], y[live])).astype(float)
+                points -= weights @ points
+                expected = points.T @ (weights[:, None] * points)
+                self.assertEqual(actual.tobytes(), expected.tobytes())
+
     def test_reuse_is_limited_to_matching_history_and_identical_live_ids(self):
         xy = np.ones_like(self.xy)
         weights = np.array([1., 2., 3., 4.])

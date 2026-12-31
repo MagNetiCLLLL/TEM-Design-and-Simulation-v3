@@ -211,7 +211,11 @@ def _unresolved(message):
 
 def _covariance(plane, live, normalized_weights):
     x, y, _ = plane
-    points = np.column_stack((x[live], y[live])).astype(float, copy=False)
+    points = np.empty((len(normalized_weights), 2), dtype=float)
+    if len(normalized_weights) == len(x):
+        points[:, 0], points[:, 1] = x, y
+    else:
+        points[:, 0], points[:, 1] = x[live], y[live]
     points -= normalized_weights @ points
     return points.T @ (normalized_weights[:,None] * points)
 
@@ -248,15 +252,33 @@ class CrossoverMoments:
     def _prepare(self, plane, positive, weights, count):
         if self.triples is not None:
             return
-        previous, current = plane(0), plane(1)
-        triples = [None]
-        prior = None
-        for i in range(1, count-1):
-            following = plane(i+1)
-            prior = _triplet((previous, current, following), positive, weights, prior)
-            triples.append(prior[0])
-            previous, current = current, following
-        self.triples = triples
+        def survey(bounds):
+            first, last = bounds
+            previous, current = plane(first-1), plane(first)
+            triples = []
+            prior = None
+            for i in range(first, last):
+                following = plane(i+1)
+                prior = _triplet((previous, current, following), positive, weights, prior)
+                triples.append(prior[0])
+                previous, current = current, following
+            return triples
+
+        workers = 1
+        if len(weights)*count >= 2_000_000:
+            from numba import get_num_threads
+            workers = min(get_num_threads(), 6, count-2)
+        if workers <= 1:
+            self.triples = [None, *survey((1, count-1))]
+            return
+        # Only divide up the observation planes. Each covariance still sees
+        # all the live particles in their original order. Recompute both
+        # overlapping planes on entry to a chunk, even across aperture losses.
+        from concurrent.futures import ThreadPoolExecutor
+        edges = np.linspace(1, count-1, workers+1, dtype=int)
+        with ThreadPoolExecutor(workers) as pool:
+            parts = pool.map(survey, zip(edges, edges[1:]))
+            self.triples = [None] + [item for group in parts for item in group]
 
 
 def _observed_side(z, plane_at, center, direction, bounds, live, w, covariance):

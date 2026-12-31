@@ -104,6 +104,25 @@ def _mono_packet():
     return report, arrays
 
 
+def _survey_packet():
+    report, packet = _mono_packet()
+    column = report["column"]
+    del column["specimen"]["mono_ev"]
+    column.update(emitted=1_179_648, source_sampling=dict(method="cold_feg_mg_v1"))
+    report.update(
+        stable_focus=True, target_um_ev=13280, guard_gap_mm=0.022, strip_centre_loss_ev=0.615,
+        zero_calibration=dict(zero_ev=0.615), survey=dict(frames=3),
+    )
+    report["sensor"]["peak_ev"] = 0.615
+    packet["loss_axis_ev"] += 0.615
+    counts = np.array([21, 9, 4, 2, 1, 0])
+    survey = dict(
+        relative_ev=np.array([0.2, 1.2, 2.2, 3.2, 4.2, 5.2]),
+        counts=counts, readout_e=counts - 0.4, psf_e=counts * 0.9, current_pA=counts * 0.02,
+    )
+    return (report, packet), survey
+
+
 class ColumnViewTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -286,6 +305,96 @@ class ColumnViewTests(unittest.TestCase):
         self.assertNotIn("Young", ui.status.text())
         self.assertEqual(ui.arguments(), ["--vacuum"])
 
+    def test_murphy_good_source_and_extended_survey_follow_beam_and_preset(self):
+        ui = self.ui
+        self.assertTrue(ui.mg_feg.isHidden() and ui.survey.isHidden())
+        ui.specimen.setCurrentIndex(ui.specimen.findData("vacuum"))
+        ui.cold_feg.click()
+        ui.mg_feg.click()
+        self.assertFalse(ui.cold_feg.isChecked() or ui.survey.isEnabled())
+        self.assertEqual(ui.arguments(), ["--vacuum", "--mg-feg"])
+        ui.dispersion.setCurrentIndex(ui.stable_indices[ui.high_gain])
+        self.assertTrue(ui.survey.isEnabled())
+        ui.survey.click()
+        self.assertIn("--survey", ui.arguments())
+        ui.specimen.setCurrentIndex(ui.specimen.findData("mono"))
+        self.assertIn("--mono", ui.arguments())
+        self.assertIn("--mg-feg", ui.arguments())
+        self.assertNotIn("--survey", ui.arguments())
+        self.assertEqual(ui._strip_default(), 0.)
+        ui.cold_feg.click()
+        self.assertEqual(ui._strip_default(), ui.high_centre_ev)
+        self.assertFalse(ui.mg_feg.isChecked())
+        ui.specimen.setCurrentIndex(ui.specimen.findData("vacuum"))
+        ui.mg_feg.click()
+        ui.survey.click()
+        ui.emitted.setCurrentIndex(ui.emitted.findData(1_179_648))
+        ui.start()
+        self.assertFalse(ui.survey.isEnabled())
+        self.assertEqual(self.launch.call_args.args[1][4:], [
+            "--emitted", "1179648", "--vacuum", "--mg-feg", "--survey", "--dispersion", "13280.0", "--stable-focus",
+        ])
+        self.load.return_value, survey = _survey_packet()
+        with patch.object(eels_column, "_load_survey", return_value=survey):
+            ui._finished(0, QProcess.NormalExit)
+        self.assertIn("Completed trace", ui.status.text())
+        ui.set_inputs(column=self.root)
+        self.assertTrue(ui.mg_feg.isHidden() and ui.survey.isHidden())
+        self.assertNotIn("--mg-feg", ui.arguments())
+        self.assertNotIn("--survey", ui.arguments())
+
+    def test_zero_calibration_and_composite_tail_keep_central_counts_and_weighted_current_separate(self):
+        ui = self.ui
+        self.load.return_value, survey = _survey_packet()
+        report, packet = self.load.return_value
+        original = {k: v.copy() for k, v in packet.items()}
+        with patch.object(eels_column, "_load_survey", return_value=survey) as load:
+            self.assertTrue(ui.open_result(self.root), ui.intro.text())
+            load.assert_called_once_with(self.root)
+        self.assertIn("Murphy–Good", ui.status.text())
+        self.assertTrue(ui.mg_feg.isChecked() and ui.survey.isChecked())
+        self.assertEqual(ui.flow.values[-1].text(), "4")
+        spec = ui.spectrum
+        self.assertFalse(spec.detail.isHidden())
+        self.assertIn("relative to ZLP", spec.plot.getAxis("bottom").labelText)
+        self.assertIn(("Zero-loss maximum", 0.0), spec.landmarks)
+        np.testing.assert_allclose(spec.half_line.xData, [-0.002, 0.002])
+        self.assertGreater(spec.detail.viewRange()[0][1], 5)
+        np.testing.assert_array_equal(spec.lines[0][0].yData, packet["counts"])
+        np.testing.assert_array_equal(spec.lines[-1][0].yData, survey["counts"])
+        np.testing.assert_array_equal(spec.lines[-1][2].xData, survey["relative_ev"])
+        spec.current.click()
+        self.assertIsNone(spec.half_line)
+        self.assertAlmostEqual(spec.lines[0][0].yData.sum(), 11.0)
+        np.testing.assert_array_equal(spec.lines[-1][0].yData, survey["current_pA"])
+        spec.view.setCurrentIndex(2)
+        self.assertIn("channel", spec.plot.getAxis("bottom").labelText)
+        self.assertIn("eV", spec.detail.getAxis("bottom").labelText)
+        spec.current.click()
+        np.testing.assert_array_equal(spec.half_line.xData, [1048, 1052])
+        for key, value in original.items():
+            np.testing.assert_array_equal(packet[key], value)
+        report.pop("survey")
+        self.assertFalse(ui.open_result(self.root, fresh=True))
+        self.assertTrue(ui.open_result(self.root))
+        self.assertTrue(spec.detail.isHidden())
+
+    def test_invalid_survey_and_weight_mismatches_are_rejected(self):
+        self.load.return_value, survey = _survey_packet()
+        report, packet = self.load.return_value
+        report["strip_centre_loss_ev"] = -0.15
+        self.assertFalse(self.ui.open_result(self.root))
+        self.assertIn("zero-loss reference", self.ui.intro.text())
+        report["strip_centre_loss_ev"] = report["zero_calibration"]["zero_ev"]
+        survey["relative_ev"][1] = 0.0
+        with patch.object(eels_column, "_load_survey", return_value=survey):
+            self.assertFalse(self.ui.open_result(self.root))
+            self.assertIn("survey", self.ui.intro.text())
+        report.pop("survey")
+        packet["weighted_counts"] = packet["counts"].copy()
+        self.assertFalse(self.ui.open_result(self.root))
+        self.assertIn("Weighted spectrum", self.ui.intro.text())
+
     def test_mono_spectrum_labels_and_zoom_preserve_native_channels(self):
         report, arrays = _mono_packet()
         self.load.return_value = report, arrays
@@ -447,7 +556,7 @@ class ColumnViewTests(unittest.TestCase):
         self.assertEqual(ui.emitted.currentData(), 100_000)
         self.assertEqual(
             [ui.emitted.itemData(i) for i in range(ui.emitted.count())],
-            [100_000, 131_072, 200_000, 400_000, 524_288, 1_048_576],
+            [100_000, 131_072, 200_000, 400_000, 524_288, 1_048_576, 1_179_648, 1_310_720],
         )
         ui.emitted.setCurrentIndex(ui.emitted.findData(524_288))
         self.assertIn("524,288 electrons", ui.status.text())

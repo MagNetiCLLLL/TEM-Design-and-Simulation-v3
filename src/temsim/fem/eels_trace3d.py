@@ -151,6 +151,7 @@ class JointFilter:
         corrected=True,
         standard_focus=False,
         stable_focus=False,
+        strip_centre_loss_ev=None,
     ):
         from . import eels_stable
 
@@ -159,9 +160,9 @@ class JointFilter:
             raise ValueError(f"Expected 300 kV and a dispersion in {allowed} micrometres per eV")
         self.energy_ev = energy_ev
         self.meta = meta
-        self.centre_loss_ev = (
-            eels_stable.CENTRE_LOSS_EV if stable_focus and dispersion == eels_stable.HIGH_GAIN else 0.0
-        )
+        if strip_centre_loss_ev is not None and not stable_focus:
+            raise ValueError("A strip offset requires matched high-gain EELS")
+        self.centre_loss_ev = eels_stable.strip_centre(energy_ev, dispersion, strip_centre_loss_ev)
         model = Match(data, energy_ev - self.centre_loss_ev, step)
         self.geometry = g = model.g
         d = min(dispersion, 480.0) * 0.001
@@ -184,7 +185,7 @@ class JointFilter:
             if not corrected or standard_focus or step != 0.5:
                 raise ValueError("Matched EELS requires corrected optics and a 0.5 mm step")
             eels_mesh.verify(meta, data)
-            profile = eels_stable.installed(meta, energy_ev, dispersion)
+            profile = eels_stable.installed(meta, energy_ev, dispersion, strip_centre_loss_ev=strip_centre_loss_ev)
             if drives is not None and not np.array_equal(drives, profile):
                 raise ValueError("Unexpected matched EELS winding currents")
             drives = profile
@@ -298,7 +299,9 @@ class JointFilter:
             self.measured[11:13] = eels_native.check_strip(self)
 
     def magnet_report(self):
-        return dict(
+        from . import eels_stable
+
+        report = dict(
             field=self.meta,
             prism_current_a=self.drives[0],
             prism_field_mt=self.field[np.argmax(self.field[:, 0]), 0] * 1000,
@@ -312,6 +315,9 @@ class JointFilter:
                 back_x_um=float(self.slit_positions_um[1]),
             ),
         )
+        if self.target == eels_stable.HIGH_GAIN:
+            report["strip_centre_loss_ev"] = self.centre_loss_ev
+        return report
 
     def trace(self, states, energy_ev, *, blade=None, keep=0):
         states = np.ascontiguousarray(states, dtype=float)

@@ -60,7 +60,7 @@ def _gun(phase, weights, electric, magnetic, stops, exit_m, *, record):
 
 
 def prepare_population(profile, *, angular=False, seed=17, count=100000, gun_cache=None,
-                       record_gun=False, capture_display=False, cold_feg=False):
+                       record_gun=False, capture_display=False, cold_feg=False, mg_feg=False):
     """Launch once from the physical tip. Reuse exits only for downstream-only field changes."""
     sizes = _budgets(count) if angular else [count]
     display = {}
@@ -77,9 +77,11 @@ def prepare_population(profile, *, angular=False, seed=17, count=100000, gun_cac
         return result
 
     source_options = dict(cold_feg=True) if cold_feg else {}
+    if mg_feg:
+        source_options["mg_feg"] = True
     mesh, table, exits, entering, rows, weights, parents, _ = prepare_launches(
         profile, sizes, 1, seed, original_population=not angular, gun_trace=trace, **source_options)
-    if angular and not cold_feg:
+    if angular and not source_options:
         # Each independent net integrates the complete emitted current. Pool
         # with fractions n_i / N, never renormalise at an aperture.
         offset = 0
@@ -91,6 +93,9 @@ def prepare_population(profile, *, angular=False, seed=17, count=100000, gun_cac
     mesh["population"] = dict(method="angular_quadrature" if angular else "paired_tip_archive", runs=rows)
     if cold_feg:
         from temsim.physics.cold_feg_sampling import sampling
+        mesh["population"] = sampling(count, seed)
+    if mg_feg:
+        from temsim.physics.mg_emission import sampling
         mesh["population"] = sampling(count, seed)
     mesh.update(display)
     return mesh, table, exits, entering, weights, parents

@@ -100,7 +100,7 @@ def _fixed_plan(args):
     return None, 4096, normal_default.SEED
 
 
-def run(args, *, flat_output=False, cold_feg=False):
+def run(args, *, flat_output=False, cold_feg=False, mg_feg=False):
     profile = load_profile(args.profile)
     folder, _, _ = _fixed_plan(args)
     if folder:
@@ -133,7 +133,7 @@ def run(args, *, flat_output=False, cold_feg=False):
         raise ValueError("A fresh destination is required for a full tip replay")
     mesh, table, *rays = prepare_population(
         profile, angular=True, count=args.count, seed=args.seed, gun_cache=args.gun_cache, record_gun=True,
-        capture_display=not args.propose_only, cold_feg=cold_feg)
+        capture_display=not args.propose_only, cold_feg=cold_feg, mg_feg=mg_feg)
     source = effective_source_mm(rays[0])
     if mesh_lock and not args.propose_only:
         from temsim.fem.illumination_mesh import check_transport
@@ -258,7 +258,7 @@ def run(args, *, flat_output=False, cold_feg=False):
                 and (not args.split_return or args.pitch_mm == normal_default.DUAL_PITCH_MM)
                 and (args.count, args.seed, diameter) ==
                 (normal_default.COUNT, normal_default.SEED, normal_default.APERTURE_UM)):
-            normal_default.verify(dest, profile, dual_gap=args.split_return, cold_feg=cold_feg)
+            normal_default.verify(dest, profile, dual_gap=args.split_return, cold_feg=cold_feg, mg_feg=mg_feg)
             print("Normal replay PASS: source IDs, weights, specimen coordinates and field identity", flush=True)
         print(f"Tip {report['emitted']} -> gun {report['gun_exit']} -> C2 {report['C2_transmitted']} "
               f"-> specimen {report['sample']}, {report['sample_nA']*1000:.9f} pA", flush=True)
@@ -408,16 +408,17 @@ def run_micro_b(output, profile, *, count=normal_default.COUNT, seed=normal_defa
 
 
 def run_dual_gap(output, profile, *, count=normal_default.COUNT, seed=normal_default.SEED, gun_cache=None,
-                 cold_feg=False):
+                 cold_feg=False, mg_feg=False):
     """Run exactly the GUI dual-gap launch, with its four files directly under output."""
-    return _run_flat(output, profile, normal_default.dual_gap_options(count, seed), gun_cache, cold_feg=cold_feg)
+    return _run_flat(output, profile, normal_default.dual_gap_options(count, seed), gun_cache,
+                     cold_feg=cold_feg, mg_feg=mg_feg)
 
 
-def _run_flat(output, profile, options, gun_cache, *, cold_feg=False):
+def _run_flat(output, profile, options, gun_cache, *, cold_feg=False, mg_feg=False):
     argv = [str(output), "--profile", str(profile), *options]
     if gun_cache is not None:
         argv += ["--gun-cache", str(gun_cache)]
-    return run(parse_args(argv), flat_output=True, cold_feg=cold_feg)
+    return run(parse_args(argv), flat_output=True, cold_feg=cold_feg, mg_feg=mg_feg)
 
 
 def main(argv=None):

@@ -23,6 +23,8 @@ class PackageLayoutTests(unittest.TestCase):
         inputs = {Path("configs/physics") / name for name in ("fem_normal.json", "fem_rebuild_inputs.json")}
         manifest = json.loads((root / "configs/physics/fem_rebuild_inputs.json").read_text(encoding="utf-8"))
         inputs.update(Path(row["path"]) for row in manifest["assets"].values())
+        inputs.update(Path("configs/physics/fem_inputs/mg-source-v1") / name
+                      for name in ("controller.json", "response.npz"))
         self.assertTrue(all(path.is_relative_to("configs/physics") for path in inputs))
         share = Path("share/tem-design-simulation-v3")
         shipped = {

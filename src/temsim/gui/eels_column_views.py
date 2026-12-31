@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from temsim.fem.eels_vacuum import is_mono, is_vacuum
@@ -326,6 +326,25 @@ def _energy_text(ev, mev, fmt=".4g"):
     return format(ev * 1000, fmt) + " meV" if mev else format(ev, fmt) + " eV"
 
 
+def _bin_edges(x):
+    return np.r_[x[0] - 0.5 * (x[1] - x[0]), 0.5 * (x[1:] + x[:-1]), x[-1] + 0.5 * (x[-1] - x[-2])]
+
+
+def _survey_series(survey):
+    """Check the composite channels reconstructed from unique strip arrivals."""
+    if survey is None:
+        return None
+    columns = tuple(np.asarray(survey[k]) for k in ("relative_ev", "counts", "psf_e", "readout_e", "current_pA"))
+    x, counts, _, _, current = columns
+    if (
+        x.ndim != 1 or len(x) < 2 or not np.all(np.diff(x) > 0.0)
+        or any(v.shape != x.shape or not np.isfinite(v).all() for v in columns)
+        or np.any(counts < 0) or np.any(counts != np.floor(counts)) or np.any(current < 0)
+    ):
+        raise ValueError("Invalid extended EELS survey channels")
+    return columns
+
+
 class ColumnSpectrum(QWidget):
     """Display unmodified integer histograms and a separate readout in electron equivalents."""
 
@@ -347,6 +366,10 @@ class ColumnSpectrum(QWidget):
             box.setStyleSheet(f"color: {colour}; font-weight: 600;")
             box.toggled.connect(self._curves)
             row.addWidget(box)
+        self.current = QCheckBox("Weighted current")
+        self.current.setToolTip("Show the sum of incident current weights per detector channel, in pA.")
+        self.current.toggled.connect(self._draw)
+        row.addWidget(self.current)
         self.fit = QPushButton("Fit spectrum")
         self.fit.clicked.connect(self._draw)
         row.addWidget(self.fit)
@@ -377,7 +400,7 @@ class ColumnSpectrum(QWidget):
         layout.addWidget(self.readout)
         layout.addWidget(self.note)
 
-    def display(self, report, arrays):
+    def display(self, report, arrays, *, survey=None):
         x, counts, pixel = arrays["loss_axis_ev"], arrays["counts"], arrays["pixel"]
         psf, readout = arrays["psf_e"], arrays["readout_e"]
         if (
@@ -396,16 +419,39 @@ class ColumnSpectrum(QWidget):
             or report["detected"] != counts.sum()
         ):
             raise ValueError("Detector histogram and electron arrivals disagree")
+        if bool(report.get("survey")) != (survey is not None):
+            raise ValueError("Survey channels do not match the central exposure")
+        self.survey = _survey_series(survey)
+        calibration = report.get("zero_calibration")
+        self.relative = calibration is not None
+        self.zero_ev = float(calibration["zero_ev"]) if self.relative else 0.0
+        if not np.isfinite(self.zero_ev) or (self.survey is not None and not self.relative):
+            raise ValueError("Missing or invalid zero-loss calibration")
+        # Translate the display grid only. Measurements and channel identities stay native.
+        x = x - self.zero_ev
         self.data = x, counts, psf, readout
+        self.current_pa = None
+        if "current_uA" in arrays:
+            weights = np.asarray(arrays["current_uA"], dtype=float)
+            if weights.shape != pixel.shape or not np.isfinite(weights).all() or np.any(weights < 0):
+                raise ValueError("Invalid detector current weights")
+            hit = pixel >= 0
+            per_bin = np.bincount(pixel[hit], weights[hit], minlength=len(x))
+            if "weighted_counts" in arrays and not np.array_equal(arrays["weighted_counts"], per_bin):
+                raise ValueError("Weighted spectrum disagrees with the detector arrivals")
+            self.current_pa = per_bin * 1e6
+        with QSignalBlocker(self.current):
+            self.current.setChecked(False)
+            self.current.setEnabled(self.current_pa is not None)
         self.valid = np.asarray(arrays.get("calibrated", np.ones_like(x, dtype=bool)), dtype=bool)
         if self.valid.shape != x.shape or not self.valid.any():
             raise ValueError("No supported detector calibration")
         sensor = report["sensor"]
         self.slit = report["slit_ev"]
-        self.centre = report["centre_ev"]
+        self.centre = report["centre_ev"] - self.zero_ev
         self.vacuum = is_vacuum(report["column"])
         self.mono = is_mono(report["column"]) and self.slit is None
-        self.note.setText(
+        self.count_note = (
             "Each active-strip arrival contributes one raw count. "
             + (
                 "Mono readout width includes the incident angular distribution, projector, spectrometer and detector."
@@ -413,24 +459,27 @@ class ColumnSpectrum(QWidget):
                 else "Detector signals are primary-electron equivalents and may be negative after read noise."
             )
         )
+        if self.survey is not None:
+            self.count_note += " The composite uses separate exposures. Totals above refer to the central exposure."
         self.view.setItemText(0, "Zero loss" if self.vacuum and self.slit is None else "Low loss")
         self.zero_loss_strip = report.get("target_um_ev", 240.0) >= 1600.0
         self.zero_band = (-2.0, 2.0)
+        peak = sensor["peak_ev"] - self.zero_ev if sensor.get("peak_ev") is not None else 0.0
         if self.mono:
             # Keep the native histogram in eV. Only the two initial viewports
             # and tick labels adapt to the narrow monoenergetic line.
-            peak = sensor.get("peak_ev") or 0.0
             half_window = max(12 * report["ev_per_pixel"], 2.5 * (sensor["fwhm_ev"] or 0.0))
             self.zero_band = (peak - half_window, peak + half_window)
             self.mono_window = (peak - 5 * half_window, peak + 5 * half_window)
         elif self.vacuum or (self.zero_loss_strip and abs(x[-1] - x[0]) <= 4.0):
             # Vacuum surveys use a tighter detail around the measured peak.
-            peak = sensor.get("peak_ev") or 0.0
             self.zero_band = (peak - 0.5, peak + 0.5)
         text = (
             f"PSF width {sensor['psf_fwhm_px']:.3g} px FWHM"
             f"    ·    Read noise {sensor['read_noise_e']:.4g} e⁻ RMS"
         )
+        if self.relative:
+            text += f"    ·    ZLP reference {self.zero_ev:+.6f} eV"
         if sensor["fwhm_ev"] is not None or sensor["raw_fwhm_ev"] is not None:
             text += (
                 f"    ·    Local zero-loss FWHM   {_energy_text(sensor['raw_fwhm_ev'], self.mono)} raw"
@@ -448,17 +497,17 @@ class ColumnSpectrum(QWidget):
                 "zero-loss maximum. It includes gaps between separate peaks."
             )
             if sensor.get("peak_ev") is not None:
-                height = readout[np.argmin(abs(x - sensor["peak_ev"]))] * 0.5
+                height = readout[np.argmin(abs(x - peak))] * 0.5
                 indices = np.flatnonzero(self.valid & (readout >= height))
                 if len(indices) >= 2 and height > 0:
                     self.half_bounds = (indices[[0, -1]], height)
         if self.slit is None:
-            if report.get("strip_centre_loss_ev"):
-                self.landmarks.append(("Strip centre", report["strip_centre_loss_ev"]))
+            if report.get("strip_centre_loss_ev") and report["strip_centre_loss_ev"] != self.zero_ev:
+                self.landmarks.append(("Strip centre", report["strip_centre_loss_ev"] - self.zero_ev))
             if sensor.get("peak_ev") is not None:
-                self.landmarks.append(("Zero-loss maximum", sensor["peak_ev"]))
+                self.landmarks.append(("Zero-loss maximum", peak))
             if not self.vacuum and measurement.get("low_loss_counts", 0) > 0:
-                self.landmarks.append(("Readout maximum in 12–22 eV", measurement["low_loss_peak_ev"]))
+                self.landmarks.append(("Readout maximum in 12–22 eV", measurement["low_loss_peak_ev"] - self.zero_ev))
                 text += f"    ·    {measurement['low_loss_counts']:,} hits in 12–22 eV"
         elif sensor.get("selection"):
             selection = sensor["selection"]
@@ -476,13 +525,20 @@ class ColumnSpectrum(QWidget):
         if self.data is None:
             return
         loss, counts, psf, readout = self.data
+        weighted = self.current.isChecked()
+        for box in (self.raw, self.psf, self.noisy):
+            box.setEnabled(not weighted)
+        current_note = "Current uses weighted hits before PSF and noise. The FWHM above describes the count spectrum."
+        if self.survey is not None:
+            current_note += " The composite combines separate exposures with no summation across frames."
+        self.note.setText(current_note if weighted else self.count_note)
         mode = self.view.currentIndex()
         channel = mode == 2
         mev = self.mono and mode == 0
         x = np.arange(len(loss)) if channel else loss
         order = slice(None) if x[0] < x[-1] else slice(None, None, -1)
         x = x[order]
-        edges = np.r_[x[0] - 0.5 * (x[1] - x[0]), 0.5 * (x[1:] + x[:-1]), x[-1] + 0.5 * (x[-1] - x[-2])]
+        edges = _bin_edges(x)
         lo, hi = edges[0], edges[-1]
         if mode == 0:
             if self.mono and counts[(loss >= self.mono_window[0]) & (loss <= self.mono_window[1])].any():
@@ -494,6 +550,7 @@ class ColumnSpectrum(QWidget):
                 lo, hi = max(lo, -5.0), min(hi, 48.0)
         self.lines.clear()
         self.cross.clear()
+        self.survey_cross = None
         self.half_line = None
         # Detail panels have independent scales. Keep the zero-loss peak and the
         # much weaker valence signal legible without clipping negative noise.
@@ -501,7 +558,8 @@ class ColumnSpectrum(QWidget):
         if self.slit is None:
             panes.append((self.zero, self.zero_band, "Zero-loss region"))
             if self.vacuum:
-                self.detail.hide()
+                if self.survey is None:
+                    self.detail.hide()
             else:
                 panes.append((self.detail, (5.0, 45.0), "Low-loss region"))
         else:
@@ -513,6 +571,8 @@ class ColumnSpectrum(QWidget):
             axis = plot.getAxis("bottom")
             axis.setScale(1000.0 if mev else 1.0)
             energy_label = "Reference − kinetic energy" if self.vacuum else "Energy loss"
+            if self.relative:
+                energy_label = "Energy loss relative to ZLP"
             energy_label += " (meV)" if mev else " (eV)"
             plot.setLabel("bottom", "Detector channel" if channel else energy_label)
             a, b = lo, hi
@@ -528,12 +588,14 @@ class ColumnSpectrum(QWidget):
                     f"{band[0] * 1000:.4g} to {band[1] * 1000:.4g} meV" if mev
                     else f"{band[0]:.4g} to {band[1]:.4g} eV"
                 )
+                title = f"{counts[select].sum():,} calibrated hits"
+                if weighted:
+                    title = f"{self.current_pa[select].sum():.5g} pA"
                 plot.setTitle(
-                    f"{name}   ·   {counts[select].sum():,} calibrated hits within {span}",
+                    f"{name}   ·   {title} within {span}",
                     color="#b4cde7",
                     size="10pt",
                 )
-            visible = (x >= a) & (x <= b)
             if self.slit is not None and not channel:
                 region = pg.LinearRegionItem(
                     (self.centre - self.slit * 0.5, self.centre + self.slit * 0.5),
@@ -547,6 +609,8 @@ class ColumnSpectrum(QWidget):
             if plot is self.plot and not channel:
                 fmt = "+.6f" if self.mono and not mev else "+.3f"
                 for name, energy in self.landmarks:
+                    if weighted and name == "Zero-loss maximum":
+                        name = "Count readout maximum"
                     marker = pg.InfiniteLine(
                         energy,
                         angle=90,
@@ -567,26 +631,9 @@ class ColumnSpectrum(QWidget):
                 )
                 band_item.setToolTip("Outside the detector energy calibration")
                 plot.addItem(band_item, ignoreBounds=True)
-            lines = []
-            high, low_y = 1.0, 0.0
-            for values, colour in ((counts, _CYAN), (psf, _VIOLET), (readout, _GOLD)):
-                y = values[order]
-                high = max(high, float(y[visible].max()))
-                low_y = min(low_y, float(y[visible].min()))
-                if values is counts:
-                    curve = plot.plot(
-                        edges,
-                        y,
-                        stepMode="center",
-                        pen=pg.mkPen(colour, width=1.5),
-                        fillLevel=0.0,
-                        brush=pg.mkBrush(68, 211, 225, 50),
-                    )
-                else:
-                    curve = plot.plot(x, y, pen=pg.mkPen(colour, width=1.6), antialias=True)
-                lines.append(curve)
-            self.lines.append(lines)
-            if plot is self.zero and self.half_bounds is not None:
+            series = (self.current_pa,) if weighted else (counts, psf, readout)
+            self._plot_channels(plot, x, edges, (a, b), [v[order] for v in series])
+            if not weighted and plot is self.zero and self.half_bounds is not None:
                 indices, height = self.half_bounds
                 ends = indices if channel else loss[indices]
                 self.half_line = plot.plot(
@@ -594,19 +641,65 @@ class ColumnSpectrum(QWidget):
                     symbol="d", symbolSize=9, symbolBrush=_GOLD, symbolPen="#080e1b",
                 )
                 self.half_line.setToolTip(self.readout.toolTip())
-            top = high * (1.16 if self.mono and plot is self.plot else 1.095)
-            plot.setRange(xRange=(a, b), yRange=(low_y - 0.045 * high, top), padding=0.0)
             cursor = pg.InfiniteLine(angle=90, movable=False, pen=pg.mkPen("#dbeafe"))
             cursor.hide()
             plot.addItem(cursor, ignoreBounds=True)
             self.cross.append(cursor)
+        if self.survey is not None:
+            self._draw_survey()
         self._curves()
         annotation = "Grey outside calibration" if not self.valid.all() else "Hover for values"
         if self.slit is not None and not channel:
             annotation = "Green shows nominal window"
         self.cursor.setText(f"{counts.sum():,} detector hits   ·   {len(x):,} channels   ·   {annotation}")
 
+    def _plot_channels(self, plot, x, edges, bounds, series):
+        label = "Weighted current (pA / channel)" if self.current.isChecked() else "Electrons or equivalent / channel"
+        plot.setLabel("left", label)
+        visible = (x >= bounds[0]) & (x <= bounds[1])
+        high, low = 0.0, 0.0
+        lines = []
+        for i, (y, colour) in enumerate(zip(series, (_CYAN, _VIOLET, _GOLD))):
+            high = max(high, float(y[visible].max(initial=0)))
+            low = min(low, float(y[visible].min(initial=0)))
+            if i == 0:
+                curve = plot.plot(
+                    edges, y, stepMode="center", pen=pg.mkPen(colour, width=1.5),
+                    fillLevel=0.0, brush=pg.mkBrush(68, 211, 225, 50),
+                )
+            else:
+                curve = plot.plot(x, y, pen=pg.mkPen(colour, width=1.6), antialias=True)
+            lines.append(curve)
+        self.lines.append(lines)
+        high = high or 1.0
+        top = high * (1.16 if self.mono and plot is self.plot else 1.095)
+        plot.setRange(xRange=bounds, yRange=(low - 0.045 * high, top), padding=0.0)
+
+    def _draw_survey(self):
+        x, counts, psf, readout, current = self.survey
+        plot = self.detail
+        plot.clear()
+        plot.show()
+        plot.getAxis("bottom").setScale(1.0)
+        plot.setLabel("bottom", "Energy loss relative to ZLP (eV)")
+        edges = _bin_edges(x)
+        # The primary exposure already shows the peak. Give its weak tail an
+        # independent ordinate while retaining every original survey channel.
+        lo = max(1.0, edges[0]) if x[-2] > 1.0 else edges[0]
+        units = "pA" if self.current.isChecked() else "counts"
+        plot.setTitle(
+            f"High-loss tail   ·   Separate exposures · Unique arrivals   ·   {units} / channel",
+            color="#b4cde7", size="10pt",
+        )
+        series = (current,) if self.current.isChecked() else (counts, psf, readout)
+        self._plot_channels(plot, x, edges, (lo, edges[-1]), series)
+        self.survey_cross = pg.InfiniteLine(angle=90, movable=False, pen=pg.mkPen("#dbeafe"))
+        self.survey_cross.hide()
+        plot.addItem(self.survey_cross, ignoreBounds=True)
+
     def _curves(self):
+        if self.current.isChecked():
+            return
         choices = (self.raw, self.psf, self.noisy)
         if not any(box.isChecked() for box in choices):
             self.raw.setChecked(True)
@@ -620,18 +713,30 @@ class ColumnSpectrum(QWidget):
         view = plot.getViewBox()
         if self.data is None or not view.sceneBoundingRect().contains(pos):
             return
-        loss, counts, psf, readout = self.data
-        channel = self.view.currentIndex() == 2
+        composite = plot is self.detail and self.survey is not None
+        if composite:
+            loss, counts, psf, readout, current = self.survey
+        else:
+            loss, counts, psf, readout = self.data
+            current = self.current_pa
+        channel = not composite and self.view.currentIndex() == 2
         axis = np.arange(len(loss)) if channel else loss
         target = view.mapSceneToView(pos).x()
         index = int(np.argmin(abs(axis - target)))
         for cursor in self.cross:
-            cursor.setValue(axis[index])
-            cursor.show()
+            cursor.setVisible(not composite)
+            if not composite:
+                cursor.setValue(axis[index])
+        if self.survey_cross is not None:
+            self.survey_cross.setVisible(composite)
+            if composite:
+                self.survey_cross.setValue(axis[index])
         mev = self.mono and self.view.currentIndex() == 0
-        energy = _energy_text(loss[index], mev, ".5g") if self.valid[index] else "Uncalibrated"
+        energy = _energy_text(loss[index], mev, ".5g") if composite or self.valid[index] else "Uncalibrated"
+        origin = "Survey" if composite else f"Ch {index:,}"
+        weighted = f"   ·   {current[index]:.5g} pA" if current is not None else ""
         self.cursor.setText(
-            f"Ch {index:,}   ·   {energy}   ·   {counts[index]:,} hits   ·   "
+            f"{origin}   ·   {energy}   ·   {counts[index]:,} hits{weighted}   ·   "
             f"PSF {psf[index]:.5g}   ·   Readout {readout[index]:.5g}"
         )
 

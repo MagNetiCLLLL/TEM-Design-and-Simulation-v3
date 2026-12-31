@@ -109,6 +109,7 @@ bdist_wheel = "temsim._build.FreshWheel"
 "share/tem-design-simulation-v3/configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439" = ["configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/*.csv", "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/*.gz", "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/*.json", "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/*.npz", "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/*.png", "configs/operating_modes/nanoprobe_total_field/field-85f61f55b3b982062b398439/*.sol"]
 "share/tem-design-simulation-v3/configs/physics" = ["configs/physics/*.json", "configs/physics/*.toml"]
 "share/tem-design-simulation-v3/configs/physics/fem_inputs" = ["configs/physics/fem_inputs/*.json", "configs/physics/fem_inputs/*.npz"]
+"share/tem-design-simulation-v3/configs/physics/fem_inputs/mg-source-v1" = ["configs/physics/fem_inputs/mg-source-v1/controller.json", "configs/physics/fem_inputs/mg-source-v1/response.npz"]
 "share/tem-design-simulation-v3/configs/physics/eds" = ["configs/physics/eds/*.json"]
 "share/tem-design-simulation-v3/configs/sources" = ["configs/sources/*.npz", "configs/sources/*.toml"]
 "share/tem-design-simulation-v3/configs/specimen_supports" = ["configs/specimen_supports/*.toml"]

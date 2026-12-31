@@ -81,6 +81,11 @@ def pack(root, runs):
         if len(parts) > 256 or total.hexdigest() != json.loads(receipt)["sha256"]:
             raise ValueError(f"Invalid EELS packet or receipt in {run}")
         (target / "result.json").write_bytes(receipt)
+        if survey := json.loads(receipt).get("survey"):
+            frame = _read_local(run / "survey.npz", 1 << 20)
+            if hashlib.sha256(frame).hexdigest() != survey["sha256"]:
+                raise ValueError("Inconsistent extended EELS spectrum")
+            (target / "survey.npz").write_bytes(frame)
         index = json.dumps({"schema": _SCHEMA, "parts": parts}, indent=2)
         (target / _INDEX).write_text(index + "\n", encoding="utf8", newline="\n")
 

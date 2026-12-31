@@ -23,7 +23,7 @@ from temsim.physics.joint_fem_column import POLAR_INTERPOLATION, propagate
 
 
 def prepare_launches(profile, budgets, repeats, seed, trial=None, *, original_population=False, gun_trace=None,
-                     cold_feg=False):
+                     cold_feg=False, mg_feg=False):
     """Resolve verified fields and build the tracked grid for either source quadrature."""
     from temsim.gun_module_length import installed_gun_exit_mm
 
@@ -49,8 +49,8 @@ def prepare_launches(profile, budgets, repeats, seed, trial=None, *, original_po
     if trial is not None:
         from temsim.fem.relay import trial_table
         table = trial_table(profile, table, trial)
-    if cold_feg:
-        if original_population or repeats != 1:
+    if cold_feg or mg_feg:
+        if original_population or repeats != 1 or (cold_feg and mg_feg):
             raise ValueError("Specify a single cold FEG emission budget")
     elif original_population:
         if list(budgets) != [len(phase)] or repeats != 1:
@@ -68,7 +68,13 @@ def prepare_launches(profile, budgets, repeats, seed, trial=None, *, original_po
     with np.load(input_file(profile, "electric_fem")) as electric:
         if str(electric["sha"]) != electric_sha:
             raise ValueError("Electrostatic solution mismatch")
+        if mg_feg:
+            from temsim.physics import mg_emission
+            electric = mg_emission.gun_field(profile, electric)
         ef, bf, stops = gun_inputs(source, electric, load_bore_table(profile, "gun"))
+        if mg_feg:
+            launches, weights, parents, _ = mg_emission.draw(ef, cap, sum(budgets), seed)
+            rows, bands = mg_emission.sampling(sum(budgets), seed)["runs"], None
         if cold_feg:
             from temsim.physics.cold_feg_sampling import draw, sampling
             launches, weights, parents, _ = draw(phase, current, ef, sum(budgets), seed)

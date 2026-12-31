@@ -155,7 +155,11 @@ def expose(
     standard_focus=False,
     stable_focus=False,
     blade_trim_um=None,
+    strip_centre_loss_ev=None,
+    noise_seed=1249,
 ):
+    if strip_centre_loss_ev is not None and (not stable_focus or dispersion != eels_stable.HIGH_GAIN):
+        raise ValueError("A strip offset requires matched high-gain EELS")
     if stable_focus and (
         experimental_mesh
         or standard_focus
@@ -192,6 +196,7 @@ def expose(
         drives=drives,
         standard_focus=standard_focus,
         stable_focus=stable_focus,
+        strip_centre_loss_ev=strip_centre_loss_ev,
     )
     guard = {480.0: 0.4, 1600.0: 0.16, 4800.0: 0.05, 12000.0: 0.022}.get(dispersion)
     if stable_focus and dispersion == eels_stable.HIGH_GAIN:
@@ -224,7 +229,7 @@ def expose(
         selector_reference="projector reference kinetic energy minus final electron kinetic energy",
     )
     r["sensor"], extra = sensor(
-        r, rays, loss_ev=column["reference_ev"] - rays["energy_ev"], weights=rays["current_uA"]
+        r, rays, seed=noise_seed, loss_ev=column["reference_ev"] - rays["energy_ev"], weights=rays["current_uA"]
     )
     rays.update(extra)
     if stable_focus and r["sensor"]["uncalibrated_hits"]:
@@ -259,6 +264,8 @@ def load_result(folder):
         or r["field"]["inputs_sha256"] != inputs_sha256()
     ):
         raise ValueError("EELS magnetic circuit changed, please trace again")
+    if r.get("target_um_ev") == eels_stable.HIGH_GAIN or "strip_centre_loss_ev" in r:
+        eels_stable.verify_strip(r, a)
     pixel, counts = channels(
         a["detector_x_mm"], a["detector_y_mm"], r["pitch_um"] * 0.001, r["pixels"], r["active_height_mm"]
     )

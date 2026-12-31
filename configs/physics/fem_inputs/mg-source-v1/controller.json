@@ -1,0 +1,59 @@
+{
+  "schema": "cold_feg_mg_v1",
+  "mesh": {
+    "mesh_id": "normal-b-illumination-v1",
+    "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+  },
+  "installed_electric": "1821a3e78a8a8df089340edc522087918af6925e60bb0a95c88c5be0e4cb8624",
+  "electrode_request": "705ea0444daa5bb656b7aa15b16902fb63a2854957e15c030a3013b4a3b35f92",
+  "sites": 32768,
+  "temperature_K": 300.0,
+  "phi_ev": 4.32,
+  "support_nm": 98.4807753012208,
+  "target_uA": 15.0,
+  "bare_uA": 61860.98242661598,
+  "bare_extractor_V": 4000.0,
+  "bare_apex_V_nm": 8.610701128213805,
+  "charge_launches": 4096,
+  "iterations": [
+    {
+      "iteration": 0,
+      "extractor_V": 1989.547494800259,
+      "emitted_uA": 14.999999999999932,
+      "apex_V_nm": 4.282851237773733,
+      "charge_C": -4.567692558774513e-15,
+      "peak_depression_V": 0.05607994083001412,
+      "delta_V": 0.05607994083001412,
+      "exit_anode": 405
+    },
+    {
+      "iteration": 1,
+      "extractor_V": 1990.100274610934,
+      "emitted_uA": 14.999999999999924,
+      "apex_V_nm": 4.282440999624157,
+      "charge_C": -4.560810548073342e-15,
+      "peak_depression_V": 0.05606246391375966,
+      "delta_V": 1.7672259940523793e-05,
+      "exit_anode": 402
+    },
+    {
+      "iteration": 2,
+      "extractor_V": 1990.1001432741039,
+      "emitted_uA": 14.99999999999993,
+      "apex_V_nm": 4.2824418075331065,
+      "charge_C": -4.560812313190128e-15,
+      "peak_depression_V": 0.05606249343936788,
+      "delta_V": 5.747158891775128e-07,
+      "exit_anode": 402
+    }
+  ],
+  "independent_charge_current_uA": 14.999999449055956,
+  "independent_delta_V": 1.6475521224057032e-05,
+  "zero_charge_check_V": 0.0006320536549537792,
+  "integrated_area_m2": 5.192121628644218e-14,
+  "source_step": 0.1,
+  "current_without_space_charge_uA": 15.066475075631907,
+  "field_min_V_nm": 3.0767729308802747,
+  "field_max_V_nm": 4.3500159412408586,
+  "response_sha256": "80561d6ed137dfa9657b3f276ad159bed09a51a9a1698201636a9184643ad93f"
+}

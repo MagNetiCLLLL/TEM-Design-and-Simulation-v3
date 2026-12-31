@@ -215,13 +215,18 @@ def matches_b_projector(report, profile):
              and matches_relay(report, profile)) or matches_tem_b(report, profile))
 
 
-def launch_records(profile, *, emitted=COUNT, seed=SEED, cold_feg=False):
+def launch_records(profile, *, emitted=COUNT, seed=SEED, cold_feg=False, mg_feg=False):
     """Recreate source IDs and absolute ray weights without loading a previous transport."""
     from temsim.physics.fem_source_sampling import angular_budgets, angular_quadrature
     from .profiles import input_file, paired_tip_population
 
-    if cold_feg:
-        from temsim.physics.cold_feg_sampling import replay
+    if cold_feg or mg_feg:
+        if cold_feg and mg_feg:
+            raise ValueError("Select only one emission law")
+        if mg_feg:
+            from temsim.physics.mg_emission import replay
+        else:
+            from temsim.physics.cold_feg_sampling import replay
         _, amps, pairs, _ = replay(profile, emitted, seed)
         return amps, pairs
 
@@ -240,7 +245,7 @@ def launch_records(profile, *, emitted=COUNT, seed=SEED, cold_feg=False):
     return np.concatenate(weights), np.concatenate(parents)
 
 
-def verify(directory, profile, *, dual_gap=False, emitted=COUNT, seed=SEED, cold_feg=False):
+def verify(directory, profile, *, dual_gap=False, emitted=COUNT, seed=SEED, cold_feg=False, mg_feg=False):
     """Validate one trace against its own source, field, trajectories and measurements."""
     from temsim.physics.fem_source_sampling import angular_budgets, landing_metrics
     from .illumination import read_lenses
@@ -268,10 +273,13 @@ def verify(directory, profile, *, dual_gap=False, emitted=COUNT, seed=SEED, cold
     sampling = dict(method="angular_quadrature", runs=[
         dict(emitted=size, seed=seed+i) for i, size in enumerate(angular_budgets(emitted))
     ])
-    if cold_feg:
-        from temsim.physics import cold_feg_sampling
-        sampling = cold_feg_sampling.sampling(emitted, seed)
-    pair_count = (emitted if cold_feg else profile["source_count"])//2
+    if cold_feg or mg_feg:
+        from temsim.physics import cold_feg_sampling, mg_emission
+        if cold_feg and mg_feg:
+            raise ValueError("Select only one emission law")
+        model = mg_emission if mg_feg else cold_feg_sampling
+        sampling = model.sampling(emitted, seed)
+    pair_count = (emitted if cold_feg or mg_feg else profile["source_count"])//2
     if (report.get("emitted") != emitted or report.get("source_sampling") != sampling
             or report.get("source_sha256") != profile["source_phase_current_sha256"]
             or report.get("solution_sha256") != profile["solution_sha256"]
@@ -296,8 +304,8 @@ def verify(directory, profile, *, dual_gap=False, emitted=COUNT, seed=SEED, cold
                 or not np.isclose(weights.sum() * 1e6, report["geometric_probe"]["sample_pA"],
                                   atol=0, rtol=1e-12)):
             raise ValueError("Invalid Normal specimen arrivals or absolute current")
-        if cold_feg:
-            _, launch_uA, pairs, offset = cold_feg_sampling.replay(profile, emitted, seed)
+        if cold_feg or mg_feg:
+            _, launch_uA, pairs, offset = model.replay(profile, emitted, seed)
             if (energy.shape != ids.shape
                     or not np.allclose(energy - cold_feg_sampling.gun_gain_ev(), offset[ids],
                                        atol=1.e-5, rtol=0.)):

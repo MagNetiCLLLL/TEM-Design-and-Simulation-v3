@@ -5,12 +5,27 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+if __name__ == "__main__" and not __package__:
+    # A direct script invocation puts the tool directory on the import path.
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 from temsim.fem.resources import limit_worker
 from temsim.fem.eels_stable import HIGH_GAIN
+from tools.nanoprobe_total_field.eels_column import EMITTED_COUNTS, add_source_flags, source_options
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Murphy-Good vacuum examples (use a fresh destination for each run)\n"
+            "  %(prog)s exposure --mg-feg --vacuum --emitted 1179648\n"
+            f"  %(prog)s survey --mg-feg --vacuum --emitted 1179648 --dispersion {HIGH_GAIN} "
+            "--stable-focus --survey"
+        ),
+    )
     p.add_argument("output", type=Path)
     source = p.add_mutually_exclusive_group()
     source.add_argument("--column", type=Path, help="Explicit Normal B column with its original specimen setting")
@@ -20,11 +35,10 @@ def main():
     )
     p.add_argument("--scale", type=int, choices=(1, 2), default=2, help="Axial mesh refinement")
     p.add_argument("--section-scale", type=float, default=2.0, help="Independent transverse remesh (1 to 3)")
-    source.add_argument(
-        "--emitted", type=int, choices=(100000, 131072, 200000, 400000, 524288, 1048576), default=100000
-    )
+    source.add_argument("--emitted", type=int, choices=EMITTED_COUNTS, default=100000)
     p.add_argument("--source-seed", type=int, help="Gun Sobol scramble for a new trace")
-    p.add_argument("--cold-feg", action="store_true", help="With --vacuum, launch fresh Cold FEG samples")
+    add_source_flags(p)
+    p.add_argument("--survey", action="store_true", help="Run the Murphy-Good vacuum survey at matched high gain")
     medium = p.add_mutually_exclusive_group()
     medium.add_argument("--seed", type=int, help="Si scattering seed for a new trace")
     medium.add_argument("--vacuum", action="store_true", help="Pass the empty object plane unchanged")
@@ -55,10 +69,20 @@ def main():
         "--no-sext", action="store_true", help="Reference with third-harmonic winding currents disabled"
     )
     args = p.parse_args()
+    if args.source_seed is not None and not 0 <= args.source_seed < 2**31:
+        p.error("Expected a non-negative 31-bit source seed")
     if args.mono and not args.vacuum:
         p.error("--mono requires --vacuum")
-    if args.cold_feg and not args.vacuum:
-        p.error("--cold-feg requires --vacuum")
+    if (args.cold_feg or args.mg_feg) and not args.vacuum:
+        p.error("Cold FEG sampling requires --vacuum")
+    if args.survey and (
+        not args.mg_feg or not args.vacuum or args.dispersion != HIGH_GAIN or not args.stable_focus
+        or args.mono or args.column is not None or args.slit_ev is not None or args.full_gap
+    ):
+        p.error(
+            f"--survey requires --mg-feg --vacuum --dispersion {HIGH_GAIN} --stable-focus "
+            "without --mono, --column, --slit-ev or --full-gap"
+        )
     if args.stable_focus and (
         args.experimental_mesh
         or args.no_sext
@@ -100,6 +124,16 @@ def main():
         p.error("Choose a new exposure directory")
     dest.parent.mkdir(parents=True, exist_ok=True)
     limit_worker()
+    if args.survey:
+        from temsim.fem import normal_default
+        from tools.nanoprobe_total_field.eels_mg import survey
+
+        survey(
+            dest, beam=None, field=args.field, emitted=args.emitted,
+            source_seed=normal_default.SEED if args.source_seed is None else args.source_seed,
+        )
+        return
+
     from temsim.fem import eels_joint, eels_mesh, eels_volume
 
     # Check compatibility before spending time on a new gun/column trace.
@@ -117,8 +151,7 @@ def main():
         options = {k: v for k, v in (("source_seed", args.source_seed), ("seed", args.seed)) if v is not None}
         if args.mono:
             options["mono"] = True
-        if args.cold_feg:
-            options["cold_feg"] = True
+        options.update(source_options(cold_feg=args.cold_feg, mg_feg=args.mg_feg))
         run_column(col, emitted=args.emitted, vacuum=args.vacuum, **options)
     field = args.field
     if field is None:
@@ -126,6 +159,10 @@ def main():
         eels_volume.save(
             field, args.scale, section_scale=args.section_scale, experimental_mesh=args.experimental_mesh
         )
+    # Place the regulated mono reference on the centre pixel pair, as in eels_mg.controls.
+    options = {}
+    if args.mg_feg and args.mono and args.dispersion == HIGH_GAIN:
+        options["strip_centre_loss_ev"] = 0.0
     eels_joint.expose(
         dest,
         col,
@@ -141,6 +178,7 @@ def main():
         standard_focus=args.standard_focus,
         stable_focus=args.stable_focus,
         experimental_mesh=args.experimental_mesh,
+        **options,
     )
     r, _ = eels_joint.load_result(dest)
     print(f"{r['detected']:,} verified EELS impacts from {r['column']['emitted']:,} launches", flush=True)

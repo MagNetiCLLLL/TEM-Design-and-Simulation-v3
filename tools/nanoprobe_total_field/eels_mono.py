@@ -5,18 +5,27 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+if __name__ == "__main__" and not __package__:
+    # Keep the same package imports as the GUI's python -m invocation.
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import numpy as np
 
 from temsim.fem import eels_joint, eels_mesh, eels_relay, eels_stable, eels_volume, normal_default
 from temsim.fem.profiles import default_fem_profile, load_profile, validate_active_fem_profile
 from temsim.fem.projector import trial_trace
 from temsim.fem.resources import limit_worker
-from tools.nanoprobe_total_field.eels_column import EMITTED_COUNTS, _sampling, continue_trace
+from tools.nanoprobe_total_field.eels_column import (
+    EMITTED_COUNTS, _sampling, add_source_flags, continue_trace, source_options,
+)
 
 
-def paired(output, *, beam=None, field=None, emitted=1_048_576, source_seed=39017, cold_feg=False):
+def paired(output, *, beam=None, field=None, emitted=1_048_576, source_seed=39017, cold_feg=False, mg_feg=False):
     """One gun trace, two full projector integrations, one set of magnetic field bases."""
-    _sampling(emitted, source_seed, cold_feg=cold_feg)
+    options = source_options(cold_feg=cold_feg, mg_feg=mg_feg)
+    _sampling(emitted, source_seed, **options)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     profile = load_profile(default_fem_profile())
@@ -29,8 +38,8 @@ def paired(output, *, beam=None, field=None, emitted=1_048_576, source_seed=3901
         from tools.nanoprobe_total_field.illumination import run_dual_gap
 
         beam = output / "illumination"
-        run_dual_gap(beam, default_fem_profile(), count=emitted, seed=source_seed, cold_feg=cold_feg)
-    normal_default.verify(beam, profile, dual_gap=True, emitted=emitted, seed=source_seed, cold_feg=cold_feg)
+        run_dual_gap(beam, default_fem_profile(), count=emitted, seed=source_seed, **options)
+    normal_default.verify(beam, profile, dual_gap=True, emitted=emitted, seed=source_seed, **options)
     _, landings = trial_trace(beam, profile)
     print("Solving the common Normal B projector and verifying the 200x relay", flush=True)
     tracer, projector = eels_relay.calibrate(eels_relay.assembly(profile))
@@ -38,7 +47,7 @@ def paired(output, *, beam=None, field=None, emitted=1_048_576, source_seed=3901
         print(f"{mode} | fixed 3D field and original launch IDs", flush=True)
         folder = output / (mode + "-column")
         record, a = continue_trace(
-            folder, beam, profile, tracer, projector, vacuum=True, mono=(mode == "mono"), cold_feg=cold_feg
+            folder, beam, profile, tracer, projector, vacuum=True, mono=(mode == "mono"), **options
         )
         if not eels_mesh.fixed_column(record):
             raise ValueError("Expected the locked illumination and projector meshes")
@@ -65,7 +74,7 @@ def main():
     parser.add_argument("--field", type=Path, help="Explicit fresh 3D EELS field on the installed mesh")
     parser.add_argument("--emitted", type=int, choices=EMITTED_COUNTS, default=1_048_576)
     parser.add_argument("--source-seed", type=int, default=39017)
-    parser.add_argument("--cold-feg", action="store_true", help="Use fresh Cold FEG samples for both exposures")
+    add_source_flags(parser)
     args = parser.parse_args()
     if args.output.exists() or not 0 <= args.source_seed < 2**31:
         parser.error("Choose a fresh directory and a non-negative 31-bit seed")

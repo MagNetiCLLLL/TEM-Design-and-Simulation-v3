@@ -78,11 +78,11 @@ def cap_table(phase, current, electric):
     return s, c, field, evaluate(MATCH_NM)[:, 0], current[::2]*2
 
 
-def _net(table, emitted, seed):
+def _net(table, emitted, seed, *, inward=INWARD_PER_NM, energy_scale=None, widths=WIDTHS):
     s, c, field, volts, amps = table
-    d = slope(field)
+    d = slope(field) if energy_scale is None else energy_scale
     sig2 = d/REST_EV
-    b = INWARD_PER_NM*R_NM*s
+    b = inward*R_NM*s
     prob = amps/amps.sum()
     # Target p(site)*N(0,sig2 I). Three proposals concentrate near inward
     # cancellation. One eighth draws the full law, bounding p/q by eight.
@@ -96,13 +96,13 @@ def _net(table, emitted, seed):
         cdf = np.cumsum(prob*radial if band < 3 else prob)
         i = np.searchsorted(cdf/cdf[-1], u, side="right")
         rho = np.sqrt(-2*np.log1p(-v))
-        t = rho * (WIDTHS[band] if band < 3 else np.sqrt(sig2[i]))
+        t = rho * (widths[band] if band < 3 else np.sqrt(sig2[i]))
         tx = t*np.cos(2*np.pi*w) - (b[i] if band < 3 else 0.)
         ty = t*np.sin(2*np.pi*w)
         t2 = tx*tx+ty*ty
         residual = (tx+b[i])**2 + ty*ty
         ratio = np.full(size, .125)
-        for scale, share in zip(WIDTHS, (.5, .25, .125)):
+        for scale, share in zip(widths, (.5, .25, .125)):
             ratio += share*radial[i]*sig2[i]/scale**2*np.exp(
                 .5*(t2/sig2[i] - residual/scale**2))
         # Independent fifth coordinate of this same net, not a second

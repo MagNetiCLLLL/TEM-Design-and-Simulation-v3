@@ -210,7 +210,7 @@ def advance(x, y, z, ux, uy, uz, dt, phi, e0, ef, bf):
 
 @njit(cache=True, parallel=True, nogil=True)
 def transport(phase, ef, bf, parts, z_plot, n_plot, step_scale, energy_audit=None, gun_exit_m=0.45,
-              step_positions=None):
+              step_positions=None, residence=None):
     """Optionally record kinetic and potential-balance minima through each first contact.
 
     Audit columns are min kinetic eV, min potential-balance eV at accepted
@@ -219,6 +219,8 @@ def transport(phase, ef, bf, parts, z_plot, n_plot, step_scale, energy_audit=Non
     segment, including steps truncated by a material surface.
     """
     n = len(phase)
+    if residence is not None and (residence.shape[0] != n or residence.shape[2] != 3):
+        raise ValueError("Expected one (r²,z,dt) work array per trajectory")
     if step_positions is not None and (n != 1 or step_positions.shape != (100001, 3)):
         raise ValueError("Single-electron step history requires room for the initial position and all accepted steps")
     if energy_audit is not None and energy_audit.shape != (n, 5):
@@ -280,6 +282,14 @@ def transport(phase, ef, bf, parts, z_plot, n_plot, step_scale, energy_audit=Non
                 f, hit = (gun_exit_m - z) / dz, -1
             final = f <= 1.0
             frac = min(f, 1.0)
+            if residence is not None:
+                if it >= residence.shape[1]:
+                    event[k] = -10
+                    break
+                mx, my = x + .5*frac*dx, y + .5*frac*dy
+                residence[k, it, 0] = mx*mx + my*my
+                residence[k, it, 1] = z + .5*frac*dz
+                residence[k, it, 2] = dt*frac
             if energy_audit is not None:
                 dux, duy, duz = ax - ux, ay - uy, az - uz
                 du2 = dux * dux + duy * duy + duz * duz

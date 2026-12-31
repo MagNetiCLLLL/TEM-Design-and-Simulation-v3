@@ -62,6 +62,12 @@ def _load(folder):
     return load_result(folder)
 
 
+def _load_survey(folder):
+    from temsim.fem.eels_survey import load_survey
+
+    return load_survey(folder)
+
+
 def _mesh_summary(field):
     keys = ("transverse_nodes", "observation_planes", "subdivisions")
     if all(field.get(key) is not None for key in keys):
@@ -221,7 +227,7 @@ class EELSColumnDialog(QDialog):
             "Number of electrons launched from the gun. Larger samples take longer to trace.\n"
             "Only electrons reaching the active detector strip contribute to the spectrum."
         )
-        for count in (100_000, 131_072, 200_000, 400_000, 524_288, 1_048_576):
+        for count in (100_000, 131_072, 200_000, 400_000, 524_288, 1_048_576, 1_179_648, 1_310_720):
             self.emitted.addItem(f"{count:,} electrons", count)
         self.emitted.currentIndexChanged.connect(self._clear)
         header.addWidget(self.emitted)
@@ -317,10 +323,24 @@ class EELSColumnDialog(QDialog):
         self.cold_feg.setToolTip(
             "Sample the Young total-energy distribution at the gun.\n"
             "For a mono calibration the energy is reset only at the empty object plane.\n"
-            "Leave unchecked to use the original angular quadrature."
+            "Clear both source choices to use the original angular quadrature."
         )
-        self.cold_feg.toggled.connect(self._clear)
-        seeds.addWidget(self.cold_feg)
+        self.mg_feg = QCheckBox("Cold FEG · Murphy–Good")
+        self.mg_feg.setToolTip(
+            "Regulate the extractor to 15 µA on the installed cold field emitter.\n"
+            "Gun optics change. The Normal B magnetic relay remains fixed.\n"
+            "Clear both source choices to use the original angular quadrature."
+        )
+        self.cold_feg.toggled.connect(lambda checked: self._source_changed(checked, self.mg_feg))
+        self.mg_feg.toggled.connect(lambda checked: self._source_changed(checked, self.cold_feg))
+        self.survey = QCheckBox("Extended survey")
+        self.survey.setToolTip(
+            "Acquire separate exposures for the high-loss tail.\n"
+            "Choose vacuum with the Murphy–Good gun and the retuned zero-loss preset."
+        )
+        self.survey.toggled.connect(self._clear)
+        for box in (self.cold_feg, self.mg_feg, self.survey):
+            seeds.addWidget(box)
         self.source_seed = WheelSafeSpinBox()
         self.scattering_seed = WheelSafeSpinBox()
         for box, label, default in (
@@ -418,6 +438,28 @@ class EELSColumnDialog(QDialog):
     def _mono(self):
         return self.column is None and self.specimen.currentData() == "mono"
 
+    def _source_changed(self, checked, other):
+        if checked:
+            with QSignalBlocker(other):
+                other.setChecked(False)
+        self._clear()
+
+    def _source(self):
+        if self._vacuum():
+            return next((box for box in (self.cold_feg, self.mg_feg) if box.isChecked()), None)
+        return None
+
+    def _can_survey(self):
+        return (
+            self.column is None and self._source() is self.mg_feg and not self._mono() and not self.slit.isChecked()
+            and self.dispersion.currentIndex() == self.stable_indices[self.high_gain]
+        )
+
+    def _strip_default(self):
+        if self.column is None and self._source() is self.mg_feg and self._mono():
+            return 0.0
+        return self.high_centre_ev
+
     def _stable(self):
         index = self.dispersion.currentIndex()
         return index in self.stable_indices.values() or index == self.stable_band_index
@@ -478,8 +520,12 @@ class EELSColumnDialog(QDialog):
                 args.append("--vacuum")
                 if self._mono():
                     args.append("--mono")
-                if self.cold_feg.isChecked():
+                if self._source() is self.cold_feg:
                     args.append("--cold-feg")
+                elif self._source() is self.mg_feg:
+                    args.append("--mg-feg")
+                    if self._can_survey() and self.survey.isChecked():
+                        args.append("--survey")
             elif self.scattering_seed.value() != _SCATTER_SEED:
                 args.extend(["--seed", str(self.scattering_seed.value())])
         if self.dispersion.currentData() != 240.0:
@@ -515,8 +561,15 @@ class EELSColumnDialog(QDialog):
         self.trim_reset.setText("Restore preset trims" if self._stable() else "Reset trims")
         self.trim_reset.setEnabled(self._trims() != self._default_trims())
         vacuum = self._vacuum()
-        self.cold_feg.setVisible(vacuum)
-        self.cold_feg.setEnabled(vacuum)
+        for box in (self.cold_feg, self.mg_feg):
+            box.setVisible(vacuum)
+            box.setEnabled(vacuum)
+        self.survey.setVisible(self._source() is self.mg_feg and not self._mono())
+        can_survey = self._can_survey()
+        self.survey.setEnabled(can_survey)
+        if not can_survey:
+            with QSignalBlocker(self.survey):
+                self.survey.setChecked(False)
         # An explicitly reused column owns its specimen identity.
         silicon = self.column is None and not vacuum
         self.dispersion.setItemText(
@@ -544,11 +597,14 @@ class EELSColumnDialog(QDialog):
         )
         guide = ""
         if self._stable() and self.dispersion.currentData() == self.high_gain:
-            guide = (
-                f"Retuned zero-loss survey with a {self.high_guard_um:g} µm guard gap.\n"
-                f"The magnets place {self.high_centre_ev:+g} eV at strip centre. "
-                "Energy loss remains relative to the projector reference.\n"
-            )
+            guide = f"Retuned zero-loss survey with a {self.high_guard_um:g} µm guard gap.\n"
+            if self.survey.isChecked():
+                guide += "The central exposure uses an independently measured zero-loss reference.\n"
+            else:
+                guide += (
+                    f"The magnets place {self._strip_default():+g} eV at strip centre. "
+                    "Energy loss remains relative to the projector reference.\n"
+                )
         elif self.dispersion.currentIndex() == self.stable_band_index:
             guide = "The retuned band uses a 3.2 eV window at 16.7 eV. Both blade trims are adjustable.\n"
             if vacuum:
@@ -575,6 +631,12 @@ class EELSColumnDialog(QDialog):
                 sample = "Vacuum test · No specimen scattering. The beam retains its source energy spread."
             if self.cold_feg.isChecked():
                 sample += "\nCold FEG · Young total-energy distribution at the gun."
+            elif self.mg_feg.isChecked():
+                sample += "\nCold FEG · Murphy–Good emission at the gun."
+                if self.survey.isChecked():
+                    sample += "\nSeparate shifted exposures extend the high-loss tail. Counts refer to the central exposure."
+                elif not self._mono() and not self._can_survey():
+                    sample += "\nChoose the retuned zero-loss preset to enable the extended survey."
             if self.dispersion.currentData() != self.high_gain and not self.slit.isChecked():
                 guide += f"Use {self.high_gain:g} µm/eV · retuned zero loss for the highest dispersion.\n"
         else:
@@ -589,6 +651,7 @@ class EELSColumnDialog(QDialog):
 
     def open_result(self, directory, *, fresh=False):
         from temsim.physics.cold_feg_sampling import METHOD as young_method
+        from temsim.physics.mg_emission import METHOD as mg_method
 
         if self.destination is not None:
             raise RuntimeError("A trace is active")
@@ -606,9 +669,17 @@ class EELSColumnDialog(QDialog):
             sampling = column.get("source_sampling", {})
             if not isinstance(sampling, dict):
                 raise ValueError("Invalid source sampling record.")
-            cold_feg = sampling.get("method") == young_method
-            if cold_feg and not vacuum:
-                raise ValueError("The Young source requires a vacuum column.")
+            source = {young_method: self.cold_feg, mg_method: self.mg_feg}.get(sampling.get("method"))
+            if source is not None and not vacuum:
+                raise ValueError("The selected cold field emitter requires a vacuum column.")
+            survey = bool(report.get("survey"))
+            if survey and (
+                source is not self.mg_feg or mono or slit is not None or not report.get("stable_focus")
+                or report.get("target_um_ev") != self.high_gain
+            ):
+                raise ValueError("The extended survey requires a Murphy–Good vacuum zero-loss exposure.")
+            if survey and report["strip_centre_loss_ev"] != report["zero_calibration"]["zero_ev"]:
+                raise ValueError("The central exposure differs from the measured zero-loss reference.")
             if mono and column["specimen"]["mono_ev"] != column["reference_ev"]:
                 raise ValueError("Mono calibration energy differs from the projector reference.")
             source_seed = column.get("illumination_seed")
@@ -627,7 +698,7 @@ class EELSColumnDialog(QDialog):
                     target = self.dispersion.currentData()
                     if self._stable() and target == self.high_gain:
                         guard = self.high_guard_um / 1000
-                        expected_centre = self.high_centre_ev
+                        expected_centre = report["zero_calibration"]["zero_ev"] if survey else self._strip_default()
                     elif target in _ZERO_LOSS_SURVEYS:
                         guard = _ZERO_LOSS_SURVEYS[target][1] / 1000
                     elif target == 480:
@@ -648,7 +719,8 @@ class EELSColumnDialog(QDialog):
                             or source_seed != self.source_seed.value()
                             or vacuum != self._vacuum()
                             or mono != self._mono()
-                            or cold_feg != (self._vacuum() and self.cold_feg.isChecked())
+                            or source is not self._source()
+                            or survey != self.survey.isChecked()
                             or (not vacuum and scattering_seed != self.scattering_seed.value())
                         )
                     )
@@ -656,13 +728,13 @@ class EELSColumnDialog(QDialog):
                     raise ValueError("The result does not match the submitted exposure")
             current = self.flow.display(report, arrays)
             self.rays.display(report, arrays)
-            self.spectrum.display(report, arrays)
+            self.spectrum.display(report, arrays, survey=_load_survey(directory) if survey else None)
             self.field_view.display(report, arrays)
             sensor = report["sensor"]
             sensor_note = "Slit retracted"
             if report.get("guard_gap_mm") is not None:
                 sensor_note = f"Survey guard {report['slit_gap_um']:.5g} µm"
-                if strip_centre:
+                if "strip_centre_loss_ev" in report:
                     sensor_note += f"   ·   Strip centre {strip_centre:+g} eV"
             if slit is not None:
                 sensor_note = (
@@ -687,10 +759,15 @@ class EELSColumnDialog(QDialog):
             self.metrics.setText(text + "   ·   " + sensor_note)
             if not fresh:
                 self.set_inputs()
-                with QSignalBlocker(self.specimen), QSignalBlocker(self.cold_feg):
+                with (
+                    QSignalBlocker(self.specimen), QSignalBlocker(self.cold_feg),
+                    QSignalBlocker(self.mg_feg), QSignalBlocker(self.survey),
+                ):
                     medium = "mono" if mono else "vacuum" if vacuum else "si_110"
                     self.specimen.setCurrentIndex(self.specimen.findData(medium))
-                    self.cold_feg.setChecked(cold_feg)
+                    self.cold_feg.setChecked(source is self.cold_feg)
+                    self.mg_feg.setChecked(source is self.mg_feg)
+                    self.survey.setChecked(survey)
                 self.manual_band = None
                 self._set_band(slit is not None, report["centre_ev"], slit or 1.0, (left, right))
                 with QSignalBlocker(self.source_seed), QSignalBlocker(self.scattering_seed):
@@ -729,8 +806,10 @@ class EELSColumnDialog(QDialog):
         self.status.setStyleSheet("color: #67e8f9;")
         mode = "Completed trace" if fresh else "Opened reference"
         reused = ["Vacuum · mono at object plane" if mono else "Vacuum" if vacuum else "Si [110]"]
-        if cold_feg:
-            reused.append(self.cold_feg.text())
+        if source is not None:
+            reused.append(source.text())
+        if survey:
+            reused.append("Central exposure shown · Multi-exposure spectrum")
         if fixed_column(column):
             reused.append("Fixed column mesh")
         elif is_fixed(field):

@@ -158,10 +158,10 @@ def validate(model, drives, dispersion=12000, ratio=POSITION_RATIO):
     return y
 
 
-def check_strip(beam):
+def check_strip(beam, *, centre_loss_ev=0.0):
     """Trace the 0.50 eV angle pair through the outer mesh and finite strip."""
     states, losses = _pencils()
-    t, _ = beam.trace(states, beam.energy_ev - losses)
+    t, _ = beam.trace(states, beam.energy_ev - centre_loss_ev - losses)
     g = beam.geometry
     if (
         np.any(t[:, 0])

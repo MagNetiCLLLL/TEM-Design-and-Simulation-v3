@@ -39,7 +39,7 @@ class AxisymmetricCutField:
     """Solve a graded rectangular grid clipped by an optional tip conductor."""
 
     def __init__(self, r, z, fixed, values, *, geometry=None, tolerance=1e-9,
-                 floating_conductors=(), relative_permittivity=None, mesh_check=None):
+                 floating_conductors=(), relative_permittivity=None, mesh_check=None, poisson=None):
         self.r, self.z = np.asarray(r, float), np.asarray(z, float)
         nr, nz = len(r), len(z)
         if (nr < 3 or nz < 3 or self.r[0] != 0 or not np.all(np.isfinite(self.r))
@@ -190,7 +190,13 @@ class AxisymmetricCutField:
             raise ValueError("Disconnected electrostatic vacuum node")
         scale = diags(1/diagonal)
         block, rhs = scale@block, rhs/diagonal
-        if groups:
+        if poisson is not None:
+            if groups:
+                raise ValueError("Space charge solver requires wired conductors")
+            # Reuse the original triangle order, material stiffness matrix
+            # and fixed-DOF elimination in the steady-state emission solve.
+            solved = poisson.factor(matrix, block, rhs, diagonal, unknown, triangles, voltage)
+        elif groups:
             # Treat the floating voltages as terminal potentials. Eliminating a
             # shell as an ordinary mesh vertex early would connect thousands of
             # distant nodes. The small Schur complement is its capacitance map.

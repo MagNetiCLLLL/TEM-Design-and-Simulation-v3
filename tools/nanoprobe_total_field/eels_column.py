@@ -26,17 +26,36 @@ EMITTED_COUNTS = (
     4 * normal_default.COUNT,
     524_288,
     1_048_576,
+    1_179_648,
+    1_310_720,
 )
 
 
-def _sampling(emitted, source_seed=normal_default.SEED, *, cold_feg=False):
-    """Each larger run uses its own Sobol partition and the same absolute source current."""
+def add_source_flags(parser):
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--cold-feg", action="store_true", help="Young total-energy sampling in vacuum")
+    group.add_argument("--mg-feg", action="store_true", help="Murphy-Good field emission in vacuum")
+
+
+def source_options(*, cold_feg=False, mg_feg=False):
+    if cold_feg and mg_feg:
+        raise ValueError("Choose only one Cold FEG law")
+    if mg_feg:
+        return dict(mg_feg=True)
+    return dict(cold_feg=True) if cold_feg else {}
+
+
+def _sampling(emitted, source_seed=normal_default.SEED, *, cold_feg=False, mg_feg=False):
+    """Rebuild the requested gun law and its complete Sobol partition."""
     if type(emitted) is not int or emitted not in EMITTED_COUNTS:
         raise ValueError(f"Choose an EELS emission count in {EMITTED_COUNTS}")
     if type(source_seed) is not int or not 0 <= source_seed < 2**31:
         raise ValueError("Expected a non-negative 31-bit source seed")
-    if cold_feg:
-        from temsim.physics.cold_feg_sampling import sampling
+    if source_options(cold_feg=cold_feg, mg_feg=mg_feg):
+        if mg_feg:
+            from temsim.physics.mg_emission import sampling
+        else:
+            from temsim.physics.cold_feg_sampling import sampling
 
         return sampling(emitted, source_seed)
     return dict(
@@ -79,31 +98,36 @@ def _input_digest(profile, *, vacuum=False, mono=False, cold_sampling=None):
     return hashlib.sha256(json.dumps(material, sort_keys=True).encode("utf8")).hexdigest()
 
 
-def verify_source(record, arrays, *, profile=None):
-    """Bind the chosen gun law and independent seeds to the actual column or detector packet."""
-    from temsim.physics.cold_feg_sampling import METHOD
+def _record_options(record):
+    from temsim.physics.cold_feg_sampling import METHOD as young
+    from temsim.physics.mg_emission import METHOD as mg
 
     recipe = record.get("source_sampling")
-    if not isinstance(recipe, dict) or recipe.get("method") not in ("angular_quadrature", METHOD):
+    if not isinstance(recipe, dict) or recipe.get("method") not in ("angular_quadrature", young, mg):
         raise ValueError("Unknown EELS emission method")
-    cold_feg = recipe["method"] == METHOD
-    expected = _sampling(record["emitted"], record["illumination_seed"], cold_feg=cold_feg)
-    if recipe != expected:
+    return source_options(cold_feg=recipe["method"] == young, mg_feg=recipe["method"] == mg)
+
+
+def verify_source(record, arrays, *, profile=None):
+    """Bind the chosen gun law and independent seeds to the actual column or detector packet."""
+    options = _record_options(record)
+    expected = _sampling(record["emitted"], record["illumination_seed"], **options)
+    if record["source_sampling"] != expected:
         raise ValueError("EELS source sample differs from the requested emission count or seed")
     if profile is None:
         profile = load_profile(default_fem_profile())
     digest = _input_digest(
         profile, vacuum=eels_vacuum.is_vacuum(record), mono=eels_vacuum.is_mono(record),
-        cold_sampling=expected if cold_feg else None,
+        cold_sampling=expected if options else None,
     )
     if (
         record.get("source_sha256") != profile["source_phase_current_sha256"]
         or record.get("column_inputs_sha256") != digest
-        or cold_feg != ("cold_feg_inputs_sha256" in arrays)
-        or (cold_feg and not np.array_equal(arrays["cold_feg_inputs_sha256"], digest))
+        or bool(options) != ("cold_feg_inputs_sha256" in arrays)
+        or (options and not np.array_equal(arrays["cold_feg_inputs_sha256"], digest))
     ):
         raise ValueError("EELS source or column inputs changed")
-    return cold_feg
+    return bool(options)
 
 
 def _markers(profile, report, geometry, *, vacuum=False):
@@ -150,12 +174,16 @@ def _join(illumination, selected, ids, stops, z, paths):
     return dict(path_ids=illumination.source_ids, groups=groups, z_mm=axis, xy_mm=xy)
 
 
-def continue_trace(out, beam, profile, tracer, projector, *, seed=91903, vacuum=False, mono=False, cold_feg=False):
+def continue_trace(
+    out, beam, profile, tracer, projector, *, seed=91903, vacuum=False, mono=False,
+    cold_feg=False, mg_feg=False,
+):
     if mono and not vacuum:
         raise ValueError("Monoenergetic calibration requires vacuum")
-    if cold_feg and not vacuum:
+    options = source_options(cold_feg=cold_feg, mg_feg=mg_feg)
+    if options and not vacuum:
         raise ValueError("Cold FEG calibration requires vacuum")
-    illumination_lock = illumination_mesh.verify_normal_mesh(beam, cold_feg=cold_feg)
+    illumination_lock = illumination_mesh.verify_normal_mesh(beam, **options)
     projector_mesh.verify_receipt(projector)
     report, rays = trial_trace(beam, profile)
     if (
@@ -209,7 +237,7 @@ def continue_trace(out, beam, profile, tracer, projector, *, seed=91903, vacuum=
         illumination_mesh=illumination_lock,
         reference_ev=projector["probe_reference_ev"],
         column_inputs_sha256=_input_digest(
-            profile, vacuum=vacuum, mono=mono, cold_sampling=report["source_sampling"] if cold_feg else None
+            profile, vacuum=vacuum, mono=mono, cold_sampling=report["source_sampling"] if options else None
         ),
         passed_projector=len(live),
         passed_projector_pA=float(amps[live].sum() * 1.0e6),
@@ -250,7 +278,7 @@ def continue_trace(out, beam, profile, tracer, projector, *, seed=91903, vacuum=
         **{k: v[live] for k, v in events.items()},
         **joined,
     )
-    if cold_feg:
+    if options:
         # This value travels with the electrons through the joint selector exposure.
         arrays["cold_feg_inputs_sha256"] = np.asarray(record["column_inputs_sha256"])
     if mono:
@@ -326,7 +354,7 @@ def load_column(folder):
     _check_mesh(record, profile)
     with np.load(path, allow_pickle=False) as data:
         arrays = dict(data)
-    cold_feg = verify_source(record, arrays, profile=profile)
+    verify_source(record, arrays, profile=profile)
     validate(record, arrays)
     spec = record["specimen"]
     relay = record["projector"]
@@ -345,7 +373,7 @@ def load_column(folder):
         ):
             raise ValueError("EELS silicon model mismatch")
     amps, _ = normal_default.launch_records(
-        profile, emitted=record["emitted"], seed=record["illumination_seed"], cold_feg=cold_feg
+        profile, emitted=record["emitted"], seed=record["illumination_seed"], **_record_options(record)
     )
     ids = arrays["specimen_ids"]
     if (
@@ -392,42 +420,42 @@ def main():
     media.add_argument("--seed", default=91903, type=int, help="Si scattering random seed")
     media.add_argument("--vacuum", action="store_true", help="Empty object plane, no scattering")
     parser.add_argument("--mono", action="store_true", help="With --vacuum, fix energy at the object plane")
-    parser.add_argument("--cold-feg", action="store_true", help="With --vacuum, launch fresh Cold FEG samples")
+    add_source_flags(parser)
     parser.add_argument(
         "--source-seed", default=normal_default.SEED, type=int, help="Gun Sobol scramble seed"
     )
     args = parser.parse_args()
     if args.mono and not args.vacuum:
         parser.error("--mono requires --vacuum")
-    if args.cold_feg and not args.vacuum:
-        parser.error("--cold-feg requires --vacuum")
+    if (args.cold_feg or args.mg_feg) and not args.vacuum:
+        parser.error("Cold FEG sampling requires --vacuum")
     if args.output.exists():
         parser.error("Choose a new output directory")
     limit_worker()
     run_column(
         args.output, beam=args.beam, seed=args.seed, emitted=args.emitted, source_seed=args.source_seed,
-        vacuum=args.vacuum, mono=args.mono, cold_feg=args.cold_feg,
+        vacuum=args.vacuum, mono=args.mono, **source_options(cold_feg=args.cold_feg, mg_feg=args.mg_feg),
     )
 
 
 def run_column(
     output, *, beam=None, seed=91903, emitted=normal_default.COUNT, source_seed=normal_default.SEED,
-    vacuum=False, mono=False, cold_feg=False,
+    vacuum=False, mono=False, cold_feg=False, mg_feg=False,
 ):
     """Run synchronously inside the GUI worker so cancellation stops the entire trace."""
     if mono and not vacuum:
         raise ValueError("Monoenergetic calibration requires vacuum")
-    if cold_feg and not vacuum:
+    options = source_options(cold_feg=cold_feg, mg_feg=mg_feg)
+    if options and not vacuum:
         raise ValueError("Cold FEG calibration requires vacuum")
     output = Path(output)
     if output.exists():
         raise ValueError("Choose a new EELS column directory")
-    _sampling(emitted, source_seed, cold_feg=cold_feg)
+    _sampling(emitted, source_seed, **options)
     if type(seed) is not int or not 0 <= seed < 2**31:
         raise ValueError("Expected a non-negative 31-bit scattering seed")
     profile = load_profile(default_fem_profile())
     validate_active_fem_profile(profile)
-    options = dict(cold_feg=True) if cold_feg else {}
     if beam is None:
         if __package__:
             from .illumination import run_dual_gap

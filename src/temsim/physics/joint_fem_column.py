@@ -320,7 +320,7 @@ def electric_coefficients(voltage, r2, j, fraction, dz):
     )
 
 
-def polar_samples(table, nodes):
+def polar_samples(table, nodes, *, transverse_rings=None):
     """Validate the cylindrical export and continue its full radial stencil."""
     samples = table["polar_field_T"]
     scales = table["radii_m"]
@@ -343,7 +343,9 @@ def polar_samples(table, nodes):
     # addition at every actual RK node, including half steps.
     if "objective_field" in table:
         samples = table["winding_only_T"]
-    samples = column_samples(table, samples)
+    # Live inner-disk transport needs only four transverse rings. The
+    # axial field and radial derivative still use the complete stencil.
+    samples = column_samples(table, samples, transverse_rings=transverse_rings)
     return samples, scales
 
 

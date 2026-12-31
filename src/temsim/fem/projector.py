@@ -184,6 +184,26 @@ def normal_projection_drives(profile, report, mode, detector, target, ol, energy
     return settings[1]["drives_A"] if settings else None
 
 
+def _held_live_transport(field, geometry, mode, target, energy, amps, *, subdivision,
+                         verification_fields, **checks):
+    """Build the RK field while the independent held-current transfer is checked."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from .projector_calibration import validate_setting
+
+    # Both operations read the same immutable fields. Only the caller invokes
+    # parallel Numba tracing, after both the ordinary and refined checks pass.
+    drives = dict(zip(field.names, map(float, amps), strict=True))
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(validate_setting, field, geometry, mode, target, energy, amps, **checks)
+        tracer = ProjectorTransport(field, geometry, drives, subdivide=subdivision,
+                                    verification_fields=verification_fields, live_grid=True)
+        solution = pending.result()
+    if solution.currents_a != drives:
+        raise ValueError("Held projector currents changed during verification")
+    return solution, tracer
+
+
 def solve_projector(profile, report, mode, detector, *, target=None, objective_um=None,
                     projection_family=None, held_projection=None,
                     selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False,
@@ -303,6 +323,9 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
     if held_projection is not None:
         held = projection_state.held_currents(held_projection, mode=mode, detector=detector,
                                              target=target, family=family, energy=energy, ol=ol)
+    subdivision = 2 if mode == "imaging" or settings and (
+        entry.get("diffraction_zoom") or entry.get("fixed_image_insert")) else 1
+    tracer = None
     if nonlinear:
         from temsim.fem.projector_nonlinear import calibrate_nonlinear
         field, solution = calibrate_nonlinear(profile,field,geometry,mode,objective_a=ol,
@@ -330,15 +353,19 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         if held is not None or reference_fit:
             from .projector_calibration import validate_setting
             amps = np.array(held if held is not None else [solution.currents_a[key] for key in field.names])
-            solution = validate_setting(field, geometry, mode, target, energy, amps,
-                                        rotation_deg=None if manual else rotation_deg, sa_plane=check_sa,
-                                        measure_only=manual)
-    subdivision = 2 if mode == "imaging" or settings and (
-        entry.get("diffraction_zoom") or entry.get("fixed_image_insert")) else 1
-    tracer = ProjectorTransport(field, geometry, solution.currents_a,
-                                subdivide=subdivision, corrector=corrector,
-                                verification_fields=live_basis.get("fields") if live_basis else None,
-                                live_grid=bool(live_basis and "fields" in live_basis))
+            checks = dict(rotation_deg=None if manual else rotation_deg, sa_plane=check_sa,
+                          measure_only=manual)
+            if held is not None and live_basis and "fields" in live_basis and corrector is None:
+                solution, tracer = _held_live_transport(
+                    field, geometry, mode, target, energy, amps, subdivision=subdivision,
+                    verification_fields=live_basis["fields"], **checks)
+            else:
+                solution = validate_setting(field, geometry, mode, target, energy, amps, **checks)
+    if tracer is None:
+        tracer = ProjectorTransport(field, geometry, solution.currents_a,
+                                    subdivide=subdivision, corrector=corrector,
+                                    verification_fields=live_basis.get("fields") if live_basis else None,
+                                    live_grid=bool(live_basis and "fields" in live_basis))
     if retain_linear_basis and settings and not nonlinear and corrector is None:
         tracer.linear_basis = field, subdivision
         if live_basis:

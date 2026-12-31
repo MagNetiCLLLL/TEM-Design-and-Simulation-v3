@@ -199,13 +199,36 @@ class LiveResponse:
                 if name not in bank.valid:
                     bank.discard(name)
 
+    def _direct_endpoint(self, name, args, stop):
+        s, fields = self.session, self.fields
+        if args[0] != self.up or not fields.relay.cuts:
+            return s.trace(*args, superseded=stop)
+        terms = fields.factors(*args, checking=name)
+        if terms is None:
+            return s.trace(*args, superseded=stop)
+        # Only a projector check with the original beam may resume from
+        # the capture. OL always uses an independently solved incident beam.
+        s.relay.parts.clear()
+        s.relay.update(args[1], stop)
+        if stop():
+            raise InterruptedError
+        end, energy, paths = s.original
+        states = end.copy()
+        states[:, :2] *= 1000.
+        direct = (s.base, fields.fields[1].reference, fields.fields[2].reference)
+        xy, hit = fields.relay.trace(states, energy, terms, True, None, direct=direct)
+        if stop():
+            raise InterruptedError
+        return dict(source_ids=s.ids, exit_state=end, upstream=paths, hit=hit,
+                    z_mm=s.base.z[s.base.obs], xy_mm=xy)
+
     def _field_fit(self, name, stop):
         s, fields = self.session, self.fields
         try:
             args = self._sample(name, stop)
             if args is None:
                 return False
-            truth = s.trace(*args, superseded=stop)
+            truth = self._direct_endpoint(name, args, stop)
             if not self._eligible(truth):
                 return False
             other = fields.trace(*args, stop, checking=name)

@@ -1,5 +1,6 @@
 """Calibrate a projector mode and continue the open FEM beam to a physical receiver."""
 import argparse
+from contextlib import nullcontext
 import json
 from pathlib import Path
 
@@ -57,13 +58,15 @@ def main(argv=None):
         parser.error("A live preview needs fresh session storage and a verified incident beam")
     if args.output.exists():
         parser.error("Choose a new output directory")
+    sharing = nullcontext()
     if args.session_basis is not None:
-        limit_worker(wait_for_capacity=True)
+        selected, _ = limit_worker(wait_for_capacity=True)
+        if __package__:
+            from .live_schedule import background_census, share_display_cores
+        else:
+            from live_schedule import background_census, share_display_cores
+        sharing = share_display_cores(selected)
         if args.live_preview is not None and args.held_projection is not None:
-            if __package__:
-                from .live_schedule import background_census
-            else:
-                from live_schedule import background_census
             background_census()
     else:
         limit_worker()
@@ -83,7 +86,7 @@ def main(argv=None):
     action = "Holding" if args.held_projection is not None else "Calibrating"
     print(f"{action} {args.mode} for {args.detector} and tracing specimen arrivals...", flush=True)
     from temsim.fem.projector_session import local_basis
-    with local_basis(args.session_basis):
+    with local_basis(args.session_basis), sharing:
         receipt, arrays = project_bundle(
             profile, incident, args.mode, args.detector, target=args.target,
             projection_family=args.projection_family, held_projection=args.held_projection,

@@ -82,19 +82,32 @@ class LiveInsertTests(unittest.TestCase):
             fields[name] = rng.normal(size=(len(z), len(names)))
         self.insert["joint_sha256"] = image_bore.field_digest(fields)
 
-        def assemble(setting):
+        def assemble(setting, retained=None):
             spec = self.stage(setting)
             ol = setting["currents_a"]["OL"]
-            wound = mc.apply(base, ol, spec["cartridge_A"], local, detail=False)
+            wound = mc.apply(base, ol, spec["cartridge_A"], local, detail=False, _live_basis=retained)
             field = image_column.with_transfer(wound, ol, spec["currents_a"], joint=(fields, {}))
             field.meta["image_insert"] = spec
             amps = np.array([setting["currents_a"][k] for k in DRIVES])
             return field, field.bz_t_per_a_r @ amps, image_bore.multipoles(z, spec, fields)
 
         setting = self.held
-        installed, bz, poles = assemble(setting)
+        retained = dict(fields=fields, local=local, bare=bare[:, :, 0])
+        installed, bz, poles = assemble(setting, retained)
         drives = live_drives(setting)
-        live = LiveInsert(installed, z, dict(fields=fields, local=local, bare=bare[:, :, 0]), drives, poles)
+        _, profiles = retained["cartridge_profiles"]
+        live = LiveInsert(installed, z, retained, drives, poles)
+        self.assertIs(live.tubes, profiles)
+        self.assertNotIn("cartridge_profiles", retained)
+        # Transfer-only edits should rebuild one insert interval. A round
+        # projector lens overlapping that interval must still reapply it.
+        updated = drives | {"Image ADL": 2.}
+        affected = np.zeros(len(z), bool)
+        [(ix, _)] = live.rows(updated, drives, affected)
+        np.testing.assert_array_equal(ix, live.round[-1][0])
+        affected[ix] = True
+        [(restored, _)] = live.rows(drives, drives, affected)
+        np.testing.assert_array_equal(ix, restored)
         for delta in ({"Image DP X": 0., "Image HX1 Y": -.031}, {"OL": -10.997}, {"Image ADL": 2.},
                       {"P1": -.31}, {"Image HP1": 0., "Image TL12": -.93, "OL": -10.95}):
             with self.subTest(delta=delta):

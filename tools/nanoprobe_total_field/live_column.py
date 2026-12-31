@@ -367,7 +367,7 @@ class LiveColumn:
 
     def _start(self, trial):
         initial, energies, ep, r2, factor = _magnetic_launch(self.mesh, self.exits)
-        field, scales = polar_samples(trial, self.nodes)
+        field, scales = polar_samples(trial, self.nodes, transverse_rings=4)
         if ("objective_field" in trial or field.shape[2] < 12
                 or not 0. < scales[1] < scales[-1]/1.2 or len(r2) < 2 or r2[0] != 0.
                 or r2[-1] <= (1.2*scales[1])**2 or not np.all(np.diff(r2) > 0.)
@@ -580,7 +580,7 @@ class LiveColumn:
         span = self.split.span
         if self.other_drives is None or (not self.windows and self.other_drives != other):
             trial = compose_field(self.study, currents, self.split, round_only=self.round_only)
-            samples = self._start(trial) if self.previous is None else column_samples(trial)
+            samples = self._start(trial) if self.previous is None else column_samples(trial, transverse_rings=4)
             self.native_dtype = trial["polar_field_T"].dtype
             self.pair_table = {k: trial[k] for k in ("radii_m", "gun_exit_m", "cylinder_stencil") if k in trial}
             self.pair_table["z_m"] = self.z[span]

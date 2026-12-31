@@ -10,6 +10,8 @@ solver/schema identity at submission time.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -56,6 +58,26 @@ def _solver_sources(root):
             yield relative, path
 
 
+_source_snapshot = ContextVar("solver_source_snapshot", default=None)
+
+
+@contextmanager
+def solver_source_snapshot():
+    """Use one content identity within a single immutable worker admission.
+
+    Recheck before publishing any result. Outside this scope each request
+    still hashes the installed files from scratch, including same-size edits.
+    """
+    identity = solver_source_identity()
+    token = _source_snapshot.set(identity)
+    try:
+        yield
+    finally:
+        _source_snapshot.reset(token)
+    if solver_source_identity() != identity:
+        raise ValueError("Solver source changed during live worker initialization")
+
+
 def solver_source_identity():
     """Read the installed execution sources, including an uncommitted working tree.
 
@@ -63,6 +85,9 @@ def solver_source_identity():
     still invalidate execution. Plotting, widget and theme edits do not change
     an executed trajectory. Python normalises CRLF to LF when reading source.
     """
+    captured = _source_snapshot.get()
+    if captured is not None:
+        return captured
     import hashlib
     import os
     root = os.path.dirname(os.path.realpath(__file__))

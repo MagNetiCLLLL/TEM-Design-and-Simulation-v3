@@ -255,7 +255,7 @@ def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5, *, live_basis=None
     if cartridge:
         if live_basis is not None:
             live_basis.update(fields=fields, local=local, bare=fixed.bz_t_per_a_r[:, :, 0].copy())
-        fixed = mc.apply(fixed,ol,entry['cartridge_A'],local)
+        fixed = mc.apply(fixed, ol, entry['cartridge_A'], local, _live_basis=live_basis)
         spec['scope'] = 'Joint 3D solution with both main OL packs, the wound cartridge, TL11 shield and full image relay.'
     field = with_transfer(fixed, ol, {k: currents[k] for k in ROUND}, pitch_mm, shield, joint=joint)
     if cartridge:

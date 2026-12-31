@@ -245,10 +245,29 @@ def benchmark(args, window, identity, stack, errors):
              projection=str(page.projector.output.relative_to(args.output))))
         return
 
+    companion = None
+    if args.concurrent_with:
+        # Use a second isolated GUI. Its own 100k confirmation must have
+        # entered numerical transport before any measured drag starts here.
+        peer = args.output / "companion"
+        other = "nanoprobe" if micro else "microprobe"
+        companion = subprocess.Popen(
+            [sys.executable, "-Bu", str(Path(__file__).resolve()), "--mode", other,
+             "--output", str(peer), "--source", str(args.concurrent_with), "--confirm-only"],
+            creationflags=subprocess.CREATE_NO_WINDOW)
+
+        def started():
+            if companion.poll() is not None:
+                raise RuntimeError("Companion GUI stopped before the load test")
+            return (peer / "transport.started").exists()
+
+        wait(started, 500, 40)
+
     def drag(names, ticks, kind=None):
         nonlocal last
         rows = [controls[k] for k in names]
-        active = bool(live.running) and live._busy()
+        confirming = live.running
+        active = bool(confirming) and live._busy()
         last = page._preview
         frames.clear()
         for row in rows:
@@ -277,6 +296,8 @@ def benchmark(args, window, identity, stack, errors):
             before = int(np.searchsorted(stamps, release, side="right"))
             gaps = np.diff(stamps)*1000
             entries.append(dict(kind=kind, drives=names, ticks=ticks, active=active, cpu=cpu,
+                                input_s=t-origin,
+                                active_throughout=bool(active and confirming is live.running and live._busy()),
                                 amperes=[row.value.value() for row in rows],
                                 frames_ms=((stamps-t)*1000).tolist(), paint_ms=[1000*b for _, b in frames],
                                 first_ms=(stamps[0]-t)*1000, duration_ms=(release-t)*1000,
@@ -310,6 +331,19 @@ def benchmark(args, window, identity, stack, errors):
     pair = ["C1", "C2"]
     progress = []
     page.status_changed.connect(progress.append)
+    if args.confirm_only:
+        first = drag(pair, [-2170-16*i for i in range(21)])
+        wait(lambda: any("Column 4096/" in line for line in progress), 300, 40)
+        start = now()
+        (args.output / "transport.started").touch()
+        wait(idle, 1200, 40)
+        data["transport_s"] = [start, now()]
+        data["final"] = census(page)
+        if data["initial"]["projection"] != data["final"]["projection"]:
+            raise ValueError("Companion projection currents changed")
+        data["comparison"] = compare(page, first)
+        save(args.output / "timing.json", data)
+        return
     with load_workers(args.stress, 12):
         first = drag(pair, [-2170-16*i for i in range(21)], -1)
     wait(lambda: any("Column 4096/" in line for line in progress), 300, 40)
@@ -337,6 +371,20 @@ def benchmark(args, window, identity, stack, errors):
     if data["final"]["projection"] != data["initial"]["projection"]:
         raise ValueError("Projection currents changed")
     data["comparison"] = compare(page, first)
+    if companion is not None:
+        wait(lambda: companion.poll() is not None, 1200, 40)
+        if companion.returncode:
+            raise RuntimeError("Companion GUI confirmation failed")
+        other = json.loads((peer / "timing.json").read_text(encoding="utf8"))
+        # On Windows perf_counter has a common origin across processes.
+        a, b = (x-origin for x in other.pop("transport_s"))
+        other["relative_transport_s"] = [a, b]
+        data["companion"] = other
+        for entry in entries:
+            t = entry["input_s"]
+            entry["overlap"] = a <= t and t+entry["frames_ms"][-1]*.001 <= b
+        if not any(e["active_throughout"] and e["overlap"] for e in entries):
+            raise RuntimeError("No simultaneous full confirmations during measured gestures")
     save(args.output / "timing.json", data)
 
 
@@ -350,7 +398,15 @@ def main():
     group.add_argument("--source", type=Path, help="Reopen an explicitly selected --cold-only directory")
     parser.add_argument("--edge-only", action="store_true", help="Measure a near-limit first edit and six follow-ups")
     parser.add_argument("--audit-fields", action="store_true", help="Verify each winding against direct transport")
+    peer = parser.add_mutually_exclusive_group()
+    peer.add_argument("--concurrent-with", type=Path,
+                      help="Also run a full GUI confirmation using the opposite mode's cold directory")
+    peer.add_argument("--confirm-only", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if (args.confirm_only or args.concurrent_with) and (not args.source or args.edge_only or args.audit_fields):
+        parser.error("Concurrent confirmations require --source and a regular sweep")
+    if args.confirm_only and args.stress:
+        parser.error("Only the measuring GUI should start load generators")
     if args.audit_fields and (not args.source or args.edge_only or args.stress):
         parser.error("Use --audit-fields only with --source and without GUI stress options")
     if args.edge_only and args.cold_only:

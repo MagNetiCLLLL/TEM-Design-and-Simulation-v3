@@ -341,9 +341,9 @@ def parse_args(argv=None):
                         help="Use the original Large Angle relay before multipole correction")
     fixed = parser.add_mutually_exclusive_group()
     fixed.add_argument("--fixed-large-angle", action="store_true",
-                       help="Repeat the fitted Large Angle currents with 200 µm C1 and 13 µm C2 inserts")
+                       help="Repeat the fitted Large Angle currents with 200 Âµm C1 and 13 Âµm C2 inserts")
     fixed.add_argument("--higher-order-large-angle", action="store_true",
-                       help="Replay the higher-order Large Angle fit with 200 µm C1 and 13 µm C2 inserts")
+                       help="Replay the higher-order Large Angle fit with 200 Âµm C1 and 13 Âµm C2 inserts")
     fixed.add_argument("--threefold-large-angle", action="store_true",
                        help="Replay the threefold and chromatic fit and reconstruct its specimen wave intensity")
     fixed.add_argument("--cc-large-angle", action="store_true",
@@ -478,20 +478,19 @@ def _run_flat(output, profile, options, gun_cache, *, cold_feg=False, mg_feg=Fal
 
 def main(argv=None):
     args = parse_args(argv)
-    share = None
-    if args.gun_cache_dir is not None:
-        selected, _ = limit_worker(wait_for_capacity=True)
-        if args.current or args.probe_current:
-            if __package__:
-                from .live_schedule import ColumnShare, background_census
-            else:
-                from live_schedule import ColumnShare, background_census
-            background_census()
-            if len(selected) > 1:
-                share = ColumnShare(selected, args.gun_cache_dir)
-    else:
+    if args.gun_cache_dir is None:
         limit_worker()
-    run(args, share=share)
+        return run(args)
+    selected, _ = limit_worker(wait_for_capacity=True)
+    if __package__:
+        from .live_schedule import ColumnShare, background_census, share_display_cores
+    else:
+        from live_schedule import ColumnShare, background_census, share_display_cores
+    if args.current or args.probe_current:
+        background_census()
+    with share_display_cores(selected) as clock:
+        share = ColumnShare(selected, args.gun_cache_dir, clock) if len(selected) > 1 else None
+        run(args, share=share)
 
 
 if __name__ == "__main__":

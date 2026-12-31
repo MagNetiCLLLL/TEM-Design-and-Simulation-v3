@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import numpy as np
 
@@ -195,6 +195,28 @@ class DisplayTests(unittest.TestCase):
             self.assertFalse(pending["hit"].any())
         self.assertIsNone(bank.trace(*model._setting("C1", .96), None, checking="C1"))
         t.trace.assert_not_called()
+
+    def test_column_check_requires_identical_fields_including_boundary(self):
+        _, bank = self.make_bank()
+        c = bank.column
+        c.initial = np.zeros((1, 4))
+        c.energies = np.array([300000.])
+        c.mesh = {"z": np.arange(3.)}
+        c.r, c.factor, c.vector = [0., .01], 1., False
+        c.aperture2, c.obs = np.ones(2), np.arange(3)
+        state = np.ones_like(c.initial)
+        c.prefix = (1, state, np.full((1, 1, 2), 7.))
+        with patch("tools.nanoprobe_total_field.live_fields._batch") as run:
+            run.return_value = state, np.full(1, -1), np.zeros((1, 2, 2))
+            bank.fields[0].output[3, 0, 0] = .02
+            _, _, path = bank._column_trace("C3")
+            self.assertIs(run.call_args.args[0], state)
+            np.testing.assert_array_equal(path[:, :1], c.prefix[2])
+            bank._column_trace(None)
+            self.assertIs(run.call_args.args[0], c.initial)
+            bank.fields[0].output[2, 0, 0] = -.0
+            bank._column_trace("C3")
+            self.assertIs(run.call_args.args[0], c.initial)
 
     def test_paired_column_checks_keep_independent_trajectories_and_verdicts(self):
         model, bank = self.make_bank()

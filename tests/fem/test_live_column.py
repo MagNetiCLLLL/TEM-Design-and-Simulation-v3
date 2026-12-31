@@ -14,6 +14,45 @@ from tools.nanoprobe_total_field import live_column, live_paths
 
 
 class LiveColumnTests(unittest.TestCase):
+    def test_source_snapshot_is_local_and_rechecks_content_before_publication(self):
+        from contextvars import copy_context
+        from concurrent.futures import ThreadPoolExecutor
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from temsim import calculation_manifest as manifest
+
+        with TemporaryDirectory() as tmp, ThreadPoolExecutor(1) as pool:
+            code = Path(tmp) / "module.py"
+            code.write_bytes(b"scale=1")
+            with patch.object(manifest, "_solver_sources", return_value=[(code.name, code)]):
+                identify = manifest.solver_source_identity
+                first = identify()
+                with self.assertRaisesRegex(ValueError, "Solver source changed"):
+                    with manifest.solver_source_snapshot():
+                        code.write_bytes(b"scale=2")
+                        self.assertEqual(identify(), first)
+                        self.assertEqual(pool.submit(copy_context().run, identify).result(), first)
+                        self.assertNotEqual(pool.submit(identify).result(), first)
+                self.assertNotEqual(identify(), first)
+                with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                    with manifest.solver_source_snapshot():
+                        code.write_bytes(b"scale=1")
+                        raise RuntimeError("interrupted")
+                self.assertEqual(identify(), first)
+
+    def test_live_continuation_retains_every_axial_ring_and_four_transverse_rings(self):
+        z = np.linspace(.45, .55, 21)
+        r = np.linspace(0., .002, 21)
+        raw = np.random.default_rng(12).standard_normal((len(z), len(r), 32, 3))
+        raw[:, 0] = raw[:, 0, :1]
+        table = dict(polar_field_T=raw, z_m=z, radii_m=r, cylinder_stencil=CYLINDER_STENCIL)
+        full, _ = live_column.polar_samples(table, z)
+        live, _ = live_column.polar_samples(table, z, transverse_rings=4)
+        np.testing.assert_array_equal(full[:, :4].view(np.uint64), live[:, :4].view(np.uint64))
+        np.testing.assert_array_equal(full[..., 2].view(np.uint64), live[..., 2].view(np.uint64))
+        np.testing.assert_array_equal(live[:, 4:, :, :2], raw[:, 4:, :, :2])
+        self.assertFalse(np.array_equal(full[:, 4:, :, :2], raw[:, 4:, :, :2]))
+
     def test_uniform_launch_checks_every_electric_cell_without_expanding_zero_coefficients(self):
         exits = np.array([[2.e-8, -3.e-8, 0., -.001, .002, 1.234]])
         mesh = dict(electric_r=np.linspace(0., .006, 25),

@@ -42,6 +42,24 @@ class ZoomRotationTests(unittest.TestCase):
             self.assertEqual(result.validation["target_rotation_deg"], orientation)
             self.assertEqual(drives["DL"], 1.001)
 
+    def test_live_preparation_keeps_both_transfer_checks_and_the_full_transport(self):
+        from temsim.fem.projector import _held_live_transport
+        from temsim.fem.projector_transport import ProjectorTransport
+
+        field, geom = fixture(np.pi)
+        field.radii_mm = np.arange(25)*.25
+        field.bz_t_per_a_r = np.repeat(field.bz_t_per_a[:, None], len(field.radii_mm), axis=1)
+        field.meta = {}
+        args = field, geom, "imaging", 1., 300000., np.ones(5)
+        direct = validate_setting(*args, sa_plane=True)
+        expected = ProjectorTransport(field, geom, direct.currents_a, subdivide=2)
+        options = dict(sa_plane=True, subdivision=2, verification_fields=None)
+        actual, tracer = _held_live_transport(*args, **options)
+        self.assertEqual(actual.report(), direct.report())
+        self.assertEqual(tracer.coeff.tobytes(), expected.coeff.tobytes())
+        with self.assertRaisesRegex(ValueError, "orientation"):
+            _held_live_transport(*args, rotation_deg=180., **options)
+
     def test_verification_rejects_a_wrong_rotation_at_correct_scale_and_focus(self):
         field, geom = fixture(np.pi)
         args = field, geom, "imaging", 1., 300000., np.ones(5)

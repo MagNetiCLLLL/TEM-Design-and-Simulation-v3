@@ -116,6 +116,53 @@ class LiveAdmissionTests(unittest.TestCase):
             share()
             self.proc.cpu_affinity.assert_not_called()
 
+    def test_shared_activity_expires_even_after_interrupted_previews(self):
+        with patch.object(live_schedule, "time") as timer:
+            timer.monotonic_ns.return_value = 1_000_000_000
+            for tick, expected in ((0, False), (550_000_000, False), (550_000_001, True),
+                                   (1_000_000_000, True), (1_000_000_001, False)):
+                self.assertEqual(live_schedule._recent([tick]), expected)
+
+    def test_display_monitor_yields_and_restores_without_numerical_callbacks(self):
+        admitted = [0, 2, 4, 6, 8, 10]
+        signal = [1]
+        stop = Mock()
+        stop.is_set.side_effect = [False, False, False, False, True]
+        with patch.object(live_schedule, "_recent", side_effect=[True, True, False, True]):
+            live_schedule._monitor(signal, admitted, stop)
+        self.assertEqual([c.args[0] for c in self.proc.cpu_affinity.call_args_list],
+                         [admitted[:2], admitted, admitted[:2], admitted])
+        sys.modules["numba"].set_num_threads.assert_not_called()
+
+    def test_monitor_retries_denied_mask_change_without_expanding_admission(self):
+        stop = Mock()
+        stop.is_set.side_effect = [False, False, True]
+        self.proc.cpu_affinity.side_effect = [resources.psutil.AccessDenied(), None, None]
+        with patch.object(live_schedule, "_recent", return_value=True):
+            live_schedule._monitor([1], [5, 7], stop)
+        self.assertEqual([c.args[0] for c in self.proc.cpu_affinity.call_args_list],
+                         [[5], [5], [5, 7]])
+
+    def test_shared_clock_changes_numba_team_only_at_safe_boundaries(self):
+        threads = sys.modules["numba"].set_num_threads
+        share = live_schedule.ColumnShare([2, 4, 6, 8], Path("."), [1])
+        with patch.object(live_schedule, "_recent", return_value=True):
+            share()
+            share()
+            share(done=True)
+        self.assertEqual([c.args[0] for c in threads.call_args_list], [1, 4])
+        self.proc.cpu_affinity.assert_not_called()
+
+    def test_monitor_disabled_for_one_core_or_missing_shared_clock(self):
+        with patch.object(live_schedule, "drag_clock", return_value=None) as clock:
+            with live_schedule.share_display_cores([2]) as value:
+                self.assertIsNone(value)
+            clock.assert_not_called()
+            with live_schedule.share_display_cores([2, 4]) as value:
+                self.assertIsNone(value)
+            clock.assert_called_once_with()
+        self.proc.cpu_affinity.assert_not_called()
+
     def test_skipping_older_display_work_never_interrupts_the_released_setting(self):
         marker = Mock()
         for value, skip in (("18", True), ("17", False), ("16", False), ("", False)):

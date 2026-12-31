@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
+from contextvars import copy_context
 from copy import copy
 import hashlib
 from io import BytesIO
@@ -99,7 +100,7 @@ class LivePaths:
             self.column_z = saved["z_mm"]
         # Stage source data and the two condenser maps during the projector
         # solve. Only this thread dispatches parallel Numba transport kernels.
-        self._staged = stage.submit(self._stage_column) if stage is not None else None
+        self._staged = stage.submit(copy_context().run, self._stage_column) if stage is not None else None
         with local_basis(basis):
             self.base, _ = solve_projector(
                 profile, report, frozen["mode"], frozen["detector"], selected_area_um=sa,
@@ -343,7 +344,8 @@ def main(request, verification):
             pass
     rows = request.get("display_rows")
     marker = folder / "released"
-    with (ThreadPoolExecutor(1) if len(selected) > 1 else nullcontext()) as stage:
+    from temsim.calculation_manifest import solver_source_snapshot
+    with solver_source_snapshot(), (ThreadPoolExecutor(1) if len(selected) > 1 else nullcontext()) as stage:
         session = LivePaths(*(Path(p) for p in request["paths"]), request["sa"], stage=stage,
                             verification=verification)
         print("RELAY_READY", flush=True)
@@ -377,6 +379,8 @@ def main(request, verification):
         if rows is not None:
             response.enable_fields()
     released = time.monotonic() if narrow else None
+    from tools.nanoprobe_total_field.live_schedule import drag_clock
+    clock = drag_clock() if pool else None
     activity = session.fixed[1] / "preview-active"
     for line in sys.stdin:
         cmd = json.loads(line)
@@ -406,7 +410,9 @@ def main(request, verification):
             continue
 
         start = time.perf_counter()
-        if pool:
+        if clock is not None:
+            clock[0] = time.monotonic_ns()
+        elif pool:
             try:
                 activity.touch()
             except OSError:

@@ -207,6 +207,23 @@ class DisplayFields:
         for field, part in zip(self.fields[1:], terms[1:]):
             field.combine(part, interrupt)
 
+    def _column_trace(self, checking):
+        c = self.column
+        inner = self.fields[0].output
+        # A direct column check may already have computed an exact handoff
+        # before the active winding. Reuse that unrounded state only when
+        # every sampled field through the boundary is bitwise identical.
+        if checking is not None and getattr(c, "prefix", None) is not None:
+            cut, state, head = c.prefix
+            low = c.obs[cut]
+            end = 2*low+1
+            if np.array_equal(inner[:end].view(np.uint64), c.inner[:end].view(np.uint64)):
+                out, loss, tail = _batch(state, c.energies, c.mesh["z"][low:], c.aperture2[low:],
+                                         c.obs[cut:]-low, c.r[1], c.factor, inner[2*low:], c.vector)
+                return out, loss, np.concatenate((head, tail), axis=1)
+        return _batch(c.initial, c.energies, c.mesh["z"], c.aperture2, c.obs,
+                      c.r[1], c.factor, inner, c.vector)
+
     def trace(self, up, down, stop, checking=None, *, interactive=False, column_only=False):
         terms = self.factors(up, down, checking)
         if terms is None:
@@ -232,8 +249,7 @@ class DisplayFields:
                 self.fields[0].combine(terms[0], interrupt)
                 if stop and stop():
                     raise InterruptedError
-                end, loss, paths = _batch(c.initial, c.energies, c.mesh["z"], c.aperture2, c.obs,
-                                          c.r[1], c.factor, self.fields[0].output, c.vector)
+                end, loss, paths = self._column_trace(checking)
             finally:
                 if task is not None:
                     task.result()

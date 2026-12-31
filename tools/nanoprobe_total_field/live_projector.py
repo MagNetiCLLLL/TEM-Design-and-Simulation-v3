@@ -38,8 +38,8 @@ class DisplayRelay:
     def _factor(energy):
         return c*.001/np.sqrt(energy*(energy+2.*REST_EV))
 
-    def trace(self, states, energy, terms, same_incident, interrupt):
-        t = self.tracer
+    def trace(self, states, energy, terms, same_incident, interrupt, *, direct=None):
+        t = self.tracer if direct is None else direct[0]
         if not self.cuts or not (same_incident or interrupt):
             result = t.trace(states, energy, keep=len(states))
             return result.xy_mm, result.hit
@@ -56,6 +56,16 @@ class DisplayRelay:
                 if 2*t.obs[plane] >= first:
                     break
                 start, initial = plane, state
+            if start and direct is not None:
+                # The negative field response only proposes the checkpoint.
+                # Check the independently assembled positive endpoint against
+                # the capture through the shared RK boundary, including tails.
+                _, coeff, hexes = direct
+                end = 2*t.obs[start]+1
+                for updated, base in ((t.coeff, coeff), (t.hexes, hexes)):
+                    if not np.array_equal(updated[:end].view(np.uint64), base[:end].view(np.uint64)):
+                        start, initial = 0, states
+                        break
         final = len(t.obs)-1
         parts = [self.xy[:, :start]] if start else []
         factor = self._factor(energy)

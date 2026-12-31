@@ -27,7 +27,8 @@ class LiveInsert:
             self.support[key] = np.any(unit != 0., axis=1)
         local = retained["local"]
         ol = currents["OL"]
-        self.ix, self.tubes = image_cartridge.profiles(field, ol, local)
+        prepared = retained.pop("cartridge_profiles", None)
+        self.ix, self.tubes = prepared if prepared is not None else image_cartridge.profiles(field, ol, local)
         self.amps = np.r_[1., [spec["cartridge_A"][k] for k in image_cartridge.COILS]]
         # The 42 independent cartridge drives stay fixed. The powered main
         # changes both the bare field and the response of the insert iron.
@@ -35,6 +36,7 @@ class LiveInsert:
         main = image_cartridge.profiles(field, ol, self.main)[1]
         if not np.array_equal(main.view(np.uint64), self.tubes[:, :, :1].view(np.uint64)):
             self.main = local  # Preserve the reference solve on other LAPACK builds.
+        self.tube_current = ol
         for ix, values in self.rows(currents):
             if not np.array_equal(values.view(np.uint64), field.bz_t_per_a_r[ix, :, 0].view(np.uint64)):
                 raise ValueError("Projected round lens basis differs from its installed field")
@@ -45,17 +47,28 @@ class LiveInsert:
     def unpack(currents):
         return {k: currents[label] for k, label in image_drives.LABELS.items()}
 
-    def rows(self, currents):
+    def rows(self, currents, old=None, affected=None):
         """Use the same operation order as image_cartridge.apply and with_transfer."""
         ol = currents["OL"]
         if not ol:
             raise ValueError("The installed projector requires a powered objective")
-        self.tubes[:, :, 0] = image_cartridge.profiles(self.field, ol, self.main)[1][:, :, 0]
-        tube = self.bare[self.ix].copy()
-        tube[:, :13] += (self.tubes @ self.amps)/ol
-        yield self.ix, tube
+        # A transfer-only edit needs no new OL cartridge or unrelated coils.
+        # Reapply a fixed insert if another round lens changed a shared row.
+        def needed(key, ix):
+            return old is None or ol != old["OL"] or currents[key] != old[key] or affected[ix].any()
+
+        if needed("OL", self.ix):
+            # The checked profiles already include the capture's main current.
+            if self.tube_current != ol:
+                self.tubes[:, :, 0] = image_cartridge.profiles(self.field, ol, self.main)[1][:, :, 0]
+                self.tube_current = ol
+            tube = self.bare[self.ix].copy()
+            tube[:, :13] += (self.tubes @ self.amps)/ol
+            yield self.ix, tube
         for k, (ix, profile) in zip(ROUND, self.round, strict=True):
             # Transfer intervals are disjoint and downstream of the cartridge.
+            if not needed(image_drives.LABELS[k], ix):
+                continue
             tube = self.bare[ix].copy()
             scale = currents[image_drives.LABELS[k]]/ol
             tube[:, :13] += scale*profile
@@ -81,9 +94,7 @@ class LiveInsert:
                     bz[first:last] = field.bz_t_per_a_r[first:last] @ amps
             # Restore the true transfer currents, including when a changed
             # downstream lens overlaps a previously tuned insert row.
-            for ix, values in self.rows(new):
-                if not changed and not affected[ix].any():
-                    continue
+            for ix, values in self.rows(new, old, affected):
                 unit = field.bz_t_per_a_r[ix]
                 if not np.array_equal(values[:, 0] != 0., unit[:, 0, 0] != 0.):
                     raise ValueError("Changed transport support requires full projection")

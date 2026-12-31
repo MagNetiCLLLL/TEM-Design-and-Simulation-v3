@@ -229,13 +229,17 @@ def leakage(local, ol, amps):
                 z_mm=p[front].tolist(), bz_T=curve[front].tolist())
 
 
-def apply(base, ol, currents, local, *, detail=True, match_axis=True):
+def apply(base, ol, currents, local, *, detail=True, match_axis=True, _live_basis=None):
     """Transport uses the same solved incremental field on and after the specimen."""
     if ("post_objective" in base.meta or set(currents)!=set(COILS) or not np.isfinite(ol)
             or not ol or not np.all(np.isfinite(list(currents.values())))):
         raise ValueError("Invalid objective cartridge excitation or duplicate post-field")
     amps = np.array([currents[k] for k in COILS])
     ix, basis = profiles(base,ol,local,match_axis=match_axis)
+    if _live_basis is not None:
+        # Hand the full winding response to this solve's private live relay.
+        # Its OL channel can change later, but all cartridge currents stay fixed.
+        _live_basis["cartridge_profiles"] = ix, basis
     delta = basis@np.r_[1.,amps]
     bore = base.bz_t_per_a_r.copy()
     bore[ix,:13,0] += delta/ol

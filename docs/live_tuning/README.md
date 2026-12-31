@@ -81,9 +81,10 @@ tab, scan controls and receiver choice remain separate.
 
 ### All winding controls with 100,000 launches
 
-See the [cold startup and linked control measurements](startup.md)
-for the Windows benchmark, worst-case timings, numerical comparisons and
-reproduction commands. The [previous release intervals](latency.md),
+See the [concurrent GUI measurements](concurrent.md) for actual startup
+times, worst-case frame intervals, numerical comparisons and reproduction
+commands. The [previous startup measurements](startup.md),
+[previous release intervals](latency.md),
 [earlier large-change measurements](extreme.md), [combined-drive measurements](wide.md),
 [first local interpolation measurements](response.md),
 [earlier numerical checks](all-drives.md) and C2 results below document
@@ -96,6 +97,12 @@ An already open result can start preparation when the dock opens. The
 panel reports usable ranges for the selected drives only. C1, C2, ADL
 and HPOL Y have priority when present. A new edit interrupts the checks.
 A quiet period of 750 ms lets the worker resume.
+
+On Windows, full illumination and projection workers within a login session
+share a short activity signal. While a preview is using the CPU, those
+workers yield part of their CPU allocation. The signal expires after
+450 ms without a new preview request. Separate GUIs never exchange
+currents, fields, paths or results through this signal.
 
 **Field superposition** combines checked winding fields and integrates the
 display trajectories at the requested currents, including small steps.

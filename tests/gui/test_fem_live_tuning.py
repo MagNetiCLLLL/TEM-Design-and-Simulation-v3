@@ -62,6 +62,37 @@ class FEMLiveTuningTests(unittest.TestCase):
         self.launch.assert_not_called()
         self.downstream.assert_not_called()
 
+    def test_pause_with_multiple_handles_down_waits_for_final_release(self):
+        self.choose(C1, C2)
+        live = self.live
+        for key in (C1, C2):
+            live.rows[key].slider.setSliderDown(True)
+            live.rows[key].slider.setValue(5090)
+        live._submit()
+        self.launch.assert_not_called()
+        live.rows[C1].slider.setSliderDown(False)
+        self.launch.assert_not_called()
+        live.rows[C2].slider.setValue(5110)
+        live.rows[C2].slider.setSliderDown(False)
+        self.launch.assert_called_once()
+        self.assertEqual(live.running, {key: live.rows[key].value.value() for key in (C1, C2)})
+
+    def test_release_after_pause_allows_inflight_plot_to_finish(self):
+        self.choose(C2)
+        t = self.live
+        slider = t.rows[C2].slider
+        slider.setSliderDown(True)
+        slider.setValue(5090)
+        t._submit()
+        self.assertFalse(t.timer.isActive())
+        t.preview.busy = True
+        with patch.object(t.preview, "release"):
+            slider.setSliderDown(False)
+        self.launch.assert_not_called()
+        self.assertTrue(t.timer.isActive())
+        t.timer.timeout.emit()
+        self.launch.assert_called_once()
+
     def test_slider_release_retraces_only_edited_lens_and_coalesces_next_frame(self):
         self.choose(C1, C2)
         p, t = self.page, self.live

@@ -222,6 +222,14 @@ class FEMLiveTuning(QWidget):
         self.preview.close()
         try:
             self.preview.prepare(self.page, {}, initial=packet)
+            if self.preview.worker:
+                # The projection job has matched specimen IDs but has not
+                # finished counting the full population yet. Check ranges
+                # now. Only adopt() can promote this private preparation.
+                from temsim.fem.projection_state import freeze_projection, live_drives
+                projected = live_drives(freeze_projection(packet[0]))
+                names = dict.fromkeys((*live_illumination_currents(self.page), *projected))
+                self.preview.prepare_drives((None, name) for name in names)
         except (OSError, ValueError, KeyError, TypeError):
             self.preview.close()
 
@@ -229,12 +237,23 @@ class FEMLiveTuning(QWidget):
         if self.preview.priming and not accepted:
             self.preview.close()
         elif self.preview.priming and self.preview.worker:
-            self.preview.worker.write(b'{"projection_finished":true}\n')
+            worker = self.preview.worker
+            worker.write(b'{"projection_finished":true}\n')
+            # Sample the headroom left by projection before the next drag.
+            # A slow or replaced worker must never delay or wake a new one.
+            def recheck():
+                if worker is self.preview.worker:
+                    worker.write(b'{"recheck_capacity":true}\n')
+
+            QTimer.singleShot(400, self, recheck)
 
     def _warmed(self):
         if self.armed and not self.running and not self.pending:
-            self.status.setText("Live preview ready. Checking local ranges in the background. "
-                                "Move a slider or enter a current in A.")
+            if not self.preview.warm_drives and not self.preview.warming:
+                self._fitted(self.preview.prepared_count)
+            else:
+                self.status.setText("Live preview ready. Checking local ranges in the background. "
+                                    "Move a slider or enter a current in A.")
 
     def _fitted(self, count):
         if self.armed and not self.running and not self.pending:
@@ -259,6 +278,7 @@ class FEMLiveTuning(QWidget):
             return
         if tracking is None:
             self._latest_paths = packet
+        first = p._preview is None
         if self._view is None and p._curves:
             self._view = p.plot.viewRange(), p.beam_panel.z_spin.value()
         p._draw_rays(preview=packet)
@@ -270,10 +290,19 @@ class FEMLiveTuning(QWidget):
         if self._view and p.plot.viewRange() != self._view[0]:
             (x, y), _ = self._view
             p.plot.setRange(xRange=x, yRange=y, padding=0)
+        if first and p.plot.isVisible():
+            # Present the first packet before other dock widgets and their
+            # summaries reflow. Later frames coalesce through Qt normally.
+            p.plot.viewport().repaint()
         if tracking is not None:
             # Limit layout work even when every winding has a slider.
-            values = ", ".join(f"{k[1]} {tracking[k]:+.12g} A" for k, row in self.rows.items()
-                               if row.slider.isSliderDown() and k in tracking)
+            changed = [k for k, row in self.rows.items() if row.slider.isSliderDown() and k in tracking]
+            if len(changed) > 2:
+                # The values are already visible on the individual sliders.
+                # Do not resize the scroll area to fit a list of all drives.
+                values = f"{len(changed)} windings changing together"
+            else:
+                values = ", ".join(f"{k[1]} {tracking[k]:+.12g} A" for k in changed)
             kind = ("Interpolated paths" if self.preview.estimated else
                     "Field superposition" if self.preview.field_trace else "Intermediate paths")
             self.context.setText(f"{kind} · {values}")
@@ -479,22 +508,26 @@ class FEMLiveTuning(QWidget):
         self.preview.edit(key, value, dragging=self.rows[key].slider.isSliderDown())
         self._last_edit = monotonic()
         self.timer.start()
-        if not self.page._preview:
+        if not self.page._preview and len(self.pending) == 1:
             self.status.setText("Current changes queued. Waiting for updated paths.")
 
     def _release(self):
         if self.armed:
             self.preview.release()
             # Let a pending display packet reach the viewport before a new
-            # population starts changing the dock layout. Keep the original
-            # inactivity deadline, even if the display path is intercepted.
-            if self.preview.busy and self.timer.isActive() and not self.running:
+            # population starts changing the dock layout. The last input may
+            # have been held long enough for the inactivity timer to expire.
+            if self.preview.busy and self.pending and not self.running:
+                self.timer.start()
                 return
         self._submit()
 
     def _submit(self):
         self.timer.stop()
-        if not self.armed or not self.pending or self.running or self._busy():
+        if (not self.armed or not self.pending or self.running or self._busy()
+                or any(row.slider.isSliderDown() for row in self.rows.values())):
+            # release() will submit the final joint setting. A long paint or
+            # a pause with the button down must not launch an obsolete job.
             return
         p = self.page
         try:

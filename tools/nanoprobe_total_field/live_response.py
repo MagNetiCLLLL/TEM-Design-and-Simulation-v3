@@ -41,17 +41,17 @@ def _refine(outer, inner):
     return odd - cubic, even - quartic, cubic, quartic
 
 
-def _matches(predicted, actual):
+def _matches(predicted, actual, *, gain=1.):
     for key in ("upstream", "xy_mm"):
         delta = predicted[key] - actual[key]
-        if not np.max(np.abs(delta)) <= PATH_MM:
+        if not np.max(np.abs(delta)) <= PATH_MM/gain:
             return False
-        if not np.max(np.abs(delta[:, -1 if key == "upstream" else 0])) <= SPECIMEN_MM:
+        if not np.max(np.abs(delta[:, -1 if key == "upstream" else 0])) <= SPECIMEN_MM/gain:
             return False
     # Transverse position in m, direction slopes in rad. Reuse this state
     # only after checking the angular components as well as the diagram.
     error = np.abs(predicted["exit_state"] - actual["exit_state"])
-    return np.max(error[:, :2]) <= SPECIMEN_MM * 1.e-3 and np.max(error[:, 2:]) <= 1.e-7
+    return np.max(error[:, :2]) <= SPECIMEN_MM * 1.e-3/gain and np.max(error[:, 2:]) <= 1.e-7/gain
 
 
 class LiveResponse:
@@ -139,7 +139,7 @@ class LiveResponse:
                 elif factor == 1. and name in fields.basis:
                     other = fields.trace(*args, stop, checking=name)
                     if other is not None and self._eligible(other) and _matches(other, packet):
-                        fields.valid.add(name)
+                        fields.validate(name, other, packet)
                     else:
                         fields.discard(name)
             return packet

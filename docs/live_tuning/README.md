@@ -60,10 +60,10 @@ does not feed it back into the pre-specimen field. Image and projection
 edits reuse the same incident population. The panel does not refit the
 other lens currents to recover the nominal target after an edit.
 
-The dock sends the final preview immediately on release. If a preview
-is still in flight and the full calculation has yet to start, that
-calculation keeps its existing 180 ms inactivity deadline. Otherwise the
-dock submits the full change on release or after 180 ms of inactivity.
+The dock sends the final preview immediately on release. A full job
+waits until the last held slider is released. If a preview is still in
+flight and the full calculation has yet to start, the full calculation
+waits up to 180 ms from release. Numeric entry uses the same timer.
 During a solve only the latest value for each waiting drive survives.
 Illumination changes retrace through the held projection system.
 Projection changes start from the same incident electrons at the specimen.
@@ -81,16 +81,19 @@ tab, scan controls and receiver choice remain separate.
 
 ### All winding controls with 100,000 launches
 
-See the [startup and combined-drive measurements](wide.md) for the current
-implementation. The [first local interpolation measurements](response.md),
+See the [large-change and startup measurements](extreme.md) for the current
+implementation. The [combined-drive measurements](wide.md),
+[first local interpolation measurements](response.md),
 [earlier numerical checks](all-drives.md) and C2 results below document
 previous implementations.
 
-When the preview worker is ready you can start tuning immediately. Leave
-the sliders idle to let the worker check a local current range for each
-added drive. It starts with C1, C2, ADL and HPOL Y when present. The
-panel reports the number of usable ranges. A new edit interrupts these
-checks and a quiet period of 750 ms allows them to resume.
+When the initial projection provides matching paths, the preview worker
+can prepare all available ranges during population transport. The full
+result must match those inputs and paths before the panel uses this work.
+An already open result can start preparation when the dock opens. The
+panel reports usable ranges for the selected drives only. C1, C2, ADL
+and HPOL Y have priority when present. A new edit interrupts the checks.
+A quiet period of 750 ms lets the worker resume.
 
 **Interpolated paths** estimates the trajectory change for a single drive
 near the captured setting. **Field superposition** combines checked winding
@@ -103,7 +106,11 @@ again after a large adjustment to center the checks on the accepted setting.
 After verifying the original 64 paths the worker follows the same 16
 electrons as the display for an open beam. A capture with detector misses
 keeps the wider packet and the plot samples both hits and misses. Every
-preview keeps the zoom. The accepted result restores the complete display
+preview keeps the zoom. **Intercepted before specimen** ends at the
+last observed plane before a known stop. **Off axis** marks an incomplete
+path that needs the full polar calculation. Disable **Specimen arrivals
+only** to see these prefixes alongside surviving rays. Neither kind has
+a projected segment. The accepted result restores the complete display
 sample and normal line smoothing. Use accepted results for counts, currents
 and quantitative probe measurements.
 

@@ -38,30 +38,49 @@ from temsim.fem.profiles import (CURRENT_FIELD_STATUS, TIP_PAIR_SCHEMA, default_
 from temsim.paths import bundled_root
 
 
+# A live trajectory can stop upstream before any projector handoff.
+# The same ID is retained in the projector packet with no downstream data.
+_CLIPPED = 6
+_OFF_AXIS = 7
+
+
 def _preview_rows(preview):
     """Render the same particle IDs on both sides, retaining rare detector misses."""
     if preview is None or not preview[1]:
         return None
     front, (data, back) = preview
     count = len(front.source_ids)
-    if (count <= 16 or not data.get("preview_only") or not np.all(front.groups == 3)
+    if (count <= 16 or not data.get("preview_only") or not np.all(np.isin(front.groups, (3, _CLIPPED, _OFF_AXIS)))
             or not np.array_equal(front.source_ids, back.source_ids)):
         return None
     rows = np.linspace(0, count-1, 16, dtype=int)
-    # The projector distinguishes hits from misses. Preserve both classes.
-    if np.all(back.groups[rows] == back.groups[rows[0]]):
-        other = np.flatnonzero(back.groups != back.groups[rows[0]])
-        if len(other):
-            rows[-1] = other[0]
+    # Keep at least one of each class, even a single clipped ID in a
+    # larger packet that also contains detector hits and downstream misses.
+    for group in np.setdiff1d(back.groups, back.groups[rows]):
+        chosen = back.groups[rows]
+        last_duplicate = next(i for i in reversed(range(len(rows))) if chosen[i] in chosen[:i])
+        rows[last_duplicate] = np.flatnonzero(back.groups == group)[0]
     return rows
 
 
-def _preview_suffix(preview):
-    rows = _preview_rows(preview)
-    if rows is None and preview[1] and preview[1][0].get("compact"):
-        rows = preview[0].source_ids
-    detail = f" · {len(rows)} drawn" if rows is not None else ""
-    return f" | Live preview{detail} | Full counts pending"
+def _preview_heading(preview, selected, title):
+    # Prioritize provisional status and losses over the (possibly elided)
+    # instrument name. Neither the previous match count nor a detector
+    # census applies to this subset.
+    detail = ""
+    if preview[1] and preview[1][0].get("preview_only"):
+        groups = preview[0].groups
+        stopped = np.count_nonzero(groups == _CLIPPED)
+        pending = np.count_nonzero(groups == _OFF_AXIS)
+        if pending:
+            detail += f" · {pending}/{len(groups)} off-axis paths incomplete"
+        if stopped:
+            detail += f" · {stopped}/{len(groups)} preview rays stopped before specimen"
+        rows = _preview_rows(preview)
+        shown = groups if rows is None else groups[rows]
+        count = np.count_nonzero(shown == 3) if selected else len(shown)
+        detail += f" · {count} drawn"
+    return f"Live preview{detail} | Full counts pending | {title}"
 
 
 def _normal_b_label(options=()):
@@ -277,6 +296,8 @@ class JointFEMPage(QWidget):
         ("Reached specimen", "#60a5fa"),
         ("Detector hit", "#34d399"),
         ("Undetected", "#c084fc"),
+        ("Intercepted before specimen", "#fb923c"),
+        ("Off axis · full trace pending", "#f472b6"),
     )
 
     def __init__(self, parent=None):
@@ -434,6 +455,7 @@ class JointFEMPage(QWidget):
         self._image_planes = []
         self._image_markers = {}
         self._scene_projection = None
+        self._scene_title = ""
         self._hold_live_axes = False
         self._axis_angle = None
         bar.references.toggled.connect(self._show_markers)
@@ -491,7 +513,19 @@ class JointFEMPage(QWidget):
         self.status.setText(text)
         self.status_changed.emit(text)
 
+    def _hold_readout_space(self, hold):
+        # Hiding the accepted numbers normally resizes the plot and lays
+        # out every optical marker again. Keep the same viewport and pixel
+        # scale through the drag. Never reserve a row that was already hidden.
+        for label in (self.probe_details, self.projector.info, self.validation_label, self.projector.crossovers):
+            policy = label.sizePolicy()
+            retain = hold and not label.isHidden()
+            if policy.retainSizeWhenHidden() != retain:
+                policy.setRetainSizeWhenHidden(retain)
+                label.setSizePolicy(policy)
+
     def _clear_rays(self):
+        self._hold_readout_space(False)
         self._close_probe()
         self.column_observation.reset()
         self.projector.reset()
@@ -536,20 +570,26 @@ class JointFEMPage(QWidget):
             return
         rows = _preview_rows(self._preview)
         for group, curve in self._curves.items():
-            if downstream_only and group <= 3:
+            upstream = group <= 3 or group in (_CLIPPED, _OFF_AXIS)
+            if (upstream and downstream_only) or (not upstream and projection is None):
                 continue
-            if group > 3 and projection is None:
-                continue
-            paths = incident if group <= 3 else projection[1]
+            paths = incident if upstream else projection[1]
             if rows is None:
                 chosen = paths.groups == group
                 xy = paths.xy_mm if chosen.all() else paths.xy_mm[chosen]
             else:
                 xy = paths.xy_mm[rows[paths.groups[rows] == group]]
-            projected = project_transverse_values(xy[:, :, 0], xy[:, :, 1], angle)
-            # A NaN per row breaks the line between different source particles.
-            y = np.pad(projected, ((0, 0), (0, 1)), constant_values=np.nan).ravel()
-            z = np.tile(np.append(paths.z_mm, np.nan), len(xy))
+            # The default X view needs no rotation. Keep all observed points,
+            # including NaN tails for clipped rays, and one break between IDs.
+            y = np.empty((len(xy), len(paths.z_mm) + 1))
+            y[:, :-1] = xy[:, :, 0] if angle == 0. else project_transverse_values(
+                xy[:, :, 0], xy[:, :, 1], angle)
+            y[:, -1] = np.nan
+            y = y.ravel()
+            z = curve.xData
+            if (z is None or len(z) != len(y) or not np.array_equal(z[:len(paths.z_mm)], paths.z_mm)
+                    or not np.isnan(z[len(paths.z_mm)])):
+                z = np.tile(np.append(paths.z_mm, np.nan), len(xy))
             # Keep all samples and breaks, including detector misses. Only the
             # provisional stroke skips antialiasing, even on a reused curve.
             curve.setData(z, y, connect="finite", antialias=self._preview is None)
@@ -567,15 +607,25 @@ class JointFEMPage(QWidget):
     def _show_ray_groups(self):
         selected = self.arrivals.isChecked() and 3 in self._curves
         legend = self.plot.plotItem.legend
-        legend.clear()
+        visible = []
         for group, curve in self._curves.items():
-            curve.setVisible(not selected or group >= 3)
+            curve.setVisible(not selected or group in (3, 4, 5))
             if curve.isVisible():
-                legend.addItem(curve, self._RAY_GROUPS[group][0])
+                visible.append((curve, self._RAY_GROUPS[group][0]))
+        if [sample.item for sample, _ in legend.items] != [curve for curve, _ in visible]:
+            legend.clear()
+            for curve, caption in visible:
+                legend.addItem(curve, caption)
+        if self._preview:
+            self.heading.setText(_preview_heading(self._preview, selected, self._scene_title))
 
     def _fit_rays(self):
         self._show_ray_groups()
-        fit_ray_plot(self.plot, self._curves.values())
+        extent = None
+        if self._preview and self._preview[1]:
+            # A clipped last ray does not move the receiver.
+            extent = self._preview[0].z_mm[0], self._preview[1][1].z_mm[-1]
+        fit_ray_plot(self.plot, self._curves.values(), extent=extent)
 
     def _sync_validation(self):
         from temsim.fem.probe_screen import assessment
@@ -685,6 +735,24 @@ class JointFEMPage(QWidget):
         if self.column_observation.beam and self.beam_panel.tabs.currentIndex() != self.scan_tab:
             self._observe_receiver()
 
+    def _sync_ray_curves(self, incident, projection):
+        """Change the visible classes without rebuilding the optical layout."""
+        downstream = projection[1] if projection else None
+        for group, (_, colour) in enumerate(self._RAY_GROUPS):
+            paths = incident if group <= 3 or group in (_CLIPPED, _OFF_AXIS) else downstream
+            if paths is not None and np.any(paths.groups == group):
+                if group not in self._curves:
+                    self._curves[group] = self.plot.plot(pen=pg.mkPen(colour, width=1))
+            elif group in self._curves:
+                self.plot.removeItem(self._curves.pop(group))
+        self.arrivals.setEnabled(3 in self._curves)
+
+    def _update_live_groups(self, preview):
+        self._preview = preview
+        self._sync_ray_curves(*preview)
+        self._project_rays(self.projection_controls.angle_deg)
+        self._show_ray_groups()
+
     def _reuse_live_axes(self, preview):
         """Retain only the geometry of an unchanged, full tip-to-receiver plot."""
         if not self._scene_projection or not preview[1] or 3 not in self._curves:
@@ -694,8 +762,8 @@ class JointFEMPage(QWidget):
         ids, groups = old_back.source_ids, old_back.groups
         if data.get("compact") and len(ids) > 16 and np.all(groups == 4):
             rows = np.linspace(0, len(ids)-1, 16, dtype=int)
-            ids, groups = ids[rows], groups[rows]
-        if (not data.get("preview_only") or not np.all(front.groups == 3)
+            ids = ids[rows]
+        if (not data.get("preview_only") or not np.all(np.isin(front.groups, (3, _CLIPPED, _OFF_AXIS)))
                 or data["geometry"] != original["geometry"]
                 or data["field"]["peak_z_mm"] != original["field"]["peak_z_mm"]
                 or any(original["calibration"].get(k) != data["calibration"].get(k)
@@ -704,38 +772,39 @@ class JointFEMPage(QWidget):
                 or not np.array_equal(back.z_mm, old_back.z_mm)
                 or not np.array_equal(front.source_ids, ids)
                 or not np.array_equal(back.source_ids, ids)
-                or not np.array_equal(back.groups, groups)):
+                or not np.array_equal(front.groups == _CLIPPED, back.groups == _CLIPPED)
+                or not np.array_equal(front.groups == _OFF_AXIS, back.groups == _OFF_AXIS)):
             return False
-        self._preview = preview
         self.beam_panel.clear()
         self.plane_cursor.hide()
         for item in (*self._crossovers, *self._image_planes):
             item.hide()
-        for key in tuple(self._curves):
-            if key < 3:
-                self.plot.removeItem(self._curves.pop(key))
-        self._project_rays(self.projection_controls.angle_deg)
-        self._show_ray_groups()
-        self.heading.setText(self._scene_title + _preview_suffix(preview))
+        self._update_live_groups(preview)
         return True
 
     def _draw_rays(self, *, preview=None):
         from temsim.fem.ray_paths import incident_lens_markers
 
-        if self._preview and preview and self._curves:
+        if self._preview and self._preview[1] and preview and preview[1] and self._curves:
             old, (old_data, old_down) = self._preview
             new, (new_data, new_down) = preview
-            # Only the trajectory coordinates change between warm packets.
-            # A full-worker packet may also carry new reference planes.
+            # Hits and interception classes can change while the measured
+            # planes and all source IDs remain fixed.
             if (old_data == new_data and old_data.get("preview_only")
                     and np.array_equal(old.source_ids, new.source_ids)
-                    and np.array_equal(old.groups, new.groups)
-                    and np.array_equal(old_down.groups, new_down.groups)):
+                    and np.array_equal(old_down.source_ids, new_down.source_ids)
+                    and np.array_equal(old.z_mm, new.z_mm)
+                    and np.array_equal(old_down.z_mm, new_down.z_mm)):
+                if (not np.array_equal(old.groups, new.groups)
+                        or not np.array_equal(old_down.groups, new_down.groups)):
+                    self._update_live_groups(preview)
+                    return
                 self._preview = preview
-                same_upstream = (np.array_equal(old.z_mm, new.z_mm)
-                                 and np.array_equal(old.xy_mm, new.xy_mm))
+                same_upstream = np.array_equal(old.xy_mm, new.xy_mm)
                 self._project_rays(self.projection_controls.angle_deg, downstream_only=same_upstream)
                 return
+        if bool(preview) != bool(self._preview):
+            self._hold_readout_space(bool(preview))
         self.probe_details.setVisible(not preview)
         self.projector.info.setVisible(not preview)
         if preview:
@@ -770,12 +839,7 @@ class JointFEMPage(QWidget):
             return
         if not full:
             self.heading.setText("Illumination only" if tip else "Column only · no recorded gun trajectories")
-        for group, (_, colour) in enumerate(self._RAY_GROUPS):
-            if group > 3 and projection is None:
-                continue
-            paths = incident if group <= 3 else projection[1]
-            if np.any(paths.groups == group):
-                self._curves[group] = self.plot.plot(pen=pg.mkPen(colour, width=1))
+        self._sync_ray_curves(incident, projection)
         self._project_rays(self.projection_controls.angle_deg)
         markers = [(z, name) for z, name in incident_lens_markers(self.profile, self.result)
                    if z >= incident.z_mm[0]]
@@ -844,21 +908,24 @@ class JointFEMPage(QWidget):
                 marker.setToolTip(f"Paraxial specimen image {i} (B = 0) at {z:.4f} mm\n"
                                   f"Cumulative |A| = {abs(plane['a']):,.5g} ×")
                 self.plot.addItem(marker, ignoreBounds=True)
-            self.heading.setText(f"Electron ray paths — Tip → {receiver} · {geometry['detector_z_mm']:,.2f} mm · "
-                                 f"{len(projection[1].source_ids)} matched rays · open beam")
-        if preview:
-            self.heading.setText(self.heading.text() + _preview_suffix(preview))
+            self._scene_title = f"Tip → {receiver} · {geometry['detector_z_mm']:,.2f} mm · open beam"
+            if not preview:
+                self.heading.setText(f"Electron ray paths — {self._scene_title} · "
+                                     f"{len(projection[1].source_ids)} matched rays")
+        else:
+            self._scene_title = self.heading.text()
         self._mark_planes(self.plot, sorted(markers))
+        for marker in self.plot.plotItem.items:
+            if isinstance(marker, pg.InfiniteLine) and getattr(marker, "label", None) is not None:
+                marker.label.textItem.setCacheMode(QGraphicsItem.DeviceCoordinateCache)
         end = projection[1].z_mm[-1] if projection else incident.z_mm[-1]
         self.plane_cursor.setBounds((incident.z_mm[0], end))
         self.plane_cursor.setValue(self.beam_panel.z_spin.value())
         if not preview:
             self._scene_projection = projection
-            self._scene_title = self.heading.text()
             self.plane_cursor.show()
             self.plot.addItem(self.plane_cursor, ignoreBounds=True)
         self.fit.setEnabled(True)
-        self.arrivals.setEnabled(3 in self._curves)
         self.projection_controls.setEnabled(True)
         if preview:
             # Live edits retain the user's viewport. Avoid a full auto-fit and

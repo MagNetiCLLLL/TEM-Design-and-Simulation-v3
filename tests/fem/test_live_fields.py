@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 import unittest
+from unittest.mock import Mock
 
 import numpy as np
 
@@ -75,6 +76,92 @@ class DisplayTests(unittest.TestCase):
         bank.valid.add("HPOL Y")
         with self.assertRaises(InterruptedError):
             bank.trace(*model._setting("HPOL Y", -.099), lambda: True)
+
+    def test_wide_range_requires_additional_margin_on_each_changed_drive(self):
+        model, bank = self.make_bank()
+        truth = dict(upstream=np.zeros((2, 3, 2)), xy_mm=np.zeros((2, 4, 2)),
+                     exit_state=np.zeros((2, 4)))
+        for name in ("C1", "C2", "OL"):
+            bank.column.inner[0] += .01
+            if name == "OL":
+                bank.session.base.coeff[0] = .5
+            bank.capture(name, .01)
+            bank.validate(name, truth, truth)
+        up, down = model._setting("OL", 1.3)
+        for name, value in (("C1", .9), ("C2", 1.25)):
+            up.update({k: v for k, v in model._setting(name, value)[0].items() if model.up[k] != v})
+        terms = bank.factors(up, down)
+        self.assertEqual({k for k, *_ in terms[0]}, {"C1", "C2", "OL"})
+        self.assertEqual([k for k, *_ in terms[1]], ["OL"])
+        self.assertIsNone(bank.factors(*model._setting("OL", 2.01)))
+        self.assertIsNone(bank.factors(*model._setting("OL", 0.)))
+        # A valid check with too little headroom must retain its narrow limit.
+        for key, index, value in (("upstream", (0, -1, 0), 1.e-10),
+                                  ("xy_mm", (0, 2, 1), 1.e-5),
+                                  ("exit_state", (1, 2), 1.e-8)):
+            predicted = truth | {key: truth[key].copy()}
+            predicted[key][index] = value
+            bank.validate("C2", predicted, truth)
+            self.assertIsNone(bank.factors(up, down))
+            self.assertIsNotNone(bank.factors(*model._setting("C2", .93)))
+            bank.validate("C2", truth, truth)
+            self.assertIsNotNone(bank.factors(up, down))
+        bank.discard("C2")
+        self.assertNotIn("C2", bank.limits)
+        self.assertIsNone(bank.factors(up, down))
+
+    def test_intercepts_keep_ids_and_skip_relay_for_lost_rows(self):
+        model, bank = self.make_bank()
+        s, c, t = bank.session, bank.column, bank.tracer
+        s.ids = np.array([3, 7, 9])
+        c.initial = np.zeros((3, 4))
+        c.initial[:, 2] = [.00015, 0., .00025]
+        c.initial[1, 0] = 1.e-6
+        c.energies = np.arange(3.) + 300000.
+        s.original = c.initial, c.energies, np.zeros((3, 4, 2), np.float32)
+        c.pool = None
+        c.mesh = {"z": np.arange(3.)}
+        c.aperture2, c.obs = np.full(2, .0002**2), np.arange(3)
+        c.r, c.factor, c.vector = [0., .01], 1., False
+        t.z, t.obs = np.arange(4.), np.arange(4)
+        c.inner[0, 15] = .1  # The y**5 field is zero along all three rays.
+        bank.capture("C1", .01)
+        bank.valid.add("C1")
+        path = np.zeros((3, 3, 2))
+        path[0, 2:] = path[2, 1:] = np.nan
+        path[0, 1, 0] = .00015
+        path[1, :, 0] = c.initial[1, 0]
+        t.trace = Mock(return_value=SimpleNamespace(z_mm=t.z, hit=np.array([True]),
+                                                   xy_mm=np.tile([.001, 0.], (1, 4, 1))))
+        settings = model._setting("C1", 1.05)
+        for _ in range(2):
+            data = bank.trace(*settings, None)
+            np.testing.assert_array_equal(data["source_ids"], s.ids)
+            np.testing.assert_array_equal(data["hit"], [False, True, False])
+            self.assertTrue(np.isnan(data["exit_state"][[0, 2]]).all())
+            self.assertTrue(np.isnan(data["xy_mm"][[0, 2]]).all())
+            np.testing.assert_allclose(data["upstream"][:, 1:], path*1000.)
+            states, energies = t.trace.call_args.args
+            np.testing.assert_allclose(states, [[.001, 0., 0., 0.]])
+            np.testing.assert_array_equal(energies, c.energies[1:2])
+        t.trace.reset_mock()
+        c.aperture2[:] = .5e-6**2
+        data = bank.trace(*model._setting("C1", .96), None)
+        self.assertFalse(data["hit"].any())
+        self.assertTrue(np.isnan(data["xy_mm"]).all())
+        np.testing.assert_array_equal(data["z_mm"], t.z)
+        # An off-axis replay request is not a physical interception.
+        c.r[1] = .1e-6
+        self.assertIsNone(bank.trace(*model._setting("C1", .97), None))
+        s.allow_partial_preview = True
+        for _ in range(2):
+            pending = bank.trace(*model._setting("C1", .97), None)
+            self.assertTrue(pending["pending"].all())
+            self.assertTrue(np.isnan(pending["xy_mm"]).all())
+            self.assertTrue(np.isfinite(pending["upstream"][:, 0]).all())
+            self.assertFalse(pending["hit"].any())
+        self.assertIsNone(bank.trace(*model._setting("C1", .96), None, checking="C1"))
+        t.trace.assert_not_called()
 
     def test_selection_preserves_paired_ids_and_planes(self):
         s = object.__new__(LivePaths)

@@ -24,19 +24,55 @@ def unpack(payload, digest, incident, projection):
         raise ValueError("Corrupt display packet")
     with np.load(BytesIO(payload), allow_pickle=False) as file:
         up, ids, z, xy, hit = (file[k] for k in ("upstream", "source_ids", "z_mm", "xy_mm", "hit"))
-    return _checked(incident, projection, up, ids, z, xy, hit)
+        pending = file["pending"] if "pending" in file else None
+    return _checked(incident, projection, up, ids, z, xy, hit, pending)
 
 
-def _checked(incident, projection, up, ids, z, xy, hit):
+def _checked(incident, projection, up, ids, z, xy, hit, pending=None):
     chosen = incident.groups == 3
     if (not np.array_equal(ids, incident.source_ids[chosen]) or not len(ids)
             or not np.array_equal(z, projection.z_mm) or hit.dtype.kind != "b" or hit.shape != ids.shape
-            or up.shape != (len(ids), len(incident.z_mm), 2) or not np.isfinite(up).all()
-            or xy.shape != (len(ids), len(z), 2) or np.isinf(xy).any() or not np.isfinite(xy[hit]).all()
-            or not np.allclose(up[:, -1], xy[:, 0], rtol=1e-6, atol=1e-8)):
+            or up.shape != (len(ids), len(incident.z_mm), 2) or xy.shape != (len(ids), len(z), 2)
+            or np.isinf(xy).any() or not np.isfinite(xy[hit]).all()):
         raise ValueError("Unmatched display paths")
-    return (FEMRayPaths(incident.z_mm, up, ids, incident.groups[chosen]),
-            FEMRayPaths(z, xy, ids, np.where(hit, 4, 5)))
+    before, after = incident.groups[chosen], np.where(hit, 4, 5)
+    survived = np.isfinite(up[:, -1, 0])
+    if not np.isfinite(up).all():
+        # An intercepted electron ends before the specimen. Accept only a
+        # contiguous measured prefix with paired NaNs and no downstream ray.
+        lost = ~survived
+        missing = np.isnan(up[..., 0])
+        if (np.isinf(up).any() or missing[:, 0].any() or not np.array_equal(missing, np.isnan(up[..., 1]))
+                or np.any(missing[:, :-1] & ~missing[:, 1:]) or hit[lost].any()
+                or not np.isnan(xy[lost]).all()):
+            raise ValueError("Unmatched display paths")
+        before[lost] = after[lost] = 6
+    if pending is not None:
+        if pending.dtype.kind != "b" or pending.shape != ids.shape or np.any(pending & survived):
+            raise ValueError("Invalid off-axis preview mask")
+        before[pending] = after[pending] = 7
+    if not np.allclose(up[survived, -1], xy[survived, 0], rtol=1e-6, atol=1e-8):
+        raise ValueError("Unmatched display paths")
+    return FEMRayPaths(incident.z_mm, up, ids, before), FEMRayPaths(z, xy, ids, after)
+
+
+def _paint_priority(raise_priority):
+    """Briefly favor Qt on a saturated Windows desktop. Never alter other processes."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+
+    try:
+        kernel = ctypes.windll.kernel32
+        kernel.GetCurrentThread.restype = ctypes.c_void_p
+        thread = ctypes.c_void_p(kernel.GetCurrentThread())
+        # Change only a normal thread, and restore only our own setting.
+        expected, target = (0, 1) if raise_priority else (1, 0)
+        if kernel.GetThreadPriority(thread) == expected:
+            return bool(kernel.SetThreadPriority(thread, target))
+    except (AttributeError, OSError):
+        pass
+    return False
 
 
 class PathPreview(QObject):
@@ -56,9 +92,19 @@ class PathPreview(QObject):
         self.dispatch.timeout.connect(self._send)
         self.resume = QTimer(self, singleShot=True, interval=750)
         self.resume.timeout.connect(self._prepare_responses)
+        self.paint_window = QTimer(self, singleShot=True, interval=400)
+        self.paint_window.timeout.connect(self._restore_priority)
+        self._raised = False
         self.close()
 
+    def _restore_priority(self):
+        self.paint_window.stop()
+        if self._raised:
+            _paint_priority(False)
+            self._raised = False
+
     def close(self):
+        self._restore_priority()
         self.resume.stop()
         self.dispatch.stop()
         self.display = None
@@ -66,6 +112,8 @@ class PathPreview(QObject):
         self.warming = False
         self.warm_drives = ()
         self.prepared_count = 0
+        self.checked = set()
+        self.fits = set()
         self.estimated = False
         worker, self.worker = self.worker, None
         if worker is not None:
@@ -159,14 +207,19 @@ class PathPreview(QObject):
             self.unavailable.emit("Fast display unavailable. Waiting for the full worker.")
 
     def prepare_drives(self, rows):
-        """Only warm controls the user actually armed, and yield to any edit."""
+        """A capture can use a subset of the preflight ranges. Never refit a checked drive."""
         priority = ("C1", "C2", "ADL", "HPOL Y")
         self.warm_drives = tuple(sorted((key[1] for key in rows),
                                         key=lambda k: priority.index(k) if k in priority else len(priority)))
+        self.prepared_count = len(self.fits.intersection(self.warm_drives))
         self._prepare_responses()
 
     def _prepare_responses(self):
         if not self.active or self.warming or not self.warm_drives or not self.worker:
+            return
+        if self.checked.issuperset(self.warm_drives):
+            self.warm_drives = ()
+            self.fitted.emit(self.prepared_count)
             return
         if self.busy or self.request is not None:
             self.resume.start()
@@ -185,6 +238,11 @@ class PathPreview(QObject):
     def edit(self, key, value, *, dragging=False):
         if not self.worker:
             return
+        if dragging and self.active and sys.platform == "win32":
+            if not self.paint_window.isActive():
+                self._raised = _paint_priority(True)
+            if self.paint_window.remainingTime() < 250:
+                self.paint_window.start()
         self.values[key] = value
         self.serial += 1
         self.request = self.serial
@@ -242,15 +300,13 @@ class PathPreview(QObject):
                 self._prepare_responses()
             elif line.startswith("RESPONSE "):
                 self.warming = False
-                _, complete, count = line.split()
-                self.prepared_count = int(count)
+                _, complete, names = line.split(" ", 2)
+                self.fits = set(json.loads(names))
+                self.prepared_count = len(self.fits.intersection(self.warm_drives))
                 if complete == "1":
-                    if self.requested_drives != self.warm_drives and self.warm_drives:
-                        self._prepare_responses()
-                    else:
-                        self.warm_drives = ()
-                        self.fitted.emit(self.prepared_count)
-                else:
+                    self.checked.update(self.requested_drives)
+                    self._prepare_responses()
+                elif self.warm_drives:
                     self.resume.start()
             elif line.startswith(("PATHS ", "NO_PATHS ")):
                 fields = line.split()

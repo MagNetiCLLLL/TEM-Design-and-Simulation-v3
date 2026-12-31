@@ -116,6 +116,63 @@ class FullDiagramTests(unittest.TestCase):
         np.testing.assert_array_equal(incident, xyz[incident[:, 0].astype(int), :, 0])
         self.assertEqual(len(page._preview[0].source_ids), 64)
 
+    def test_live_interceptions_keep_axes_and_stop_before_the_specimen(self):
+        page = JointFEMPage()
+        self.addCleanup(page.close)
+        page.profile, page.result = self.profile, self.result
+        page.ray_paths = self.read()
+        z = page.ray_paths.z_mm
+        exit_z = np.linspace(z[-1], self.screen.detector_z_mm, 3)
+        ids = np.arange(64)
+        preview = dict(geometry=self.screen.summary(), calibration={}, preview_only=True,
+                       field=dict(peak_z_mm=self.screen.lens_z_mm))
+
+        def packet(lost, missed=()):
+            up = np.broadcast_to(ids[:, None, None], (64, len(z), 2)).astype(float)
+            down = np.broadcast_to(ids[:, None, None], (64, len(exit_z), 2)).astype(float)
+            up[lost, -2:] = np.nan
+            down[lost] = np.nan
+            down[list(missed), -1] = np.nan
+            front, back = np.full(64, 3), np.full(64, 4)
+            front[lost] = back[lost] = 6
+            back[list(missed)] = 5
+            return FEMRayPaths(z, up, ids, front), (preview, FEMRayPaths(exit_z, down, ids, back))
+
+        page._draw_rays(preview=packet([]))
+        zoom = page.plot.viewRange()
+        hit_curve = page._curves[4]
+        with patch.object(page.plot, "clear", side_effect=AssertionError("static scene rebuilt")):
+            page._draw_rays(preview=packet([1], [2]))
+            self.assertIs(hit_curve, page._curves[4])
+            self.assertEqual(set(page._curves), {3, 4, 5, 6})
+            self.assertIn("1/64 preview rays stopped before specimen", page.heading.text())
+            self.assertIn("15 drawn", page.heading.text())
+            self.assertFalse(page._curves[6].isVisible())
+            page.arrivals.click()
+            self.assertTrue(page._curves[6].isVisible())
+            self.assertIn("16 drawn", page.heading.text())
+            np.testing.assert_array_equal(page._curves[6].yData, [1., 1., np.nan, np.nan, np.nan])
+            np.testing.assert_array_equal(page._curves[5].yData, [2., 2., np.nan, np.nan])
+            self.assertEqual(page._curves[3].yData.size, 15 * (len(z) + 1))
+            partial = packet([1, 2])
+            partial[0].groups[1] = partial[1][1].groups[1] = 7
+            page._draw_rays(preview=partial)
+            self.assertEqual(set(page._curves), {3, 4, 6, 7})
+            self.assertIn("1/64 off-axis paths incomplete", page.heading.text())
+            self.assertIn("1/64 preview rays stopped", page.heading.text())
+            page.arrivals.click()
+            page._draw_rays(preview=packet(ids))
+            self.assertEqual(set(page._curves), {6})
+            self.assertTrue(page._curves[6].isVisible())
+            self.assertFalse(page.arrivals.isEnabled())
+            self.assertEqual(page.plot.viewRange(), zoom)
+            page.fit.click()
+            self.assertGreaterEqual(page.plot.viewRange()[0][-1], exit_z[-1])
+            page._draw_rays(preview=packet([]))
+            self.assertEqual(set(page._curves), {3, 4})
+            self.assertTrue(page.arrivals.isEnabled())
+            self.assertNotIn("stopped", page.heading.text())
+
     def test_full_screen_is_default_and_rejects_stale_landings(self):
         page = JointFEMPage()
         self.addCleanup(page.close)
@@ -225,12 +282,14 @@ class FullDiagramTests(unittest.TestCase):
         self.assertEqual(view.viewRange(), zoom)
         self.assertFalse(page.plane_cursor.isVisible())
         self.assertFalse(page.beam_panel.isEnabled())
+        self.assertTrue(page.probe_details.sizePolicy().retainSizeWhenHidden())
         self.assertIn("Full counts pending", page.heading.text())
         page.view_controls_scroll.references.click()
         page.view_controls_scroll.references.click()
         self.assertFalse(images[0].isVisible())
         self.assertFalse(page._reuse_live_axes((front, (dict(preview, geometry={}), rays))))
         page._overlay((report, rays))
+        self.assertFalse(page.probe_details.sizePolicy().retainSizeWhenHidden())
         self.assertTrue(all(c.curve.opts["antialias"] for c in page._curves.values()))
         self.assertTrue(page.plane_cursor.isVisible())
         self.assertTrue(page._image_planes[0].isVisible())

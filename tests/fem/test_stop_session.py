@@ -49,16 +49,22 @@ class StopSessionTests(unittest.TestCase):
     def test_staged_data_is_checked_against_full_column_and_consumed_once(self):
         worker = object.__new__(live_paths.LivePaths)
         worker._staged = staged = Mock()
-        staged.result.return_value = (self.z, self.radius)
         worker._column_inputs = Mock(return_value=(self.z, self.radius))
         worker.plan = {"current_A": {"C1": 1.}}
         worker.original = (self.z, self.radius, self.radius)
         worker.column = Mock(return_value=worker.original)
         with patch.object(live_paths, "LiveColumn") as column:
-            worker.prepare_column()
-            staged.result.assert_called_once_with()
+            staged.result.return_value = worker._stage_column()
             column.assert_called_once_with(self.z, self.radius)
+            column.return_value.prepare_field.assert_called_once_with(worker.plan["current_A"])
+            worker.column.assert_not_called()
+            worker._column_inputs.reset_mock()
+            worker.prepare_column()
+            self.assertIs(worker.bundle, column.return_value)
+            staged.result.assert_called_once_with()
+            column.assert_called_once()
             worker._column_inputs.assert_not_called()
+            worker.column.assert_called_once_with(worker.plan["current_A"])
             worker.column.return_value = (self.z, self.radius, self.radius[::-1])
             with self.assertRaisesRegex(ValueError, "full column"):
                 worker.prepare_column()

@@ -663,7 +663,7 @@ class LiveColumn:
         end, loss, tail = segment(initial, start, last)
         return end, loss, tail if head is None else np.concatenate((head, tail), axis=1)
 
-    def trace(self, currents, *, superseded=None):
+    def prepare_field(self, currents, superseded=None):
         try:
             samples, full = self._samples(currents)
             # Only a partial update carries a pending span into the next edit.
@@ -682,6 +682,10 @@ class LiveColumn:
         # when a newer release makes this transport unnecessary.
         if superseded is not None and superseded():
             raise InterruptedError("Superseded display request")
+        return first_node
+
+    def trace(self, currents, *, superseded=None):
+        first_node = self.prepare_field(currents, superseded)
         end, loss, paths = self._transport(first_node, superseded)
         if np.any(loss == _REPLAY):
             raise ValueError("Display IDs require full off-axis interpolation")

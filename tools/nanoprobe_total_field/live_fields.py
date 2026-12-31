@@ -95,6 +95,7 @@ class DisplayFields:
         _, self.tracer.coeff, self.tracer.hexes = [f.output for f in self.fields]
         self.basis = {}
         self.valid = set()
+        self.limits = {}
         self.used = 0
         self.last = None
 
@@ -119,12 +120,26 @@ class DisplayFields:
 
     def discard(self, name):
         self.valid.discard(name)
+        self.limits.pop(name, None)
         if name in self.basis:
             _, maps = self.basis.pop(name)
             self.used -= sum(a.nbytes for blocks in maps for _, a in blocks)
             self.last = None
             for field in self.fields:
                 field.previous = None
+
+    def validate(self, name, predicted, actual):
+        """After the independent opposite-drive test, assess headroom for wide drags.
+
+        The field is linear, the ray response is not. This guards against
+        magnifying subtraction noise in the field samples. It is not an
+        error bound on trajectories at new currents. Always integrate those
+        trajectories and enforce the original domain and aperture tests.
+        """
+        from tools.nanoprobe_total_field.live_response import _matches
+
+        self.limits[name] = 100. if _matches(predicted, actual, gain=100.) else 8.
+        self.valid.add(name)
 
     def factors(self, up, down, checking=None):
         m = self.model
@@ -153,10 +168,14 @@ class DisplayFields:
                 return None
             divisor, maps = self.basis[name]
             factor = (value-m.values[name])/divisor
-            # Limit amplification of floating point differences. This is
-            # a bound on field scaling, not a polynomial in ray position.
-            if not abs(factor) <= 8.:
+            if not abs(factor) <= self.limits.get(name, 8.):
                 return None
+            if name.startswith("Image ") and (not value or not m.values[name]):
+                # An unpowered round insert can change the set of axial
+                # transport nodes. Leave that decision to the full solver.
+                from temsim.fem.image_column import ROUND
+                if name[6:] in ROUND:
+                    return None
             for part, blocks in zip(terms, maps):
                 if blocks:
                     part.append((name, factor, blocks))
@@ -173,10 +192,12 @@ class DisplayFields:
         s = self.session
         c = self.column
         task = None
+        survivors = None
+        info = {}
         if up == self.model.up:
             beam = s.original
         elif self.last is not None and self.last[0] == up:
-            beam = self.last[1]
+            _, beam, survivors, info = self.last
         else:
             if stop and stop():
                 raise InterruptedError
@@ -193,22 +214,48 @@ class DisplayFields:
             finally:
                 if task is not None:
                     task.result()
+            if np.any(loss < -1):
+                # A ray leaving the near-axis table is not a physical loss.
+                # Keep only its verified prefix for the GUI. Never use such
+                # a packet for range validation or a population result.
+                from temsim.physics.fem_inner_batch import _REPLAY
+                if (checking is not None or not getattr(s, "allow_partial_preview", False)
+                        or np.any((loss < -1) & (loss != _REPLAY))):
+                    return None
+                info["pending"] = loss == _REPLAY
             if np.any(loss != -1):
-                return None
+                # The RK kernel already stopped each intercepted path at
+                # its last recorded plane. Its returned state still holds
+                # the launch coordinates, which must not reach the relay.
+                survivors = loss == -1
+                end[~survivors] = np.nan
             prefix = s.original[2][:, :-len(c.obs)]
             beam = end, c.energies, np.concatenate((prefix, paths*1000.), axis=1)
-            self.last = up.copy(), beam
+            self.last = up.copy(), beam, survivors, info
         if stop and stop():
             raise InterruptedError
+        end, energies, upstream = beam
+        if survivors is not None:
+            z = self.tracer.z[self.tracer.obs]
+            xy = np.full((len(end), len(z), 2), np.nan)
+            hit = np.zeros(len(end), dtype=bool)
+            if not survivors.any():
+                return dict(upstream=upstream, z_mm=z, xy_mm=xy,
+                            hit=hit, source_ids=s.ids, exit_state=end, **info)
         if task is None:
             self._projector(terms)
             if stop and stop():
                 raise InterruptedError
-        end, energies, upstream = beam
-        states = end.copy()
+        states = end.copy() if survivors is None else end[survivors]
+        if survivors is not None:
+            energies = energies[survivors]
         states[:, :2] *= 1000.
         result = self.tracer.trace(states, energies, keep=len(states))
         if stop and stop():
             raise InterruptedError
-        return dict(upstream=upstream, z_mm=result.z_mm, xy_mm=result.xy_mm,
-                    hit=result.hit, source_ids=s.ids, exit_state=end)
+        if survivors is None:
+            xy, hit = result.xy_mm, result.hit
+        else:
+            xy[survivors], hit[survivors] = result.xy_mm, result.hit
+        return dict(upstream=upstream, z_mm=result.z_mm, xy_mm=xy,
+                    hit=hit, source_ids=s.ids, exit_state=end, **info)

@@ -78,7 +78,7 @@ class LivePaths:
             self.column_z = saved["z_mm"]
         # Stage source data and the two condenser maps during the projector
         # solve. Only this thread dispatches parallel Numba transport kernels.
-        self._staged = stage.submit(self._column_inputs) if stage is not None else None
+        self._staged = stage.submit(self._stage_column) if stage is not None else None
         with local_basis(basis):
             self.base, _ = solve_projector(
                 profile, report, frozen["mode"], frozen["detector"], selected_area_um=sa,
@@ -112,10 +112,16 @@ class LivePaths:
             raise ValueError("Observation planes changed")
         return mesh, exits[ii], observations, study, split, plan["round_only"]
 
+    def _stage_column(self):
+        # Build the full reference field concurrently with the independent
+        # projector. Keep parallel Numba ray dispatch on the command thread.
+        column = LiveColumn(*self._column_inputs())
+        column.prepare_field(self.plan["current_A"])
+        return column
+
     def prepare_column(self):
         staged, self._staged = self._staged, None
-        inputs = self._column_inputs() if staged is None else staged.result()
-        self.bundle = LiveColumn(*inputs)
+        self.bundle = LiveColumn(*self._column_inputs()) if staged is None else staged.result()
         check = self.column(self.plan["current_A"])
         if not all(np.array_equal(x, y, equal_nan=True) for x, y in zip(check, self.original, strict=True)):
             raise ValueError("Display worker and full column paths disagree")
@@ -277,6 +283,7 @@ def main():
     if narrow:
         _resume(pool, session, psutil.cpu_percent(interval=None))
     print("PATHS_READY", int(session.bundle is not None), flush=True)
+    session.allow_partial_preview = True
     response = LiveResponse(session, session.reference) if session.bundle is not None else None
     if response and request.get("display_rows") is not None:
         response.enable_fields()
@@ -286,20 +293,23 @@ def main():
     for line in sys.stdin:
         cmd = json.loads(line)
         if cmd.get("projection_finished"):
-            if len(pool) > len(selected):
+            if narrow:
                 psutil.cpu_percent(interval=None)
                 released = time.monotonic()
             continue
         if released is not None and time.monotonic()-released >= .35:
             _resume(pool, session, psutil.cpu_percent(interval=None))
             released = None
+        if cmd.get("recheck_capacity"):
+            continue
+
         def superseded():
             return _superseded(marker, cmd["serial"])
 
         if "prepare" in cmd:
             complete = response is None or response.prepare(cmd["prepare"], superseded)
-            count = len(response.tables) if response else 0
-            print("RESPONSE", int(complete), count, flush=True)
+            fitted = list(response.tables) if response else []
+            print("RESPONSE", int(complete), json.dumps(fitted), flush=True)
             continue
 
         start = time.perf_counter()
@@ -315,7 +325,9 @@ def main():
                 data = session.trace(cmd["currents"], cmd["amps"], superseded)
             elif data is not session.reference:
                 kind = "fields" if response.field_trace else "estimate"
-            if shared is not None:
+            # Rare off-axis prefixes carry an extra per-ID validity mask.
+            # Keep that mask under the same digest as the path coordinates.
+            if shared is not None and "pending" not in data:
                 try:
                     digest = shared.publish(data)
                 except ValueError:

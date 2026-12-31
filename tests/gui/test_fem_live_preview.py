@@ -194,7 +194,7 @@ class PreviewTests(unittest.TestCase):
         preview.edit(("Projection", "P2"), 2.01)
         self.assertEqual((folder/"released").read_text(), "1")
         self.assertEqual(commands[-1]["amps"], dict(P2=2.01))
-        replies.append(b"RESPONSE 0 1")
+        replies.append(b'RESPONSE 0 ["C2"]')
         preview._receive(preview.worker)
         self.assertTrue(preview.resume.isActive())
         preview._prepare_responses()
@@ -202,7 +202,7 @@ class PreviewTests(unittest.TestCase):
         preview.busy = False
         preview._prepare_responses()
         self.assertEqual(commands[-1], dict(prepare=["C2", "P2"], serial=1))
-        replies.append(b"RESPONSE 1 2")
+        replies.append(b'RESPONSE 1 ["P2", "C2"]')
         preview._receive(preview.worker)
         self.assertFalse(preview.warm_drives)
         self.assertEqual(preview.prepared_count, 2)
@@ -240,16 +240,45 @@ class PreviewTests(unittest.TestCase):
         p.prepare_drives([("Projection", "P2")])
         p.prepare_drives([("Projection", "P2"), ("Illumination", "C1")])
         self.assertEqual(len(messages), 1)
-        replies.append(b"RESPONSE 1 1")
+        replies.append(b'RESPONSE 1 ["P2"]')
         p._receive(p.worker)
         self.assertEqual(messages[-1]["prepare"], ["C1", "P2"])
         self.assertTrue(p.warming)
-        replies.append(b"RESPONSE 1 2")
+        replies.append(b'RESPONSE 1 ["P2", "C1"]')
         p._receive(p.worker)
         self.assertFalse(p.warming)
         self.assertEqual(p.prepared_count, 2)
+        # The selected set can shrink after speculative preparation.
+        p.prepare_drives([("Illumination", "C1")])
+        self.assertEqual(p.prepared_count, 1)
+        self.assertFalse(p.warming or p.warm_drives)
+        self.assertEqual(len(messages), 2)
         p.worker = None
         p.close()
+
+    def test_drag_priority_is_scoped_to_active_preview(self):
+        p = PathPreview(None)
+        p.active = True
+        key = ("Projection", "P2")
+        with patch("temsim.gui.fem_live_preview.sys.platform", "win32"), patch(
+                "temsim.gui.fem_live_preview._paint_priority", return_value=True) as adjust:
+            p.worker = object()
+            p.edit(key, .2, dragging=True)
+            p.edit(key, .3, dragging=True)
+            adjust.assert_called_once_with(True)
+            self.assertTrue(p.paint_window.isActive())
+            p.worker = None
+            p.close()
+            adjust.assert_called_with(False)
+            self.assertFalse(p.paint_window.isActive())
+            adjust.reset_mock()
+            adjust.return_value = False
+            p.worker = object()
+            p.active = True
+            p.edit(key, .4, dragging=True)
+            p.worker = None
+            p.close()
+            adjust.assert_called_once_with(True)
 
     def test_center_tick_restores_the_exact_binary_capture(self):
         for value in (-7.184928108717162, 2.720979778790466, 4.913919159493307, -149.0326446363306):
@@ -281,6 +310,29 @@ class PreviewTests(unittest.TestCase):
         front, back = read()
         self.assertEqual(back.groups.tolist(), [4, 5])
         np.testing.assert_array_equal(front.source_ids, back.source_ids)
+        lost = expected["upstream"].copy()
+        lost[1, -1] = np.nan
+        unseen = xy.copy()
+        unseen[1] = np.nan
+        clipped, downstream = read(upstream=lost, xy_mm=unseen)
+        self.assertEqual(clipped.groups.tolist(), [3, 6])
+        self.assertEqual(downstream.groups.tolist(), [4, 6])
+        partial = read(upstream=lost, xy_mm=unseen, pending=np.array([False, True]))
+        self.assertEqual(partial[0].groups.tolist(), [3, 7])
+        self.assertEqual(partial[1].groups.tolist(), [4, 7])
+        for invalid in (np.array([True]), np.array([0, 1]), np.array([True, False])):
+            with self.assertRaises(ValueError):
+                read(upstream=lost, xy_mm=unseen, pending=invalid)
+        self.assertEqual(incident.groups.tolist(), [1, 3, 3])
+        with self.assertRaises(ValueError):
+            read(upstream=lost)
+        with self.assertRaises(ValueError):
+            read(upstream=lost, xy_mm=unseen, hit=np.ones(2, bool))
+        with self.assertRaises(ValueError):
+            read(upstream=lost[:, ::-1], xy_mm=unseen)
+        lost[1, -1, 1] = 0.
+        with self.assertRaises(ValueError):
+            read(upstream=lost, xy_mm=unseen)
         for edits in (dict(source_ids=down.source_ids[::-1]), dict(z_mm=down.z_mm+1.),
                       dict(upstream=np.ones((2, 2, 2))), dict(hit=np.array([True, True]))):
             with self.assertRaises(ValueError):

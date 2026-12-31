@@ -7,7 +7,9 @@ from hashlib import sha256
 from io import BytesIO
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from zipfile import BadZipFile
+from zlib import error as ZlibError
 
 import numpy as np
 
@@ -28,7 +30,7 @@ def active():
     return _folder.get() is not None
 
 
-def session_file(identity):
+def session_file(identity, *, kind="insert"):
     """Called after verifying the actual wound/bare meshes and winding partition."""
     folder = _folder.get()
     if folder is None:
@@ -38,7 +40,38 @@ def session_file(identity):
 
     key = sha256(json.dumps((identity, solver_source_identity(), np.__version__, scipy_version),
                              allow_nan=False, sort_keys=True).encode()).hexdigest()
-    return Path(folder)/("insert-"+key+".npz")
+    return Path(folder)/(kind+"-"+key+".npz")
+
+
+def read_round(path, shape):
+    """Read a potential matrix for residual testing on the newly assembled system."""
+    if path is None:
+        return None
+    try:
+        with path.open("rb") as source, np.load(source, allow_pickle=False) as packet:
+            solution = packet["solution"]
+            if (solution.dtype == np.float64 and solution.shape == shape
+                    and packet["key"].item() == path.stem
+                    and packet["digest"].item() == sha256(np.ascontiguousarray(solution)).hexdigest()
+                    and np.isfinite(solution).all()):
+                return solution
+    except (KeyError, TypeError, ValueError, OSError, BadZipFile, EOFError, IndexError, ZlibError):
+        pass
+    return None
+
+
+def write_round(path, solution):
+    """Publish all five unit loads together, without serializing the sparse solver."""
+    if path is None:
+        return
+    try:
+        with TemporaryDirectory(dir=path.parent) as folder:
+            staged = Path(folder) / "round.npz"
+            np.savez(staged, key=path.stem, solution=solution,
+                     digest=sha256(np.ascontiguousarray(solution)).hexdigest())
+            staged.replace(path)
+    except (OSError, TypeError, ValueError):
+        pass  # A session write must never invalidate a verified field.
 
 
 def read_basis(path, lock):

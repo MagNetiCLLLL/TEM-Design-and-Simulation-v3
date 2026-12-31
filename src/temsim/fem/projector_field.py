@@ -71,6 +71,29 @@ def _partition(spec, packs, pitch_mm, padding_mm):
     return r, z
 
 
+def _round_solution(matrix, rhs, identity):
+    """Only reuse a fixed-mesh solution that passes the original five residual tests."""
+    from . import projector_mesh, projector_session
+
+    path = None
+    if identity is not None and projector_session.active():
+        path = projector_session.session_file(
+            ("round-v1", identity, projector_mesh.ROUND_PARTITION_SHA256), kind="round")
+    solution = projector_session.read_round(path, rhs.shape)
+    norm = np.linalg.norm(rhs, axis=0)
+    if solution is not None:
+        residuals = np.linalg.norm(matrix @ solution-rhs, axis=0)/norm
+        if np.all(residuals < 1.e-7):
+            print("Reusing verified round projector unit potentials", flush=True)
+            return solution, residuals
+    solution = spsolve(matrix, rhs)
+    residuals = np.linalg.norm(matrix @ solution-rhs, axis=0)/norm
+    if not np.isfinite(solution).all() or not np.all(residuals < 1.e-7):
+        raise ValueError("The projector magnetostatic solve did not converge")
+    projector_session.write_round(path, solution)
+    return solution, residuals
+
+
 @lru_cache(maxsize=2)
 def _solve(recipe_json, pitch_mm, padding_mm, *, fixed=False):
     """Five right-hand sides share one P1 triangular mesh and reluctivity matrix."""
@@ -110,10 +133,7 @@ def _solve(recipe_json, pitch_mm, padding_mm, *, fixed=False):
     rhs = np.column_stack(rhs)
     local = np.einsum("tqci,tqcj,tq,t->tij", mesh.curl, mesh.curl, mesh.weights, 1/(MU0*mu))
     matrix = mesh.assemble_matrix(local)[mesh.free][:, mesh.free]
-    solution = spsolve(matrix, rhs)
-    residuals = np.linalg.norm(matrix @ solution-rhs, axis=0)/np.linalg.norm(rhs, axis=0)
-    if not np.isfinite(solution).all() or not np.all(residuals < 1.e-7):
-        raise ValueError("The projector magnetostatic solve did not converge")
+    solution, residuals = _round_solution(matrix, rhs, identity if fixed else None)
     # Recover Bz=(1/r)*d(r A_phi)/dr across the projector bore. Include two
     # extra FEM rows outside the 10 mm aperture to avoid edge derivatives.
     nr = np.searchsorted(r, .010)+3

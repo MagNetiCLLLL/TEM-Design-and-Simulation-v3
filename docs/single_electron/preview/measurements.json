@@ -1,0 +1,654 @@
+{
+  "mesh": {
+    "column": {
+      "mesh_id": "normal-b-illumination-v1",
+      "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+    },
+    "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+    "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f"
+  },
+  "projection": "diffraction",
+  "sample": "vacuum",
+  "training_x_nm": [
+    0.11,
+    0.12,
+    0.13
+  ],
+  "withheld_x_nm": 0.115,
+  "y_nm": 0.0,
+  "energy_ev": 0.3,
+  "polar_deg": 0.01,
+  "azimuth_deg": 0.0,
+  "cases": [
+    {
+      "method": "thin",
+      "probe": "nano_probe",
+      "population": "source",
+      "count": 100000,
+      "same_process": true,
+      "withheld_s": 10.947136600036174,
+      "error": {
+        "peak_nm": 6.994399095949816,
+        "specimen_nm": 4.388997055544895e-05,
+        "detector_nm": 6.991117960752485
+      },
+      "segment_check": {
+        "peak_nm": 0.0,
+        "specimen_nm": 0.0,
+        "detector_nm": 0.0
+      },
+      "launch_sha256": "cf3cda4934785ae5d42caa64f6336ca300423816b0312444d68dc9e4c20a7515",
+      "screenshot": "thin-nano_probe.png",
+      "exact_trace_events": [
+        {
+          "x_nm": 0.11,
+          "kind": "trace",
+          "ms": 26707.992899930105,
+          "points": 2132,
+          "component": "bf",
+          "clearance_mm": 0.04702851548976601,
+          "reused": []
+        },
+        {
+          "x_nm": 0.12,
+          "kind": "trace",
+          "ms": 9168.249599868432,
+          "points": 2139,
+          "component": "bf",
+          "clearance_mm": 0.04702572827212323,
+          "reused": []
+        },
+        {
+          "x_nm": 0.13,
+          "kind": "trace",
+          "ms": 11843.387000029907,
+          "points": 2151,
+          "component": "bf",
+          "clearance_mm": 0.04701938093876996,
+          "reused": []
+        },
+        {
+          "x_nm": 0.115,
+          "kind": "trace",
+          "ms": 10947.136600036174,
+          "points": 2128,
+          "component": "bf",
+          "clearance_mm": 0.047027301924771975,
+          "reused": []
+        },
+        {
+          "x_nm": 0.115,
+          "kind": "trace",
+          "ms": 4008.1435998436064,
+          "points": 2128,
+          "component": "bf",
+          "clearance_mm": 0.047027301924771975,
+          "reused": [
+            "gun",
+            "illumination",
+            "projection"
+          ]
+        }
+      ],
+      "replay_ms": [
+        92.06299996003509,
+        54.264399921521544,
+        57.106100022792816,
+        47.90830006822944,
+        55.00190006569028,
+        49.613399896770716,
+        51.05350003577769,
+        52.79069999232888
+      ],
+      "interpolation_ms": [
+        52.390299970284104,
+        53.03059983998537,
+        55.80420000478625,
+        56.48440006189048,
+        52.95099993236363,
+        65.1153998915106,
+        55.95350009389222,
+        50.710400100797415
+      ],
+      "automatic_edit_ms": {
+        "exact": [
+          171.38989991508424,
+          107.8298999927938,
+          105.37110012955964,
+          113.31449984572828
+        ],
+        "interpolated": [
+          107.83060011453927,
+          107.02329990454018,
+          107.4328999966383,
+          112.86959983408451
+        ]
+      }
+    },
+    {
+      "method": "thin",
+      "probe": "micro_probe",
+      "population": "source",
+      "count": 100000,
+      "same_process": true,
+      "withheld_s": 10.001472000032663,
+      "error": {
+        "peak_nm": 6.994399095949816,
+        "specimen_nm": 4.388997055544895e-05,
+        "detector_nm": 6.991117960752485
+      },
+      "segment_check": {
+        "peak_nm": 0.0,
+        "specimen_nm": 0.0,
+        "detector_nm": 0.0
+      },
+      "launch_sha256": "cf3cda4934785ae5d42caa64f6336ca300423816b0312444d68dc9e4c20a7515",
+      "screenshot": "thin-micro_probe.png",
+      "exact_trace_events": [
+        {
+          "x_nm": 0.11,
+          "kind": "trace",
+          "ms": 38051.073000067845,
+          "points": 2132,
+          "component": "bf",
+          "clearance_mm": 0.04702851548976601,
+          "reused": []
+        },
+        {
+          "x_nm": 0.12,
+          "kind": "trace",
+          "ms": 10084.834299981594,
+          "points": 2139,
+          "component": "bf",
+          "clearance_mm": 0.04702572827212323,
+          "reused": []
+        },
+        {
+          "x_nm": 0.13,
+          "kind": "trace",
+          "ms": 10816.559000173584,
+          "points": 2151,
+          "component": "bf",
+          "clearance_mm": 0.04701938093876996,
+          "reused": []
+        },
+        {
+          "x_nm": 0.115,
+          "kind": "trace",
+          "ms": 10001.472000032663,
+          "points": 2128,
+          "component": "bf",
+          "clearance_mm": 0.047027301924771975,
+          "reused": []
+        },
+        {
+          "x_nm": 0.115,
+          "kind": "trace",
+          "ms": 4215.248699998483,
+          "points": 2128,
+          "component": "bf",
+          "clearance_mm": 0.047027301924771975,
+          "reused": [
+            "gun",
+            "illumination",
+            "projection"
+          ]
+        }
+      ],
+      "replay_ms": [
+        88.80979986861348,
+        55.46020017936826,
+        56.42060004174709,
+        65.52919978275895,
+        48.95059997215867,
+        59.534499887377024,
+        58.76249982975423,
+        56.85220006853342
+      ],
+      "interpolation_ms": [
+        58.8406000752002,
+        59.70399989746511,
+        48.7892001401633,
+        49.08369993790984,
+        69.3355998955667,
+        61.201300006359816,
+        63.25010000728071,
+        52.64619993977249
+      ],
+      "automatic_edit_ms": {
+        "exact": [
+          127.01750011183321,
+          120.06840016692877,
+          147.88609999231994,
+          108.53829979896545
+        ],
+        "interpolated": [
+          136.0362998675555,
+          114.89110020920634,
+          125.99530001170933,
+          112.80949995853007
+        ]
+      }
+    },
+    {
+      "method": "coil",
+      "probe": "nano_probe",
+      "population": "source",
+      "count": 100000,
+      "same_process": true,
+      "withheld_s": 322.33732929988764,
+      "error": {
+        "peak_nm": 0.5830335341182091,
+        "specimen_nm": 0.02004961857702414,
+        "detector_nm": 0.3291402858033952
+      },
+      "segment_check": {
+        "peak_nm": 0.0,
+        "specimen_nm": 0.0,
+        "detector_nm": 0.0
+      },
+      "launch_sha256": "cf3cda4934785ae5d42caa64f6336ca300423816b0312444d68dc9e4c20a7515",
+      "screenshot": "coil-nano_probe.png",
+      "exact_trace_events": [
+        {
+          "x_nm": 0.11,
+          "kind": "trace",
+          "ms": 324659.92300002836,
+          "points": 48996,
+          "component": "bf",
+          "clearance_mm": 0.04990145927154139,
+          "reused": []
+        },
+        {
+          "x_nm": 0.11,
+          "kind": "trace",
+          "ms": 6121.127999853343,
+          "points": 48996,
+          "component": "bf",
+          "clearance_mm": 0.04990145927154139,
+          "reused": [
+            "gun",
+            "illumination",
+            "projection"
+          ]
+        }
+      ],
+      "replay_ms": [
+        113.46259992569685,
+        72.09070003591478,
+        74.80519986711442,
+        80.89069998823106,
+        71.72859995625913,
+        72.74980004876852,
+        71.92780007608235,
+        71.4219999499619
+      ],
+      "interpolation_ms": [
+        76.99350011534989,
+        79.04139999300241,
+        72.51249998807907,
+        75.95159998163581,
+        75.38000005297363,
+        73.15300009213388,
+        76.73209998756647,
+        76.30800013430417
+      ],
+      "automatic_edit_ms": {
+        "exact": [
+          172.52749996259809,
+          124.86560014076531,
+          127.53070006147027,
+          127.30709998868406
+        ],
+        "interpolated": [
+          168.38019993156195,
+          102.32659988105297,
+          132.61369988322258,
+          136.66890002787113
+        ]
+      }
+    },
+    {
+      "method": "coil",
+      "probe": "micro_probe",
+      "population": "source",
+      "count": 100000,
+      "same_process": true,
+      "withheld_s": 321.1269364999607,
+      "error": {
+        "peak_nm": 0.5830335341182091,
+        "specimen_nm": 0.02004961857702414,
+        "detector_nm": 0.3291402858033952
+      },
+      "segment_check": {
+        "peak_nm": 0.0,
+        "specimen_nm": 0.0,
+        "detector_nm": 0.0
+      },
+      "launch_sha256": "cf3cda4934785ae5d42caa64f6336ca300423816b0312444d68dc9e4c20a7515",
+      "screenshot": "coil-micro_probe.png",
+      "exact_trace_events": [
+        {
+          "x_nm": 0.11,
+          "kind": "trace",
+          "ms": 324413.3729999885,
+          "points": 48996,
+          "component": "bf",
+          "clearance_mm": 0.04990145927154139,
+          "reused": []
+        },
+        {
+          "x_nm": 0.11,
+          "kind": "trace",
+          "ms": 6132.731000194326,
+          "points": 48996,
+          "component": "bf",
+          "clearance_mm": 0.04990145927154139,
+          "reused": [
+            "gun",
+            "illumination",
+            "projection"
+          ]
+        }
+      ],
+      "replay_ms": [
+        98.92049990594387,
+        72.24479992873967,
+        92.15809986926615,
+        68.4291000943631,
+        65.03339996561408,
+        70.84670010954142,
+        70.59690007008612,
+        70.16770006157458
+      ],
+      "interpolation_ms": [
+        80.02979983575642,
+        73.85409995913506,
+        72.67749984748662,
+        75.5787999369204,
+        73.98210000246763,
+        70.54409990087152,
+        74.91480000317097,
+        74.32179991155863
+      ],
+      "automatic_edit_ms": {
+        "exact": [
+          178.66660002619028,
+          128.49600007757545,
+          138.23559996671975,
+          101.4966000802815
+        ],
+        "interpolated": [
+          183.23899991810322,
+          141.15450019016862,
+          112.51400015316904,
+          148.8534000236541
+        ]
+      }
+    },
+    {
+      "method": "hard_edge_lens_fem",
+      "probe": "nano_probe",
+      "population": "column",
+      "count": 100000,
+      "same_process": true,
+      "withheld_s": 4.931104499846697,
+      "error": {
+        "peak_nm": 607.0009375666895,
+        "specimen_nm": 0.013835447479103495,
+        "detector_nm": 607.0009375666895
+      },
+      "segment_check": {
+        "peak_nm": 0.0,
+        "specimen_nm": 0.0,
+        "detector_nm": 0.0
+      },
+      "gun_exits": 87662,
+      "at_specimen": 76584,
+      "screenshot": "hard_edge_lens_fem-nano_probe.png",
+      "exact_trace_events": [
+        {
+          "x_nm": 0.11,
+          "kind": "trace",
+          "ms": 16504.730199929327,
+          "points": 77272,
+          "component": "flu_screen",
+          "clearance_mm": 0.032551514825496744,
+          "reused": []
+        },
+        {
+          "x_nm": 0.12,
+          "kind": "trace",
+          "ms": 5328.003200003877,
+          "points": 77272,
+          "component": "flu_screen",
+          "clearance_mm": 0.030973424314479664,
+          "reused": [
+            "illumination_fields",
+            "projector_fields"
+          ]
+        },
+        {
+          "x_nm": 0.13,
+          "kind": "trace",
+          "ms": 5277.691799914464,
+          "points": 77272,
+          "component": "flu_screen",
+          "clearance_mm": 0.029401451196861685,
+          "reused": [
+            "illumination_fields",
+            "projector_fields"
+          ]
+        },
+        {
+          "x_nm": 0.115,
+          "kind": "trace",
+          "ms": 4931.104499846697,
+          "points": 77272,
+          "component": "flu_screen",
+          "clearance_mm": 0.031782886950787195,
+          "reused": [
+            "illumination_fields",
+            "projector_fields"
+          ]
+        },
+        {
+          "x_nm": 0.115,
+          "kind": "trace",
+          "ms": 762.0335000101477,
+          "points": 77272,
+          "component": "flu_screen",
+          "clearance_mm": 0.031782886950787195,
+          "reused": [
+            "gun",
+            "illumination",
+            "projector_fields"
+          ]
+        }
+      ],
+      "replay_ms": [
+        52.6551001239568,
+        44.62330020032823,
+        42.88299987092614,
+        43.205800000578165
+      ],
+      "interpolation_ms": [
+        53.6552001722157,
+        53.56060015037656,
+        53.71280014514923,
+        52.19740001484752
+      ],
+      "automatic_edit_ms": {
+        "exact": [
+          105.32279987819493,
+          111.07799992896616,
+          107.02320002019405,
+          111.383399926126
+        ],
+        "interpolated": [
+          120.78340002335608,
+          120.71849987842143,
+          109.20200007967651,
+          111.18600005283952
+        ]
+      }
+    },
+    {
+      "method": "hard_edge_lens_fem",
+      "probe": "micro_probe",
+      "population": "column",
+      "count": 100000,
+      "same_process": true,
+      "withheld_s": 5.342110800091177,
+      "error": {
+        "peak_nm": 51.674338786332974,
+        "specimen_nm": 0.12272312646294542,
+        "detector_nm": 51.674338786332974
+      },
+      "segment_check": {
+        "peak_nm": 0.0,
+        "specimen_nm": 0.0,
+        "detector_nm": 0.0
+      },
+      "gun_exits": 87662,
+      "at_specimen": 87500,
+      "screenshot": "hard_edge_lens_fem-micro_probe.png",
+      "exact_trace_events": [
+        {
+          "x_nm": 0.11,
+          "kind": "trace",
+          "ms": 18313.744199927896,
+          "points": 77273,
+          "component": "flu_screen",
+          "clearance_mm": 0.043027983645825316,
+          "reused": []
+        },
+        {
+          "x_nm": 0.12,
+          "kind": "trace",
+          "ms": 5562.596099916846,
+          "points": 77273,
+          "component": "flu_screen",
+          "clearance_mm": 0.04239731292504742,
+          "reused": [
+            "illumination_fields",
+            "projector_fields"
+          ]
+        },
+        {
+          "x_nm": 0.13,
+          "kind": "trace",
+          "ms": 4962.22719992511,
+          "points": 77273,
+          "component": "flu_screen",
+          "clearance_mm": 0.041769973880021086,
+          "reused": [
+            "illumination_fields",
+            "projector_fields"
+          ]
+        },
+        {
+          "x_nm": 0.115,
+          "kind": "trace",
+          "ms": 5342.110800091177,
+          "points": 77273,
+          "component": "flu_screen",
+          "clearance_mm": 0.04272363239103359,
+          "reused": [
+            "illumination_fields",
+            "projector_fields"
+          ]
+        },
+        {
+          "x_nm": 0.115,
+          "kind": "trace",
+          "ms": 826.3559001497924,
+          "points": 77273,
+          "component": "flu_screen",
+          "clearance_mm": 0.04272363239103359,
+          "reused": [
+            "gun",
+            "illumination",
+            "projector_fields"
+          ]
+        }
+      ],
+      "replay_ms": [
+        48.926400020718575,
+        49.429900012910366,
+        49.48859987780452,
+        49.95790007524192
+      ],
+      "interpolation_ms": [
+        55.3727000951767,
+        57.33670014888048,
+        58.97039989940822,
+        65.47300005331635
+      ],
+      "automatic_edit_ms": {
+        "exact": [
+          88.66810007020831,
+          123.98090003989637,
+          90.21729999221861,
+          122.8658000472933
+        ],
+        "interpolated": [
+          128.82070010527968,
+          135.297300061211,
+          134.67990001663566,
+          127.68449983559549
+        ]
+      }
+    }
+  ],
+  "thin_nano_probe_fallback_checks": [
+    {
+      "x_nm": 0.14,
+      "ms": 21817.0364999678,
+      "outcome": "detected",
+      "component": "bf",
+      "clearance_mm": 0.047014270303143625,
+      "C2_offset_mm": 0.0
+    },
+    {
+      "x_nm": 0.11,
+      "ms": 5340.060999849811,
+      "outcome": "detected",
+      "component": "bf",
+      "clearance_mm": 0.0010041323572000174,
+      "C2_offset_mm": 0.04817
+    },
+    {
+      "x_nm": 0.12,
+      "ms": 5139.89120000042,
+      "outcome": "detected",
+      "component": "bf",
+      "clearance_mm": 0.0010032796382313733,
+      "C2_offset_mm": 0.04817
+    },
+    {
+      "x_nm": 0.13,
+      "ms": 5235.857299994677,
+      "outcome": "detected",
+      "component": "bf",
+      "clearance_mm": 0.001001337213926562,
+      "C2_offset_mm": 0.04817
+    },
+    {
+      "x_nm": 0.115,
+      "ms": 5176.270799944177,
+      "outcome": "detected",
+      "component": "bf",
+      "clearance_mm": 0.001003761095232196,
+      "C2_offset_mm": 0.04817
+    },
+    {
+      "x_nm": 0.115,
+      "ms": 1919.8436001315713,
+      "outcome": "intercepted",
+      "component": "condenser_aperture_2",
+      "clearance_mm": null,
+      "C2_offset_mm": 0.0493
+    }
+  ]
+}

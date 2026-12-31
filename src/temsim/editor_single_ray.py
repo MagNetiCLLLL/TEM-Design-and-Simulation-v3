@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from temsim import input_io
+from temsim import input_io, single_ray_segments
 from temsim.optics.electron_gun.base import EmissionBundle
 from temsim.physics.particle_sections import _trace_segment, section_limits
 from temsim.simulation_modes import is_thin, is_unified
@@ -46,6 +46,27 @@ def _gun_trace(state, launch):
     bind_gun_environment(state)
     with instrument_gun_field_context(state), gun_step_workers():
         return _trace_feg_to_exit(gun, emitted_bundle=_emission(gun, launch))
+
+
+def _gun_segment(state, launch, session, meta):
+    if session is None:
+        return _gun_trace(state, launch)
+    from temsim.physics.emission_timing import resolve_emission_time_s
+    from temsim.physics.particle_sections import gun_dependency_signature
+
+    # This is the executed magnetic dependency, including all-Z copper
+    # contributions, not a prefix guessed from the axial lens positions.
+    gun_id = gun_dependency_signature(state)
+    key = single_ray_segments.signature(meta["method"], gun_id, resolve_emission_time_s(state), launch)
+    if gun_id and session.gun_key == key:
+        meta["reused_segments"].append("gun")
+        return session.gun
+    session.gun_key = session.gun = None
+    session.checkpoints.clear()
+    gun = _gun_trace(state, launch)
+    if gun_id:
+        session.gun_key, session.gun = key, gun
+    return gun
 
 
 def _gun_stop_energy(state, xyz, launch):
@@ -227,8 +248,9 @@ def trace_editor(state, launch):
                 initial_energy_ev=float(launch["energy_ev"]), specimen_z_mm=specimen,
                 landmarks=_landmarks(state), sample="vacuum" if vacuum else "atomic",
                 detector="", energy_loss_ev=0., sample_reached=False,
-                inserted_detectors=sorted(detectors))
-    gun = _gun_trace(state, launch)
+                inserted_detectors=sorted(detectors), reused_segments=[])
+    session = single_ray_segments.current()
+    gun = _gun_segment(state, launch, session, meta)
     emitted = gun.exit_bundle
     history = gun.equal_time_history
     paths = [_path(history.x_m, history.y_m, history.z_mm[:, 0], gun.blocked_z_mm[0])]
@@ -237,7 +259,11 @@ def trace_editor(state, launch):
         if outcome == "detected":
             meta["detector"] = component
         meta.update(outcome=outcome, component=component, final_energy_ev=float(kinetic))
-        return np.vstack(paths), meta
+        xyz = np.vstack(paths)
+        if outcome == "detected":
+            from temsim.single_ray_cache import editor_clearance
+            meta["clearance_mm"] = editor_clearance(state, xyz, meta)
+        return xyz, meta
 
     if not emitted.alive[0]:
         return finish("intercepted", str(gun.blocked_key[0]), _gun_stop_energy(state, paths[0], launch))
@@ -247,12 +273,26 @@ def trace_editor(state, launch):
     kinetic = state.electron_gun.nominal_exit_energy_ev + emitted.energy_offset_ev
     survival = (emitted.alive, gun.blocked_z_mm, gun.blocked_key)
     for incident, start, stop in ((True, z0, specimen), (False, specimen, end)):
-        segment, _, _ = _trace_segment(
+        # The existing checkpoint proof compares the entrance phase, clock,
+        # energy, grid and all consumed actions or swept field/geometry bounds.
+        # Preserve the requested grid exactly when an endpoint moves.
+        label = "illumination" if incident else "projection"
+        previous = None
+        if session is not None and session.gun_key is not None:
+            previous = session.checkpoints.get(label)
+            if previous is not None and (previous.plan.z_mm[0] != start or previous.plan.z_mm[-1] != stop):
+                previous = None
+        segment, resumed_z, resumed = _trace_segment(
             state, "incident" if incident else "000", start, stop, initial,
             kinetic - state.beam_voltage_kv * 1e3, emitted.weight, identity,
-            survival, events, None, math.inf, initial_kicks=incident,
+            survival, events, previous, math.inf, initial_kicks=incident,
             initial_kinetic_energy_ev=kinetic,
         )
+        if session is not None and session.gun_key is not None:
+            session.checkpoints[label] = segment
+            if resumed and resumed_z > start:
+                meta["reused_segments"].append(label)
+                meta.setdefault("resume_z_mm", {})[label] = resumed_z
         ray = segment.branch
         path = _path(ray.x, ray.y, ray.z, ray.blocked_z[0])
         paths.append(path[1:])

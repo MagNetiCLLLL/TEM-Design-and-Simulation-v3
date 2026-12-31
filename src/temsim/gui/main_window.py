@@ -952,10 +952,33 @@ class MainWindow(QMainWindow):
     def _bind_single_electron(self):
         method = "hard_edge_lens_fem" if self._material_fields_active else editor_optics_mode(self.state)
         ray = self.workspace.single_electron_rays
+        ray.emission.preview_identity = self._single_electron_preview_identity
+        ray.emission.recorded_paths = self._single_electron_recordings
         ray.emission.bind_column(method, self._single_electron_context)
         ray.field_map.setVisible(self._material_fields_active)
         ray.lens_scan.setVisible(self._material_fields_active)
         return method
+
+    def _single_electron_recordings(self):
+        from temsim.gui.recorded_single_rays import recorded_paths
+        return recorded_paths(self)
+
+    def _single_electron_preview_identity(self):
+        """Identify a display-only replay in this process without archiving the model again."""
+        import hashlib
+        from temsim.immutable_json import json_digest
+
+        if self._material_fields_active:
+            context = self._single_electron_context()
+            # Projection and trial directories are private to this calibration.
+            paths = [Path(context["profile"]), Path(context["projection"]) / "projection.json"]
+            if context["trial"]:
+                paths.extend(Path(context["trial"]) / f for f in ("proposal.json", "result.json"))
+            return json_digest([context, [hashlib.sha256(f.read_bytes()).hexdigest() if f.is_file()
+                                          else None for f in paths]])
+        from temsim.gui.single_ray_identity import editor_preview_identity
+        return editor_preview_identity(self.state, editor_optics_mode(self.state),
+                                       self._state_operating_mode_keys(self.state), self._physical_revision)
 
     def _single_electron_context(self):
         if not self._material_fields_active:

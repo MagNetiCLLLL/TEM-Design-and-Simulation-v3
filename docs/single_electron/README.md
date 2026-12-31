@@ -4,6 +4,18 @@ Open **Ray Diagram → Column Rays** and choose the method and optics. Set the m
 
 A green circle marks emission. The diamond marks the actual endpoint. Yellow dashed lines locate apertures. The plot keeps downstream hardware visible when an electron stops early. The trajectory itself ends at the first stop. A detector contributes one count only when this electron hits its active surface. A central hole, a wall and numerical loss outside the carbon calculation bandwidth contribute zero. An individual diagnostic launch has no assigned beam current.
 
+## Replaying, previewing and checking one electron
+
+* **Recorded rays…** shows the available detector arrivals in the current vacuum calculation. Choose a source ID to display its recorded coordinates from the tip through the detector. The display leaves the five launch controls untouched. Missing histories, stale settings, scattered branches, incompatible receivers and failed joins are excluded. The population stores many more endpoints than complete display paths.
+* **Emit one electron** first checks the current session's exact trajectory history. For a new launch the panel tries local interpolation, then starts a fresh exact trace if needed. **Preview on edit** does this automatically after 45 ms without another committed edit. Use **Trace exact** at any time to bypass both trajectory replay and interpolation.
+* The recent history holds at most 192 trajectories and 128 MiB of coordinates per panel. It cannot turn a display path or an interpolated curve into a new electron count. Zooming into a cached curve redraws from its full coordinate array.
+* Interpolation requires three successful vacuum launches along one control. The other four values and the column identity must match. For example, trace X = 0.110, 0.120 and 0.130 nm, then try X = 0.115 nm without moving anything else. The middle launch is checked against the outer two in physical Z. The preview uses the nearest bracketing pair. Its displayed validation residual describes the training check and does not bound the error of a new launch.
+* The largest permitted total training spans are 0.25 nm in X or Y, 0.10 eV in energy, 0.5° in polar angle and 5° in azimuth. A missing bracket, known loss or changed destination, a material interaction, an uncertain bore or receiver edge, a clearance of 2 µm or less, or a failed error check sends the request to the solver. No extrapolation across angle wrapping is performed.
+* A serial worker retains private field data and checkpoints. The editor verifies gun dependencies and the executed optical actions or field support before resuming. A downstream coil's upstream tail can invalidate the gun calculation. FEM can retain the incident ray before specimen interaction and the held projector field separately. Editing an input invalidates the displayed result. Cancelling a running solve discards the worker. Closing the window stops it and releases its data.
+* The Ideal Coil dynamic sampler caches local order-16 regular solid harmonics of the original winding vector potential and evaluates the analytical curl. It combines these unit fields with instantaneous current and current derivative at the RK stages. Outside the certified vacuum expansion radius it evaluates the original winding sum. The RK step and the column and EELS FEM meshes are unchanged.
+
+See [measured response, held-out errors and test conditions](preview/README.md).
+
 ## Windows GUI verification
 
 Each link opens a full native Qt window captured after the worker returned. The [records](verification.json) give launch parameters, path hashes, specimen-plane coordinates, inserted receivers, endpoints, count flags and mesh identities. All distances in the table are measured along the column from the tip.

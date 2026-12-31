@@ -304,9 +304,13 @@ def execute_unified_plan(state, plan, x, tx, y, ty, energy_offset_ev=None, *, st
                          "use exact-checkpoint history or bounded source batches")
     field_sampler = _sampler(runtime.snapshot, state)
     raw_sample = field_sampler.sample_fields
+    scalar = None
     if len(current) == 1 and getattr(state, "round_lens_field_model", None) == "copper_coil":
-        from temsim.physics.single_coil_fields import single_coil_fields
-        raw_sample = single_coil_fields(field_sampler) or raw_sample
+        from temsim.physics.single_coil_fields import single_coil_fields, scalar_derivative
+        fast = single_coil_fields(field_sampler)
+        raw_sample = fast or raw_sample
+        if fast is not None and dynamic and active[0]:
+            scalar, smooth_end = scalar_derivative(fast, runtime.snapshot, epoch+times[0])
     contacts = compile_contact_geometry(runtime.geometry)
     swept_bounds = np.array(((0., 0., z[0]*.001), (0., 0., z[0]*.001))) if retained is None else retained["swept_bounds_m"]
     def include_points(points):
@@ -373,9 +377,28 @@ def execute_unified_plan(state, plan, x, tx, y, ty, energy_offset_ev=None, *, st
             continue
         before = current[ids].copy()
         start = np.c_[before[:,:2],np.full(len(ids),lower)]
+        clearance = 0.
+        if scalar is not None:
+            # A chord between two points strictly inside the same coaxial
+            # open disk cannot intersect the wall. Zero-radius detectors,
+            # non-native or offset pieces and marginal cases use _contact.
+            clearance = math.inf
+            for piece in pieces.indices:
+                if not contacts.native[piece] or np.any(contacts.origins_mm[piece, :2]):
+                    clearance = 0.
+                    break
+                clearance = min(clearance, contacts.radii_mm[piece]*.001*(1.-1.e-12))
+            if not math.hypot(*start[0, :2]) < clearance:
+                clearance = 0.
         def derivative(position, values):
             nonlocal evaluations
             field_z = np.nextafter(position,upper if position==lower else lower) if position in (lower,upper) else position
+            if scalar is not None and math.hypot(values[0, 0], values[0, 1]) < clearance:
+                q = (values[0, 0], values[0, 1], field_z)
+                np.minimum(swept_bounds[0], q, out=swept_bounds[0])
+                np.maximum(swept_bounds[1], q, out=swept_bounds[1])
+                evaluations += 1
+                return scalar(field_z, values[0], energy[0], initial_phi[0], epoch, times[0])
             points = np.c_[values[:,:2],np.full(len(ids),field_z)]
             include_points(points)
             fraction,_ = _contact(pieces,start,points)
@@ -417,7 +440,8 @@ def execute_unified_plan(state, plan, x, tx, y, ty, energy_offset_ev=None, *, st
         cc = derivative(lower+h/2,values+h*b/2)
         d = derivative(upper,values+h*cc)
         after = values+h*(a+2*b+2*cc+d)/6
-        if dynamic:
+        if dynamic and (scalar is None or not (
+                0 <= after[0, 4] and epoch+times[0]+after[0, 4] < smooth_end)):
             runtime.snapshot.require_time_interval(epoch+times[ids],epoch+times[ids]+after[:,4])
         end = np.c_[after[:,:2],np.full(len(ids),upper)]
         include_points(end)

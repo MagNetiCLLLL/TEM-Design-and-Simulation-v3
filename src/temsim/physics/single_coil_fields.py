@@ -1,4 +1,4 @@
-"""Exact field-only adapter for editor particles in an air-core column."""
+"""Field-only adapter for editor particles in an air-core column."""
 
 from dataclasses import replace
 import math
@@ -24,6 +24,32 @@ from temsim.physics.lens_field_provider import _identity_registration
 from temsim.physics.transverse_coil_field import (
     TransverseCoilPotential, transverse_potential_implementation_is_supported,
 )
+
+
+def _electric_samples(electric):
+    """Use the original bilinear implementation inside its closed domain."""
+    from .electric_potential_snapshot import ElectricPotentialSnapshot, _bilinear_native, _BILINEAR
+
+    if (type(electric) is not ElectricPotentialSnapshot or _bilinear_native is None
+            or electric.metadata["basis"] != _BILINEAR):
+        return electric.sample
+    arrays = electric.arrays
+    r, z, volts = arrays["r"], arrays["z"], arrays["voltage"]
+    bounds = electric.metadata["instrument_bounds_m"]
+    limit, low, high = r[-1], max(z[0], 0.), z[-1]
+    if bounds is not None:
+        limit = min(limit, -bounds[0][0], -bounds[0][1], bounds[1][0], bounds[1][1])
+        low, high = max(low, bounds[0][2]), min(high, bounds[1][2])
+
+    def sample(points):
+        x, y, axial = points[0]
+        radius = np.hypot(x, y)
+        if not (low < axial < high and radius < limit):
+            return electric.sample(points)
+        phi, field = _bilinear_native(points, np.array([radius]), r, z, volts)
+        return {"phi_v": phi, "E_v_per_m": field}
+
+    return sample
 
 
 def fast_static_sampler(snapshot):
@@ -63,7 +89,7 @@ def fast_static_sampler(snapshot):
     copper = pack_copper_instrument_sources(rounds)
     if copper is None:
         return None
-    scalar = electric[0].sample
+    scalar = _electric_samples(electric[0])
 
     def fallback(points):
         raw = snapshot.sample(points)
@@ -164,6 +190,8 @@ def single_coil_fields(sampler):
         return None
     if type(sampler.snapshot) is not DynamicPotentialSnapshot:
         return static
+    from .single_coil_harmonics import unit_sampler
+
     bases = []
     for coil in sampler.snapshot.dynamic_coils:
         if type(coil) is not DynamicTransverseCoilPotential:
@@ -171,7 +199,7 @@ def single_coil_fields(sampler):
         pair = [pack_transverse_potential(replace(coil.base, currents_a=v)) for v in ((1., 0.), (0., 1.))]
         if any(term is None for term in pair):
             return None
-        bases.append((coil, pair, _raster_line(coil)))
+        bases.append((coil, [unit_sampler(term, _unit_fields) for term in pair], _raster_line(coil)))
 
     def fields(points, time_s):
         if points.shape != (1, 3) or points.dtype != np.float64 or np.shape(time_s) != (1,):
@@ -185,8 +213,8 @@ def single_coil_fields(sampler):
                 current, rate, _ = coil.coefficients(time_s)
             else:
                 current, rate = raster(time_s)
-            ok_x, ax, bx = _unit_fields(points[0], pair[0])
-            ok_y, ay, by = _unit_fields(points[0], pair[1])
+            ok_x, ax, bx = pair[0](points[0])
+            ok_y, ay, by = pair[1](points[0])
             if not ok_x or not ok_y:
                 return sampler.sample_fields(points, time_s)
             result['B_t'][0] += bx*current[0, 0]+by*current[0, 1]
@@ -199,3 +227,39 @@ def single_coil_fields(sampler):
         return result
 
     return fields
+
+
+def scalar_derivative(sample, snapshot, start_time):
+    """Prepare a scalar RK stage for the aligned single-particle path.
+
+    The caller certifies vacuum contact clearance independently at every
+    trial stage. All time intervals ending outside this one smooth raster
+    interval must be checked by the native guards.
+    """
+    from scipy.constants import c, e, m_e
+
+    edge = snapshot.next_time_event(start_time)
+
+    def evaluate(position, values, initial_energy, phi0, epoch, departure):
+        x, y, sx, sy, elapsed, work = values
+        t0, t = epoch+departure, epoch+(departure+elapsed)
+        if not (start_time <= t0 <= t < edge and np.isfinite(t)):
+            snapshot.require_time_interval(t0, t)
+        fields = sample(np.array([[x, y, position]]), np.array([t]))
+        kinetic = (initial_energy+fields["phi_v"][0]-phi0+work)*e
+        if kinetic <= 0 or not np.isfinite(kinetic):
+            raise ValueError("Unified ray left the positive-energy forward domain")
+        norm = np.sqrt(1+sx*sx+sy*sy)
+        p = np.sqrt(kinetic*(kinetic+2*m_e*c*c))/c
+        pz = p/norm
+        gamma_mass = (kinetic+m_e*c*c)/(c*c)
+        bx, by, bz = fields["B_t"][0]
+        ex, ey, ez = fields["E_v_per_m"][0]
+        ax, ay, az = fields["dA_dt_t_m_per_s"][0]
+        magnetic, electric = -e/pz, -e*gamma_mass/(pz*pz)
+        return np.array([[sx, sy,
+            magnetic*(sy*bz-(1+sx*sx)*by+sx*sy*bx)+electric*(ex-sx*ez),
+            magnetic*((1+sy*sy)*bx-sx*bz-sx*sy*by)+electric*(ey-sy*ez),
+            norm*gamma_mass/p, ax*sx+ay*sy+az]])
+
+    return evaluate, edge

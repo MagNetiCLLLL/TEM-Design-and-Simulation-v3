@@ -10,12 +10,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
-from PySide6.QtCore import QProcess, Signal
+from PySide6.QtCore import QProcess, QTimer, Signal
 from PySide6.QtWidgets import (
-    QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QLabel, QPlainTextEdit,
-    QPushButton, QVBoxLayout, QWidget,
+    QCheckBox, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QLabel, QPlainTextEdit,
+    QInputDialog, QPushButton, QVBoxLayout, QWidget,
 )
 
+from temsim.single_ray_cache import SingleRayCache
 from temsim.single_ray_job import request_bytes
 from temsim.gui.compact_status_label import CompactStatusLabel
 from temsim.gui.input_policy import WheelSafeDoubleSpinBox
@@ -40,13 +41,23 @@ class SingleElectronTrace:
 
     @property
     def summary(self):
+        if self.metadata.get("cache_kind") == "recorded":
+            return (f"Recorded electron #{self.metadata['source_id']} · {self.outcome_text} · "
+                    "display samples only · no new count · launch controls unchanged")
+        if self.metadata.get("cache_kind") == "interpolated":
+            return (f"Interpolated preview · {self.metadata['component']} · no count"
+                    f" · validation residual {self.metadata['validation_mm'] * 1.e6:.3g} nm"
+                    " · Trace exact to verify")
         energy = self.metadata["final_energy_ev"]
         status = f"{self.outcome_text} at Z = {self.z_mm[-1]:.7g} mm  ·  Final kinetic energy {energy:.7g} eV"
         if self.metadata.get("mode"):
             specimen = self.metadata.get("sample")
             sample = f"  ·  {specimen.replace('_', ' ')}" if isinstance(specimen, str) else ""
-            return f"{self.metadata['mode'].capitalize()}{sample}  ·  {status}"
-        return status
+            status = f"{self.metadata['mode'].capitalize()}{sample}  ·  {status}"
+        if self.metadata.get("cache_kind") == "exact":
+            return "Exact replay · no new count · " + status
+        reused = self.metadata.get("reused_segments")
+        return status + (" · reused " + ", ".join(reused) if reused else "")
 
     @classmethod
     def read(cls, path, launch, profile=None, *, proposal=None, context=None, digest=None):
@@ -90,6 +101,17 @@ class SingleElectronPanel(QWidget):
         super().__init__(parent)
         self.setObjectName("singleElectronEmissionPanel")
         self.result = None
+        self.cache = SingleRayCache()
+        self._cache_key = None
+        self.preview_identity = None
+        self.recorded_paths = None
+        self.retain_planes = False
+        self._buffer = b""
+        self._worker = False
+        self._debounce = QTimer(self)
+        self._debounce.setSingleShot(True)
+        self._debounce.setInterval(45)
+        self._debounce.timeout.connect(self._auto_emit)
         self._method = "hard_edge_lens_fem"
         self._context = None
         self._digest = None
@@ -128,7 +150,19 @@ class SingleElectronPanel(QWidget):
         self.cancel_button = QPushButton("Cancel")
         self.cancel_button.setEnabled(False)
         actions = QHBoxLayout()
+        self.recorded_button = QPushButton("Recorded rays…")
+        self.recorded_button.setToolTip("Replay a complete path by source ID from the active population.")
+        self.recorded_button.clicked.connect(self._choose_recorded)
+        actions.addWidget(self.recorded_button)
+        self.live = QCheckBox("Preview on edit")
+        self.live.setToolTip("After an edit, replay, interpolate or trace an exact electron if required.")
+        self.live.toggled.connect(lambda enabled: None if enabled else self._debounce.stop())
+        self.exact_button = QPushButton("Trace exact")
+        self.exact_button.setToolTip("Bypass trajectory replay and interpolation. Reuse only verified unchanged segments.")
+        self.exact_button.clicked.connect(lambda: self.emit_electron(exact=True))
+        actions.addWidget(self.live)
         actions.addWidget(self.emit_button)
+        actions.addWidget(self.exact_button)
         actions.addWidget(self.symmetry_button)
         actions.addWidget(self.cancel_button)
         controls.addLayout(actions, 2, 2, 1, 2)
@@ -169,10 +203,33 @@ class SingleElectronPanel(QWidget):
             self.status.setText("Emit one electron through the active column to its receiver.")
             self.emit_button.setToolTip("Trace the current gun, lenses, specimen and detector.")
 
-    def invalidate(self):
+    def _choose_recorded(self):
+        if self._closed or self._work is not None or not self.recorded_paths:
+            return
+        self._debounce.stop()
+        try:
+            key = self._key()
+            records = self.recorded_paths()
+            if not records:
+                raise ValueError("No matched paths. Trace the current column first.")
+            selected, ok = QInputDialog.getItem(self, "Recorded electron",
+                "Source ID from the active population", [str(i) for i in records], 0, False)
+            if not ok or self._closed:
+                return
+            if key != self._key() or self._work is not None:
+                raise ValueError("The active column changed. Select a path again.")
+            self.result = records[int(selected)]
+            self.status.setText(self.result.summary)
+            self.result_changed.emit(self.result)
+        except (OSError, KeyError, ValueError, TypeError, RuntimeError) as exc:
+            self.status.setText(f"Cannot replay recorded ray · {exc}")
+
+    def invalidate(self, *, launch_only=False):
+        self._debounce.stop()
         self.cancel()
-        if self.result is not None:
+        if self.result is not None or (self.retain_planes and not launch_only):
             self.result = None
+            self.retain_planes = launch_only
             self.result_changed.emit(None)
             self.status.setText("Column changed. Emit one electron to update the path.")
 
@@ -181,13 +238,21 @@ class SingleElectronPanel(QWidget):
             self.invalidate()
 
     def _parameters_changed(self):
-        self.invalidate()
+        self.invalidate(launch_only=True)
         if self._work is None:
             self.status.setText("Emission parameters changed. Emit one electron to trace this launch.")
+            if self.live.isChecked() and self._context:
+                self._debounce.start()
+
+    def _auto_emit(self):
+        if self.isVisible() and self.live.isChecked():
+            self.emit_electron()
 
     def _set_running(self, running):
         self.emit_button.setEnabled(not running and not self._closed)
         self.symmetry_button.setEnabled(not running and not self._closed)
+        self.exact_button.setEnabled(not running and not self._closed)
+        self.recorded_button.setEnabled(not running and not self._closed)
         self.cancel_button.setEnabled(running and not self._cancelled)
         for control in self.inputs.values():
             control.setEnabled(not running and not self._closed)
@@ -214,20 +279,41 @@ class SingleElectronPanel(QWidget):
             self.symmetry_button.setToolTip("Trace eight opposite launch pairs in the last illumination trial."
                                             if proposal else "Trace eight opposite launch pairs in the FEM reference.")
 
-    def emit_electron(self, *, symmetry=False):
+    def _key(self, context=None):
+        if self.preview_identity is not None:
+            return self.preview_identity()
+        return hashlib.sha256(request_bytes(context or self._context(), {})).hexdigest()
+
+    def _cached(self):
+        record = self.cache.get(self._cache_key, self._launch)
+        if record is None:
+            return False
+        xyz, info = record
+        self.result = SingleElectronTrace(*xyz.T, info, self._launch.copy())
+        self.status.setText(self.result.summary)
+        self.result_changed.emit(self.result)
+        return True
+
+    def emit_electron(self, *, symmetry=False, exact=False):
         if self._closed or self._work is not None:
             return
         if symmetry and self._method != "hard_edge_lens_fem":
             return
         if not symmetry:
-            self.invalidate()
+            self.invalidate(launch_only=True)
+        if symmetry and self._worker:
+            self._stop_worker()
         self._symmetry = symmetry
         for box in self.inputs.values():
             box.interpretText()
+        self._debounce.stop()
         self._launch = {key: box.value() for key, box in self.inputs.items()}
         try:
             self._digest = None
             if not symmetry and self._context:
+                self._cache_key = self._key()
+                if not exact and self._cached():
+                    return
                 payload = request_bytes(self._context(), self._launch)
                 self._digest = hashlib.sha256(payload).hexdigest()
             else:
@@ -244,6 +330,7 @@ class SingleElectronPanel(QWidget):
             self.status.setText(f"Could not prepare the emission: {exc}")
             return
         self._log = ""
+        self._buffer = b""
         self._cancelled = False
         self._set_running(True)
         if symmetry:
@@ -256,8 +343,15 @@ class SingleElectronPanel(QWidget):
             return
         self.status.setText("Tracing one electron from the emitting tip…")
         if self._digest:
-            self.process.start(sys.executable, ["-m", "temsim.single_ray_job", "--request", str(request),
-                                                "--output", str(work / "trajectory.npz")])
+            target = str(work / "trajectory.npz")
+            if self._worker and self.process.state() == QProcess.ProcessState.Running:
+                command = json.dumps(dict(request=str(request), output=target)) + "\n"
+                if self.process.write(command.encode("ascii")) < 0:
+                    self.process.kill()
+            else:
+                self._worker = True
+                self.process.start(sys.executable, ["-m", "temsim.single_ray_job", "--request", str(request),
+                                                    "--output", target, "--serve"])
             return
         args = ["-m", "temsim.fem.single_electron", "--request", str(request),
                 "--output", str(work / "trajectory.npz"), "--profile", str(profile_path)]
@@ -270,12 +364,25 @@ class SingleElectronPanel(QWidget):
             self.process.kill()
 
     def _read_log(self):
-        chunk = bytes(self.process.readAllStandardOutput()).decode("utf-8", errors="replace")
-        self._log = (self._log + chunk)[-4000:]
-        if not self._cancelled and self._digest and self._log.endswith("\n"):
-            line = self._log.rstrip().split("\n")[-1]
-            if line.startswith("Single ray |"):
+        self._buffer += bytes(self.process.readAllStandardOutput())
+        while b"\n" in self._buffer:
+            row, self._buffer = self._buffer.split(b"\n", 1)
+            line = row.decode("utf-8", errors="replace").rstrip()
+            if self._worker and line.startswith("TEM_RAY_READY "):
+                if self._work is not None and not self._cancelled:
+                    try:
+                        reply = json.loads(line.split(" ", 1)[1])
+                        ok = reply["ok"]
+                        if not ok:
+                            self._log = reply["error"]
+                    except (ValueError, KeyError, TypeError):
+                        self._log, ok = "Invalid worker response", False
+                    self._complete(0 if ok else 1, QProcess.ExitStatus.NormalExit)
+                continue
+            self._log = (self._log + line + "\n")[-4000:]
+            if not self._cancelled and self._digest and line.startswith("Single ray |"):
                 self.status.setText(line)
+        self._buffer = self._buffer[-8000:]
 
     def _process_error(self, error):
         if error == QProcess.ProcessError.FailedToStart and self._work is not None:
@@ -322,9 +429,12 @@ class SingleElectronPanel(QWidget):
         dialog.open()
 
     def _finished(self, code, exit_status):
-        if self._work is None:
-            return
         self._read_log()
+        self._worker = False
+        if self._work is not None:
+            self._complete(code, exit_status)
+
+    def _complete(self, code, exit_status):
         trace = None
         try:
             if self._cancelled:
@@ -343,6 +453,11 @@ class SingleElectronPanel(QWidget):
                 trace = SingleElectronTrace.read(Path(self._work.name) / "trajectory.npz", self._launch,
                                                  self._working_profile, proposal=self._proposal,
                                                  context=current, digest=self._digest)
+                if self._digest:
+                    if self._cache_key != self._key(current):
+                        raise ValueError("Column identity changed during emission")
+                    self.cache.put(self._cache_key, self._launch,
+                                   np.column_stack((trace.x_mm, trace.y_mm, trace.z_mm)), trace.metadata)
                 message = trace.summary
         except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
             message = f"Could not read the electron trajectory: {exc}"
@@ -363,9 +478,19 @@ class SingleElectronPanel(QWidget):
             self.status.setText("Cancelling the emission…")
             self.process.kill()
 
+    def _stop_worker(self):
+        if self._worker and self.process.state() != QProcess.ProcessState.NotRunning:
+            self.process.closeWriteChannel()
+            if not self.process.waitForFinished(1200):
+                self.process.kill()
+                self.process.waitForFinished(1500)
+        self._worker = False
+
     def shutdown(self):
+        self._debounce.stop()
         self._closed = True
         self.cancel()
+        self._stop_worker()
         if self.process.state() != QProcess.ProcessState.NotRunning:
             self.process.waitForFinished(3000)
         stopped = self.process.state() == QProcess.ProcessState.NotRunning

@@ -1,5 +1,6 @@
 """Single-electron emission and projected trajectories in the Ray Diagram."""
 
+import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
@@ -53,7 +54,10 @@ class SingleElectronRays(QWidget):
 
         self.plot = _ray_plot("singleElectronRayPlot")
         self._planes = []
+        self._landmarks = ()
+        self._full_curve = None
         view = self.plot.getViewBox()
+        view.sigXRangeChanged.connect(self._visible_curve)
         view.disableAutoRange()
         view.sigResized.connect(self._position_labels)
         view.sigXRangeChanged.connect(self._position_labels)
@@ -105,19 +109,26 @@ class SingleElectronRays(QWidget):
             self._planes.append(line)
 
     def display_trace(self, trace):
+        self._full_curve = None
         self._trace = trace
         self.fit.setEnabled(trace is not None)
         self.projection_controls.setEnabled(trace is not None)
-        for line in self._planes:
-            self.plot.removeItem(line)
-        self._planes.clear()
+        landmarks = (tuple(map(tuple, trace.metadata.get("landmarks", ()))) if trace is not None
+                     else self._landmarks if self.emission.retain_planes else ())
+        same_planes = bool(landmarks) and landmarks == self._landmarks
+        if not same_planes:
+            for line in self._planes:
+                self.plot.removeItem(line)
+            self._planes.clear()
+            self._landmarks = landmarks
+            self._mark_planes(landmarks)
         if trace is None:
             for item in (self.trajectory, self.origin, self.endpoint):
                 item.clear()
             self.status.setText("Choose Emit one electron to display its trajectory.")
             return
         info = trace.metadata
-        self._mark_planes(info.get("landmarks", ()))
+        self.emission.retain_planes = False
         component = _plane_name(info["component"])
         outcome = info["outcome"]
         colour = {"detected": "#5eead4", "intercepted": "#fb7185",
@@ -128,7 +139,8 @@ class SingleElectronRays(QWidget):
             f"  ·  Y {trace.y_mm[-1]:.7g} mm  ·  Z {trace.z_mm[-1]:.8g} mm"
         )
         self._project(self.projection_controls.angle_deg)
-        self._fit_trajectory()
+        if not (same_planes and info.get("cache_kind") in ("exact", "interpolated")):
+            self._fit_trajectory()
 
     def _project(self, angle):
         self.plot.setLabel("left", projection_axis_name(angle), units=self._units)
@@ -138,14 +150,37 @@ class SingleElectronRays(QWidget):
         self.plot.getViewBox().disableAutoRange()
         trace = self._trace
         transverse = project_transverse_values(trace.x_mm, trace.y_mm, angle)
-        self.trajectory.setData(trace.z_mm, transverse)
+        self._full_curve = (trace.z_mm, transverse)
+        self._visible_curve()
         self.origin.setData(trace.z_mm[:1], transverse[:1])
         self.endpoint.setData(trace.z_mm[-1:], transverse[-1:])
+
+    def _visible_curve(self, *_):
+        """Keep the full path for analysis. Draw real extrema in each visible bin."""
+        if self._full_curve is None:
+            return
+        z, u = self._full_curve
+        if not self._trace.metadata.get("cache_kind") or len(z) <= 6000 or np.any(np.diff(z) < 0):
+            self.trajectory.setData(z, u)
+            return
+        lo, hi = self.plot.getViewBox().viewRange()[0]
+        start = max(0, int(np.searchsorted(z, lo))-1)
+        end = min(len(z), int(np.searchsorted(z, hi))+1)
+        if end-start <= 6000:
+            self.trajectory.setData(z[start:end], u[start:end])
+            return
+        width = (end-start+1499)//1500
+        last = start+(end-start)//width*width
+        block = u[start:last].reshape(-1, width)
+        offset = np.arange(start, last, width)
+        indices = np.unique(np.r_[start, offset+block.argmin(axis=1), offset+block.argmax(axis=1),
+                                  np.arange(last-1, end)])
+        self.trajectory.setData(z[indices], u[indices])
 
     def _fit_trajectory(self):
         if self._trace is None:
             return
-        z, u = self.trajectory.getData()
+        z, u = self._full_curve
         # Retain the entire instrument even if the electron stops in the gun.
         planes = [line.value() for line in self._planes]
         left, right = min([z.min(), *planes]), max([z.max(), *planes])

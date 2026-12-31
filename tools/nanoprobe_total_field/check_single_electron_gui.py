@@ -24,7 +24,12 @@ def main():
     parser.add_argument("--probe", required=True, choices=("nano_probe", "micro_probe"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--specimen", action="store_true", help="Also check Si in Thin Lens or carbon in Nano FEM")
+    parser.add_argument("--benchmark", action="store_true",
+                        help="Measure Diffraction exact, replay, interpolation and worker reuse")
+    parser.add_argument("--serial-coil", action="store_true", help="Run coil controls sequentially")
     args = parser.parse_args()
+    if args.benchmark and args.specimen:
+        parser.error("Benchmark and specimen checks require separate runs")
     if sys.platform != "win32":
         parser.error("Use Windows for native Qt screenshots")
     fem = args.method == "hard_edge_lens_fem"
@@ -116,6 +121,19 @@ def main():
             print(name, emission.status.text(), flush=True)
             return data
 
+        if args.benchmark:
+            from tools.nanoprobe_total_field.benchmark_single_ray import benchmark
+            if fem:
+                launch(page, micro, None, None)
+                wait_for(lambda: page.projection and not window.fem_live_tuning._busy())
+                if page.projection[0]["calibration"]["mode"] != "diffraction":
+                    raise RuntimeError("The benchmark requires a diffraction calibration")
+            else:
+                window.set_simulation_mode(args.method)
+                window.apply_operating_modes(args.probe, None)
+                window.apply_operating_modes(None, "diffraction")
+            benchmark(window, args.method, args.probe, out, mesh, parallel_coil=not args.serial_coil)
+            return
         if fem:
             launch(page, micro, None, None)
             selector = page.projector.projection

@@ -5,12 +5,13 @@ population paths are never substituted for a trajectory from the requested launc
 """
 from __future__ import annotations
 
-from copy import copy
+from copy import copy, deepcopy
 from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
 
+from temsim import single_ray_segments
 from .column_readout import RECEIVERS, _Exit, _receiver_geometry
 from .column_receiver import settings
 from .column_specimen import scan_position
@@ -65,8 +66,16 @@ def _projector(profile, report, receipt, held, receiver, basis):
             selected_area_um=apertures.get("selected_area_aperture"),
             objective_um=apertures.get("objective_aperture"),
             compact=model in ("compact", "compact_linear"), nonlinear=model in ("nonlinear", "compact"))
+    return _at_receiver(profile, tracer, receiver)
+
+
+def _at_receiver(profile, tracer, receiver):
     if receiver != tracer.geometry.detector:
         from temsim.module_manifest import read_document
+
+        # Only the field-free tail changes. Keep the original calibration
+        # and all coefficient arrays intact for the next detector.
+        tracer = copy(tracer)
 
         parts = {p["key"]: p for p in read_document(input_file(profile, "recording_manifest"))["parts"]}
         geometry = _receiver_geometry(tracer.geometry, receiver, parts)
@@ -189,6 +198,64 @@ def _markers(profile, report, receipt, receiver):
     return [[name, float(z)] for z, name in sorted(markers)]
 
 
+def _incident(session, profile, report, proposal, launch, reused):
+    """Keep the calibrated field when only the tip coordinates change.
+
+    The stored ray ends *before* scan shift and specimen interaction. Both
+    operations must run again on private copies, even on an exact prefix hit.
+    """
+    if session is None:
+        return trace_electron(Emission(**launch), profile=profile, proposal=proposal)
+    from temsim.calculation_manifest import solver_source_identity
+    from .single_electron import trace_electrons
+    from .symmetry import trial_fields
+
+    # _inputs has already checked the current mesh, active manifests, trial
+    # and landings. Check the remaining launch assets even on a cache hit.
+    for asset in ("winding_basis", "source_profile", "geometry_recipe"):
+        input_file(profile, asset)
+    plan = report["illumination"]
+    key = single_ray_segments.signature(profile, plan, solver_source_identity())
+    exact = single_ray_segments.signature(key.hex(), launch)
+    if session.incident_key == exact:
+        reused.extend(("gun", "illumination"))
+        xyz, info = session.incident
+        return xyz.copy(), deepcopy(info)
+    if session.illumination_key != key:
+        # An unsuccessful replacement must not leave a usable prefix from
+        # another illumination or a relay bound to the preceding field.
+        session.incident_key = session.incident = None
+        session.illumination_key = session.illumination = None
+        session.projector_key = session.projector = None
+        fields = trial_fields(profile, plan)
+        session.illumination_key, session.illumination = key, fields
+    else:
+        reused.append("illumination_fields")
+    (xyz, info), = trace_electrons([Emission(**launch)], profile=profile, illumination=session.illumination)
+    session.incident_key = exact
+    session.incident = xyz.copy(), deepcopy(info)
+    return xyz, info
+
+
+def _relay(session, profile, report, receipt, held, receiver, basis, reused):
+    if session is None or not receipt.get("field", {}).get("transfer_fem"):
+        return _projector(profile, report, receipt, held, receiver, basis)
+    from temsim.paths import project_root
+    from .projector_mesh import verify_receipt
+
+    verify_receipt(receipt)
+    cartridge = project_root()/"configs/physics/normal_projector_cartridge.json"
+    key = single_ray_segments.signature(session.illumination_key.hex(), held, receipt["field"],
+                                        receipt["geometry"], sha256(cartridge.read_bytes()).hexdigest())
+    if session.projector_key != key:
+        session.projector = session.projector_key = None
+        tracer = _projector(profile, report, receipt, held, held["detector"], basis)
+        session.projector_key, session.projector = key, tracer
+    else:
+        reused.append("projector_fields")
+    return _at_receiver(profile, session.projector, receiver)
+
+
 def trace_fem(context, launch):
     """Trace one emitted electron through the current GUI column to one physical readout."""
     profile = load_profile(context["profile"])
@@ -200,7 +267,13 @@ def trace_fem(context, launch):
     shift = scan_position(context.get("scan_nm", (0., 0.)))
     if np.linalg.norm(shift) > 1.:
         raise ValueError("The small-field FEM scan model is limited to a 1 nm displacement.")
-    xyz, meta = trace_electron(Emission(**launch), profile=profile, proposal=proposal)
+    # Unlocked research profiles may carry external fields with their own
+    # dependency rules. Keep the original uncached path for those profiles.
+    locked = proposal is not None and report["illumination"].get("mesh_lock")
+    session = single_ray_segments.current() if locked else None
+    reused = []
+    xyz, meta = _incident(session, profile, report, proposal, launch, reused)
+    meta["reused_segments"] = reused
     if meta["field_sha256"] != receipt["incident_sha256"]:
         raise ValueError("The actual gun and illumination fields differ from the projector input.")
     meta.update(mode=held["mode"], illumination=context["illumination"],
@@ -215,7 +288,7 @@ def trace_fem(context, launch):
     # The column AC model translates the pupil without a canonical tilt.
     state = np.r_[xyz[-1, :2], meta["specimen_slope_xy"]]
     energy = meta["final_energy_ev"]
-    tracer = _projector(profile, report, receipt, held, receiver, context.get("basis"))
+    tracer = _relay(session, profile, report, receipt, held, receiver, context.get("basis"), reused)
     if shift.any():
         from scipy.constants import c
         from .projector_transport import REST_EV
@@ -240,4 +313,8 @@ def trace_fem(context, launch):
     continuation, meta["outcome"], meta["component"] = _transport(tracer, state, energy)
     if not np.allclose(continuation[0], xyz[-1], rtol=0., atol=1.e-7):
         raise ValueError("The FEM ray failed to join the projector entrance")
-    return np.vstack((xyz, continuation[1:])), meta
+    xyz = np.vstack((xyz, continuation[1:]))
+    if meta["outcome"] == "detected":
+        from temsim.single_ray_cache import fem_clearance
+        meta["clearance_mm"] = fem_clearance(profile, receipt, xyz, meta)
+    return xyz, meta

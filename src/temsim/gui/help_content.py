@@ -322,6 +322,13 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         column. Set the specimen in <b>Sample</b> and insert the intended detector before launching.
         For FEM, finish illumination and projector calibration first. An electron can stop at a wall,
         miss a detector or cross the specimen plane outside the material. Only a detector hit counts.</p>
+        <p><b>Recorded rays…</b> selects a complete vacuum history by source ID in the active result.
+        It leaves the launch controls unchanged. <b>Preview on edit</b> uses the same logic as
+        <b>Emit one electron</b>. Exact repeats replay the stored path. With three nearby verified
+        vacuum launches along a single parameter, the panel can interpolate within their range.
+        Losses, insufficient clearance, large validation errors and missing support trigger a new trace.
+        Replays and interpolated paths add no detector count. Use <b>Trace exact</b> to check a preview.
+        The worker retains verified field data and unchanged transport segments until cancelled or closed.</p>
         <p>Changing the instrument or launch clears the path. Rotating the view preserves the zoom.
         <b>Fit trajectory</b> restores the full column. In FEM, <b>Show field map</b> also overlays
         the trajectory on the matching X–Z field section.</p>

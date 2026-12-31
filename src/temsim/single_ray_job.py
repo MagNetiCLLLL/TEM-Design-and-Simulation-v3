@@ -52,9 +52,35 @@ def run(request, output):
                         metadata_json=json.dumps(info, allow_nan=False))
 
 
+def serve(request, output, *, stream=None):
+    """One job at a time. Files keep binary trajectories out of the Qt message loop."""
+    import sys
+    from temsim.single_ray_segments import segment_session
+
+    stream = sys.stdin if stream is None else stream
+    with segment_session():
+        while True:
+            try:
+                run(request, output)
+                response = {"ok": True}
+            except Exception as exc:
+                # Fail the current launch only. Never reuse an output from another job.
+                response = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+            print("TEM_RAY_READY " + json.dumps(response, ensure_ascii=True), flush=True)
+            line = stream.readline()
+            if not line:
+                return
+            job = json.loads(line)
+            request, output = Path(job["request"]), Path(job["output"])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--request", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--serve", action="store_true", help="Keep the validated segment cache between requests")
     args = parser.parse_args()
-    run(args.request, args.output)
+    if args.serve:
+        serve(args.request, args.output)
+    else:
+        run(args.request, args.output)

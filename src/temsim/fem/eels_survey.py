@@ -55,7 +55,7 @@ def zero(report, arrays):
                 seed=column["illumination_seed"])
 
 
-def stitch(frames, origin, *, pitch_um, height_mm, psf_fwhm_px):
+def stitch(frames, origin, *, pitch_um, height_mm, psf_fwhm_px, current_response=False):
     """Reconstruct one contribution per launch ID, independent of incident energy.
 
     Prefer the measured hit closest to its own strip centre. Use the
@@ -91,6 +91,7 @@ def stitch(frames, origin, *, pitch_um, height_mm, psf_fwhm_px):
     counts = np.zeros(len(axis), dtype=np.int64)
     current = np.zeros_like(axis)
     signal = np.zeros_like(axis)
+    psf_current = np.zeros_like(axis)
     weights = frames[0]["current_uA"]
     for i, (a, w) in enumerate(zip(frames, windows)):
         take = winner == i
@@ -110,6 +111,11 @@ def stitch(frames, origin, *, pitch_um, height_mm, psf_fwhm_px):
         psf = eels_sensor._spread(a["detector_x_mm"][take]/pitch + len(x)/2, a["detector_y_mm"][take]/pitch,
                                   len(x), height_mm/pitch, psf_fwhm_px)
         signal += np.bincount(mapped, weights=psf, minlength=len(axis))
+        if current_response:
+            weighted = eels_sensor._spread(
+                a["detector_x_mm"][take]/pitch + len(x)/2, a["detector_y_mm"][take]/pitch,
+                len(x), height_mm/pitch, psf_fwhm_px, weights=weights[take]*1.e6)
+            psf_current += np.bincount(mapped, weights=weighted, minlength=len(axis))
 
     union = np.logical_or.reduce([a["pixel"] >= 0 for a in frames])
     if (not np.array_equal(winner >= 0, union) or counts.sum() != union.sum()
@@ -117,6 +123,10 @@ def stitch(frames, origin, *, pitch_um, height_mm, psf_fwhm_px):
         raise ValueError("Inconsistent unique detector hits or absolute current")
     out = dict(relative_ev=axis-origin, counts=counts, psf_e=signal, readout_e=signal+np.concatenate(noise),
                current_pA=current*1.e6)
+    if current_response:
+        if psf_current.sum() > out["current_pA"].sum()*(1.+1.e-12):
+            raise ValueError("Finite strip cannot create current")
+        out["psf_pA"] = psf_current
     audit = dict(segments=windows, distinct_hits=int(union.sum()), distinct_pA=float(weights[union].sum()*1.e6),
                  retained_hits=int(counts.sum()), retained_pA=float(current.sum()*1.e6),
                  omitted_hits=0, duplicate_hits=0)
@@ -141,6 +151,8 @@ def assemble(windows, pilot):
     def seeds(r):
         return {row["seed"] for row in r["column"]["source_sampling"]["runs"]}
 
+    if first["column"].get("mg_relay") != reference["column"].get("mg_relay"):
+        raise ValueError("Independent reference and production must use the same Normal relay")
     if seeds(first) & seeds(reference):
         raise ValueError("The peak calibration must use independent emissions")
     noises = {reference["sensor"]["seed"]}
@@ -158,7 +170,8 @@ def assemble(windows, pilot):
             raise ValueError("Inconsistent column, field, sensor or zero calibration")
         noises.add(r["sensor"]["seed"])
     arrays, audit = stitch([a for _, a in received], origin, pitch_um=first["pitch_um"],
-                           height_mm=first["active_height_mm"], psf_fwhm_px=first["sensor"]["psf_fwhm_px"])
+                           height_mm=first["active_height_mm"], psf_fwhm_px=first["sensor"]["psf_fwhm_px"],
+                           current_response="mg_relay" in first["column"])
     for segment, (r, _) in zip(audit["segments"], received):
         segment.update(sha256=r["sha256"], centre_ev=r["strip_centre_loss_ev"], noise_seed=r["sensor"]["seed"])
     audit.update(schema=SCHEMA, zero_calibration=calibration)

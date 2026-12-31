@@ -81,6 +81,35 @@ def partition(reference, arrays, mono):
     return output
 
 
+def weighted_checks(r, a, pooled):
+    """Independent source blocks and leave-one-block-out weighted widths.
+
+    All blocks keep their original currents. No smoothing or secondary
+    Poisson draw is applied. The count readout is audited independently.
+    """
+    from temsim.fem.eels_sensor import _spread
+    from tools.nanoprobe_total_field.eels_line_response import line
+    axis, valid = a["loss_axis_ev"], a["calibrated"]
+    blocks, start = [], 0
+    pitch, n = r["pitch_um"]*.001, r["pixels"]
+    for row in r["column"]["source_sampling"]["runs"]:
+        stop = start+row["emitted"]
+        take = (a["source_ids"] >= start) & (a["source_ids"] < stop) & (a["pixel"] >= 0)
+        blocks.append(_spread(
+            a["detector_x_mm"][take]/pitch + n/2, a["detector_y_mm"][take]/pitch, n,
+            r["active_height_mm"]/pitch, r["sensor"]["psf_fwhm_px"], weights=a["current_uA"][take]*1.e6))
+        start = stop
+    np.testing.assert_allclose(np.sum(blocks, axis=0), pooled, atol=1.e-9, rtol=1.e-11)
+    result = dict(raw=line(axis, a["weighted_counts"]*1.e6, valid))
+    if len(blocks) > 1:
+        other = [line(axis, pooled-x, valid) for x in blocks]
+        result["leave_one_out"] = other
+        if all(row["fwhm_ev"] is not None for row in other):
+            widths = np.array([row["fwhm_ev"] for row in other])
+            result["range_ev"] = [widths.min(), widths.max()]
+    return result
+
+
 def audit(runs, dest):
     dest.mkdir(parents=True, exist_ok=True)
     windows = [runs/"spread", runs/"spread-tail1", runs/"spread-tail2"]
@@ -140,6 +169,8 @@ def audit(runs, dest):
                 item["half"] = native_residuals(r, a)
             if name in ("spread", "mono"):
                 item["batches"] = batches(r, a)
+                if "mg_relay" in c:
+                    item["weighted_checks"] = weighted_checks(r, a, profile)
             if name == "mono":
                 if not eels_vacuum.is_mono(r["column"]) or r["strip_centre_loss_ev"] != 0.:
                     raise ValueError("Expected on-axis mono reference")
@@ -155,6 +186,9 @@ def audit(runs, dest):
         f = csv.writer(file, lineterminator="\n")
         f.writerow(joined)
         f.writerows(zip(*joined.values()))
+    if "psf_pA" in joined:
+        from tools.nanoprobe_total_field.eels_line_response import line
+        report["composite_weighted"] = line(x, joined["psf_pA"], np.ones(len(x), bool))
     report["tail"] = {str(cut): dict(hits=int(joined["counts"][x >= cut].sum()),
                                      pA=float(joined["current_pA"][x >= cut].sum()))
                       for cut in (.3, .5, 1., 1.5, 2., 2.5, 3.)}

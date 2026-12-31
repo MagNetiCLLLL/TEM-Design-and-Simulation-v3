@@ -14,6 +14,7 @@ from .relay import NORMAL_GEOMETRY, SCHEMA, reference, trial_currents
 MODE = "nano_probe"
 DESIGN = "normal_halo"
 DUAL_GAP = "split_return"
+MG_RELAY = "normal-b-mg-relay-v1"
 DUAL_PITCH_MM = .5
 DUAL_GAP_HAADF_PIXELS = 768
 COUNT = 100_000
@@ -124,7 +125,7 @@ def configured_currents(profile):
     return trial_currents(profile, trial) | {k: data["current_A"][k] for k in _FIXED}
 
 
-def dual_gap_drives(profile, path=None):
+def dual_gap_drives(profile, path=None, *, complete=False):
     """Resolve all 18 illumination windings for the B insert on the installed FEM basis."""
     from .illumination import set_lenses
     from .split_condenser import dual_gap_configuration
@@ -134,6 +135,8 @@ def dual_gap_drives(profile, path=None):
     allowed = currents.keys() - set(_FIXED)
     if not overrides.keys() <= allowed:
         raise ValueError(f"Invalid dual-gap relay windings: {sorted(overrides.keys() - allowed)}")
+    if complete and overrides.keys() != allowed:
+        raise ValueError("Provide the complete matched Normal B relay and corrector windings")
     # Even when the new value equals a default, a series circuit must be specified as a unit.
     objective = {key for key in allowed if key.startswith("objective_lens/")}
     if overrides.keys() & objective and not objective <= overrides.keys():
@@ -146,6 +149,17 @@ def dual_gap_settings(profile, path=None):
     """Include the fixed scan and projector windings for full instrument readout."""
     return dict(schema="fem-dual-gap-settings-v1", current_A=profile["current_A"] | dual_gap_drives(profile, path),
                 **{key: profile[key] for key in APERTURE_ELECTRODES})
+
+
+def mg_relay(profile):
+    """Resolve the matched Normal B windings only for the regulated emitter."""
+    from .illumination import read_lenses
+
+    root = project_root() / "configs/physics"
+    drives = dual_gap_drives(profile, root / "mg_normal.json", complete=True)
+    if read_lenses(drives)["OL"] != load_profile(root / "normal_projector_cartridge.json")["objective_A"]:
+        raise ValueError("The regulated Normal B relay requires the installed EELS objective current")
+    return dict(schema=MG_RELAY, current_A=drives)
 
 
 def _check_insert(spec):
@@ -168,13 +182,23 @@ def check_dual_gap(plan):
 
 
 def matches_relay(report, profile):
-    """Recognize either fixed Normal drive set independently of the output path and seed."""
+    """Recognize a fixed Normal drive set independently of the output path and seed."""
     plan = report.get("illumination", {})
     if (plan.get("mode") != MODE or plan.get("geometry") not in ("installed", DUAL_GAP)
             or plan.get("foil_diameter_um") != APERTURE_UM or plan.get("round_only")
             or plan.get("reference") != reference(profile)):
         return False
     try:
+        from temsim.physics.mg_emission import METHOD as regulated
+
+        sampling = report.get("source_sampling", {})
+        if not isinstance(sampling, dict):
+            return False
+        if sampling.get("method") == regulated:
+            check_dual_gap(plan)
+            return plan.get("relay_id") == MG_RELAY and plan.get("current_A") == mg_relay(profile)["current_A"]
+        if "relay_id" in plan:
+            return False
         if plan["geometry"] == DUAL_GAP:
             check_dual_gap(plan)
             return plan.get("current_A") == dual_gap_drives(profile)
@@ -259,7 +283,14 @@ def verify(directory, profile, *, dual_gap=False, emitted=COUNT, seed=SEED, cold
         dual_gap = plan.get("geometry") == DUAL_GAP
     if dual_gap:
         check_dual_gap(plan)
-    currents = dual_gap_drives(profile) if dual_gap else configured_currents(profile)
+    if mg_feg:
+        if not dual_gap or plan.get("relay_id") != MG_RELAY:
+            raise ValueError("Murphy-Good emission requires its matched Normal B relay")
+        currents = mg_relay(profile)["current_A"]
+    else:
+        if "relay_id" in plan:
+            raise ValueError("Unexpected matched relay for another gun law")
+        currents = dual_gap_drives(profile) if dual_gap else configured_currents(profile)
     expected = dict(schema="fem-illumination-v1", mode=MODE, geometry=DUAL_GAP if dual_gap else "installed",
                     reference=reference(profile), count=emitted, seed=seed, foil_diameter_um=APERTURE_UM,
                     current_A=currents, lenses_A=read_lenses(currents), round_only=False,

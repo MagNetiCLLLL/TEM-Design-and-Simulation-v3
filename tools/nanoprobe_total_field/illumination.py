@@ -119,8 +119,11 @@ def run(args, *, flat_output=False, cold_feg=False, mg_feg=False):
     if args.split_return or args.tem_b or args.tecnai:
         from temsim.fem.illumination_mesh import verify_inputs
         mesh_lock = verify_inputs(profile, gun_step=GUN_STEP_SCALE)
+    if mg_feg and (not args.split_return or cold_feg):
+        raise ValueError("Use the regulated gun only with its Normal B relay")
     if args.split_return:
-        dual_drives = normal_default.dual_gap_drives(profile)
+        dual_drives = (normal_default.mg_relay(profile)["current_A"] if mg_feg
+                       else normal_default.dual_gap_drives(profile))
     elif args.relay:
         selected = normal_default.load_relay(profile, args.relay)
         trial_currents(profile, selected)
@@ -227,6 +230,8 @@ def run(args, *, flat_output=False, cold_feg=False, mg_feg=False):
                     pencil=model.predict(excitation) if model else None)
         if mesh_lock is not None:
             plan["mesh_lock"] = mesh_lock
+        if mg_feg and settings == dual_drives:
+            plan["relay_id"] = normal_default.MG_RELAY
         if coupled is not None:
             plan["coupled"] = coupled
         if args.tem_b:

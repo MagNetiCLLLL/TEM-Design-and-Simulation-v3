@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from temsim.fem import eels_joint, eels_stable, eels_survey, eels_volume, normal_default
-from temsim.fem.profiles import default_fem_profile
+from temsim.fem.profiles import default_fem_profile, load_profile
 from temsim.fem.resources import limit_worker
 from tools.nanoprobe_total_field.eels_column import EMITTED_COUNTS, run_column
 from tools.nanoprobe_total_field.illumination import run_dual_gap
@@ -50,7 +50,10 @@ def survey(output, *, beam=None, field=None, emitted=VALIDATION, source_seed=SOU
         calibration = calibrate(pilot, field, seed=(source_seed+20000) % 2**31)
     else:
         pilot = Path(pilot)
-        calibration = eels_survey.zero(*eels_joint.load_result(pilot))
+        pilot_report, pilot_arrays = eels_joint.load_result(pilot)
+        if pilot_report["column"].get("mg_relay") != normal_default.mg_relay(load_profile(default_fem_profile())):
+            raise ValueError("Pilot exposure belongs to a different illumination relay")
+        calibration = eels_survey.zero(pilot_report, pilot_arrays)
     center = calibration["zero_ev"]
     print("Independent zero calibration", calibration, flush=True)
     if beam is None:

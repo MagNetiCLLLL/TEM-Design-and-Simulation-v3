@@ -1,0 +1,25 @@
+{
+  "schema": "c12-dual-gap-v1",
+  "current_A": {
+    "C1": -7.274313999360218,
+    "C2": -1.013
+  },
+  "relay_current_A": {
+    "probe_hp1_hexapole": 6.960124815476264,
+    "probe_hp2_hexapole": 12.449803239741112,
+    "probe_hpol_hexapole_x": -12.131030449098729,
+    "probe_hpol_hexapole_y": 23.708913799914388,
+    "probe_tl21_lens": 144.55963763327085,
+    "probe_tl22_lens": -148.98987959978356,
+    "condenser_lens_3/physical-pack-2": -3.92868745936547,
+    "mini_condenser/physical-pack-3": 137.1773744666044,
+    "objective_lens/physical-pack-4": -11.961822103187144,
+    "objective_lens/physical-pack-5": -11.961822103187144,
+    "adapter_lens": -9.093337828396386,
+    "probe_tl12_lens": -95.33917422375956,
+    "probe_hpc_hexapole_x": -37.174970423969995,
+    "probe_hpc_hexapole_y": 19.738841461828226,
+    "qpolx": 0.017701356871484636,
+    "qpoly": -0.006967842568317403
+  }
+}

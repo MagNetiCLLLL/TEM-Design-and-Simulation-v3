@@ -328,7 +328,7 @@ class EELSColumnDialog(QDialog):
         self.mg_feg = QCheckBox("Cold FEG · Murphy–Good")
         self.mg_feg.setToolTip(
             "Regulate the extractor to 15 µA on the installed cold field emitter.\n"
-            "Gun optics change. The Normal B magnetic relay remains fixed.\n"
+            "New traces use the matched Normal B illumination relay.\n"
             "Clear both source choices to use the original angular quadrature."
         )
         self.cold_feg.toggled.connect(lambda checked: self._source_changed(checked, self.mg_feg))
@@ -632,7 +632,7 @@ class EELSColumnDialog(QDialog):
             if self.cold_feg.isChecked():
                 sample += "\nCold FEG · Young total-energy distribution at the gun."
             elif self.mg_feg.isChecked():
-                sample += "\nCold FEG · Murphy–Good emission at the gun."
+                sample += "\nCold FEG · Murphy–Good emission and matched Normal B illumination."
                 if self.survey.isChecked():
                     sample += "\nSeparate shifted exposures extend the high-loss tail. Counts refer to the central exposure."
                 elif not self._mono() and not self._can_survey():
@@ -685,6 +685,8 @@ class EELSColumnDialog(QDialog):
             source_seed = column.get("illumination_seed")
             scattering_seed = column.get("specimen", {}).get("seed")
             if fresh:
+                if source is self.mg_feg and not column.get("mg_relay"):
+                    raise ValueError("A new Murphy–Good run requires the matched Normal B relay.")
                 if not is_fixed(field):
                     raise ValueError("The returned field does not match the fixed 3D mesh and subdivisions.")
                 if not fixed_column(column):
@@ -808,6 +810,8 @@ class EELSColumnDialog(QDialog):
         reused = ["Vacuum · mono at object plane" if mono else "Vacuum" if vacuum else "Si [110]"]
         if source is not None:
             reused.append(source.text())
+        if source is self.mg_feg:
+            reused.append("MG matched" if column.get("mg_relay") else "Original relay")
         if survey:
             reused.append("Central exposure shown · Multi-exposure spectrum")
         if fixed_column(column):

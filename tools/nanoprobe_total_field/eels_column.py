@@ -64,10 +64,9 @@ def _sampling(emitted, source_seed=normal_default.SEED, *, cold_feg=False, mg_fe
     )
 
 
-def _input_digest(profile, *, vacuum=False, mono=False, cold_sampling=None):
+def _input_digest(profile, *, vacuum=False, mono=False, cold_sampling=None, mg_relay=None):
     """Resolve actual beam, sample and outlet inputs without re-solving a field."""
     files = (
-        "physics/dual_gap.json",
         "physics/fem_normal.json",
         "physics/eels_relay.json",
         "physics/normal_projector_cartridge.json",
@@ -78,12 +77,18 @@ def _input_digest(profile, *, vacuum=False, mono=False, cold_sampling=None):
         "subassemblies/energy_filter.toml",
         "subassemblies/projector_stack.toml",
     )
+    if mg_relay is None:
+        files += ("physics/dual_gap.json",)
     material = {name: (project_root() / "configs" / name).read_text(encoding="utf8") for name in files}
     material.update(
         source=profile["source_phase_current_sha256"],
         field=profile["solution_sha256"],
         electric=profile["electrode_request_sha256"],
     )
+    if mg_relay is not None:
+        # Bind the resolved winding map, independent of JSON key order
+        # and of future changes to the ordinary Normal B preset.
+        material["mg_relay"] = mg_relay
     if cold_sampling is not None:
         if not vacuum:
             raise ValueError("Cold FEG calibration requires vacuum")
@@ -116,9 +121,15 @@ def verify_source(record, arrays, *, profile=None):
         raise ValueError("EELS source sample differs from the requested emission count or seed")
     if profile is None:
         profile = load_profile(default_fem_profile())
+    # Prior MG exposures used the original B relay. Their original input
+    # digest and the copy embedded with the hits must still agree.
+    if "mg_relay" in record and (
+        not options.get("mg_feg") or record["mg_relay"] != normal_default.mg_relay(profile)
+    ):
+        raise ValueError("EELS matched relay differs from the regulated gun or installed currents")
     digest = _input_digest(
         profile, vacuum=eels_vacuum.is_vacuum(record), mono=eels_vacuum.is_mono(record),
-        cold_sampling=expected if options else None,
+        cold_sampling=expected if options else None, mg_relay=record.get("mg_relay"),
     )
     if (
         record.get("source_sha256") != profile["source_phase_current_sha256"]
@@ -232,12 +243,16 @@ def continue_trace(
         name = "turned" if i == -3 else names[i]
         losses[name] = losses.get(name, 0) + int(np.sum(stops == i))
     entrance = traced[code == -1]
+    mg_relay = None
+    if mg_feg:
+        mg_relay = dict(schema=report["illumination"]["relay_id"], current_A=report["illumination"]["current_A"])
     record = dict(
         schema="normal-b-eels-column-v2",
         illumination_mesh=illumination_lock,
         reference_ev=projector["probe_reference_ev"],
         column_inputs_sha256=_input_digest(
-            profile, vacuum=vacuum, mono=mono, cold_sampling=report["source_sampling"] if options else None
+            profile, vacuum=vacuum, mono=mono, cold_sampling=report["source_sampling"] if options else None,
+            mg_relay=mg_relay,
         ),
         passed_projector=len(live),
         passed_projector_pA=float(amps[live].sum() * 1.0e6),
@@ -259,6 +274,8 @@ def continue_trace(
         "currents retain absolute emission weights. "
         + ("Vacuum, no specimen." if vacuum else "Projected Si scattering."),
     )
+    if mg_feg:
+        record["mg_relay"] = mg_relay
     for key in ("emitted", "gun_exit", "C2_transmitted", "sample"):
         record[key] = report[key]
         record[key + "_pA"] = report[key + "_nA"] * 1.0e3
@@ -352,6 +369,8 @@ def load_column(folder):
     ):
         raise ValueError("EELS upstream settings, source or archive changed")
     _check_mesh(record, profile)
+    if _record_options(record).get("mg_feg") and "mg_relay" not in record:
+        raise ValueError("Retrace this pre-match Murphy-Good column before acquiring a new exposure")
     with np.load(path, allow_pickle=False) as data:
         arrays = dict(data)
     verify_source(record, arrays, profile=profile)

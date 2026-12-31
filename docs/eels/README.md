@@ -1,5 +1,7 @@
 # Post-column EELS energy selection
 
+The [matched Normal B relay and regulated Cold FEG](matched/README.md) use 1,310,720 launches in vacuum. The study includes paired object-plane checks, full GUI paths, absolute detector currents, a monoenergetic control and current-weighted widths. Select **Weighted current** in the spectrum tab.
+
 The [monoenergetic vacuum calibration](mono/README.md) compares a monoenergetic line at the empty object plane with the original gun energy spread. Both use the same 1,048,576 launches. A third control measures the response from the selector input. To run the object-plane calibration, select **Vacuum · mono at object plane** and **13280 µm/eV · retuned zero loss**.
 
 For an [open-beam test](vacuum/README.md), open **Hard-Edge Lens FEM → EELS · Column…**, choose **Vacuum · no specimen**, choose **13280 µm/eV · retuned zero loss** and use **Run from gun**. The old **Si [110] EELS…** button now opens as **EELS · Column…** with Si [110] selected by default.

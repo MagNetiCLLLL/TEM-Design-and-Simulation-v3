@@ -1,0 +1,73 @@
+{
+  "seed": 62671,
+  "mesh_lock": {
+    "mesh_id": "normal-b-illumination-v1",
+    "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+  },
+  "before_A": {
+    "probe_hp1_hexapole": 6.5761361961261535,
+    "probe_hp2_hexapole": 12.402837273793885,
+    "probe_hpol_hexapole_x": -10.834216805076686,
+    "probe_hpol_hexapole_y": 32.87716196538215,
+    "probe_tl21_lens": 144.62940098220818,
+    "probe_tl22_lens": -149.0326446363306,
+    "condenser_lens_3/physical-pack-2": -3.913463882653614,
+    "mini_condenser/physical-pack-3": 137.25974967920087,
+    "objective_lens/physical-pack-4": -11.961822103187144,
+    "objective_lens/physical-pack-5": -11.961822103187144,
+    "adapter_lens": -8.126222806550839,
+    "probe_tl12_lens": -95.13692400600036,
+    "probe_hpc_hexapole_x": -37.69805651555692,
+    "probe_hpc_hexapole_y": 15.45214340859378,
+    "qpolx": 0.01902675846555633,
+    "qpoly": -0.007427142920872723,
+    "condenser_lens_1/physical-pack-0": -7.274313999360218,
+    "condenser_lens_2/physical-pack-1": -1.013
+  },
+  "before": {
+    "emitted": 1310720,
+    "emitted_nA": 14999.999999999933,
+    "gun_exit": 1149136,
+    "gun_exit_nA": 206.77444653149124,
+    "C2_transmitted": 1056142,
+    "C2_transmitted_nA": 1.8048524692614738,
+    "sample": 1056142,
+    "sample_nA": 1.8048524692614738,
+    "transmission_fraction": 0.00012032349795076547,
+    "C2_transmission_fraction": 0.00012032349795076547,
+    "geometric_probe": {
+      "sample": 1056142,
+      "sample_pA": 1804.852469261474,
+      "effective_rays": 171429.65129884385,
+      "effective_source_pairs": 85714.82564942198,
+      "rms_radius_nm": 26.208268702790622,
+      "d50_nm": 52.50407118481947,
+      "d95_nm": 71.92524361013004,
+      "alpha95_mrad": 29.625391386892137,
+      "linear_focus": {
+        "rms_offset_nm": 1220.4746355057991,
+        "rms_radius_nm": 0.7966276736685031,
+        "d95_offset_nm": 1215.978553189528,
+        "d95_nm": 2.704861790404731
+      }
+    }
+  },
+  "after": {
+    "sample": 1056142,
+    "sample_pA": 1804.852469261474,
+    "effective_rays": 171429.65129884385,
+    "effective_source_pairs": 85714.82564942198,
+    "rms_radius_nm": 0.24556649400184372,
+    "d50_nm": 0.2505062674225137,
+    "d95_nm": 0.9780680239693215,
+    "alpha95_mrad": 30.335510469287115,
+    "linear_focus": {
+      "rms_offset_nm": -0.3899983068554087,
+      "rms_radius_nm": 0.2454168583728833,
+      "d95_offset_nm": -1.1240877050936717,
+      "d95_nm": 0.9680298931121393
+    }
+  },
+  "common_ids_sha256": "e378b17c9f848588d7a3d747df348373472f80568fcf3ff2fb9db4a039462428",
+  "common_currents_sha256": "5e96235011dc7b2cb2951a390118c547b775fe22d4a6b29c8f9538f9403731b2"
+}

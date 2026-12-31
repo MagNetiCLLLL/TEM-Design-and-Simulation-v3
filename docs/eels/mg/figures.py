@@ -28,6 +28,7 @@ def check_setup(ui, mode, report):
         or ui.dispersion.currentData() != report["target_um_ev"]
         or report["target_um_ev"] != (eels_stable.HIGH_GAIN if high else 1600)
         or report["slit_ev"] is not None
+        or bool(column.get("mg_relay")) != ("MG matched" in ui.status.text())
         or ui.flow.values[-1].text() != f"{report['detected']:,}"
     ):
         raise ValueError(f"{mode} settings or displayed population do not match the requested acquisition")
@@ -50,8 +51,18 @@ def check_spectrum(spec, folder, report, *, weighted=False):
         axis = data["loss_axis_ev"] - zero
         counts = np.bincount(pixel[hit], minlength=len(axis))
         if weighted:
+            from tools.nanoprobe_total_field.eels_cold import current_profile
+
             current = np.bincount(pixel[hit], weights=data["current_uA"][hit], minlength=len(axis))
-            expected = (current * 1e6,)
+            metrics, response = current_profile(report, data)
+            expected = (current * 1e6, response)
+            for k, measured in (("fwhm_ev", spec.weighted_width_ev), ("outer_ev", spec.weighted_span_ev)):
+                if metrics[k] is None and measured is None:
+                    continue
+                if measured is None or metrics[k] is None or not np.isclose(measured, metrics[k], atol=1e-12, rtol=0):
+                    raise ValueError(f"{mode} weighted {k} disagrees with detector replay")
+            if "Weighted ZLP FWHM" not in spec.readout.text() or "pA" not in spec.plot.getAxis("left").labelText:
+                raise ValueError(f"{mode} needs a weighted spectrum and a current width label")
         else:
             expected = (counts, data["psf_e"], data["readout_e"])
     if (
@@ -64,12 +75,16 @@ def check_spectrum(spec, folder, report, *, weighted=False):
     ):
         raise ValueError(f"{mode} detector channels, hits or display units disagree")
     lo, hi = spec.plot.viewRange()[0]
-    peak = report["sensor"]["peak_ev"]
+    peak = metrics["peak_ev"] if weighted else report["sensor"]["peak_ev"]
     if peak is None or not lo <= peak - zero <= hi or (mode != "mono" and (lo > axis[0] or hi < axis[-1])):
         raise ValueError(f"{mode} spectrum is cropped or missing its calibrated peak")
     if mode == "spread":
         x, raw, psf, readout, current = spec.survey
         tail = (current,) if weighted else (raw, psf, readout)
+        if weighted:
+            with np.load(folder / "survey.npz", allow_pickle=False) as data:
+                if "psf_pA" in data:
+                    tail += (data["psf_pA"],)
         left, right = spec.detail.viewRange()[0]
         if (
             not spec.detail.isVisible() or left > axis[-1] or right < x[-1]
@@ -98,6 +113,12 @@ def screenshots(runs, dest):
             app.processEvents()
 
     def grab(ui, name):
+        labels = [ui.status, ui.metrics]
+        if ui.tabs.currentWidget() is ui.spectrum:
+            labels.extend((ui.spectrum.readout, ui.spectrum.note))
+        for label in labels:
+            if not label.isVisible() or label.heightForWidth(label.width()) > label.height() + 1:
+                raise ValueError(f"{name} has a clipped label: {label.text()}")
         path = dest / f"{name}.png"
         if not ui.grab().save(str(path)):
             raise OSError(path)
@@ -133,11 +154,12 @@ def screenshots(runs, dest):
             check_spectrum(ui.spectrum, folder, report)
             print(ui.spectrum.readout.text(), flush=True)
             grab(ui, f"{mode}-spectrum")
-            if mode == "spread":
+            if mode in ("spread", "mono"):
                 ui.spectrum.current.setChecked(True)
                 refresh()
                 check_spectrum(ui.spectrum, folder, report, weighted=True)
-                grab(ui, "spread-current")
+                print(ui.spectrum.readout.text(), flush=True)
+                grab(ui, f"{mode}-current")
         finally:
             ui.close()
             ui.deleteLater()

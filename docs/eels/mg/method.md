@@ -1,5 +1,7 @@
 # Regulated cold field emitter and vacuum EELS measurement
 
+This archive used the original Normal B currents at commit `fac7591`. The record replay command below still applies. To regenerate those historical trajectories use that revision. New Murphy–Good launches use the [matched relay](../matched/README.md).
+
 ## Physical inputs
 
 The source follows [Murphy and Good](https://journals.aps.org/pr/abstract/10.1103/PhysRev.102.1464) with a planar Schottky–Nordheim barrier evaluated locally on the installed spherical cap. The calculation uses the local current density formulation discussed by [Forbes](https://pmc.ncbi.nlm.nih.gov/articles/PMC6936271/). The total-energy law follows [Young](https://journals.aps.org/pr/abstract/10.1103/PhysRev.113.110). [W(310) gun measurements](https://pubs.aip.org/aip/rsi/article-abstract/84/1/013305/354602/W-310-cold-field-emission-characteristics) provide context for microampere-scale operation. The 15 µA target comes from the installed simulation. A uniform 4.32 eV work function at 300 K over the 100 nm radius, 80° cap is a model assumption. Neither a particular clean crystal nor its surface state has been measured here.

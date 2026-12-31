@@ -110,6 +110,21 @@ class SurveyTests(TestCase):
         with self.assertRaises(ValueError):
             self.stitch(frames[::-1], 0.)
 
+    def test_current_psf_includes_each_measured_hit_once_without_read_noise(self):
+        frames = self.frames()
+        opts = dict(pitch_um=14., height_mm=1., psf_fwhm_px=2.52, current_response=True)
+        data, audit = survey.stitch(frames, 0., **opts)
+        self.assertAlmostEqual(data["psf_pA"].sum(), audit["distinct_pA"], places=8)
+        self.assertLess(data["psf_pA"].max(), data["current_pA"].max())
+        for frame in frames:
+            frame["noise_e"] += 1.
+            frame["current_uA"] = frame["current_uA"] * 2.
+            frame["weighted_counts"] *= 2.
+        doubled, _ = survey.stitch(frames, 0., **opts)
+        np.testing.assert_allclose(doubled["psf_pA"], 2. * data["psf_pA"])
+        np.testing.assert_array_equal(doubled["counts"], data["counts"])
+        self.assertNotIn("psf_pA", self.stitch(frames, 0.)[0])
+
     def test_seam_assigns_whole_events_even_with_crossed_calibrations(self):
         frames = self.frames()
         # Make the same ID land above the cut on window 0 and below it

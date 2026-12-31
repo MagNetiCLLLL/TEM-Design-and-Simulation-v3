@@ -335,6 +335,7 @@ class ColumnViewTests(unittest.TestCase):
             "--emitted", "1179648", "--vacuum", "--mg-feg", "--survey", "--dispersion", "13280.0", "--stable-focus",
         ])
         self.load.return_value, survey = _survey_packet()
+        self.load.return_value[0]["column"]["mg_relay"] = dict(schema="normal-b-mg-relay-v1")
         with patch.object(eels_column, "_load_survey", return_value=survey):
             ui._finished(0, QProcess.NormalExit)
         self.assertIn("Completed trace", ui.status.text())
@@ -352,6 +353,11 @@ class ColumnViewTests(unittest.TestCase):
             self.assertTrue(ui.open_result(self.root), ui.intro.text())
             load.assert_called_once_with(self.root)
         self.assertIn("Murphy–Good", ui.status.text())
+        self.assertIn("Original relay", ui.status.text())
+        self.assertFalse(ui.open_result(self.root, fresh=True))
+        self.assertIn("requires the matched Normal B relay", ui.intro.text())
+        with patch.object(eels_column, "_load_survey", return_value=survey):
+            self.assertTrue(ui.open_result(self.root))
         self.assertTrue(ui.mg_feg.isChecked() and ui.survey.isChecked())
         self.assertEqual(ui.flow.values[-1].text(), "4")
         spec = ui.spectrum
@@ -394,6 +400,76 @@ class ColumnViewTests(unittest.TestCase):
         packet["weighted_counts"] = packet["counts"].copy()
         self.assertFalse(self.ui.open_result(self.root))
         self.assertIn("Weighted spectrum", self.ui.intro.text())
+
+    def test_weighted_subpixel_response_and_survey_are_distinct_from_count_readout(self):
+        from temsim.fem import eels_sensor
+
+        self.load.return_value, survey = _survey_packet()
+        report, packet = self.load.return_value
+        report["column"]["mg_relay"] = dict(schema="normal-b-mg-relay-v1")
+        report.update(pixels=2048, pitch_um=14., active_height_mm=1.)
+        report["sensor"].update(psf_fwhm_px=2.52, read_noise_e=12.)
+        p = packet["pixel"]
+        # One subpixel impact near the height boundary loses part of its PSF.
+        packet["detector_x_mm"] = (p + [.1, .55, .9, .5, .6] - 1024) * .014
+        packet["detector_y_mm"] = np.array([.498, 0., 0., np.nan, 0.])
+        survey["psf_pA"] = survey["current_pA"] * .98
+        with patch.object(eels_column, "_load_survey", return_value=survey):
+            self.assertTrue(self.ui.open_result(self.root), self.ui.intro.text())
+        self.assertIn("MG matched", self.ui.status.text())
+        spec = self.ui.spectrum
+        original_text = spec.readout.text()
+        hit = p >= 0
+        expected = eels_sensor._spread(
+            packet["detector_x_mm"][hit]/.014+1024, packet["detector_y_mm"][hit]/.014,
+            2048, 1./.014, 2.52, weights=packet["current_uA"][hit]*1e6,
+        )
+        with patch.object(eels_sensor, "_spread", wraps=eels_sensor._spread) as kernel:
+            spec.current.click()
+            self.assertEqual(len(spec.lines[0]), 2)
+            self.assertAlmostEqual(spec.lines[0][0].yData.sum(), 11.)
+            self.assertLess(spec.lines[0][1].yData.sum(), 11.)
+            np.testing.assert_array_equal(spec.lines[0][1].yData, expected)
+            np.testing.assert_array_equal(spec.lines[-1][1].yData, survey["psf_pA"])
+            self.assertIn("Weighted ZLP FWHM", spec.readout.text())
+            self.assertIn("Outer half span", spec.readout.text())
+            self.assertNotIn("readout", spec.readout.text())
+            np.testing.assert_allclose(spec.half_line.yData, expected.max()*.5)
+            i = np.argmax(expected)
+            width = eels_sensor._width(packet["loss_axis_ev"], expected, spec.valid, i)
+            self.assertAlmostEqual(spec.weighted_width_ev, width)
+            self.assertAlmostEqual(spec.weighted_span_ev, np.ptp(spec.half_line.xData))
+            spec.view.setCurrentIndex(2)
+            spec.current.click()
+            self.assertEqual(spec.readout.text(), original_text)
+            np.testing.assert_array_equal(spec.lines[0][2].yData, packet["readout_e"])
+            spec.current.click()
+            kernel.assert_called_once()
+        survey["psf_pA"][:] = -1.
+        with patch.object(eels_column, "_load_survey", return_value=survey):
+            self.assertFalse(self.ui.open_result(self.root))
+            self.assertIn("survey PSF current", self.ui.intro.text())
+
+    def test_weighted_mono_resolves_islands_without_read_noise_and_rejects_bad_positions(self):
+        self.load.return_value = report, packet = _mono_packet()
+        report.update(pixels=2048, pitch_um=14., active_height_mm=1.)
+        report["sensor"].update(psf_fwhm_px=0.)
+        p = packet["pixel"] = np.array([1048, 1050, 1050, -1, 1078])
+        packet["counts"] = np.bincount(p[p >= 0], minlength=2048)
+        packet["detector_x_mm"] = (p+.5-1024)*.014
+        packet["detector_y_mm"] = np.zeros(5)
+        self.assertTrue(self.ui.open_result(self.root), self.ui.intro.text())
+        spec = self.ui.spectrum
+        spec.current.click()
+        self.assertAlmostEqual(spec.weighted_width_ev, .001)
+        self.assertAlmostEqual(spec.weighted_span_ev, .028)
+        self.assertIn("2 half-height intervals", spec.readout.text())
+        self.assertIn("1 meV", spec.readout.text())
+        self.assertEqual(spec.zero.getAxis("bottom").scale, 1000.)
+        self.assertGreaterEqual(spec.zero.viewRange()[0][1], .028)
+        packet["detector_x_mm"][2] += 1.
+        self.assertFalse(self.ui.open_result(self.root))
+        self.assertIn("Invalid EELS coordinates", self.ui.intro.text())
 
     def test_mono_spectrum_labels_and_zoom_preserve_native_channels(self):
         report, arrays = _mono_packet()

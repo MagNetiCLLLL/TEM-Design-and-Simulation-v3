@@ -122,6 +122,8 @@ class _Drive(QGroupBox):
 class FEMLiveTuning(QWidget):
     """Serialize physical trials and collapse edits to the last value per lens."""
 
+    drive_edited = Signal()
+
     def __init__(self, page):
         super().__init__()
         self.page = page
@@ -502,6 +504,8 @@ class FEMLiveTuning(QWidget):
     def _queue(self, key, value):
         if not self.armed or key not in self.rows:
             return
+        if not self.pending:
+            self.drive_edited.emit()
         self.pending[key] = value
         self._latest_paths = None
         self.preview_seconds = None

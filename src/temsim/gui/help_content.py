@@ -309,7 +309,7 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         "Component magnetic and electric field vectors",
         "Inspect individual or combined captured fields, sections and electron force.",
         ("magnetic", "electric", "vectors", "Lorentz", "force", "stigmator",
-         "hexapole", "deflector", "Wien", "section", "validity", "shared circuit"),
+         "hexapole", "deflector", "Wien", "section", "validity", "shared circuit", "single electron"),
         """
         <p>Open <b>Magnetic field → FEM pole-piece field</b> after a Normal trace.
         Select the traced C1/C2 currents or a +1 A test of either winding. The
@@ -318,10 +318,13 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         base instrument is available separately for reference.</p>
         <p>Open <b>Ray Diagram → Single electron</b>. Set the transverse position on the gun tip, the initial
         kinetic energy and the launch direction relative to the local surface normal.
-        Choose <b>Emit one electron</b> to trace it through the three-dimensional
-        magnetic field and the electrode field. Rotate the projection to inspect the trajectory
-        up to interception or arrival at the specimen. <b>Show field map</b> overlays the same
-        trajectory on the X–Z field section. Use <b>Fit trajectory</b> to inspect near-axis paths.</p>
+        Choose <b>Emit one electron</b> to use the current Thin Lens, Ideal Coil or Hard-Edge Lens FEM
+        column. Set the specimen in <b>Sample</b> and insert the intended detector before launching.
+        For FEM, finish illumination and projector calibration first. An electron can stop at a wall,
+        miss a detector or cross the specimen plane outside the material. Only a detector hit counts.</p>
+        <p>Changing the instrument or launch clears the path. Rotating the view preserves the zoom.
+        <b>Fit trajectory</b> restores the full column. In FEM, <b>Show field map</b> also overlays
+        the trajectory on the matching X–Z field section.</p>
         <p>For individual sources in an editable instrument, open
         <b>Magnetic field → Field diagnostics</b> and choose <b>Component field vectors</b>.</p>
         <ol>

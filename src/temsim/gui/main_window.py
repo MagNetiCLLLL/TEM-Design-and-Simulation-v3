@@ -644,6 +644,12 @@ class MainWindow(QMainWindow):
             self.fem_page.live_tuning_toggle.show()
             self._fem_column_tabs = FEMColumnTabs(self.workspace, self.fem_page.column_observation)
             self.fem_page.status_changed.connect(self._fem_status_changed)
+            emission = self.workspace.single_electron_rays.emission
+            observation = self.fem_page.column_observation
+            for changed in (observation.holder_changed, observation.receiver_changed,
+                            self.fem_page.projector.changed, self.fem_page.job_state_changed,
+                            self.fem_page.illumination_changed, self.fem_live_tuning.drive_edited):
+                changed.connect(emission.invalidate_fem)
             self.fem_page.profile_changed.connect(self.workspace.set_fem_profile)
             self.fem_page.illumination_changed.connect(lambda: self._sync_illumination(reset_mode=True))
         self._cancel_calculations()
@@ -837,6 +843,7 @@ class MainWindow(QMainWindow):
         self.simulation_menu.configure_requested.connect(self._configure_lens_models)
         self.simulation_menu.aboutToShow.connect(self._refresh_simulation_mode)
         self.simulation_menu.set_state(self.state, material_fields=self._material_fields_active)
+        self._bind_single_electron()
         self._sync_illumination()
         self.cache_settings_action = self.simulation_menu.cache_settings_action
         self.cache_settings_action.triggered.connect(self._show_cache_settings)
@@ -942,10 +949,51 @@ class MainWindow(QMainWindow):
         self._cache_settings_dialog.raise_()
         self._cache_settings_dialog.activateWindow()
 
+    def _bind_single_electron(self):
+        method = "hard_edge_lens_fem" if self._material_fields_active else editor_optics_mode(self.state)
+        ray = self.workspace.single_electron_rays
+        ray.emission.bind_column(method, self._single_electron_context)
+        ray.field_map.setVisible(self._material_fields_active)
+        ray.lens_scan.setVisible(self._material_fields_active)
+        return method
+
+    def _single_electron_context(self):
+        if not self._material_fields_active:
+            method = editor_optics_mode(self.state)
+            if not method:
+                raise ValueError("Select Thin Lens, Ideal Coil or Hard-Edge Lens FEM")
+            illumination, mode = self._state_operating_mode_keys(self.state)
+            return dict(method=method, illumination=illumination, mode=mode, revision=self._physical_revision,
+                        state=capture_instrument_snapshot(self.state).to_dict())
+
+        page, live = self.fem_page, self.fem_live_tuning
+        projector = page.projector
+        if (live.pending or live.running or live._busy() or page._preview is not None
+                or not page.projection or not projector.output or not page.result
+                or page.total_field_manifest in page._outdated_profiles):
+            raise ValueError("Wait for a complete FEM illumination and projector calibration before emitting.")
+        data = page.projection[0]
+        plane = data["geometry"]["detector"]
+        mode = data["calibration"]["mode"]
+        if (mode, plane) != projector.mode.currentData():
+            raise ValueError("Recalibrate the selected projection before emitting.")
+        trial = page.trial_directory
+        observation = page.column_observation
+        # Only a Nanoprobe planar calibration has an independent Readout selector.
+        nano = page.illumination_mode in ("nano_probe", "nano_probe_large_angle")
+        receiver = observation.receiver if nano and plane in ("camera", "flu_screen") else plane
+        basis = projector._basis_session
+        return dict(method="hard_edge_lens_fem", illumination=page.illumination_mode, mode=mode,
+                    profile=str(page.total_field_manifest), trial=str(trial) if trial else None,
+                    projection=str(projector.output), projection_sha256=data["path_sha256"],
+                    field_sha256=page.result["field_sha256"], receiver=receiver, specimen=observation.specimen,
+                    basis=basis.path() if basis and basis.isValid() else None)
+
     def _refresh_ray_toolbar_context(self, *_args):
         single = self.workspace.viewing_single_electron()
         scanning = self.workspace.viewing_lens_current_scan()
         self.simulation_menu.set_state(self.state, material_fields=self._material_fields_active)
+        method = self._bind_single_electron()
         self._sync_illumination()
         self._toolbar_preview.setText("Run lens scan" if scanning else "Emit one electron" if single else "Update rays")
         emission_controls_visible = single and self.workspace.tabs.currentWidget() is self.workspace.ray_page
@@ -958,8 +1006,8 @@ class MainWindow(QMainWindow):
             self.simulation_mode_label.setText("Lens current scan · FEM")
             self.simulation_mode_label.setToolTip("Rescale independently solved winding fields at the selected currents.")
         elif single:
-            self.simulation_mode_label.setText("Single electron · FEM")
-            self.simulation_mode_label.setToolTip("Trace in the selected FEM working point's magnetic and electrode fields.")
+            self.simulation_mode_label.setText(f"Single electron · {OPTICS_LABELS.get(method, 'Select column')}")
+            self.simulation_mode_label.setToolTip("Trace through the active column, specimen and receiver.")
         elif self._material_fields_active:
             self.simulation_mode_label.setText(OPTICS_LABELS["hard_edge_lens_fem"])
             self.simulation_mode_label.setToolTip("Ray Diagram uses the selected Hard-Edge Lens FEM working point: "
@@ -2560,6 +2608,7 @@ class MainWindow(QMainWindow):
                     previous_checkpoint=self._active_working_checkpoint)
                 self._install_working_point(updated, candidate.checkpoint, fork=False)
                 self._physical_revision += 1
+                self.workspace.single_electron_rays.emission.invalidate()
                 self.workspace.result_readout.set_revision(self._physical_revision)
                 self.workspace.hardware_tuning.set_revision(self._physical_revision)
             except Exception as exc:
@@ -2934,6 +2983,8 @@ class MainWindow(QMainWindow):
 
     def _invalidate_direct_alignment(self) -> None:
         self._physical_revision += 1
+        if not self._material_fields_active:
+            self.workspace.single_electron_rays.emission.invalidate()
         panel = self.probe_correction
         if panel.mode.currentData() in ("drives", "editable-pupil") and (
                 panel.worker is not None or panel.candidate is not None or panel.previous):

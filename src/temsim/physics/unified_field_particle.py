@@ -304,6 +304,9 @@ def execute_unified_plan(state, plan, x, tx, y, ty, energy_offset_ev=None, *, st
                          "use exact-checkpoint history or bounded source batches")
     field_sampler = _sampler(runtime.snapshot, state)
     raw_sample = field_sampler.sample_fields
+    if len(current) == 1 and getattr(state, "round_lens_field_model", None) == "copper_coil":
+        from temsim.physics.single_coil_fields import single_coil_fields
+        raw_sample = single_coil_fields(field_sampler) or raw_sample
     contacts = compile_contact_geometry(runtime.geometry)
     swept_bounds = np.array(((0., 0., z[0]*.001), (0., 0., z[0]*.001))) if retained is None else retained["swept_bounds_m"]
     def include_points(points):

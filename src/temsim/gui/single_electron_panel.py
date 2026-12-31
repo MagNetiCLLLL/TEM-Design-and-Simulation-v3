@@ -1,4 +1,6 @@
-"""Gun emission controls for tracing one electron in the displayed FEM fields."""
+"""Gun emission controls for the active electron column."""
+
+import hashlib
 
 import json
 import math
@@ -14,6 +16,7 @@ from PySide6.QtWidgets import (
     QPushButton, QVBoxLayout, QWidget,
 )
 
+from temsim.single_ray_job import request_bytes
 from temsim.gui.compact_status_label import CompactStatusLabel
 from temsim.gui.input_policy import WheelSafeDoubleSpinBox
 from temsim.fem.profiles import default_fem_profile, load_profile, validate_active_fem_profile
@@ -31,15 +34,22 @@ class SingleElectronTrace:
     def outcome_text(self):
         if self.metadata["outcome"] == "reached_specimen":
             return "Reached the specimen upper surface"
-        return f"Intercepted by {self.metadata['component'].replace('_', ' ')}"
+        action = {"detected": "Detected by", "missed": "Missed", "absorbed": "Absorbed by",
+                  "exited": "Exited at", "intercepted": "Intercepted by"}[self.metadata["outcome"]]
+        return f"{action} {self.metadata['component'].replace('_', ' ')}"
 
     @property
     def summary(self):
         energy = self.metadata["final_energy_ev"]
-        return f"{self.outcome_text} at Z = {self.z_mm[-1]:.7g} mm  ·  Final kinetic energy {energy:.7g} eV"
+        status = f"{self.outcome_text} at Z = {self.z_mm[-1]:.7g} mm  ·  Final kinetic energy {energy:.7g} eV"
+        if self.metadata.get("mode"):
+            specimen = self.metadata.get("sample")
+            sample = f"  ·  {specimen.replace('_', ' ')}" if isinstance(specimen, str) else ""
+            return f"{self.metadata['mode'].capitalize()}{sample}  ·  {status}"
+        return status
 
     @classmethod
-    def read(cls, path, launch, profile, *, proposal=None):
+    def read(cls, path, launch, profile=None, *, proposal=None, context=None, digest=None):
         with np.load(path, allow_pickle=False) as data:
             x, y, z = (data[key] for key in ("x_mm", "y_mm", "z_mm"))
             info = json.loads(str(data["metadata_json"].item()))
@@ -48,6 +58,19 @@ class SingleElectronTrace:
             raise ValueError("Invalid single-electron trajectory coordinates")
         if info["emission"] != launch or info["initial_energy_ev"] != launch["energy_ev"]:
             raise ValueError("The trajectory belongs to different gun emission settings")
+        if not math.isfinite(info["final_energy_ev"]) or info["final_energy_ev"] < 0:
+            raise ValueError("Invalid final kinetic energy")
+        if context is not None:
+            if (not digest or info.get("request_sha256") != digest
+                    or any(info.get(key) != context[key] for key in ("method", "mode", "illumination"))):
+                raise ValueError("The trajectory belongs to different column settings")
+            if (info["outcome"] not in {"intercepted", "detected", "absorbed", "missed", "exited"}
+                    or not info["component"]):
+                raise ValueError("Invalid column endpoint")
+            if context["method"] == "hard_edge_lens_fem" and (
+                    info["field_sha256"] != context["field_sha256"] or info["detector"] != context["receiver"]):
+                raise ValueError("The FEM field or receiver changed")
+            return cls(x, y, z, info, launch)
         plan = load_profile(proposal) if proposal is not None else None
         expected_field = profile["solution_sha256"] if plan is None else plan["field_sha256"]
         if (info["working_point"] != profile["case"]
@@ -57,8 +80,6 @@ class SingleElectronTrace:
             raise ValueError("The trajectory belongs to different FEM fields")
         if info["outcome"] not in {"intercepted", "reached_specimen"} or not info["component"]:
             raise ValueError("Unrecognised single-electron endpoint")
-        if not math.isfinite(info["final_energy_ev"]) or info["final_energy_ev"] < 0:
-            raise ValueError("Invalid final kinetic energy")
         return cls(x, y, z, info, launch)
 
 
@@ -69,6 +90,9 @@ class SingleElectronPanel(QWidget):
         super().__init__(parent)
         self.setObjectName("singleElectronEmissionPanel")
         self.result = None
+        self._method = "hard_edge_lens_fem"
+        self._context = None
+        self._digest = None
         self._profile_path = None
         self._working_profile = None
         self._work = None
@@ -87,8 +111,7 @@ class SingleElectronPanel(QWidget):
         self.inputs = {}
         controls = QGridLayout()
         controls.setContentsMargins(0, 0, 0, 0)
-        position_tip = ("Transverse offset from the gun axis on the emitting tip. The reference cathode's "
-                        "emitting radius is 98.48 nm. Z follows its surface.")
+        position_tip = "Transverse offset from the gun axis. Z follows the active cathode surface."
         self._add_input(controls, 0, 0, "x_nm", "Tip X", " nm", -100, 100, 0, 3, 1, position_tip)
         self._add_input(controls, 0, 1, "y_nm", "Tip Y", " nm", -100, 100, 0, 3, 1, position_tip)
         self._add_input(controls, 2, 0, "energy_ev", "Kinetic energy", " eV", .001, 1000, .3, 3, .1,
@@ -137,13 +160,29 @@ class SingleElectronPanel(QWidget):
         grid.addWidget(control, row, column * 2 + 1)
         self.inputs[key] = control
 
-    def _parameters_changed(self):
+    def bind_column(self, method, context):
+        changed = self._context is None or self._method != method
+        self._method, self._context = method, context
+        self.symmetry_button.setVisible(method == "hard_edge_lens_fem")
+        if changed:
+            self.invalidate()
+            self.status.setText("Emit one electron through the active column to its receiver.")
+            self.emit_button.setToolTip("Trace the current gun, lenses, specimen and detector.")
+
+    def invalidate(self):
+        self.cancel()
         if self.result is not None:
             self.result = None
             self.result_changed.emit(None)
-        if self._work is not None:
-            self.cancel()
-        else:
+            self.status.setText("Column changed. Emit one electron to update the path.")
+
+    def invalidate_fem(self, *_):
+        if self._method == "hard_edge_lens_fem":
+            self.invalidate()
+
+    def _parameters_changed(self):
+        self.invalidate()
+        if self._work is None:
             self.status.setText("Emission parameters changed. Emit one electron to trace this launch.")
 
     def _set_running(self, running):
@@ -156,19 +195,17 @@ class SingleElectronPanel(QWidget):
     def set_fem_profile(self, path):
         if self._profile_path != path:
             self._profile_path = path
-            self.cancel()
-            if self.result is not None:
-                self.result = None
-                self.result_changed.emit(None)
+            if self._method != "hard_edge_lens_fem":
+                return
+            self.invalidate()
             self.status.setText("Emit an electron in the selected FEM working point.")
 
     def set_illumination_trial(self, proposal):
         if self._proposal != proposal:
-            self.cancel()
-            if self.result is not None:
-                self.result = None
-                self.result_changed.emit(None)
             self._proposal = proposal
+            if self._method != "hard_edge_lens_fem":
+                return
+            self.invalidate()
             self.status.setText("Emit one electron with the displayed illumination field and aperture."
                                 if proposal else "Emit one electron in the FEM reference.")
             self.emit_button.setToolTip("Trace one electron with the displayed illumination field and aperture."
@@ -180,19 +217,29 @@ class SingleElectronPanel(QWidget):
     def emit_electron(self, *, symmetry=False):
         if self._closed or self._work is not None:
             return
+        if symmetry and self._method != "hard_edge_lens_fem":
+            return
+        if not symmetry:
+            self.invalidate()
         self._symmetry = symmetry
         for box in self.inputs.values():
             box.interpretText()
         self._launch = {key: box.value() for key, box in self.inputs.items()}
         try:
-            profile_path = self._profile_path or default_fem_profile()
-            self._working_profile = load_profile(profile_path)
-            validate_active_fem_profile(self._working_profile)
+            self._digest = None
+            if not symmetry and self._context:
+                payload = request_bytes(self._context(), self._launch)
+                self._digest = hashlib.sha256(payload).hexdigest()
+            else:
+                profile_path = self._profile_path or default_fem_profile()
+                self._working_profile = load_profile(profile_path)
+                validate_active_fem_profile(self._working_profile)
+                payload = json.dumps(self._launch, allow_nan=False).encode("utf8")
             self._work = TemporaryDirectory(prefix="temsim-electron-", ignore_cleanup_errors=True)
             work = Path(self._work.name)
             request = work / "launch.json"
-            request.write_text(json.dumps(self._launch, allow_nan=False), encoding="utf-8")
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+            request.write_bytes(payload)
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
             self._release_work()
             self.status.setText(f"Could not prepare the emission: {exc}")
             return
@@ -208,6 +255,10 @@ class SingleElectronPanel(QWidget):
             self.process.start(sys.executable, args)
             return
         self.status.setText("Tracing one electron from the emitting tip…")
+        if self._digest:
+            self.process.start(sys.executable, ["-m", "temsim.single_ray_job", "--request", str(request),
+                                                "--output", str(work / "trajectory.npz")])
+            return
         args = ["-m", "temsim.fem.single_electron", "--request", str(request),
                 "--output", str(work / "trajectory.npz"), "--profile", str(profile_path)]
         if self._proposal:
@@ -221,6 +272,10 @@ class SingleElectronPanel(QWidget):
     def _read_log(self):
         chunk = bytes(self.process.readAllStandardOutput()).decode("utf-8", errors="replace")
         self._log = (self._log + chunk)[-4000:]
+        if not self._cancelled and self._digest and self._log.endswith("\n"):
+            line = self._log.rstrip().split("\n")[-1]
+            if line.startswith("Single ray |"):
+                self.status.setText(line)
 
     def _process_error(self, error):
         if error == QProcess.ProcessError.FailedToStart and self._work is not None:
@@ -282,18 +337,20 @@ class SingleElectronPanel(QWidget):
                 self._show_pairs(report)
                 message = report["summary"]
             else:
+                current = self._context() if self._digest else None
+                if current is not None and hashlib.sha256(request_bytes(current, self._launch)).hexdigest() != self._digest:
+                    raise ValueError("Column settings changed during emission")
                 trace = SingleElectronTrace.read(Path(self._work.name) / "trajectory.npz", self._launch,
-                                                 self._working_profile, proposal=self._proposal)
+                                                 self._working_profile, proposal=self._proposal,
+                                                 context=current, digest=self._digest)
                 message = trace.summary
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
             message = f"Could not read the electron trajectory: {exc}"
         finally:
             self._release_work()
         self._set_running(False)
         if self._closed:
             return
-        if not self._symmetry and trace is None and self.result is not None:
-            message += " Showing the previous completed trajectory."
         self.status.setText(message)
         if trace is not None:
             self.result = trace

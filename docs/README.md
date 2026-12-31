@@ -1,5 +1,7 @@
 # TEM simulation documentation
 
+[Single-electron transport](single_electron/README.md) covers all three column methods, the twelve GUI cases, detector hits and specimen checks.
+
 See the [project guide](../README.md) for installation, package locations, command entry points and tests.
 
 Start with [Hard-Edge Lens FEM](hard_edge_lens_fem.md) for the field model, the calculation sequence and the settings used by the workbench. The Nanoprobe studies below use that method. Their currents and results apply only to the FEM working point named in each study.

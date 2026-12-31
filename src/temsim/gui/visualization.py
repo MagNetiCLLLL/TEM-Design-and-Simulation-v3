@@ -1074,7 +1074,8 @@ class VisualizationWorkspace(QWidget):
         filter_index = self.ray_result_tabs.addTab(self.energy_filter_rays, "Energy Filter rays")
         self.ray_result_tabs.setTabToolTip(filter_index, "Editable instrument: internal rays from the Energy Filter calculation")
         field_page = self.magnetic_field.fem_field
-        self.single_electron_rays.emission.result_changed.connect(field_page.set_trajectory)
+        self.single_electron_rays.emission.result_changed.connect(
+            lambda trace: field_page.set_trajectory(trace if trace and "field_sha256" in trace.metadata else None))
         field_page.single_ray_requested.connect(self.show_single_electron_ray)
         field_page.lens_scan_requested.connect(self.show_lens_current_scan)
         self.single_electron_rays.request_field_map.connect(self.show_single_electron_field)

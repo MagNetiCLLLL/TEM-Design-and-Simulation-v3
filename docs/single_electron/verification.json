@@ -1,0 +1,866 @@
+{
+  "mesh": {
+    "column": {
+      "mesh_id": "normal-b-illumination-v1",
+      "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+    },
+    "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+    "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f"
+  },
+  "units": "XYZ in mm, kinetic energies in eV, emission position in nm and angles in degrees",
+  "cases": [
+    {
+      "case": "vacuum",
+      "method": "thin",
+      "probe": "nano_probe",
+      "mode": "imaging",
+      "screenshot": "thin-nano_probe-imaging.png",
+      "points": 2092,
+      "xyz_sha256": "4c0d55739155d713640527fc543c50cb3f81ae9e366e031810c58d763c197a25",
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.01,
+        "x_nm": 0.1,
+        "y_nm": 0.0
+      },
+      "receiver_inputs": [
+        "bf",
+        "df",
+        "haadf"
+      ],
+      "sample": "vacuum",
+      "specimen_z_mm": 1599.2,
+      "sample_plane_reached": true,
+      "specimen_xy_mm": [
+        2.254854018620378e-05,
+        1.2266888700824503e-05
+      ],
+      "outcome": "detected",
+      "component": "df",
+      "counts": 1,
+      "endpoint_mm": [
+        -1.648339229362924,
+        0.17001169639206687,
+        2804.15
+      ],
+      "final_energy_ev": 300000.3000000257,
+      "energy_loss_ev": 0.0,
+      "through_specimen_points": 1238,
+      "through_specimen_xyz_sha256": "3bb4acc2f3e0394b4433b70b38118273d9f281fd5a8ebd88b5485b07ed04d75f"
+    },
+    {
+      "case": "vacuum",
+      "method": "thin",
+      "probe": "nano_probe",
+      "mode": "diffraction",
+      "screenshot": "thin-nano_probe-diffraction.png",
+      "points": 2141,
+      "xyz_sha256": "6a8a9803f391e8febb7779dde7f188e36c60b60da7f3dc9c41752fc9cdd1dd36",
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.01,
+        "x_nm": 0.1,
+        "y_nm": 0.0
+      },
+      "receiver_inputs": [
+        "bf",
+        "df",
+        "haadf"
+      ],
+      "sample": "vacuum",
+      "specimen_z_mm": 1599.2,
+      "sample_plane_reached": true,
+      "specimen_xy_mm": [
+        2.254854018620378e-05,
+        1.2266888700824503e-05
+      ],
+      "outcome": "detected",
+      "component": "bf",
+      "counts": 1,
+      "endpoint_mm": [
+        0.10874248259372801,
+        0.023910748902631694,
+        2874.15
+      ],
+      "final_energy_ev": 300000.3000000257,
+      "energy_loss_ev": 0.0,
+      "through_specimen_points": 1238,
+      "through_specimen_xyz_sha256": "3bb4acc2f3e0394b4433b70b38118273d9f281fd5a8ebd88b5485b07ed04d75f"
+    },
+    {
+      "case": "vacuum",
+      "method": "thin",
+      "probe": "micro_probe",
+      "mode": "imaging",
+      "screenshot": "thin-micro_probe-imaging.png",
+      "points": 2092,
+      "xyz_sha256": "4c0d55739155d713640527fc543c50cb3f81ae9e366e031810c58d763c197a25",
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.01,
+        "x_nm": 0.1,
+        "y_nm": 0.0
+      },
+      "receiver_inputs": [
+        "bf",
+        "df",
+        "haadf"
+      ],
+      "sample": "vacuum",
+      "specimen_z_mm": 1599.2,
+      "sample_plane_reached": true,
+      "specimen_xy_mm": [
+        2.254854018620378e-05,
+        1.2266888700824503e-05
+      ],
+      "outcome": "detected",
+      "component": "df",
+      "counts": 1,
+      "endpoint_mm": [
+        -1.648339229362924,
+        0.17001169639206687,
+        2804.15
+      ],
+      "final_energy_ev": 300000.3000000257,
+      "energy_loss_ev": 0.0,
+      "through_specimen_points": 1238,
+      "through_specimen_xyz_sha256": "3bb4acc2f3e0394b4433b70b38118273d9f281fd5a8ebd88b5485b07ed04d75f"
+    },
+    {
+      "case": "vacuum",
+      "method": "thin",
+      "probe": "micro_probe",
+      "mode": "diffraction",
+      "screenshot": "thin-micro_probe-diffraction.png",
+      "points": 2141,
+      "xyz_sha256": "6a8a9803f391e8febb7779dde7f188e36c60b60da7f3dc9c41752fc9cdd1dd36",
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.01,
+        "x_nm": 0.1,
+        "y_nm": 0.0
+      },
+      "receiver_inputs": [
+        "bf",
+        "df",
+        "haadf"
+      ],
+      "sample": "vacuum",
+      "specimen_z_mm": 1599.2,
+      "sample_plane_reached": true,
+      "specimen_xy_mm": [
+        2.254854018620378e-05,
+        1.2266888700824503e-05
+      ],
+      "outcome": "detected",
+      "component": "bf",
+      "counts": 1,
+      "endpoint_mm": [
+        0.10874248259372801,
+        0.023910748902631694,
+        2874.15
+      ],
+      "final_energy_ev": 300000.3000000257,
+      "energy_loss_ev": 0.0,
+      "through_specimen_points": 1238,
+      "through_specimen_xyz_sha256": "3bb4acc2f3e0394b4433b70b38118273d9f281fd5a8ebd88b5485b07ed04d75f"
+    },
+    {
+      "case": "vacuum",
+      "method": "coil",
+      "probe": "nano_probe",
+      "mode": "imaging",
+      "screenshot": "coil-nano_probe-imaging.png",
+      "points": 48980,
+      "xyz_sha256": "49784e685f4200b1ce14b958d8b467f86d75fd06af2912da1095cf699cd0fae9",
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.01,
+        "x_nm": 0.1,
+        "y_nm": 0.0
+      },
+      "receiver_inputs": [
+        "bf",
+        "df",
+        "haadf"
+      ],
+      "sample": "vacuum",
+      "specimen_z_mm": 1599.2,
+      "sample_plane_reached": true,
+      "specimen_xy_mm": [
+        5.603926525304625e-06,
+        -3.0143930498353562e-05
+      ],
+      "outcome": "detected",
+      "component": "bf",
+      "counts": 1,
+      "endpoint_mm": [
+        -0.002205731744624328,
+        0.0027520729088218424,
+        2874.15
+      ],
+      "final_energy_ev": 300000.30000009644,
+      "energy_loss_ev": 0.0,
+      "through_specimen_points": 23438,
+      "through_specimen_xyz_sha256": "13a4bb77f922f8fa22f0ffbaadcc2092aa00e1d216996d0ff4bbe23f665845b9"
+    },
+    {
+      "case": "vacuum",
+      "method": "coil",
+      "probe": "nano_probe",
+      "mode": "diffraction",
+      "screenshot": "coil-nano_probe-diffraction.png",
+      "points": 48980,
+      "xyz_sha256": "49784e685f4200b1ce14b958d8b467f86d75fd06af2912da1095cf699cd0fae9",
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.01,
+        "x_nm": 0.1,
+        "y_nm": 0.0
+      },
+      "receiver_inputs": [
+        "bf",
+        "df",
+        "haadf"
+      ],
+      "sample": "vacuum",
+      "specimen_z_mm": 1599.2,
+      "sample_plane_reached": true,
+      "specimen_xy_mm": [
+        5.603926525304625e-06,
+        -3.0143930498353562e-05
+      ],
+      "outcome": "detected",
+      "component": "bf",
+      "counts": 1,
+      "endpoint_mm": [
+        -0.002205731744624328,
+        0.0027520729088218424,
+        2874.15
+      ],
+      "final_energy_ev": 300000.30000009644,
+      "energy_loss_ev": 0.0,
+      "through_specimen_points": 23438,
+      "through_specimen_xyz_sha256": "13a4bb77f922f8fa22f0ffbaadcc2092aa00e1d216996d0ff4bbe23f665845b9"
+    },
+    {
+      "case": "vacuum",
+      "method": "coil",
+      "probe": "micro_probe",
+      "mode": "imaging",
+      "screenshot": "coil-micro_probe-imaging.png",
+      "points": 48980,
+      "xyz_sha256": "49784e685f4200b1ce14b958d8b467f86d75fd06af2912da1095cf699cd0fae9",
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.01,
+        "x_nm": 0.1,
+        "y_nm": 0.0
+      },
+      "receiver_inputs": [
+        "bf",
+        "df",
+        "haadf"
+      ],
+      "sample": "vacuum",
+      "specimen_z_mm": 1599.2,
+      "sample_plane_reached": true,
+      "specimen_xy_mm": [
+        5.603926525304625e-06,
+        -3.0143930498353562e-05
+      ],
+      "outcome": "detected",
+      "component": "bf",
+      "counts": 1,
+      "endpoint_mm": [
+        -0.002205731744624328,
+        0.0027520729088218424,
+        2874.15
+      ],
+      "final_energy_ev": 300000.30000009644,
+      "energy_loss_ev": 0.0,
+      "through_specimen_points": 23438,
+      "through_specimen_xyz_sha256": "13a4bb77f922f8fa22f0ffbaadcc2092aa00e1d216996d0ff4bbe23f665845b9"
+    },
+    {
+      "case": "vacuum",
+      "method": "coil",
+      "probe": "micro_probe",
+      "mode": "diffraction",
+      "screenshot": "coil-micro_probe-diffraction.png",
+      "points": 48980,
+      "xyz_sha256": "49784e685f4200b1ce14b958d8b467f86d75fd06af2912da1095cf699cd0fae9",
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.01,
+        "x_nm": 0.1,
+        "y_nm": 0.0
+      },
+      "receiver_inputs": [
+        "bf",
+        "df",
+        "haadf"
+      ],
+      "sample": "vacuum",
+      "specimen_z_mm": 1599.2,
+      "sample_plane_reached": true,
+      "specimen_xy_mm": [
+        5.603926525304625e-06,
+        -3.0143930498353562e-05
+      ],
+      "outcome": "detected",
+      "component": "bf",
+      "counts": 1,
+      "endpoint_mm": [
+        -0.002205731744624328,
+        0.0027520729088218424,
+        2874.15
+      ],
+      "final_energy_ev": 300000.30000009644,
+      "energy_loss_ev": 0.0,
+      "through_specimen_points": 23438,
+      "through_specimen_xyz_sha256": "13a4bb77f922f8fa22f0ffbaadcc2092aa00e1d216996d0ff4bbe23f665845b9"
+    },
+    {
+      "case": "vacuum",
+      "method": "hard_edge_lens_fem",
+      "probe": "nano_probe",
+      "mode": "imaging",
+      "screenshot": "hard_edge_lens_fem-nano_probe-imaging.png",
+      "points": 77272,
+      "xyz_sha256": "fec23e93b3dcabc1fab0dc536951d5e7bcbdfbaa70da088cdacafe0fff6d4bc7",
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.1,
+        "x_nm": 0.2,
+        "y_nm": 0.0
+      },
+      "receiver_inputs": [
+        "flu_screen"
+      ],
+      "sample": "vacuum",
+      "specimen_z_mm": 1599.1999974999999,
+      "sample_plane_reached": true,
+      "specimen_xy_mm": [
+        -4.7662559038727306e-09,
+        -1.4602709651784072e-08
+      ],
+      "outcome": "detected",
+      "component": "flu_screen",
+      "counts": 1,
+      "endpoint_mm": [
+        -0.00010444530424771304,
+        0.0014576528412121926,
+        3314.15
+      ],
+      "final_energy_ev": 300000.3004083978,
+      "energy_loss_ev": 0.0,
+      "projection": {
+        "family": "standard",
+        "model": "linear",
+        "mode": "imaging",
+        "detector": "flu_screen",
+        "target": 50000.0,
+        "energy_ev": 300000.5510803412,
+        "currents_a": {
+          "OL": -11.961822103187144,
+          "DL": 0.6219342514133118,
+          "IL": 8.222040103760369,
+          "P1": 1.0357609432888348,
+          "P2": 7.233673685050501
+        },
+        "geometry_sha256": "93d578073619d76a8ba36798546b938c40c8109c4d8ab2a6c9c93d6094d9be2a",
+        "image_currents_a": {
+          "TL11": 3.092746138898326,
+          "TL12": -2.1937364339579473,
+          "TL21": 6.2379076949513115,
+          "TL22": -4.8851393757948705,
+          "ADL": 2.2828775157513572,
+          "HP1": 5.4756539057107325,
+          "HP2": 1.4198451580700038,
+          "DP X": -10.8243437920939,
+          "DP Y": 44.67277441271269,
+          "HX1 X": 0.10676957320873257,
+          "HX1 Y": -0.008365375986975742,
+          "HX2 X": -0.7220548396657961,
+          "HX2 Y": 0.24055196556136527
+        }
+      },
+      "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+      "specimen": {
+        "specimen": "vacuum",
+        "thickness_nm": 0.0,
+        "seed": null
+      },
+      "specimen_slope_xy": [
+        -0.019041363581755698,
+        0.004720890149030242
+      ],
+      "specimen_exit_slope_xy": [
+        -0.019041363581755698,
+        0.004720890149030242
+      ],
+      "through_specimen_points": 34395,
+      "through_specimen_xyz_sha256": "6225393042c9c0895424e35be64c6e96b5f2dc71c80215f98e1e3e3b5324eced"
+    },
+    {
+      "case": "vacuum",
+      "method": "hard_edge_lens_fem",
+      "probe": "nano_probe",
+      "mode": "diffraction",
+      "screenshot": "hard_edge_lens_fem-nano_probe-diffraction.png",
+      "points": 77272,
+      "xyz_sha256": "970c5adf39f61096675ceed33b3a415ef6ba7a035910073465498aa6324275e0",
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.1,
+        "x_nm": 0.2,
+        "y_nm": 0.0
+      },
+      "receiver_inputs": [
+        "flu_screen"
+      ],
+      "sample": "vacuum",
+      "specimen_z_mm": 1599.1999974999999,
+      "sample_plane_reached": true,
+      "specimen_xy_mm": [
+        -4.7662559038727306e-09,
+        -1.4602709651784072e-08
+      ],
+      "outcome": "detected",
+      "component": "flu_screen",
+      "counts": 1,
+      "endpoint_mm": [
+        0.4835473728148715,
+        0.84981159772531,
+        3314.15
+      ],
+      "final_energy_ev": 300000.3004083978,
+      "energy_loss_ev": 0.0,
+      "projection": {
+        "family": "standard",
+        "model": "linear",
+        "mode": "diffraction",
+        "detector": "flu_screen",
+        "target": 50.0,
+        "energy_ev": 300000.5510803412,
+        "currents_a": {
+          "OL": -11.961822103187144,
+          "DL": -6.755151703202923,
+          "IL": 0.6126036456132057,
+          "P1": -2.5541562185319013,
+          "P2": 4.913919159493307
+        },
+        "geometry_sha256": "93d578073619d76a8ba36798546b938c40c8109c4d8ab2a6c9c93d6094d9be2a",
+        "image_currents_a": {
+          "TL11": 3.092746138898326,
+          "TL12": -2.1937364339579473,
+          "TL21": 6.2379076949513115,
+          "TL22": -4.8851393757948705,
+          "ADL": 2.2828775157513572,
+          "HP1": 5.4756539057107325,
+          "HP2": 1.4198451580700038,
+          "DP X": -10.8243437920939,
+          "DP Y": 44.67277441271269,
+          "HX1 X": 0.10676957320873257,
+          "HX1 Y": -0.008365375986975742,
+          "HX2 X": -0.7220548396657961,
+          "HX2 Y": 0.24055196556136527
+        }
+      },
+      "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+      "specimen": {
+        "specimen": "vacuum",
+        "thickness_nm": 0.0,
+        "seed": null
+      },
+      "specimen_slope_xy": [
+        -0.019041363581755698,
+        0.004720890149030242
+      ],
+      "specimen_exit_slope_xy": [
+        -0.019041363581755698,
+        0.004720890149030242
+      ],
+      "through_specimen_points": 34395,
+      "through_specimen_xyz_sha256": "6225393042c9c0895424e35be64c6e96b5f2dc71c80215f98e1e3e3b5324eced"
+    },
+    {
+      "case": "vacuum",
+      "method": "hard_edge_lens_fem",
+      "probe": "micro_probe",
+      "mode": "imaging",
+      "screenshot": "hard_edge_lens_fem-micro_probe-imaging.png",
+      "points": 77273,
+      "xyz_sha256": "7b732c0aac7ee0f78c2338180a487b42255aaae07c938f2ea0a6bd73db36b4df",
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.1,
+        "x_nm": 0.2,
+        "y_nm": 0.0
+      },
+      "receiver_inputs": [
+        "flu_screen"
+      ],
+      "sample": "vacuum",
+      "specimen_z_mm": 1599.1999974999999,
+      "sample_plane_reached": true,
+      "specimen_xy_mm": [
+        -0.00022653640622495377,
+        0.00013641751302631393
+      ],
+      "outcome": "detected",
+      "component": "flu_screen",
+      "counts": 1,
+      "endpoint_mm": [
+        9.583132300624188,
+        9.13112600863578,
+        3314.15
+      ],
+      "final_energy_ev": 300000.3004083978,
+      "energy_loss_ev": 0.0,
+      "projection": {
+        "family": "wide",
+        "model": "linear",
+        "mode": "imaging",
+        "detector": "flu_screen",
+        "target": 50000.0,
+        "energy_ev": 300000.5510803412,
+        "currents_a": {
+          "OL": -11.961822103187144,
+          "DL": 6.473739122502795,
+          "IL": 6.461007972288108,
+          "P1": 5.4167485386268694,
+          "P2": -4.130296063860236
+        },
+        "geometry_sha256": "70782781f1092d6d08f4fe661a5c3c97dfcf0a81c14806b17b9f9422c7133880",
+        "image_currents_a": {
+          "TL11": 3.9736530558950127,
+          "TL12": 0.12647309973292614,
+          "TL21": 13.93727924084017,
+          "TL22": 0.9992247752894686,
+          "ADL": 0.09783654068666724,
+          "HP1": 0.0,
+          "HP2": 0.0,
+          "DP X": -0.0,
+          "DP Y": 0.0,
+          "HX1 X": 0.0,
+          "HX1 Y": 0.0,
+          "HX2 X": -0.0,
+          "HX2 Y": 0.0
+        }
+      },
+      "field_sha256": "cb5d0addf15c6a407fd8f28ec16203a7d34517b3daca5f288d9cac2426ab95c1",
+      "specimen": {
+        "specimen": "vacuum",
+        "thickness_nm": 0.0,
+        "seed": null
+      },
+      "specimen_slope_xy": [
+        8.074280661322141e-05,
+        0.00013859148156790456
+      ],
+      "specimen_exit_slope_xy": [
+        8.074280661322141e-05,
+        0.00013859148156790456
+      ],
+      "through_specimen_points": 34395,
+      "through_specimen_xyz_sha256": "ce6a74adee2ab0615eaeff6369193e57b10b2687596d6645187f123d5388a199"
+    },
+    {
+      "case": "vacuum",
+      "method": "hard_edge_lens_fem",
+      "probe": "micro_probe",
+      "mode": "diffraction",
+      "screenshot": "hard_edge_lens_fem-micro_probe-diffraction.png",
+      "points": 77273,
+      "xyz_sha256": "ef80d066eb0179d2e9d1fb676cc76feb31bbce09ccfd459577c6c6b7c792c5fa",
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.1,
+        "x_nm": 0.2,
+        "y_nm": 0.0
+      },
+      "receiver_inputs": [
+        "flu_screen"
+      ],
+      "sample": "vacuum",
+      "specimen_z_mm": 1599.1999974999999,
+      "sample_plane_reached": true,
+      "specimen_xy_mm": [
+        -0.00022653640622495377,
+        0.00013641751302631393
+      ],
+      "outcome": "detected",
+      "component": "flu_screen",
+      "counts": 1,
+      "endpoint_mm": [
+        8.660440274782654e-06,
+        9.164481273312499e-06,
+        3314.15
+      ],
+      "final_energy_ev": 300000.3004083978,
+      "energy_loss_ev": 0.0,
+      "projection": {
+        "family": "wide",
+        "model": "linear",
+        "mode": "diffraction",
+        "detector": "flu_screen",
+        "target": 50.0,
+        "energy_ev": 300000.5510803412,
+        "currents_a": {
+          "OL": -11.961822103187144,
+          "DL": 0.9324724632415156,
+          "IL": 3.410187276736853,
+          "P1": 11.484539494839852,
+          "P2": 2.720979778790466
+        },
+        "geometry_sha256": "70782781f1092d6d08f4fe661a5c3c97dfcf0a81c14806b17b9f9422c7133880",
+        "image_currents_a": {
+          "TL11": 3.253562739170117,
+          "TL12": -0.5807351916635911,
+          "TL21": 5.776528310106097,
+          "TL22": -5.728455624489375,
+          "ADL": 6.215582869969272,
+          "HP1": 0.0,
+          "HP2": 0.0,
+          "DP X": -0.0,
+          "DP Y": 0.0,
+          "HX1 X": 0.0,
+          "HX1 Y": 0.0,
+          "HX2 X": -0.0,
+          "HX2 Y": 0.0
+        }
+      },
+      "field_sha256": "cb5d0addf15c6a407fd8f28ec16203a7d34517b3daca5f288d9cac2426ab95c1",
+      "specimen": {
+        "specimen": "vacuum",
+        "thickness_nm": 0.0,
+        "seed": null
+      },
+      "specimen_slope_xy": [
+        8.074280661322141e-05,
+        0.00013859148156790456
+      ],
+      "specimen_exit_slope_xy": [
+        8.074280661322141e-05,
+        0.00013859148156790456
+      ],
+      "through_specimen_points": 34395,
+      "through_specimen_xyz_sha256": "ce6a74adee2ab0615eaeff6369193e57b10b2687596d6645187f123d5388a199"
+    },
+    {
+      "case": "silicon",
+      "method": "thin",
+      "probe": "micro_probe",
+      "mode": "imaging",
+      "screenshot": "thin-micro_probe-imaging-silicon.png",
+      "points": 2187,
+      "xyz_sha256": "b4387fb272ceb1324f68866f2a268abbd4f635219ab359cdf906e97b1f8b7d21",
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.0,
+        "x_nm": 0.0,
+        "y_nm": 0.0
+      },
+      "receiver_inputs": [
+        "camera"
+      ],
+      "sample": "Custom CIF: Si.cif",
+      "specimen_z_mm": 1599.2,
+      "sample_plane_reached": true,
+      "specimen_xy_mm": [
+        2.254571544099915e-05,
+        1.2272165787946451e-05
+      ],
+      "outcome": "detected",
+      "component": "camera",
+      "counts": 1,
+      "endpoint_mm": [
+        -2.5532927516577275,
+        0.2632133999236909,
+        2986.6499999999996
+      ],
+      "final_energy_ev": 300000.3000000194,
+      "energy_loss_ev": 0.0,
+      "material_path_nm": 5.000000269874382,
+      "elastic_events": 0,
+      "interaction": "real_zero_loss",
+      "through_specimen_points": 1205,
+      "through_specimen_xyz_sha256": "5172c6dc8f57109451ce9cb0d2ac7f782c823c8e377169dcb6d79ec956992a76"
+    },
+    {
+      "case": "C2 at 99% of default field",
+      "method": "thin",
+      "probe": "micro_probe",
+      "mode": "diffraction",
+      "screenshot": "thin-micro_probe-diffraction-c2.png",
+      "points": 2141,
+      "xyz_sha256": "45a9f5a087210197c20eb8edb809d5e3ca4d07b3fe4043308a30404548747702",
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.01,
+        "x_nm": 0.1,
+        "y_nm": 0.0
+      },
+      "receiver_inputs": [
+        "bf",
+        "df",
+        "haadf"
+      ],
+      "sample": "vacuum",
+      "specimen_z_mm": 1599.2,
+      "sample_plane_reached": true,
+      "specimen_xy_mm": [
+        2.2263623601871174e-05,
+        1.2805705561966078e-05
+      ],
+      "outcome": "detected",
+      "component": "bf",
+      "counts": 1,
+      "endpoint_mm": [
+        0.10663730438981478,
+        0.02321037950317639,
+        2874.15
+      ],
+      "final_energy_ev": 300000.3000000257,
+      "energy_loss_ev": 0.0,
+      "through_specimen_points": 1238,
+      "through_specimen_xyz_sha256": "3de69ef2281c4332b3982f1bb2cf0edf542d3a17154ad65728fc71ca1e0a1c7c"
+    },
+    {
+      "case": "same C2 with 1 mm aperture offset",
+      "method": "thin",
+      "probe": "micro_probe",
+      "mode": "diffraction",
+      "screenshot": "thin-micro_probe-diffraction-stop.png",
+      "points": 631,
+      "xyz_sha256": "e7299978131eeb3fa0de03c046471f34b45f9c29372e5fceb077c92cec1e529e",
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.01,
+        "x_nm": 0.1,
+        "y_nm": 0.0
+      },
+      "receiver_inputs": [
+        "bf",
+        "df",
+        "haadf"
+      ],
+      "sample": "vacuum",
+      "specimen_z_mm": 1599.2,
+      "sample_plane_reached": false,
+      "specimen_xy_mm": null,
+      "outcome": "intercepted",
+      "component": "condenser_aperture_2",
+      "counts": 0,
+      "endpoint_mm": [
+        -0.0007678011383269467,
+        -0.0029184989969382184,
+        765.0
+      ],
+      "final_energy_ev": 300000.3000000257,
+      "energy_loss_ev": 0.0
+    },
+    {
+      "case": "carbon on camera",
+      "method": "hard_edge_lens_fem",
+      "probe": "nano_probe",
+      "mode": "imaging",
+      "screenshot": "hard_edge_lens_fem-nano_probe-imaging-carbon.png",
+      "points": 77143,
+      "xyz_sha256": "bce4ae8c6d9efcf373d6cbff29b31ce48e58932a053fcd7c8c19e1e339496c64",
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.1,
+        "x_nm": 0.2,
+        "y_nm": 0.0
+      },
+      "receiver_inputs": [
+        "camera"
+      ],
+      "sample": "amorphous_carbon",
+      "specimen_z_mm": 1599.1999974999999,
+      "sample_plane_reached": true,
+      "specimen_xy_mm": [
+        -4.7662559038727306e-09,
+        -1.4602709651784072e-08
+      ],
+      "outcome": "detected",
+      "component": "camera",
+      "counts": 1,
+      "endpoint_mm": [
+        -0.00014079467352727645,
+        0.0027931691190453624,
+        3586.65
+      ],
+      "final_energy_ev": 300000.3004083978,
+      "energy_loss_ev": 0.0,
+      "projection": {
+        "family": "standard",
+        "model": "linear",
+        "mode": "imaging",
+        "detector": "flu_screen",
+        "target": 50000.0,
+        "energy_ev": 300000.5510803412,
+        "currents_a": {
+          "OL": -11.961822103187144,
+          "DL": 0.6219342514133118,
+          "IL": 8.222040103760369,
+          "P1": 1.0357609432888348,
+          "P2": 7.233673685050501
+        },
+        "geometry_sha256": "93d578073619d76a8ba36798546b938c40c8109c4d8ab2a6c9c93d6094d9be2a",
+        "image_currents_a": {
+          "TL11": 3.092746138898326,
+          "TL12": -2.1937364339579473,
+          "TL21": 6.2379076949513115,
+          "TL22": -4.8851393757948705,
+          "ADL": 2.2828775157513572,
+          "HP1": 5.4756539057107325,
+          "HP2": 1.4198451580700038,
+          "DP X": -10.8243437920939,
+          "DP Y": 44.67277441271269,
+          "HX1 X": 0.10676957320873257,
+          "HX1 Y": -0.008365375986975742,
+          "HX2 X": -0.7220548396657961,
+          "HX2 Y": 0.24055196556136527
+        }
+      },
+      "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+      "specimen": {
+        "specimen": "amorphous_carbon",
+        "thickness_nm": 4.0,
+        "seed": 731
+      },
+      "scattering": "elastic plane-wave multislice",
+      "scattering_seed": 3631559047242580552,
+      "specimen_slope_xy": [
+        -0.019041363581755698,
+        0.004720890149030242
+      ],
+      "specimen_exit_slope_xy": [
+        -0.019041363581755698,
+        0.004720890149030242
+      ],
+      "through_specimen_points": 34395,
+      "through_specimen_xyz_sha256": "6225393042c9c0895424e35be64c6e96b5f2dc71c80215f98e1e3e3b5324eced"
+    }
+  ]
+}

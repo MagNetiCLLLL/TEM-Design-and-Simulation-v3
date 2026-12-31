@@ -4,10 +4,21 @@ import pyqtgraph as pg
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
+from temsim.component_names import APERTURE_NAMES
 from temsim.gui.compact_status_label import CompactStatusLabel
 from temsim.gui.projection_angle_controls import ProjectionAngleControls
+from temsim.gui.ray_plane_labels import label_options, position_plane_labels, short_name
 from temsim.gui.single_electron_panel import SingleElectronPanel
 from temsim.gui.transverse_projection import project_transverse_values, projection_axis_name
+
+
+def _plane_name(key):
+    """Accept editor component keys and preformatted FEM names."""
+    if key == "projection_chamber_dpa_aperture":
+        return "DPA aperture"
+    if key == "selected_area_aperture":
+        return "SA aperture"
+    return short_name(key, APERTURE_NAMES.get(key, key.replace("_", " ")))
 
 
 def _ray_plot(object_name):
@@ -18,7 +29,6 @@ def _ray_plot(object_name):
     for axis in ("left", "bottom"):
         plot.getAxis(axis).enableAutoSIPrefix(False)
     plot.showGrid(x=True, y=True, alpha=.18)
-    plot.addLegend(offset=(8, -8))
     return plot
 
 
@@ -42,11 +52,16 @@ class SingleElectronRays(QWidget):
         controls.addWidget(self.lens_scan)
 
         self.plot = _ray_plot("singleElectronRayPlot")
-        self.trajectory = self.plot.plot(pen=pg.mkPen("#7dd3fc", width=1.5))
-        self.origin = self.plot.plot(pen=None, symbol="o", symbolSize=7, symbolBrush="#4ade80",
-                                     name="Emission point")
-        self.endpoint = self.plot.plot(pen=None, symbol="d", symbolSize=9, symbolBrush="#fbbf24",
-                                       name="End point")
+        self._planes = []
+        view = self.plot.getViewBox()
+        view.disableAutoRange()
+        view.sigResized.connect(self._position_labels)
+        view.sigXRangeChanged.connect(self._position_labels)
+        self.trajectory = self.plot.plot(pen=pg.mkPen("#7dd3fc", width=1.8), antialias=True)
+        self.origin = self.plot.plot(pen=None, symbol="o", symbolSize=8, symbolBrush="#4ade80",
+                                     symbolPen="#052e16")
+        self.endpoint = self.plot.plot(pen=None, symbol="d", symbolSize=13, symbolPen="#050816")
+        self._units = "mm"
         self.status = CompactStatusLabel()
         layout = QVBoxLayout(self)
         layout.addWidget(self.emission)
@@ -61,33 +76,90 @@ class SingleElectronRays(QWidget):
         self.projection_controls.angle_changed.connect(self._project)
         self.display_trace(None)
 
+    def _position_labels(self):
+        entries = ((line.label, line.value(), line.priority) for line in self._planes)
+        position_plane_labels(self.plot.getViewBox(), entries)
+
+    def _mark_planes(self, landmarks):
+        # Only draw references captured by this solver. An aperture line marks
+        # its axial position, not a second ray or evidence of transmission.
+        for key, z in landmarks:
+            label = _plane_name(key)
+            name = label.lower()
+            aperture = "aperture" in name
+            sample = "specimen" in name or "sample" in name
+            detector = any(key in name for key in ("detector", "camera", "screen")) or name in {
+                "bf", "df", "haadf",
+            }
+            colour = ("#fbbf24" if aperture else "#f0abfc" if sample else
+                      "#5eead4" if detector else "#bfdbfe")
+            ink = pg.mkColor(colour)
+            ink.setAlpha(170 if aperture or sample or detector else 95)
+            pen = pg.mkPen(ink, style=Qt.PenStyle.DashLine if aperture else Qt.PenStyle.DotLine)
+            line = pg.InfiniteLine(pos=float(z), angle=90, movable=False, pen=pen, label=label,
+                                   labelOpts=label_options(colour, bottom=aperture))
+            line.priority = aperture or sample or detector
+            line.setZValue(-1)
+            line.setToolTip(f"{label}  ·  Z = {z:.8g} mm from tip")
+            self.plot.addItem(line, ignoreBounds=True)
+            self._planes.append(line)
+
     def display_trace(self, trace):
         self._trace = trace
         self.fit.setEnabled(trace is not None)
         self.projection_controls.setEnabled(trace is not None)
+        for line in self._planes:
+            self.plot.removeItem(line)
+        self._planes.clear()
         if trace is None:
             for item in (self.trajectory, self.origin, self.endpoint):
                 item.clear()
             self.status.setText("Choose Emit one electron to display its trajectory.")
             return
-        self.status.setText(trace.summary)
+        info = trace.metadata
+        self._mark_planes(info.get("landmarks", ()))
+        component = _plane_name(info["component"])
+        outcome = info["outcome"]
+        colour = {"detected": "#5eead4", "intercepted": "#fb7185",
+                  "absorbed": "#fb7185"}.get(outcome, "#fbbf24")
+        self.endpoint.setSymbolBrush(colour)
+        self.status.setText(
+            f"End point  ·  {component}  ·  X {trace.x_mm[-1]:.7g} mm"
+            f"  ·  Y {trace.y_mm[-1]:.7g} mm  ·  Z {trace.z_mm[-1]:.8g} mm"
+        )
         self._project(self.projection_controls.angle_deg)
         self._fit_trajectory()
 
     def _project(self, angle):
-        self.plot.setLabel("left", projection_axis_name(angle), units="mm")
+        self.plot.setLabel("left", projection_axis_name(angle), units=self._units)
         if self._trace is None:
             return
+        # Keep the user's axial and transverse zoom while rotating the view.
+        self.plot.getViewBox().disableAutoRange()
         trace = self._trace
         transverse = project_transverse_values(trace.x_mm, trace.y_mm, angle)
         self.trajectory.setData(trace.z_mm, transverse)
         self.origin.setData(trace.z_mm[:1], transverse[:1])
         self.endpoint.setData(trace.z_mm[-1:], transverse[-1:])
-        self.plot.getViewBox().enableAutoRange(axis=pg.ViewBox.YAxis)
 
     def _fit_trajectory(self):
-        if self._trace is not None:
-            self.plot.getViewBox().autoRange(items=[self.trajectory], padding=.04)
+        if self._trace is None:
+            return
+        z, u = self.trajectory.getData()
+        # Retain the entire instrument even if the electron stops in the gun.
+        planes = [line.value() for line in self._planes]
+        left, right = min([z.min(), *planes]), max([z.max(), *planes])
+        margin = .04 * (right-left) if right > left else .001
+        lo, hi = min(0., u.min()), max(0., u.max())
+        span = max(hi-lo, 1.e-6)
+        # Data and zoom stay in mm. Change the tick labels for very small rays.
+        scale, self._units = (1.e6, "nm") if span < .001 else (1.e3, "µm") if span < 1. else (1., "mm")
+        self.plot.getAxis("left").setScale(scale)
+        self.plot.setLabel("left", projection_axis_name(self.projection_controls.angle_deg), units=self._units)
+        self.plot.getViewBox().setRange(xRange=(left-margin, right+margin),
+                                        yRange=(lo-.18*span, hi+.26*span),
+                                        padding=0., disableAutoRange=True)
+        self._position_labels()
 
 
 class LensScanRays(QWidget):
@@ -111,6 +183,7 @@ class LensScanRays(QWidget):
         controls.addStretch()
         controls.addWidget(self.back)
         self.plot = _ray_plot("lensScanRayPlot")
+        self.plot.addLegend(offset=(8, -8))
         self.status = CompactStatusLabel()
         self.end_status = CompactStatusLabel()
         layout = QVBoxLayout(self)

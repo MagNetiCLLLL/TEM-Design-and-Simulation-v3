@@ -102,6 +102,8 @@ class MethodGuardTests(unittest.TestCase):
         window = self.window
         page = window.workspace.magnetic_field = MagneticFieldView()
         self.addCleanup(page.close)
+        # Deliver plot alignment timers while this test still owns the field view.
+        self.addCleanup(self.app.processEvents)
         page.field_map_import_requested.connect(window._import_lens_field_map)
         page.field_map_clear_requested.connect(window._clear_lens_field_map)
         page._state_snapshot = window.state

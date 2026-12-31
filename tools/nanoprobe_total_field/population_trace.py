@@ -113,25 +113,26 @@ def _column(mesh, table, exits, observations, *, chunk=4096, specimen=None):
     propagate = _trace_column
     from temsim.physics.mg_emission import METHOD as regulated
     matched = (mesh.get("capture_normal_entrance") and mesh.get("population", {}).get("method") == regulated)
-    if mesh.get("capture_large_angle_entrance") or matched:
+    installed = bool(mesh.get("batch_fixed_b"))
+    if mesh.get("capture_large_angle_entrance") or matched or installed:
         from functools import partial
         from temsim.physics.fem_inner_batch import trace_batch
-        propagate = partial(trace_batch, vector=bool(matched or mesh.get("objective_rk_substeps")))
+        propagate = partial(trace_batch, vector=bool(installed or matched or mesh.get("objective_rk_substeps")))
     for start in range(0, len(initial), chunk):
         block = slice(start, start+chunk)
         final, losses, history = propagate(
             initial[block], energies[block], mesh["z"], mesh["radius"], observations,
             field, scales, ep, r2, factor, polar, None, inner)
-        if matched and not start:
+        if (installed or matched) and not start:
             # Check the first vector packets against the scalar RK4 code on
             # this actual field, including aperture events and all observations.
-            n = min(256, len(final))
+            n = min(256 if matched else 16, len(final))
             check = _trace_column(initial[:n], energies[:n], mesh["z"], mesh["radius"], observations,
                                   field, scales, ep, r2, factor, polar, None, inner)
             if not all(np.array_equal(x[:n], y, equal_nan=True)
                        for x, y in zip((final, losses, history), check, strict=True)):
-                raise ValueError("Batched and scalar Normal trajectories disagree")
-            print(f"Verified {n} batched Normal paths against scalar transport", flush=True)
+                raise ValueError("Batched and scalar B trajectories disagree")
+            print(f"Verified {n} batched B paths against scalar transport", flush=True)
         if np.any(losses < -1):
             raise ValueError(f"Column ray {start+np.flatnonzero(losses < -1)[0]} left the validated field volume")
         end[block], loss[block] = final, losses

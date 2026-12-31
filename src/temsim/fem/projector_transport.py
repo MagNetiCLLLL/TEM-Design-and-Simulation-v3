@@ -47,12 +47,26 @@ def _flux_coefficients(radii_mm, bz):
 
 
 @njit(inline="always")
+def _flux(t, coeff, node, j, factor):
+    a, b = coeff[node, j, 0], coeff[node, j, 1]
+    d, e = coeff[node, j, 2], coeff[node, j, 3]
+    return factor*(((a*t+b)*t+d)*t+e), factor*((3*a*t+2*b)*t+d)
+
+
+@njit(inline="always")
 def _k(x, y, coeff, dr, node, factor):
     s = x*x+y*y
-    j = min(int(sqrt(s)/dr), coeff.shape[1]-1)
-    t = s-(j*dr)**2
-    a, b, d, e = coeff[node, j]
-    return factor*(((a*t+b)*t+d)*t+e), factor*((3*a*t+2*b)*t+d)
+    # Stay safely inside cell zero. At a radial boundary use the exact
+    # original sqrt-and-divide selection including its rounding behaviour.
+    j = 0 if s < .99*dr*dr else min(int(sqrt(s)/dr), coeff.shape[1]-1)
+    return _flux(s-(j*dr)**2, coeff, node, j, factor)
+
+
+@njit(inline="always")
+def _derivative(x, y, u, v, k, dk, w2):
+    inv = 1./sqrt(w2)
+    radial = -2.*dk*(x*v-y*u)
+    return u*inv, v*inv, (radial*x-k*v)*inv, (radial*y+k*u)*inv
 
 
 @njit(inline="always")
@@ -65,9 +79,7 @@ def _velocity(p, coeff, dr, node, factor):
     w2 = 1.-u*u-v*v
     if w2 <= 0 or not np.isfinite(w2):
         return np.nan, np.nan, np.nan, np.nan
-    inv = 1./sqrt(w2)
-    radial = -2.*dk*(x*v-y*u)
-    return u*inv, v*inv, (radial*x-k*v)*inv, (radial*y+k*u)*inv
+    return _derivative(x, y, u, v, k, dk, w2)
 
 
 @njit(inline="always")
@@ -129,6 +141,43 @@ def _multipole_map(p, rigidity_inverse, excitation):
     return x, y, px+gradient*x, py+gradient*y
 
 
+@njit(inline="always")
+def _first_cell(p, coeff, node, factor):
+    x, y, px, py = p
+    s = x*x+y*y
+    # Cell zero uses exactly the full Hermite polynomial, including dk.
+    k, dk = _flux(s, coeff, node, 0, factor)
+    u, v = px-k*y, py+k*x
+    w2 = 1.-u*u-v*v
+    return _derivative(x, y, u, v, k, dk, w2), s
+
+
+@njit(error_model="numpy")
+def _try_first_cell(state, target, coeff, j, h, factors, limit, radius2):
+    """Vectorize independent rays with a common interpolation cell.
+
+    A trial touches only scratch space. An invalid stage or stop retries
+    the entire step with full cell selection and individual loss handling.
+    IEEE infinities/NaNs in the speculative evaluation force that retry.
+    """
+    invalid = 0
+    for i in range(len(factors)):
+        p = state[0, i], state[1, i], state[2, i], state[3, i]
+        factor = factors[i]
+        a, r1 = _first_cell(p, coeff, 2*j, factor)
+        b, r2 = _first_cell(_advance(p, a, h*.5), coeff, 2*j+1, factor)
+        d, r3 = _first_cell(_advance(p, b, h*.5), coeff, 2*j+1, factor)
+        e, r4 = _first_cell(_advance(p, d, h), coeff, 2*j+2, factor)
+        nxt = _advance(_advance(_advance(_advance(p, a, h/6.), b, h/3.), d, h/3.), e, h/6.)
+        good = (r1 < limit) & (r2 < limit) & (r3 < limit) & (r4 < limit)
+        good &= (r1 < radius2) & (nxt[0]**2+nxt[1]**2 < radius2)
+        good &= np.isfinite(nxt[0]+nxt[1]+nxt[2]+nxt[3])
+        invalid += int(not good)
+        target[0, i], target[1, i] = nxt[0], nxt[1]
+        target[2, i], target[3, i] = nxt[2], nxt[3]
+    return invalid == 0
+
+
 @njit(parallel=True, nogil=True, cache=True)
 def _trace(initial, factor, canonical, z, coeff, dr, radii, owners, obs, keep, checkpoint=None,
            cs_index=-1, excitation=(1., 0., 0., 0.), hexes=None):
@@ -136,43 +185,82 @@ def _trace(initial, factor, canonical, z, coeff, dr, radii, owners, obs, keep, c
     final = np.full((len(initial), 2), np.nan)
     loss = np.full(len(initial), -1, dtype=np.int32)
     end_z = np.full(len(initial), z[-1])
-    for i in prange(len(initial)):
-        x, y, u, v = initial[i]
-        if not canonical:
-            k, _ = _k(x, y, coeff, dr, 0, factor[i])
-            norm = sqrt(1.+u*u+v*v)
-            u, v = u/norm+k*y, v/norm-k*x
-        p = (x, y, u, v)
-        if i < keep:
-            paths[i, 0, 0], paths[i, 0, 1] = x, y
+    # Advance a small group together so each field row stays hot in cache.
+    # The outer index and returned arrays retain the original electron order.
+    block = min(64, max(1, len(initial)//8))
+    for ib in prange((len(initial)+block-1)//block):
+        start = np.int64(ib)*block
+        end = min(start+block, len(initial))
+        alive = end-start
+        state = np.empty((4, block))
+        target = np.empty((4, block))
+        factors = factor[start:end]
+        for i in range(start, end):
+            x, y, u, v = initial[i]
+            if not canonical:
+                k, _ = _k(x, y, coeff, dr, 0, factor[i])
+                norm = sqrt(1.+u*u+v*v)
+                u, v = u/norm+k*y, v/norm-k*x
+            state[0, i-start], state[1, i-start] = x, y
+            state[2, i-start], state[3, i-start] = u, v
+            if i < keep:
+                paths[i, 0, 0], paths[i, 0, 1] = x, y
         oi = 1
+        retry_at = 0
         for j in range(len(z)-1):
-            if p[0]*p[0]+p[1]*p[1] >= radii[j]**2:
-                loss[i], end_z[i] = owners[j], z[j]
-                break
-            if j == cs_index:
-                p = _multipole_map(p, factor[i], excitation)
             h = z[j+1]-z[j]
-            a = _rhs(p, coeff, dr, 2*j, factor[i], hexes)
-            b = _rhs(_advance(p, a, h*.5), coeff, dr, 2*j+1, factor[i], hexes)
-            d = _rhs(_advance(p, b, h*.5), coeff, dr, 2*j+1, factor[i], hexes)
-            e = _rhs(_advance(p, d, h), coeff, dr, 2*j+2, factor[i], hexes)
-            nxt = _advance(_advance(_advance(_advance(p, a, h/6.), b, h/3.), d, h/3.), e, h/6.)
-            if not np.isfinite(nxt[0]+nxt[1]+nxt[2]+nxt[3]):
-                loss[i], end_z[i] = -2, z[j]
+            record = oi < len(obs) and j+1 == obs[oi]
+            if (j >= retry_at and alive == end-start and j != cs_index and block >= 8
+                    and (hexes is None or (hexes[2*j, 0] == 0. and hexes[2*j+1, 0] == 0.
+                                           and hexes[2*j+2, 0] == 0.))):
+                if _try_first_cell(state, target, coeff, j, h, factors, .99*dr*dr, radii[j]**2):
+                    state, target = target, state
+                    if record:
+                        for i in range(start, min(end, keep)):
+                            paths[i, oi, 0], paths[i, oi, 1] = state[0, i-start], state[1, i-start]
+                        oi += 1
+                    continue
+                # A broad beam is likely to span multiple cells at the next
+                # few nodes too. This delays only the speculative fast path.
+                retry_at = j+32
+            for i in range(start, end):
+                if loss[i] != -1:
+                    continue
+                t = i-start
+                p = state[0, t], state[1, t], state[2, t], state[3, t]
+                if p[0]*p[0]+p[1]*p[1] >= radii[j]**2:
+                    loss[i], end_z[i] = owners[j], z[j]
+                    alive -= 1
+                    continue
+                if j == cs_index:
+                    p = _multipole_map(p, factor[i], excitation)
+                a = _rhs(p, coeff, dr, 2*j, factor[i], hexes)
+                b = _rhs(_advance(p, a, h*.5), coeff, dr, 2*j+1, factor[i], hexes)
+                d = _rhs(_advance(p, b, h*.5), coeff, dr, 2*j+1, factor[i], hexes)
+                e = _rhs(_advance(p, d, h), coeff, dr, 2*j+2, factor[i], hexes)
+                nxt = _advance(_advance(_advance(_advance(p, a, h/6.), b, h/3.), d, h/3.), e, h/6.)
+                if not np.isfinite(nxt[0]+nxt[1]+nxt[2]+nxt[3]):
+                    loss[i], end_z[i] = -2, z[j]
+                    alive -= 1
+                    continue
+                if nxt[0]**2+nxt[1]**2 >= radii[j]**2:
+                    loss[i], end_z[i] = owners[j], z[j+1]
+                    alive -= 1
+                    continue
+                state[0, t], state[1, t] = nxt[0], nxt[1]
+                state[2, t], state[3, t] = nxt[2], nxt[3]
+                if record and i < keep:
+                    paths[i, oi, 0], paths[i, oi, 1] = nxt[0], nxt[1]
+            if not alive:
                 break
-            if nxt[0]**2+nxt[1]**2 >= radii[j]**2:
-                loss[i], end_z[i] = owners[j], z[j+1]
-                break
-            p = nxt
-            if i < keep and oi < len(obs) and j+1 == obs[oi]:
-                paths[i, oi, 0], paths[i, oi, 1] = p[0], p[1]
+            if record:
                 oi += 1
-        if loss[i] == -1:
-            final[i, 0], final[i, 1] = p[0], p[1]
-            if checkpoint is not None:
-                for q in range(4):
-                    checkpoint[i, q] = p[q]
+        for i in range(start, end):
+            if loss[i] == -1:
+                final[i, 0], final[i, 1] = state[0, i-start], state[1, i-start]
+                if checkpoint is not None:
+                    for q in range(4):
+                        checkpoint[i, q] = state[q, i-start]
     return paths, final, loss, end_z
 
 

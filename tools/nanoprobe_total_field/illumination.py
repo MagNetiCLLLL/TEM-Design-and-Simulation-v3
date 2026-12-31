@@ -151,7 +151,8 @@ def run(args, *, flat_output=False, cold_feg=False, mg_feg=False):
     split = None
     if args.split or args.split_return:
         from temsim.fem.split_condenser import SplitCondenser
-        split = SplitCondenser(profile, table, pitch_mm=args.pitch_mm, return_plate=True)
+        split = SplitCondenser(profile, table, pitch_mm=args.pitch_mm, return_plate=True,
+                               session=args.gun_cache_dir if args.tem_b or args.split_return else None)
     for mode in args.mode:
         dest = args.output if flat_output else args.output / mode
         if not flat_output:
@@ -261,6 +262,8 @@ def run(args, *, flat_output=False, cold_feg=False, mg_feg=False):
         # selecting the experimental Large Angle trajectory integrator.
         mesh["capture_normal_entrance"] = mode == normal_default.MODE and (
             args.split_return or (recipe is not None and recipe.get("normal_geometry") == NORMAL_GEOMETRY))
+        # Both B modes use the same polar Taylor branch and installed RK4 grid.
+        mesh["batch_fixed_b"] = bool(args.split_return or args.tem_b)
         report = trace(profile, mesh, trial, rays, foil, dest)
         from temsim.fem.probe_screen import incident_cone, screen
         if mode == "micro_probe":

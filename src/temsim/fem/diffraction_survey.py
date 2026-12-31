@@ -2,6 +2,7 @@
 import numpy as np
 
 from .diffraction_zoom import validate_diffraction
+from .projector_session import diffraction_cache, save_diffraction_rings
 from .zoom_survey import _bounds, _census
 
 
@@ -28,9 +29,15 @@ def survey(tracer, receipt, *, refinements=8):
     directions = np.exp(1j*np.r_[np.arange(16)*np.pi/8, np.arange(4)*np.pi/2-phase])
     n = len(directions)
     rings = {}
+    cache_file, previous = diffraction_cache(tracer, receipt)
 
     def chiefs(angles):
-        angles = np.array(sorted(set(angles)-rings.keys()), dtype=float)
+        # The refinement brackets must contain only angles requested by
+        # the new survey. In particular a previous alpha95 may be absent.
+        required = set(angles)-rings.keys()
+        for angle in required & previous.keys():
+            rings[float(angle)] = previous[angle]
+        angles = np.array(sorted(required-rings.keys()), dtype=float)
         if not len(angles):
             return
         slopes = np.tan(angles[:, None]*.001)*directions
@@ -62,6 +69,7 @@ def survey(tracer, receipt, *, refinements=8):
     usable, failed = _bounds(rings, "usable")
     transmitted, _ = _bounds(rings, "transmitted")
     accepted = [v for k, v in rings.items() if k <= usable]
+    save_diffraction_rings(cache_file, rings)
 
     # Keep the nominal specimen, not a vanishing pencil. At each field direction
     # include the centre and eight edge points of the measured D95 circle,
@@ -80,10 +88,16 @@ def survey(tracer, receipt, *, refinements=8):
         states = np.empty((len(angles), n, len(xy), len(slope), 4))
         states[..., 0], states[..., 1] = xy[:, None].real, xy[:, None].imag
         states[..., 2], states[..., 3] = total[:, :, None, :].real, total[:, :, None, :].imag
-        rays = tracer.trace(states.reshape(-1, 4), cal["energy_ev"], keep=0, check_turns=True)
+        # At zero field angle all 20 azimuths describe the same incident
+        # cones. Compare all four float64 bit patterns (including signed
+        # zero) and expand back to the original order for the census.
+        flat = states.reshape(-1, 4)
+        keys = flat.view(np.dtype((np.void, flat.strides[0]))).ravel()
+        _, unique, restore = np.unique(keys, return_index=True, return_inverse=True)
+        rays = tracer.trace(flat[unique], cal["energy_ev"], keep=0, check_turns=True)
         for i, angle in enumerate(angles):
             count = n*len(xy)*len(slope)
-            part = slice(i*count, (i+1)*count)
+            part = restore[i*count:(i+1)*count]
             hit = rays.hit[part]
             data = _census(g, rays.stop_index[part], rays.stop_z_mm[part], hit)
             x, y = rays.final_mm[part][hit].T

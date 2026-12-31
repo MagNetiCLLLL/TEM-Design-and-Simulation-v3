@@ -36,7 +36,7 @@ def dual_gap_currents():
 class SplitCondenser:
     """Keep both gaps in each 1 A solve so mutual magnetic coupling survives."""
 
-    def __init__(self, profile, table, *, pitch_mm=1., return_plate=True, retain_native=False):
+    def __init__(self, profile, table, *, pitch_mm=1., return_plate=True, retain_native=False, session=None):
         if not isinstance(return_plate, bool) or not .5 <= _number(pitch_mm) <= 2.:
             raise ValueError("Choose a boolean return flag and a mesh pitch between 0.5 and 2 mm")
         verified = WindowStudy(profile, table)
@@ -49,7 +49,11 @@ class SplitCondenser:
             from .illumination_mesh import check_split
             check_split(data, axes, pitch_mm, padding_mm)
         section = sections["split_return" if return_plate else "split"]
-        maps = solve_pair_maps(axes, section, packs, data["relative_permeability"])
+        if session is not None and return_plate and pitch_mm == .5 and not retain_native:
+            from .illumination_session import split_maps
+            maps = split_maps(session, axes, section, packs, data["relative_permeability"], solve_pair_maps)
+        else:
+            maps = solve_pair_maps(axes, section, packs, data["relative_permeability"])
         if retain_native:
             self.native_maps = maps
         self.z = table["z_m"].copy()

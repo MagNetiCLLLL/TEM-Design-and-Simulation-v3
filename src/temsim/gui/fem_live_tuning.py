@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 from time import monotonic
 
-from PySide6.QtCore import QProcess, QSignalBlocker, Qt, QTimer, Signal
+from PySide6.QtCore import QProcess, QSignalBlocker, Qt, QThreadPool, QTimer, Signal, Slot
 from PySide6.QtWidgets import (
     QGroupBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea,
     QSlider, QVBoxLayout, QWidget,
@@ -12,6 +12,8 @@ from PySide6.QtWidgets import (
 
 from temsim.gui.input_policy import WheelSafeComboBox, WheelSafeDoubleSpinBox
 from temsim.gui.fem_live_drives import live_illumination_currents, live_illumination_options
+from temsim.gui.fem_live_frames import LiveFrames
+from temsim.gui.fem_live_preview import PathPreview
 from temsim.gui.fem_live_projection import apply_live_projector, live_projector_currents
 
 
@@ -90,13 +92,21 @@ class _Drive(QGroupBox):
                 self.value.setSingleStep((self.high-self.low)/1000)
                 self.value.setValue(current)
             self._position(current)
+            self._origin_tick = self.slider.value()
 
     def _position(self, value):
         with QSignalBlocker(self.slider):
             self.slider.setValue(round(10000*(value-self.low)/(self.high-self.low)))
 
     def _slide(self, index):
-        self.value.setValue(self.low + index*(self.high-self.low)/10000)
+        # Preserve the binary64 capture exactly at its original slider tick.
+        # Passing it through the decimal editor would create a tiny manual trim.
+        if index == self._origin_tick:
+            with QSignalBlocker(self.value):
+                self.value.setValue(self.reference)
+            self.edited.emit(self.reference)
+        else:
+            self.value.setValue(self.low + index*(self.high-self.low)/10000)
 
     def _edit(self, value):
         self._position(value)
@@ -109,6 +119,15 @@ class FEMLiveTuning(QWidget):
     def __init__(self, page):
         super().__init__()
         self.page = page
+        self.frames = LiveFrames(page)
+        self.preview = PathPreview(self)
+        self.preview.ready.connect(self._preview)
+        self.preview.unavailable.connect(self._preview_note)
+        self.preview.warmed.connect(self._warmed)
+        self.preview_seconds = None
+        self._latest_paths = None
+        self._reused = False
+        self._checking = None
         self.setObjectName("femLiveTuning")
         self.rows = {}
         self.captured = {}
@@ -166,10 +185,39 @@ class FEMLiveTuning(QWidget):
         page.job_state_changed.connect(self._schedule)
         page.illumination_changed.connect(self._schedule)
         page.projector.changed.connect(self._projection_changed)
+        page.projector.preview_ready.connect(self._matched)
         page.projector.job_finished.connect(self._schedule)
         page.status_changed.connect(self._progress)
         page.projector.apply.clicked.connect(self.reset)
         self._buttons()
+
+    def _warmed(self):
+        if self.armed and not self.running and not self.pending:
+            self.status.setText("Live preview ready. Move a slider or enter a current in A.")
+
+    def _preview_note(self, text):
+        self.activity.setToolTip(text)
+
+    def _matched(self, packet):
+        if not self.pending and self.running and self.page.ray_paths is not None:
+            self._preview((self.page.ray_paths, packet))
+
+    def _preview(self, packet):
+        p = self.page
+        if (not self.armed or not p._active or self._context != self._identity()
+                or not (self.running or self.pending) or p.ray_paths is None):
+            return
+        self._latest_paths = packet
+        if self._view is None and p._curves:
+            self._view = p.plot.viewRange(), p.beam_panel.z_spin.value()
+        p._draw_rays(preview=packet)
+        if self._view:
+            (x, y), _ = self._view
+            p.plot.setRange(xRange=x, yRange=y, padding=0)
+        if self.preview_seconds is None:
+            self.preview_seconds = monotonic()-self._last_edit
+        self.context.setText(f"Preview in {self.preview_seconds:.3f} s · Full detector counts pending.")
+        self.status.setText("Showing the requested paths. Verifying the full population…")
 
     def _schedule(self, *_):
         self.settle.start()
@@ -192,7 +240,8 @@ class FEMLiveTuning(QWidget):
         if not self.clock.isActive():
             self._started = monotonic()
             self.clock.start()
-        stage = ("Projecting specimen arrivals" if p.projector.worker is not None else
+        stage = ("Checking stored FEM result" if self._checking else
+                 "Projecting specimen arrivals" if p.projector.worker is not None else
                  "Tracing illumination" if p._trial is not None else "Preparing FEM fields")
         queued = f" · {len(self.pending)} queued" if self.pending else ""
         self.activity.setText(f"{stage} · {monotonic()-self._started:.0f} s{queued}")
@@ -200,7 +249,7 @@ class FEMLiveTuning(QWidget):
 
     def _busy(self):
         p = self.page
-        return (p._load_token is not None or p._trial is not None
+        return (self._checking is not None or p._load_token is not None or p._trial is not None
                 or p.process.state() != QProcess.NotRunning or p.projector.worker is not None)
 
     def _identity(self):
@@ -229,7 +278,23 @@ class FEMLiveTuning(QWidget):
         self.add.setEnabled(self.choice.isEnabled())
         self.live_start.setEnabled(bool(self.rows) and not self.armed and ready)
 
+    def _discard_preview(self):
+        self._latest_paths = None
+        p = self.page
+        if p._preview and p.ray_paths:
+            p._draw_rays()
+            p._sync_validation()
+            if self._view and p._curves:
+                (x, y), z = self._view
+                p.plot.setRange(xRange=x, yRange=y, padding=0)
+                p.beam_panel.select_z(z)
+            self._view = None
+
     def reset(self, *_):
+        self._checking = None
+        self.preview.close()
+        self.frames.clear()
+        self._discard_preview()
         self.timer.stop()
         self.settle.stop()
         self.clock.stop()
@@ -251,7 +316,7 @@ class FEMLiveTuning(QWidget):
         self._buttons()
 
     def _cancel(self):
-        running = bool(self.running)
+        running = bool(self.running) and self._checking is None
         self.reset()
         if running:
             self.page.cancel_run()
@@ -266,6 +331,8 @@ class FEMLiveTuning(QWidget):
             if not self.captured:
                 raise ValueError("Select Plan B Nanoprobe Normal or Microprobe and complete the illumination trace.")
             self._context = self._identity()
+            self.preview.prepare(self.page, self.captured)
+            self.frames.remember()
             for key, value in self.captured.items():
                 self.choice.addItem(f"{key[0]} · {key[1]}  ({value:+.8g} A)", key)
             self.status.setText("Add signed current ranges, then start live tuning."
@@ -316,6 +383,9 @@ class FEMLiveTuning(QWidget):
         if not self.armed or key not in self.rows:
             return
         self.pending[key] = value
+        self._latest_paths = None
+        self.preview_seconds = None
+        self.preview.edit(key, value)
         self._last_edit = monotonic()
         self.timer.start()
         self.status.setText("Current changes queued. Waiting for updated paths.")
@@ -331,6 +401,8 @@ class FEMLiveTuning(QWidget):
                 raise ValueError("The active beam or projection changed. Capture again.")
             self.pending = {k: v for k, v in self.pending.items() if current[k] != v}
             if not self.pending:
+                self._discard_preview()
+                self._schedule()
                 self.status.setText("The displayed frame already uses these currents.")
                 return
             # New illumination must arrive before a simultaneous projection edit
@@ -338,13 +410,40 @@ class FEMLiveTuning(QWidget):
             side = "Illumination" if any(k[0] == "Illumination" for k in self.pending) else "Projection"
             self.running = {k: self.pending.pop(k) for k in tuple(self.pending) if k[0] == side}
             edits = {k[1]: v for k, v in self.running.items()}
-            if p._curves:
+            if p._curves and not p._preview:
                 self._view = p.plot.viewRange(), p.beam_panel.z_spin.value()
             self._buttons()
-            if side == "Illumination":
-                p._run_illumination(*live_illumination_options(p, edits))
+            self._reused = False
+            check = self.frames.lookup(side, edits)
+            if check:
+                self._checking = check
+                check.signals.finished.connect(self._checked)
+                QThreadPool.globalInstance().start(check)
             else:
-                apply_live_projector(p.projector, edits)
+                self._trace(side, edits)
+            self._schedule()
+        except (OSError, ValueError, KeyError, RuntimeError, TypeError) as exc:
+            self._failed(str(exc))
+
+    def _trace(self, side, edits):
+        if side == "Illumination":
+            self.page._run_illumination(*live_illumination_options(self.page, edits))
+        else:
+            apply_live_projector(self.page.projector, edits)
+
+    @Slot(object, bool)
+    def _checked(self, job, valid):
+        if job is not self._checking:
+            return
+        self._checking = None
+        try:
+            if (not self.armed or not self.page._active or self._busy()
+                    or self.page.result is not job.inputs.result or self._context != self._identity()):
+                raise ValueError("Beam or projection changed during verification. Capture again.")
+            edits = {k[1]: v for k, v in self.running.items()}
+            self._reused = valid and self.frames.restore(job.side, edits, checked=job)
+            if not self._reused:
+                self._trace(job.side, edits)
             self._schedule()
         except (OSError, ValueError, KeyError, RuntimeError, TypeError) as exc:
             self._failed(str(exc))
@@ -360,6 +459,10 @@ class FEMLiveTuning(QWidget):
         if not p._active:
             return
         if self._busy():
+            # An older solve can replace the plot between column and relay.
+            # Keep the newest matched paths visible through both stages.
+            if (self.running or self.pending) and self._latest_paths and not p._preview:
+                self._preview(self._latest_paths)
             if p.projector.worker is not None and self.running:
                 self.status.setText("Tracing projection at fixed currents…" +
                                     (" New settings queued." if self.pending else ""))
@@ -395,16 +498,23 @@ class FEMLiveTuning(QWidget):
                     (x, y), z = self._view
                     p.plot.setRange(xRange=x, yRange=y, padding=0)
                     p.beam_panel.select_z(z)
-                self._view = None
+                if not self.pending:
+                    self._latest_paths = self._view = None
+                if not self._reused:
+                    self.frames.remember()
                 self.running.clear()
                 note = (p.projection[0].get("receiver_error") if p.projection else None)
                 if self.pending:
                     self.status.setText("Intermediate frame. Newer settings are queued.")
                 else:
-                    self.status.setText(f"Ray diagram updated in {monotonic()-self._last_edit:.2f} s. "
-                                        + (note or "Specimen readout is separate."))
+                    label = "Exact session result restored" if self._reused else "Ray diagram updated"
+                    notice = ("Captured calibration restored." if self._reused and self.frames.restored_calibration
+                              else note or "Specimen readout is separate.")
+                    self.status.setText(f"{label} in {monotonic()-self._last_edit:.2f} s. " + notice)
                 self._buttons()
             if self.pending and not self.timer.isActive():
                 self._submit()
+            if (self.pending or self._busy()) and self._latest_paths and not p._preview:
+                self._preview(self._latest_paths)
         except (OSError, ValueError, KeyError, TypeError) as exc:
             self._failed(str(exc))

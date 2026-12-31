@@ -35,6 +35,7 @@ def main(argv=None):
     parser.add_argument("--held-projection", type=json.loads,
                         help="Validated operating settings to transport a new beam without refitting")
     parser.add_argument("--session-basis", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--live-preview", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--record-receiver", action="store_true",
                         help="Record the calibrated imaging or diffraction transfer at each installed readout")
     add_projector_options(parser)
@@ -50,6 +51,10 @@ def main(argv=None):
     if args.tecnai and not normal_default.is_reference_profile(args.profile):
         parser.error("--tecnai requires the standard Normal profile")
     optics = projector_options(parser, args)
+    if args.live_preview is not None and (args.held_projection is None or args.session_basis is None
+                                          or args.incident is None or args.live_preview == args.output
+                                          or args.live_preview.exists()):
+        parser.error("A live preview needs fresh session storage and a held incident projection")
     if args.output.exists():
         parser.error("Choose a new output directory")
     if args.session_basis is not None:
@@ -76,6 +81,7 @@ def main(argv=None):
         receipt, arrays = project_bundle(
             profile, incident, args.mode, args.detector, target=args.target,
             projection_family=args.projection_family, held_projection=args.held_projection,
+            live_preview=args.live_preview,
             objective_um=args.objective_um, selected_area_um=args.selected_area_um, record_receiver=args.record_receiver,
             baseline=args.baseline, previous=args.previous, equivalent=args.equivalent,
             original_insert=args.original_insert, prior_joint=args.prior_joint, prior_band=args.prior_band,

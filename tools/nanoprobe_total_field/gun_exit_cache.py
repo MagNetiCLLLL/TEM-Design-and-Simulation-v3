@@ -23,6 +23,7 @@ from temsim.physics import discrete_gradient, fei_tip_transport
 class GunSession:
     """Private job directory. Only this kind of cache permits automatic recovery."""
     directory: Path
+    read_only: bool = False
 
 
 def _json(data):
@@ -93,6 +94,7 @@ def _restore(path, key, count, stop_count, exit_m, record):
 def cached_gun(path, profile, solve, phase, weights, electric, magnetic, stops, exit_m, *, step, record, seed):
     """Reuse verified exits. Explicit .npz files are strict and never replaced."""
     managed = isinstance(path, GunSession)
+    path_read_only = managed and path.read_only
     inputs = phase, weights, electric, magnetic, stops, exit_m
     key = _identity(profile, solve, *inputs, step, record, seed)
     if managed:
@@ -105,10 +107,12 @@ def cached_gun(path, profile, solve, phase, weights, electric, magnetic, stops, 
         if path.exists():
             return _restore(path, key, len(phase), len(stops), exit_m, record)
     except (OSError, ValueError) as exc:
-        if not managed:
+        if not managed or path_read_only:
             raise
         print(f"Recomputing gun after invalid session cache: {exc}", flush=True)
 
+    if path_read_only:
+        raise ValueError("Live preview requires a verified gun exit")
     events, exits, report = solve(*inputs, record=record)
     survivors = exits[events == -1]
     _validate(events, survivors, report, len(phase), len(stops), exit_m, record)

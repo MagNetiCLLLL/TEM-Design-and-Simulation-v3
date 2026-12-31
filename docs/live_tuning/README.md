@@ -55,10 +55,78 @@ specimen wave transfer until the relay supports that transfer again.
 Use **Calibrate** to return to the specified projection target. The Sample
 tab, scan controls and receiver choice remain separate.
 
+### Default 100,000-electron measurements
+
+**Capture current settings** starts a background process for the ray diagram.
+Leave the dock open while it checks the launch and the current field basis.
+Wait for **Live preview ready** after starting live tuning. During a drag, the
+process drops superseded requests. It retraces the matched display particles
+through the same integration planes and physical stops. When a particle leaves
+the supported inner field or is lost upstream, the diagram waits for a new
+matched set from the population worker. Zoom and the selected Z are retained.
+
+The diagram marks provisional trajectories **Full counts pending**. It clears
+the previous quantitative readout until the 100,000-launch calculation has
+finished. Only that calculation supplies detector totals and weighted currents.
+A session can revisit up to eight accepted settings. The GUI rechecks the
+solver, mesh locks, source data, active settings and particle files before
+reloading a match. Verification runs in the background. Moving the slider
+back to its original tick restores the captured binary current exactly.
+
+| Plan B mode | C2 diagram | P2 diagram | C2 window capture | P2 window capture | C2 full calculation | P2 full calculation |
+|---|---:|---:|---:|---:|---:|---:|
+| Microprobe | 0.664 s | 0.696 s | 0.789 s | 0.828 s | 170.03 s | 243.03 s |
+| Nanoprobe Normal | 0.594 s | 0.696 s | 0.703 s | 0.790 s | 191.12 s | 183.38 s |
+
+The Windows 11 benchmark used a hidden native 2350 × 1320 application window,
+Qt 6.8.3, Python 3.12.10 and a Xeon w3-2425. It operated the actual dock and
+slider signals. The first four timing columns are medians of four non-centre
+changes per control after warm-up. Each move followed the previous redraw
+while a population job was active. Diagram timing ends when Qt updates the
+curves. Window timing includes rendering and copying the entire window using
+QWidget.grab(). Neither measures monitor scanout. A separate run measured
+one completed full calculation per control under varying concurrent CPU load.
+Worker CPU subsets differed between runs. In those runs the first C2 preview
+took 2.313 s for Microprobe and 0.953 s for Nanoprobe. Preparation after the
+initial result took about 34 s and 17 s respectively. These are measurements
+on one machine. Revalidating and restoring an exact C2 or P2 return in a
+separate session took 0.94–1.51 s without another particle trace.
+
+To repeat the comparison, use seed 1249, the default 100 µm C2 aperture,
+50 mm diffraction and the fluorescent screen at 3314.15 mm in vacuum.
+Use the initial ±1% ranges. From tick 5000 move C2 to 5080, 5082, 5084,
+5080 and back to 5000. Then move P2 to 5050, 5052, 5048, 5050 and back to
+5000. For the full runs, let the first change of each control finish before
+returning to the starting point. A manual P2 change deliberately moves the
+relay off its nominal calibration. The Nanoprobe readout suspended specimen
+transfer while retaining the open-beam count.
+
+The same freshly traced, verified 87,662 gun exits were used in both modes.
+Microprobe delivered 87,500 screen hits and 1865.738 pA. Nanoprobe delivered
+76,584 and 770.247 pA. The counts persisted for the two small edits. P2 left
+the incident landing digest unchanged and C2 left the projector currents
+unchanged. For both edits in each mode, all 64 display IDs, their coordinates
+at 2359 upstream and 2677 downstream observation planes, and screen hit flags
+matched the full results exactly. Against the previous Microprobe code,
+the default and C2-adjusted illumination files were byte-identical. The
+default projection particle file was also byte-identical. Its JSON values
+matched with a different key order. The old C2 comparison stopped at the
+specimen. The new calculation continued to the screen.
+
+The illumination, projection and EELS mesh archives passed their existing
+checks. Grid counts, partition definitions and integration steps were held
+fixed. This benchmark did not acquire a new EELS spectrum.
+
+[Timing samples, settings and checksums](fem-100k.json) ·
+[Microprobe preview](microprobe-live-100k.png) ·
+[Microprobe full result](microprobe-full-100k.png) ·
+[Nanoprobe preview](nanoprobe-live-100k.png) ·
+[Nanoprobe full result](nanoprobe-full-100k.png)
+
+### Earlier 1,024-electron measurements
+
 [Full Windows GUI from emitting tip to fluorescent screen](fem-live.png) ·
 [FEM measurements and independent projection checks](fem-measurements.json)
-
-### FEM end-to-end timings
 
 Windows tests used the application window with real workers and isolated
 application storage. Each initial launch used 1,024 electrons, seed 1249,

@@ -40,6 +40,28 @@ class ProjectorTransportTests(unittest.TestCase):
             self.assertAlmostEqual(k, 1. + s - s**2 + s**3, places=11)
             self.assertAlmostEqual(dk, 1. - 2.*s + 3.*s**2, places=11)
 
+    def test_grouped_rk4_matches_scalar_at_cell_boundaries_and_stops(self):
+        # Nonzero radial coefficients exercise the complete cubic even
+        # within the first cell. Small independent batches never speculate.
+        g = replace(self.haadf, sample_z_mm=0., detector_z_mm=8., inner_mm=0.,
+                    stops=((0., 4., 2., "bore"), (4., 8., .42, "plate")))
+        field = uniform_field(g, .7)
+        b = field.bz_t_per_a_r.copy()
+        b[:, :, 0] += .01*field.radii_mm**2
+        tracer = ProjectorTransport(replace(field, bz_t_per_a_r=b), g, {"OL": 1.})
+        rng = np.random.default_rng(492)
+        states = rng.normal(size=(523, 4))*[.003, .003, .002, .002]
+        states[128:256, 0] = np.linspace(.92, 1.08, 128)
+        states[256:384, 2] = np.linspace(-.12, .12, 128)
+        energy = np.linspace(100000., 300000., len(states))
+        bundled = tracer.trace(states, energy, keep=len(states))
+        self.assertTrue(bundled.hit.any() and (bundled.stop_index >= 0).any())
+        pieces = [tracer.trace(states[i:i+23], energy[i:i+23], keep=23)
+                  for i in range(0, len(states), 23)]
+        for name in ("xy_mm", "final_mm", "stop_index", "stop_z_mm", "hit"):
+            scalar = np.concatenate([getattr(row, name) for row in pieces])
+            self.assertEqual(getattr(bundled, name).tobytes(), scalar.tobytes(), name)
+
     def test_relativistic_helix_at_two_energies(self):
         g = replace(self.haadf, sample_z_mm=0., detector_z_mm=12., stops=((0., 12., 10., "bore"),))
         tracer = ProjectorTransport(uniform_field(g, .7), g, {"OL": 1.})

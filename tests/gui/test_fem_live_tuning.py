@@ -92,6 +92,28 @@ class FEMLiveTuningTests(unittest.TestCase):
         self.assertEqual(t.rows[C2].value.value(), last)
         self.assertFalse(t.pending)
 
+    def test_return_before_submission_discards_preview_and_restores_zoom(self):
+        p, t = self.page, self.live
+        self.choose(C2)
+        slider = t.rows[C2].slider
+        p.plot.setRange(xRange=(570., 651.), yRange=(-.3, .3), padding=0)
+        view = p.plot.viewRange()
+        slider.setValue(5080)
+        # A matched packet can arrive during a drag before the full trial starts.
+        t._preview((p.ray_paths, None))
+        self.assertTrue(p._preview)
+        self.assertTrue(p.probe_details.isHidden())
+        self.assertFalse(p.beam_panel.isEnabled())
+        slider.setValue(t.rows[C2]._origin_tick)
+        slider.sliderReleased.emit()
+        self.app.processEvents()
+        self.assertIsNone(p._preview)
+        self.assertIsNone(t._latest_paths)
+        self.assertEqual(p.plot.viewRange(), view)
+        self.assertFalse(p.probe_details.isHidden())
+        self.assertTrue(p.beam_panel.isEnabled())
+        self.launch.assert_not_called()
+
     def test_projection_waits_for_new_beam_and_does_not_retrace_illumination(self):
         p, t = self.page, self.live
         measured = {**t.captured, P2: -2.}

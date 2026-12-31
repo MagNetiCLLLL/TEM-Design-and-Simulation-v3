@@ -1,4 +1,4 @@
-"""Reuse only the linear insert's unit-current fields within one live GUI session."""
+"""Session-scoped FEM unit fields and synthetic chief-ring statistics."""
 from __future__ import annotations
 
 from contextlib import contextmanager
@@ -74,3 +74,46 @@ def write_basis(path, fields, info, local):
         path.with_suffix(".sha256").write_text(sha256(payload).hexdigest(), encoding="ascii")
     except (OSError, TypeError, ValueError):
         pass  # A disposable optimization must not invalidate a complete solve.
+
+
+def diffraction_cache(tracer, receipt):
+    """Reuse only on-axis synthetic chief statistics for a fixed transfer map.
+
+    Hash the physical field samples, multipoles, transport nodes and stops,
+    independent of any new electron population or its finite-source survey.
+    """
+    if _folder.get() is None:
+        return None, {}
+    from .projection_state import freeze_projection
+
+    try:
+        digest = sha256()
+        for a in (*tracer.field_samples, tracer.hexes, tracer.z, tracer.radii, tracer.owners):
+            if a is None:
+                return None, {}
+            digest.update(str((a.shape, a.dtype)).encode())
+            digest.update(np.ascontiguousarray(a))
+        key = dict(relay=freeze_projection(receipt), field=digest.hexdigest(),
+                   zoom=receipt["calibration"]["diffraction_zoom"])
+        session = session_file(key)
+        path = session.with_name("rings-" + session.stem + ".json")
+    except (ValueError, TypeError, KeyError, OSError, AttributeError):
+        return None, {}
+    try:
+        payload = path.read_bytes()
+        if sha256(payload).hexdigest() == path.with_suffix(".sha256").read_text(encoding="ascii"):
+            return path, {row["angle_mrad"]: row for row in json.loads(payload)}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return path, {}
+
+
+def save_diffraction_rings(path, rings):
+    if path is None:
+        return
+    try:
+        payload = json.dumps(list(rings.values()), allow_nan=False).encode()
+        path.write_bytes(payload)
+        path.with_suffix(".sha256").write_text(sha256(payload).hexdigest(), encoding="ascii")
+    except (OSError, TypeError, ValueError):
+        pass

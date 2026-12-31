@@ -189,7 +189,8 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
                     selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False,
                     experimental_mesh=False,
                     include_profiles=False, baseline=False, previous=False, equivalent=False, original_insert=False,
-                    prior_joint=False, prior_band=False, prior_chromatic=False, probe_diffraction=False):
+                    prior_joint=False, prior_band=False, prior_chromatic=False, probe_diffraction=False,
+                    retain_linear_basis=False):
     """Calibrate at one reference energy and hold every winding fixed during transport."""
     if pitch_mm != .5 and not (experimental_mesh or compact or nonlinear):
         raise ValueError("The installed projector mesh is fixed. Use experimental_mesh=True for a resolution study.")
@@ -321,10 +322,12 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
             solution = validate_setting(field, geometry, mode, target, energy, amps,
                                         rotation_deg=None if manual else rotation_deg, sa_plane=check_sa,
                                         measure_only=manual)
+    subdivision = 2 if mode == "imaging" or settings and (
+        entry.get("diffraction_zoom") or entry.get("fixed_image_insert")) else 1
     tracer = ProjectorTransport(field, geometry, solution.currents_a,
-                                subdivide=2 if mode == "imaging" or settings and (
-                                    entry.get("diffraction_zoom") or entry.get("fixed_image_insert")) else 1,
-                                corrector=corrector)
+                                subdivide=subdivision, corrector=corrector)
+    if retain_linear_basis and settings and not nonlinear and corrector is None:
+        tracer.linear_basis = field, subdivision
     receipt = dict(reference=reference(profile), incident_sha256=report["field_sha256"],
                    projection_family=family, held_projector=held is not None,
                    field=field.meta, geometry=geometry.summary(), calibration=solution.report(),
@@ -446,7 +449,7 @@ def _specimen(profile, directory):
 
 
 def project_bundle(profile, directory, mode, detector, *, target=None, objective_um=None, record_receiver=False,
-                   projection_family=None, held_projection=None,
+                   projection_family=None, held_projection=None, live_preview=None,
                    selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False,
                    experimental_mesh=False,
                    baseline=False, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False, prior_chromatic=False):
@@ -467,23 +470,11 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
     if directory is not None and "illumination" in report:
         # The field identity alone cannot distinguish launches with different seeds or energies.
         receipt["incident_landings_sha256"] = report["landings_sha256"]
-    if "zoom" in receipt["calibration"]:
-        from .zoom_survey import survey
-        receipt["zoom_survey"] = survey(tracer, receipt)
-    if "diffraction_zoom" in receipt["calibration"]:
-        from .diffraction_survey import survey
-        receipt["diffraction_survey"] = survey(tracer, receipt)
     if energy is None:
         energy = np.full(len(ids), receipt["calibration"]["energy_ev"])
         receipt["energy_source"] = "Design energy (legacy landing file has no energy column)"
     else:
         receipt["energy_source"] = "Individual specimen arrival energies"
-    from .probe_screen import assessment
-    task = assessment(report, mode, detector)
-    receipt["measurement"] = task
-    if task["task"] == "hrtem" and detector == "camera" and not receipt.get("manual_projector"):
-        from .tem_evidence import hrtem_transfer
-        receipt["hrtem_transfer"] = hrtem_transfer(tracer, receipt, energy_eV=energy, current_uA=current)
     # Use the exact display representatives of the upstream beam while scoring all arrivals.
     from temsim.fem.ray_paths import representative_indices
     selected = representative_indices(np.arange(len(ids)), 48 if directory is None or "illumination" not in report else 64)
@@ -492,6 +483,21 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
     states[:, :2] *= 1.e3
     from temsim.fem.projector_turns import TURNED
     energies = np.broadcast_to(energy, len(ids))[order]
+    if live_preview is not None and held_projection is not None and "incident_landings_sha256" in receipt:
+        from .projector_preview import publish_live_preview
+        publish_live_preview(live_preview, tracer, receipt, ids[selected], states[:len(selected)], energies[:len(selected)])
+    if "zoom" in receipt["calibration"]:
+        from .zoom_survey import survey
+        receipt["zoom_survey"] = survey(tracer, receipt)
+    if "diffraction_zoom" in receipt["calibration"]:
+        from .diffraction_survey import survey
+        receipt["diffraction_survey"] = survey(tracer, receipt)
+    from .probe_screen import assessment
+    task = assessment(report, mode, detector)
+    receipt["measurement"] = task
+    if task["task"] == "hrtem" and detector == "camera" and not receipt.get("manual_projector"):
+        from .tem_evidence import hrtem_transfer
+        receipt["hrtem_transfer"] = hrtem_transfer(tracer, receipt, energy_eV=energy, current_uA=current)
     if "image_corrector" in receipt["calibration"]:
         from temsim.fem.projector_crossovers import trace_with_crossovers
         result, receipt["post_crossovers"] = trace_with_crossovers(

@@ -1,0 +1,641 @@
+{
+  "host": {
+    "system": "Windows 11",
+    "CPU": "Xeon w3-2425",
+    "cores": 6,
+    "logical_processors": 12,
+    "python": "3.12.10",
+    "PySide6": "6.8.3",
+    "size": [
+      2350,
+      1320
+    ],
+    "qpa": "windows",
+    "hidden_window": true,
+    "load": "Shared with other jobs. The admitted worker CPU subsets varied."
+  },
+  "conditions": {
+    "plan": "B",
+    "illumination": "Normal",
+    "mode": "diffraction",
+    "nominal_length_mm": 50,
+    "receiver": "flu_screen",
+    "open_beam": true,
+    "launched": 100000,
+    "seed": 1249,
+    "gun_exit": 87662,
+    "foil_um": 100,
+    "source": "The same fresh verified gun population for both modes and all edits.",
+    "reference_commit": "e2c977b"
+  },
+  "meshes": {
+    "illumination": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999",
+    "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+    "round_partition": "4a52f9aae800d15b69f7834059de0c3c52ddcc9a029c3ce66e3240f16571c727",
+    "eels": {
+      "mesh_id": "eels-3d-fixed-v1",
+      "mesh_sha256": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+      "scale": 2,
+      "section_scale": 2.0,
+      "transverse_nodes": 1249,
+      "observation_planes": 321,
+      "subdivisions": 4096,
+      "nodes": 400929,
+      "elements": 714880,
+      "blas_threads": 3
+    }
+  },
+  "timing": {
+    "display_s": "Slider command to Qt diagram update with 64 matched particles.",
+    "grab_s": "Slider command to completed whole-window QWidget.grab, including extra screenshot overhead.",
+    "median": "Four non-centre samples per control. Each move follows the last redraw. The bulk worker is concurrent.",
+    "full_runs": "Separate real 100k runs. Accepted times are Qt live controller messages. The two fresh settings each start from the same baseline. Previews and population counts run independently.",
+    "replay": "Exact returns after installing each fresh 100k output through the GUI loaders in a separate session. No full retrace was permitted on return."
+  },
+  "microprobe": {
+    "full_runs": [
+      {
+        "label": "initial",
+        "emitted": 100000,
+        "arrivals": 87500,
+        "illumination": {
+          "C1": -7.622853234209771,
+          "C2": -7.184928108717162,
+          "C3": -3.3,
+          "Mini": 829.7490935892304
+        },
+        "projection": {
+          "OL": -11.961822103187144,
+          "DL": 0.9324724632415156,
+          "IL": 3.410187276736853,
+          "P1": 11.484539494839852,
+          "P2": 2.720979778790466
+        },
+        "status": "PASS",
+        "screen_hits": 87500,
+        "screen_pA": 1865.737698804783,
+        "trace_count": 64,
+        "from_z": 0.0,
+        "to_z": 3314.15,
+        "accepted": "Capture the completed Plan B settings to tune a winding.",
+        "landings": "c4329c1f79e34592cd978ea5891e3af86daecfacd0d71479bc83fc193956cf7b",
+        "mesh": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        },
+        "gun_exit": 87662,
+        "c2_transmitted": 87500,
+        "weighted_specimen_pA": 1865.737698804783,
+        "projection_paths_sha256": "be7e683e3ae16f35b827c2a08f1f08ac9c7758cf81f456bc7614f4b548246ac1",
+        "incident_paths_sha256": "ab66b485a49237aa117d7315bf2bab0d5c518be87a082005722f5fa1fac68195",
+        "projection_receipt_sha256": "12ded6791afd70c92d9e1569a03cfd2a825530e8ed0fe3754ec4afe2bf845323",
+        "identical_baseline_files": {
+          "illumination": [
+            "landings.npz",
+            "paths.npz",
+            "proposal.json",
+            "result.json"
+          ],
+          "projection": [
+            "paths.npz"
+          ]
+        },
+        "same_baseline_projection_json_values": true
+      },
+      {
+        "label": "c2",
+        "emitted": 100000,
+        "arrivals": 87500,
+        "illumination": {
+          "C1": -7.622853234209771,
+          "C2": -7.18377852021977,
+          "C3": -3.3,
+          "Mini": 829.7490935892304
+        },
+        "projection": {
+          "OL": -11.961822103187144,
+          "DL": 0.9324724632415156,
+          "IL": 3.410187276736853,
+          "P1": 11.484539494839852,
+          "P2": 2.720979778790466
+        },
+        "status": "PASS",
+        "screen_hits": 87500,
+        "screen_pA": 1865.737698804783,
+        "trace_count": 64,
+        "from_z": 0.0,
+        "to_z": 3314.15,
+        "accepted": "Ray diagram updated in 170.03 s. Specimen readout is separate.",
+        "landings": "abcd1e8a80cdb9064bdb4cfdc885fe90c7353fbb77a397604b6d8bd17eeb662b",
+        "mesh": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        },
+        "gun_exit": 87662,
+        "c2_transmitted": 87500,
+        "weighted_specimen_pA": 1865.737698804783,
+        "projection_paths_sha256": "9d3a9e11f610f8f4549a09303f627a83368a11d8951da6f2be145c67c8779bbb",
+        "incident_paths_sha256": "b6d1e5b7389ed4fcd24a337d3bea93048dde3aa11822c85e4082c44abf3ac4c6",
+        "projection_receipt_sha256": "964a251ccd6acdc05af4853f79ac32d24ae64eeceb728da02491a69753c47ba0",
+        "first_preview_s": 2.313,
+        "preview_match": {
+          "same_ids_and_hits": true,
+          "exact_xy": true,
+          "particles": 64,
+          "upstream_planes": 2359,
+          "downstream_planes": 2677
+        },
+        "identical_baseline_illumination_files": [
+          "landings.npz",
+          "paths.npz",
+          "result.json",
+          "proposal.json"
+        ]
+      },
+      {
+        "label": "c2-return",
+        "emitted": 100000,
+        "arrivals": 87500,
+        "illumination": {
+          "C1": -7.622853234209771,
+          "C2": -7.184928108717162,
+          "C3": -3.3,
+          "Mini": 829.7490935892304
+        },
+        "projection": {
+          "OL": -11.961822103187144,
+          "DL": 0.9324724632415156,
+          "IL": 3.410187276736853,
+          "P1": 11.484539494839852,
+          "P2": 2.720979778790466
+        },
+        "status": "PASS",
+        "screen_hits": 87500,
+        "screen_pA": 1865.737698804783,
+        "trace_count": 64,
+        "from_z": 0.0,
+        "to_z": 3314.15,
+        "accepted": "Exact session result restored in 1.11 s. Specimen readout is separate.",
+        "landings": "c4329c1f79e34592cd978ea5891e3af86daecfacd0d71479bc83fc193956cf7b",
+        "mesh": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        },
+        "gun_exit": 87662,
+        "c2_transmitted": 87500,
+        "weighted_specimen_pA": 1865.737698804783,
+        "projection_paths_sha256": "be7e683e3ae16f35b827c2a08f1f08ac9c7758cf81f456bc7614f4b548246ac1",
+        "incident_paths_sha256": "ab66b485a49237aa117d7315bf2bab0d5c518be87a082005722f5fa1fac68195",
+        "projection_receipt_sha256": "12ded6791afd70c92d9e1569a03cfd2a825530e8ed0fe3754ec4afe2bf845323"
+      },
+      {
+        "label": "p2",
+        "emitted": 100000,
+        "arrivals": 87500,
+        "illumination": {
+          "C1": -7.622853234209771,
+          "C2": -7.184928108717162,
+          "C3": -3.3,
+          "Mini": 829.7490935892304
+        },
+        "projection": {
+          "OL": -11.961822103187144,
+          "DL": 0.9324724632415156,
+          "IL": 3.410187276736853,
+          "P1": 11.484539494839852,
+          "P2": 2.72125187676834
+        },
+        "status": "MEASURED",
+        "screen_hits": 87500,
+        "screen_pA": 1865.737698804783,
+        "trace_count": 64,
+        "from_z": 0.0,
+        "to_z": 3314.15,
+        "accepted": "Ray diagram updated in 243.03 s. Specimen readout is separate.",
+        "landings": "c4329c1f79e34592cd978ea5891e3af86daecfacd0d71479bc83fc193956cf7b",
+        "mesh": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        },
+        "gun_exit": 87662,
+        "c2_transmitted": 87500,
+        "weighted_specimen_pA": 1865.737698804783,
+        "projection_paths_sha256": "420afae455215cf1a46016a168039aa398c2b2e9e71f4a017f4c7885cab42e09",
+        "incident_paths_sha256": "ab66b485a49237aa117d7315bf2bab0d5c518be87a082005722f5fa1fac68195",
+        "projection_receipt_sha256": "5ed2d389ce3675b1a1b05bd0dbd395311cc6fb7bc02230e822bf7dde01a57676",
+        "first_preview_s": 1.75,
+        "preview_match": {
+          "same_ids_and_hits": true,
+          "exact_xy": true,
+          "particles": 64,
+          "upstream_planes": 2359,
+          "downstream_planes": 2677
+        }
+      }
+    ],
+    "warm_gui": [
+      {
+        "lens": "C2",
+        "tick": 5080,
+        "current_a": -7.18377852021977,
+        "display_s": 0.922,
+        "grab_s": 1.141,
+        "ids": 64
+      },
+      {
+        "lens": "C2",
+        "tick": 5082,
+        "current_a": -7.18374978050733,
+        "display_s": 0.672,
+        "grab_s": 0.797,
+        "ids": 64
+      },
+      {
+        "lens": "C2",
+        "tick": 5084,
+        "current_a": -7.1837210407949,
+        "display_s": 0.656,
+        "grab_s": 0.781,
+        "ids": 64
+      },
+      {
+        "lens": "C2",
+        "tick": 5080,
+        "current_a": -7.18377852021977,
+        "display_s": 0.641,
+        "grab_s": 0.766,
+        "ids": 64
+      },
+      {
+        "lens": "C2",
+        "tick": 5000,
+        "current_a": -7.184928108717162,
+        "display_s": 0.235,
+        "grab_s": 0.36,
+        "ids": 64
+      },
+      {
+        "lens": "P2",
+        "tick": 5050,
+        "current_a": 2.72125187676834,
+        "display_s": 0.687,
+        "grab_s": 0.812,
+        "ids": 64
+      },
+      {
+        "lens": "P2",
+        "tick": 5052,
+        "current_a": 2.72126276068746,
+        "display_s": 0.718,
+        "grab_s": 0.843,
+        "ids": 64
+      },
+      {
+        "lens": "P2",
+        "tick": 5048,
+        "current_a": 2.72124099284923,
+        "display_s": 0.688,
+        "grab_s": 0.813,
+        "ids": 64
+      },
+      {
+        "lens": "P2",
+        "tick": 5050,
+        "current_a": 2.72125187676834,
+        "display_s": 0.703,
+        "grab_s": 0.844,
+        "ids": 64
+      },
+      {
+        "lens": "P2",
+        "tick": 5000,
+        "current_a": 2.720979778790466,
+        "display_s": 0.188,
+        "grab_s": 0.313,
+        "ids": 64
+      }
+    ],
+    "median_s": {
+      "C2": {
+        "display_s": 0.664,
+        "grab_s": 0.789
+      },
+      "P2": {
+        "display_s": 0.6955,
+        "grab_s": 0.828
+      }
+    },
+    "verified_return_s": {
+      "C2": 1.14,
+      "P2": 1.09
+    }
+  },
+  "nanoprobe": {
+    "full_runs": [
+      {
+        "label": "initial",
+        "emitted": 100000,
+        "arrivals": 76584,
+        "illumination": {
+          "C1": -7.274313999360218,
+          "C2": -1.013,
+          "C3": -3.913463882653614,
+          "Mini": 137.25974967920087,
+          "ADL": -8.126222806550839,
+          "TL22": -149.0326446363306,
+          "TL21": 144.62940098220818,
+          "TL12": -95.13692400600036,
+          "HP1": 6.5761361961261535,
+          "HP2": 12.402837273793885,
+          "HPC X": -37.69805651555692,
+          "HPC Y": 15.45214340859378,
+          "HPOL X": -10.834216805076686,
+          "HPOL Y": 32.87716196538215,
+          "QPOL X": 0.01902675846555633,
+          "QPOL Y": -0.007427142920872723
+        },
+        "projection": {
+          "OL": -11.961822103187144,
+          "DL": -6.755151703202923,
+          "IL": 0.6126036456132057,
+          "P1": -2.5541562185319013,
+          "P2": 4.913919159493307
+        },
+        "status": "PASS",
+        "screen_hits": 76584,
+        "screen_pA": 770.2469719046791,
+        "trace_count": 64,
+        "from_z": 0.0,
+        "to_z": 3314.15,
+        "accepted": "Capture the completed Plan B settings to tune a winding.",
+        "landings": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+        "mesh": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        },
+        "gun_exit": 87662,
+        "c2_transmitted": 76584,
+        "weighted_specimen_pA": 770.2469719046791,
+        "projection_paths_sha256": "a1be69992ae997b3de572278258450d3a6e4cc91bd26e3d1ac36566ddb32560d",
+        "incident_paths_sha256": "635cb1855a895621698ddfad14b94eefa05dbbb43f46b792fd87c9383498d688",
+        "projection_receipt_sha256": "658c933148ee79b1c3200570a736b1921f1e1fb98a54e4cf7738b7168046dc18"
+      },
+      {
+        "label": "c2",
+        "emitted": 100000,
+        "arrivals": 76584,
+        "illumination": {
+          "C1": -7.274313999360218,
+          "C2": -1.01283792,
+          "C3": -3.913463882653614,
+          "Mini": 137.25974967920087,
+          "ADL": -8.126222806550839,
+          "TL22": -149.0326446363306,
+          "TL21": 144.62940098220818,
+          "TL12": -95.13692400600036,
+          "HP1": 6.5761361961261535,
+          "HP2": 12.402837273793885,
+          "HPC X": -37.69805651555692,
+          "HPC Y": 15.45214340859378,
+          "HPOL X": -10.834216805076686,
+          "HPOL Y": 32.87716196538215,
+          "QPOL X": 0.01902675846555633,
+          "QPOL Y": -0.007427142920872723
+        },
+        "projection": {
+          "OL": -11.961822103187144,
+          "DL": -6.755151703202923,
+          "IL": 0.6126036456132057,
+          "P1": -2.5541562185319013,
+          "P2": 4.913919159493307
+        },
+        "status": "PASS",
+        "screen_hits": 76584,
+        "screen_pA": 770.2469719046791,
+        "trace_count": 64,
+        "from_z": 0.0,
+        "to_z": 3314.15,
+        "accepted": "Ray diagram updated in 191.12 s. Specimen readout is separate.",
+        "landings": "1c83eff81604aa0b3cf615b422f31ce4785742e5ff903eb10e40f9b675027318",
+        "mesh": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        },
+        "gun_exit": 87662,
+        "c2_transmitted": 76584,
+        "weighted_specimen_pA": 770.2469719046791,
+        "projection_paths_sha256": "6a283f60fa2b62d397ea16660a3b62c1aa631c81dda5b9be078b7cf74171cad2",
+        "incident_paths_sha256": "4164b7a5a57eb27bc6232b95a930f5776f28b9b0612844117b7f2b1a930f5990",
+        "projection_receipt_sha256": "b4399aec80c5e800b9844bb788ffd0017c80d0d5bc7784d11fcfd5493d219675",
+        "first_preview_s": 0.953,
+        "preview_match": {
+          "same_ids_and_hits": true,
+          "exact_xy": true,
+          "particles": 64,
+          "upstream_planes": 2359,
+          "downstream_planes": 2677
+        }
+      },
+      {
+        "label": "c2-return",
+        "emitted": 100000,
+        "arrivals": 76584,
+        "illumination": {
+          "C1": -7.274313999360218,
+          "C2": -1.013,
+          "C3": -3.913463882653614,
+          "Mini": 137.25974967920087,
+          "ADL": -8.126222806550839,
+          "TL22": -149.0326446363306,
+          "TL21": 144.62940098220818,
+          "TL12": -95.13692400600036,
+          "HP1": 6.5761361961261535,
+          "HP2": 12.402837273793885,
+          "HPC X": -37.69805651555692,
+          "HPC Y": 15.45214340859378,
+          "HPOL X": -10.834216805076686,
+          "HPOL Y": 32.87716196538215,
+          "QPOL X": 0.01902675846555633,
+          "QPOL Y": -0.007427142920872723
+        },
+        "projection": {
+          "OL": -11.961822103187144,
+          "DL": -6.755151703202923,
+          "IL": 0.6126036456132057,
+          "P1": -2.5541562185319013,
+          "P2": 4.913919159493307
+        },
+        "status": "PASS",
+        "screen_hits": 76584,
+        "screen_pA": 770.2469719046791,
+        "trace_count": 64,
+        "from_z": 0.0,
+        "to_z": 3314.15,
+        "accepted": "Exact session result restored in 1.28 s. Specimen readout is separate.",
+        "landings": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+        "mesh": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        },
+        "gun_exit": 87662,
+        "c2_transmitted": 76584,
+        "weighted_specimen_pA": 770.2469719046791,
+        "projection_paths_sha256": "a1be69992ae997b3de572278258450d3a6e4cc91bd26e3d1ac36566ddb32560d",
+        "incident_paths_sha256": "635cb1855a895621698ddfad14b94eefa05dbbb43f46b792fd87c9383498d688",
+        "projection_receipt_sha256": "658c933148ee79b1c3200570a736b1921f1e1fb98a54e4cf7738b7168046dc18"
+      },
+      {
+        "label": "p2",
+        "emitted": 100000,
+        "arrivals": 76584,
+        "illumination": {
+          "C1": -7.274313999360218,
+          "C2": -1.013,
+          "C3": -3.913463882653614,
+          "Mini": 137.25974967920087,
+          "ADL": -8.126222806550839,
+          "TL22": -149.0326446363306,
+          "TL21": 144.62940098220818,
+          "TL12": -95.13692400600036,
+          "HP1": 6.5761361961261535,
+          "HP2": 12.402837273793885,
+          "HPC X": -37.69805651555692,
+          "HPC Y": 15.45214340859378,
+          "HPOL X": -10.834216805076686,
+          "HPOL Y": 32.87716196538215,
+          "QPOL X": 0.01902675846555633,
+          "QPOL Y": -0.007427142920872723
+        },
+        "projection": {
+          "OL": -11.961822103187144,
+          "DL": -6.755151703202923,
+          "IL": 0.6126036456132057,
+          "P1": -2.5541562185319013,
+          "P2": 4.91441055140925
+        },
+        "status": "MEASURED",
+        "screen_hits": 76584,
+        "screen_pA": 770.2469719046791,
+        "trace_count": 64,
+        "from_z": 0.0,
+        "to_z": 3314.15,
+        "accepted": "Ray diagram updated in 183.38 s. Manual projection is off-conjugate. Open-beam counts remain available. Calibrate the relay before using the specimen wave transfer.",
+        "landings": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+        "mesh": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        },
+        "gun_exit": 87662,
+        "c2_transmitted": 76584,
+        "weighted_specimen_pA": 770.2469719046791,
+        "projection_paths_sha256": "760c6597b17b95b502c2d16cf1da5baf6d96af9657a5b788a62abf142921cd08",
+        "incident_paths_sha256": "635cb1855a895621698ddfad14b94eefa05dbbb43f46b792fd87c9383498d688",
+        "projection_receipt_sha256": "14a7301ba0fd326217c5b3812932164a835313847ae6e915e40aa9f53e8b697a",
+        "first_preview_s": 1.0,
+        "preview_match": {
+          "same_ids_and_hits": true,
+          "exact_xy": true,
+          "particles": 64,
+          "upstream_planes": 2359,
+          "downstream_planes": 2677
+        }
+      }
+    ],
+    "warm_gui": [
+      {
+        "lens": "C2",
+        "tick": 5080,
+        "current_a": -1.01283792,
+        "display_s": 0.812,
+        "grab_s": 1.015,
+        "ids": 64
+      },
+      {
+        "lens": "C2",
+        "tick": 5082,
+        "current_a": -1.012833868,
+        "display_s": 0.594,
+        "grab_s": 0.688,
+        "ids": 64
+      },
+      {
+        "lens": "C2",
+        "tick": 5084,
+        "current_a": -1.012829816,
+        "display_s": 0.547,
+        "grab_s": 0.672,
+        "ids": 64
+      },
+      {
+        "lens": "C2",
+        "tick": 5080,
+        "current_a": -1.01283792,
+        "display_s": 0.593,
+        "grab_s": 0.718,
+        "ids": 64
+      },
+      {
+        "lens": "C2",
+        "tick": 5000,
+        "current_a": -1.013,
+        "display_s": 0.172,
+        "grab_s": 0.265,
+        "ids": 64
+      },
+      {
+        "lens": "P2",
+        "tick": 5050,
+        "current_a": 4.91441055140925,
+        "display_s": 0.688,
+        "grab_s": 0.766,
+        "ids": 64
+      },
+      {
+        "lens": "P2",
+        "tick": 5052,
+        "current_a": 4.91443020708589,
+        "display_s": 0.703,
+        "grab_s": 0.797,
+        "ids": 64
+      },
+      {
+        "lens": "P2",
+        "tick": 5048,
+        "current_a": 4.91439089573262,
+        "display_s": 0.719,
+        "grab_s": 0.812,
+        "ids": 64
+      },
+      {
+        "lens": "P2",
+        "tick": 5050,
+        "current_a": 4.91441055140925,
+        "display_s": 0.672,
+        "grab_s": 0.782,
+        "ids": 64
+      },
+      {
+        "lens": "P2",
+        "tick": 5000,
+        "current_a": 4.913919159493307,
+        "display_s": 0.235,
+        "grab_s": 0.329,
+        "ids": 64
+      }
+    ],
+    "median_s": {
+      "C2": {
+        "display_s": 0.5935,
+        "grab_s": 0.703
+      },
+      "P2": {
+        "display_s": 0.6955,
+        "grab_s": 0.7895
+      }
+    },
+    "verified_return_s": {
+      "C2": 1.51,
+      "P2": 0.94
+    }
+  }
+}

@@ -24,7 +24,7 @@ from temsim.fem.symmetry import trial_fields
 from temsim.fem.threefold import ThreefoldMerit
 from temsim.fem.window_study import WindowStudy
 from temsim.paths import bundled_root
-from temsim.physics.fem_inner_batch import _batch, _plane
+from temsim.physics.fem_inner_batch import _batch
 
 if __package__:
     from .flux_fit import _angle, _settings
@@ -52,11 +52,8 @@ class InnerFit:
         self.inner, self.responses = inner.copy(), responses
         self.start, self.last = start.copy(), start.copy()
         self.obs = np.searchsorted(z, [1.504, 1.508, z[-1]])
-        self.plane = _plane
         from llvmlite.binding import get_host_cpu_features
-        if get_host_cpu_features().get("avx512f", False):
-            from temsim.physics.fem_inner_vector import vector_plane
-            self.plane = vector_plane
+        self.vector = bool(get_host_cpu_features().get("avx512f", False))
 
     def __call__(self, amps, ids, *, with_waist=False):
         for j in np.flatnonzero(amps != self.last):
@@ -64,7 +61,7 @@ class InnerFit:
             self.inner[section] += (amps[j]-self.last[j])*coefficients
             self.last[j] = amps[j]
         end, stop, path = _batch(self.initial[ids], self.energy[ids], self.z, self.aperture2,
-                                 self.obs, self.cell, self.factor, self.inner, self.plane)
+                                 self.obs, self.cell, self.factor, self.inner, self.vector)
         if np.any(stop != -1):
             raise ValueError("Fit step lost a ray or exceeded the Taylor disk")
         if not with_waist:

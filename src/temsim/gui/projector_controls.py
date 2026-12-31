@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+from pathlib import Path
 from uuid import uuid4
 from zipfile import BadZipFile
 
@@ -362,6 +363,7 @@ class CameraMatch(QCheckBox):
 
 class ProjectorBar(QWidget):
     changed = Signal(object)
+    preview_ready = Signal(object)
     job_finished = Signal(bool)
 
     def __init__(self, parent=None):
@@ -888,6 +890,38 @@ class ProjectorBar(QWidget):
             args.extend(["--selected-area-um", str(self.sa.currentData())])
         self.worker = worker = QProcess(self)
         worker.setProcessChannelMode(QProcess.MergedChannels)
+        log_tail = bytearray()
+        if held is not None and "--session-basis" in args and incident:
+            preview = Path(self._basis_session.path()) / ("preview-" + out.name)
+            args.extend(["--live-preview", str(preview)])
+            request = self._controls()
+            inputs = self.inputs
+
+            def read_progress():
+                if worker is not self.worker:
+                    return
+                while worker.canReadLine():
+                    line = bytes(worker.readLine())
+                    log_tail.extend(line)
+                    del log_tail[:-2000]
+                    if (line.strip() != b"LIVE_PREVIEW_READY" or inputs is not self.inputs
+                            or request != self._controls()):
+                        continue
+                    try:
+                        from temsim.fem.projector_preview import load_live_preview
+                        packet = load_live_preview(preview, profile, result, paths, mode, detector,
+                                                   target, expected=held)
+                    except PROJECTION_ERRORS:
+                        continue
+                    finally:
+                        for filename in ("preview.npz", "preview.sha256"):
+                            try:
+                                (preview / filename).unlink(missing_ok=True)
+                            except OSError:
+                                pass
+                    self.preview_ready.emit(packet)
+
+            worker.readyReadStandardOutput.connect(read_progress)
 
         def finished(code, status):
             if self.worker is not worker:
@@ -898,7 +932,7 @@ class ProjectorBar(QWidget):
             accepted = False
             try:
                 if code or status != QProcess.NormalExit:
-                    log = bytes(worker.readAllStandardOutput()).decode(errors="replace").strip()
+                    log = (bytes(log_tail) + bytes(worker.readAllStandardOutput())).decode(errors="replace").strip()
                     raise ValueError(log.splitlines()[-1][-420:] if log else worker.errorString())
                 self._display(out, expected=held)
                 accepted = True

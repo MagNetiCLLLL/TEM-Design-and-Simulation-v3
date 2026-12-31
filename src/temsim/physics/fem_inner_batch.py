@@ -13,6 +13,7 @@ import numpy as np
 from numba import njit, prange
 
 from temsim.physics.fei_tip_transport import REST_EV
+from temsim.physics.fem_inner_vector import vector_plane
 from temsim.physics.joint_fem_column import _trace_column, advance
 
 
@@ -75,7 +76,9 @@ def _plane(work, n, start, mid, end, h, cell, factor, aperture2):
 
 
 @njit(parallel=True, nogil=True, cache=True)
-def _batch(initial, energies, z, aperture2, observations, cell, factor, inner, plane=_plane):
+def _batch(initial, energies, z, aperture2, observations, cell, factor, inner, vector):
+    # A dispatcher argument gets a different Numba cache key in every new
+    # worker. Pass a plain boolean and keep the compiled callees static.
     paths = np.full((len(initial), len(observations), 2), np.nan, np.float32)
     endpoint = initial.copy()
     loss = np.full(len(initial), -1)
@@ -105,8 +108,12 @@ def _batch(initial, energies, z, aperture2, observations, cell, factor, inner, p
                     paths[ids[j], obs, 0] = work[0, j]
                     paths[ids[j], obs, 1] = work[1, j]
                 obs += 1
-            plane(work, n, inner[2*i], inner[2*i+1], inner[2*i+2],
-                  z[i+1]-z[i], cell, factor, aperture2[i])
+            if vector:
+                vector_plane(work, n, inner[2*i], inner[2*i+1], inner[2*i+2],
+                             z[i+1]-z[i], cell, factor, aperture2[i])
+            else:
+                _plane(work, n, inner[2*i], inner[2*i+1], inner[2*i+2],
+                       z[i+1]-z[i], cell, factor, aperture2[i])
             # Swap the last live ray into each vacated slot. Original IDs
             # remain authoritative for histories and the return arrays.
             j = 0
@@ -143,15 +150,13 @@ def trace_batch(initial, energies, z, aperture, observations, fields, scales, ep
             or any(a.dtype != np.float64 for a in (initial, energies, z, aperture, scales, inner))
             or not np.all(np.isfinite(energies) & (energies > 0.)) or np.any(ep)):
         return _trace_column(initial, energies, *args)
-    plane = _plane
+    use_vector = False
     if (vector and inner.flags.c_contiguous and inner.flags.aligned
             and isinstance(factor, (float, np.float64))):
         from llvmlite.binding import get_host_cpu_features
-        if get_host_cpu_features().get("avx512f", False):
-            from temsim.physics.fem_inner_vector import vector_plane
-            plane = vector_plane
+        use_vector = bool(get_host_cpu_features().get("avx512f", False))
     endpoint, loss, paths = _batch(initial, energies, z, aperture*aperture, observations,
-                                   scales[1], factor, inner, plane)
+                                   scales[1], np.float64(factor), np.ascontiguousarray(inner), use_vector)
     retry = np.flatnonzero(loss == _REPLAY)
     if len(retry):
         endpoint[retry], loss[retry], paths[retry] = _trace_column(initial[retry], energies[retry], *args)

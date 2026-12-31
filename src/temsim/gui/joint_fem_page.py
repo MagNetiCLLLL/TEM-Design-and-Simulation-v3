@@ -349,6 +349,7 @@ class JointFEMPage(QWidget):
         from temsim.gui.input_policy import WheelSafeComboBox
         self.column_observation = ColumnObservation(self)
         self.column_observation.notice.connect(self._set_status)
+        self._preview = None
         self.projector = ProjectorBar()
         self.projector.changed.connect(self._overlay)
         self.readout = WheelSafeComboBox()
@@ -454,13 +455,15 @@ class JointFEMPage(QWidget):
         self._close_probe()
         self.column_observation.reset()
         self.projector.reset()
-        self.projection = None
+        self.projection = self._preview = None
         self._trial_options = self.output = None
         self.ronchi.setEnabled(False)
         self.open_folder.setEnabled(False)
         self.status.setToolTip("")
         self.result = self.ray_paths = None
         self.probe_details.clear()
+        self.probe_details.show()
+        self.projector.info.show()
         self.validation_label.clear()
         self.validation_label.hide()
         self.hrtem.hide()
@@ -483,10 +486,11 @@ class JointFEMPage(QWidget):
         # Only the projection changes. Leave both axes at the user's chosen zoom.
         self.plot.disableAutoRange()
         self.plot.setLabel("left", projection_axis_name(angle), units="mm")
-        if self.ray_paths is None:
+        incident, projection = self._preview or (self.ray_paths, self.projection)
+        if incident is None:
             return
         for group, curve in self._curves.items():
-            paths = self.ray_paths if group <= 3 else self.projection[1]
+            paths = incident if group <= 3 else projection[1]
             xy = paths.xy_mm[paths.groups == group]
             projected = project_transverse_values(xy[:, :, 0], xy[:, :, 1], angle)
             # A NaN per row breaks the line between different source particles.
@@ -614,17 +618,42 @@ class JointFEMPage(QWidget):
         if self.column_observation.beam and self.beam_panel.tabs.currentIndex() != self.scan_tab:
             self._observe_receiver()
 
-    def _draw_rays(self):
+    def _draw_rays(self, *, preview=None):
         from temsim.fem.ray_paths import incident_lens_markers
 
+        if self._preview and preview and self._curves:
+            old, (old_data, old_down) = self._preview
+            new, (new_data, new_down) = preview
+            # Only the trajectory coordinates change between warm packets.
+            # A full-worker packet may also carry new reference planes.
+            if (old_data == new_data and old_data.get("preview_only")
+                    and np.array_equal(old.source_ids, new.source_ids)
+                    and np.array_equal(old.groups, new.groups)
+                    and np.array_equal(old_down.groups, new_down.groups)):
+                self._preview = preview
+                self._project_rays(self.projection_controls.angle_deg)
+                return
+        self.probe_details.setVisible(not preview)
+        self.projector.info.setVisible(not preview)
+        if preview:
+            self.validation_label.hide()
+            self.projector.crossovers.hide()
+            self.hrtem.hide()
+        elif self._preview:
+            self.projector.crossovers.setVisible(bool(self.projector.crossovers.text()))
         self.plot.clear()
         self._crossovers.clear()
         self._curves = {}
-        self.beam_panel.set_data(self.ray_paths, self.projection, self.result, self.output,
-                                 projection_directory=self.projector.output if self.projection else None)
+        self._preview = preview
+        incident, projection = preview or (self.ray_paths, self.projection)
+        if preview:
+            self.beam_panel.clear()
+        else:
+            self.beam_panel.set_data(incident, projection, self.result, self.output,
+                                     projection_directory=self.projector.output if projection else None)
         full = self.projector.mode.currentData() is not None
-        tip = abs(self.ray_paths.z_mm[0]) < 1.e-9
-        if full and (not tip or self.projection is None):
+        tip = abs(incident.z_mm[0]) < 1.e-9
+        if full and (not tip or projection is None):
             self.fit.setEnabled(False)
             self.arrivals.setEnabled(False)
             self.projection_controls.setEnabled(False)
@@ -634,17 +663,17 @@ class JointFEMPage(QWidget):
         if not full:
             self.heading.setText("Illumination only" if tip else "Column only · no recorded gun trajectories")
         for group, (_, colour) in enumerate(self._RAY_GROUPS):
-            if group > 3 and self.projection is None:
+            if group > 3 and projection is None:
                 continue
-            paths = self.ray_paths if group <= 3 else self.projection[1]
+            paths = incident if group <= 3 else projection[1]
             if np.any(paths.groups == group):
                 self._curves[group] = self.plot.plot(pen=pg.mkPen(colour, width=1), antialias=True)
         self._project_rays(self.projection_controls.angle_deg)
         markers = [(z, name) for z, name in incident_lens_markers(self.profile, self.result)
-                   if z >= self.ray_paths.z_mm[0]]
+                   if z >= incident.z_mm[0]]
         markers.append((self.result["sample_z_mm"], "OL · specimen"))
-        self._mark_apertures(self.projection[0]["geometry"] if self.projection else None)
-        if "illumination" in self.result:
+        self._mark_apertures(projection[0]["geometry"] if projection else None)
+        if not preview and "illumination" in self.result:
             from temsim.fem.illumination import MODE_REPORT
             report = self.result[MODE_REPORT[self.illumination_mode]]
             for row in report["intervals"].values():
@@ -654,8 +683,8 @@ class JointFEMPage(QWidget):
                     self._crossovers.append(marker)
                     marker.setToolTip(f"Weighted waist at {waist:.3f} mm")
                     self.plot.addItem(marker, ignoreBounds=True)
-        if self.projection:
-            data, _ = self.projection
+        if projection:
+            data, _ = projection
             geometry = data["geometry"]
             peaks = data["field"]["peak_z_mm"]
             markers.extend((peaks[k], k) for k in ("DL", "IL", "P1", "P2"))
@@ -707,12 +736,15 @@ class JointFEMPage(QWidget):
                                   f"Cumulative |A| = {abs(plane['a']):,.5g} ×")
                 self.plot.addItem(marker, ignoreBounds=True)
             self.heading.setText(f"Electron ray paths — Tip → {receiver} · {geometry['detector_z_mm']:,.2f} mm · "
-                                 f"{len(self.projection[1].source_ids)} matched rays · open beam")
+                                 f"{len(projection[1].source_ids)} matched rays · open beam")
+        if preview:
+            self.heading.setText(self.heading.text() + " | Live preview | Full counts pending")
         self._mark_planes(self.plot, sorted(markers))
-        end = self.projection[1].z_mm[-1] if self.projection else self.ray_paths.z_mm[-1]
-        self.plane_cursor.setBounds((self.ray_paths.z_mm[0], end))
+        end = projection[1].z_mm[-1] if projection else incident.z_mm[-1]
+        self.plane_cursor.setBounds((incident.z_mm[0], end))
         self.plane_cursor.setValue(self.beam_panel.z_spin.value())
-        self.plot.addItem(self.plane_cursor, ignoreBounds=True)
+        if not preview:
+            self.plot.addItem(self.plane_cursor, ignoreBounds=True)
         self.fit.setEnabled(True)
         self.arrivals.setEnabled(3 in self._curves)
         self.projection_controls.setEnabled(True)

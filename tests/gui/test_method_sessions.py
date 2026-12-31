@@ -161,6 +161,7 @@ class MethodSessionTests(unittest.TestCase):
 
     def test_illumination_and_projection_are_separate_panel_actions(self):
         from temsim.editable_optics import lens_controls, set_coil_current, set_thin_lens
+        from temsim.editor_illumination import working_points
         w, error = self._window()
         panel = w.assembly_panel
         c2, p2 = "condenser_lens_2", "projector_lens_2"
@@ -179,6 +180,9 @@ class MethodSessionTests(unittest.TestCase):
                         set_coil_current(state, key, -.32)
                     return lens_controls(state, key)
 
+                points = working_points("ideal_" + method)
+                drive = "field_t" if method == "thin" else "current_a"
+                self.assertEqual(lens_controls(state, c2)[drive], points["nano_probe"][c2])
                 # Stage two choices. Applying illumination leaves the projection
                 # pending and preserves the hand-adjusted outgoing drive.
                 projection = edit(p2)
@@ -187,6 +191,7 @@ class MethodSessionTests(unittest.TestCase):
                 panel.apply_condenser_button.click()
                 self.assertEqual((state.illumination_mode, state.projector_mode), ("TEM", "diffraction"))
                 self.assertEqual(lens_controls(state, p2), projection)
+                self.assertEqual(lens_controls(state, c2)[drive], points["micro_probe"][c2])
                 self.assertEqual(panel.projector_mode.currentData(), "imaging")
                 self.assertTrue(panel.direct_alignment_panel.beam_alignment_editor.isEnabled())
                 # Reapplying Image cannot reload a stored illumination point.
@@ -215,6 +220,11 @@ class MethodSessionTests(unittest.TestCase):
                 self.assertTrue(state.camera.inserted)
                 self.assertTrue(state.descan_deflector.scan_enabled)
                 self.assertFalse(state.stem_detectors[0].readout_enabled)
+                self.assertEqual(lens_controls(state, c2)[drive], points["nano_probe"][c2])
+                panel.probe_mode.setCurrentIndex(panel.probe_mode.findData("micro_probe"))
+                panel.apply_condenser_button.click()
+                self.assertEqual(lens_controls(state, c2), illumination)
+                self.assertEqual(lens_controls(state, p2), projection)
                 error.assert_not_called()
 
     def test_method_settings_and_receiver_are_independent(self):

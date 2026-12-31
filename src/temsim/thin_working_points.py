@@ -1,14 +1,13 @@
 """Ideal Optics (thin-lens) operating working points.
 
-Thin working points are stored apart from the percent presets in
-``configs/operating_modes/catalog.toml`` under ``thin_lens_working_points``.
-They set thin-plane equivalent axial fields directly, so they never read the
-excitations, presets or results of another calculation method.
+Signed incident fields in thin_illumination.toml are combined with the fixed
+thin objective sheet and hexapole initialization from catalog.toml. Neither
+the percentage presets nor the other calculation methods supply these drives.
 """
 from __future__ import annotations
 
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 import tomllib
 
@@ -74,6 +73,24 @@ def load_thin_working_points() -> dict[str, ThinWorkingPoint]:
             hexapoles_off=tuple(str(v) for v in row.get("hexapoles_off", ())),
             targets=dict(row["targets"]),
         )
+    # The two independent incident relays share only the existing OL sheet
+    # and the zero-hexapole initialization of this thin instrument. Explicit
+    # per-probe drives supersede all eight legacy relay fields in catalog.toml,
+    # and the old 1,024-ray measurements do not qualify these new settings.
+    from temsim.editor_illumination import working_points
+    base = points.get("nano_probe")
+    if base is not None:
+        for key, fields in working_points("ideal_thin").items():
+            lenses = {**base.lenses, **{name: ThinLensSetting(value) for name, value in fields.items()}}
+            name = "Nanoprobe Normal" if key == "nano_probe" else "Microprobe"
+            points[key] = replace(
+                base, mode_key=key, lenses=lenses,
+                calibration_status="thin_illumination_" + key,
+                calibration_reference=f"Thin lens · {name} · independent incident plane strengths in T. "
+                                      "Projection, steering and the installed optics remain separate.",
+                targets={"calibration_model": "ideal_thin", "c2_aperture_diameter_um": 100.,
+                         "beam_character": "convergent_probe" if key == "nano_probe" else "parallel_beam"},
+            )
     return points
 
 

@@ -1,0 +1,711 @@
+{
+  "reference_commit": "10f9b3b60ce987b1c60f095add7c29220340d1af",
+  "before": {
+    "tn": {
+      "method": "thin",
+      "illumination": "nano_probe",
+      "mode": "diffraction",
+      "request_sha256": "4ab3834381a67d7dcdc9dea8ea1ff248a04352dc0e9f508ae86b90fa00e7ebe4",
+      "count": 100000,
+      "gun_exits": 100000,
+      "specimen": 98628,
+      "detectors": {
+        "haadf": 0,
+        "df": 23847,
+        "bf": 56137
+      },
+      "stops": {
+        "exit": 18644,
+        "condenser_aperture_2": 1372
+      },
+      "specimen_current_pa": 14794200.0,
+      "step_mm": 0.05,
+      "paths_sha256": "f4e31ee916467fd11e206aaf08029586da651262e2fa2ec09e1b15fc78525f31",
+      "electrons_sha256": "bcb8b0fc62fd1acc8944a3aac728e8b5e66cb59fdf150b74b1d486a1aea9657d",
+      "mesh": {
+        "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+        "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "column": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        }
+      },
+      "beam_at_specimen": {
+        "d50_nm": 0.07148842012618507,
+        "d95_nm": 0.15084297568465846,
+        "rms_radius_nm": 0.04313859264905755,
+        "alpha95_mrad": 29.547005638581357,
+        "centre_nm": [
+          22.54571956569095,
+          12.272168922193423
+        ],
+        "chief_slope_mrad": [
+          0.28853634565556463,
+          0.1570571723062868
+        ],
+        "effective_samples": 98627.99999999643
+      }
+    },
+    "tm": {
+      "method": "thin",
+      "illumination": "micro_probe",
+      "mode": "diffraction",
+      "request_sha256": "50db949b363a310d4fe1ac6e6fe8aa4707dcf91d221bf93d30a84e6addacd751",
+      "count": 100000,
+      "gun_exits": 100000,
+      "specimen": 98628,
+      "detectors": {
+        "haadf": 0,
+        "df": 23847,
+        "bf": 56137
+      },
+      "stops": {
+        "exit": 18644,
+        "condenser_aperture_2": 1372
+      },
+      "specimen_current_pa": 14794200.0,
+      "step_mm": 0.05,
+      "paths_sha256": "f4e31ee916467fd11e206aaf08029586da651262e2fa2ec09e1b15fc78525f31",
+      "electrons_sha256": "bcb8b0fc62fd1acc8944a3aac728e8b5e66cb59fdf150b74b1d486a1aea9657d",
+      "mesh": {
+        "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+        "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "column": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        }
+      },
+      "beam_at_specimen": {
+        "d50_nm": 0.07148842012618507,
+        "d95_nm": 0.15084297568465846,
+        "rms_radius_nm": 0.04313859264905755,
+        "alpha95_mrad": 29.547005638581357,
+        "centre_nm": [
+          22.54571956569095,
+          12.272168922193423
+        ],
+        "chief_slope_mrad": [
+          0.28853634565556463,
+          0.1570571723062868
+        ],
+        "effective_samples": 98627.99999999643
+      }
+    },
+    "cn": {
+      "method": "coil",
+      "illumination": "nano_probe",
+      "mode": "diffraction",
+      "request_sha256": "17bd30a0c05e30adca0322b2620bcff913dc0e422968ffea52ddabeec3e06f67",
+      "count": 100000,
+      "gun_exits": 100000,
+      "specimen": 100000,
+      "detectors": {
+        "haadf": 0,
+        "df": 0,
+        "bf": 100000
+      },
+      "stops": {},
+      "specimen_current_pa": 15000000.0,
+      "step_mm": 0.05,
+      "paths_sha256": "f35bb7aefce3ff666ebd40f15380f45d5cbd28b34c6401a9b81defd63737cd53",
+      "electrons_sha256": "e6ac4252105cc7cc532d3b90e1ff80e138003d81dd626a995da950dca5a831f3",
+      "mesh": {
+        "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+        "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "column": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        }
+      },
+      "beam_at_specimen": {
+        "d50_nm": 258.0505278750144,
+        "d95_nm": 586.0476600227264,
+        "rms_radius_nm": 162.6507798157058,
+        "alpha95_mrad": 0.318339725878613,
+        "centre_nm": [
+          7.437286254546629,
+          -9.301248672822204
+        ],
+        "chief_slope_mrad": [
+          1.936909965629668e-05,
+          -1.771992493518622e-05
+        ],
+        "effective_samples": 99999.99999999633
+      }
+    },
+    "cm": {
+      "method": "coil",
+      "illumination": "micro_probe",
+      "mode": "diffraction",
+      "request_sha256": "5d61593963d33c885b14ceb7415dff011ee3ae46a9829e7c05f84dcaacba9ac0",
+      "count": 100000,
+      "gun_exits": 100000,
+      "specimen": 100000,
+      "detectors": {
+        "haadf": 0,
+        "df": 0,
+        "bf": 100000
+      },
+      "stops": {},
+      "specimen_current_pa": 15000000.0,
+      "step_mm": 0.05,
+      "paths_sha256": "f35bb7aefce3ff666ebd40f15380f45d5cbd28b34c6401a9b81defd63737cd53",
+      "electrons_sha256": "e6ac4252105cc7cc532d3b90e1ff80e138003d81dd626a995da950dca5a831f3",
+      "mesh": {
+        "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+        "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "column": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        }
+      },
+      "beam_at_specimen": {
+        "d50_nm": 258.0505278750144,
+        "d95_nm": 586.0476600227264,
+        "rms_radius_nm": 162.6507798157058,
+        "alpha95_mrad": 0.318339725878613,
+        "centre_nm": [
+          7.437286254546629,
+          -9.301248672822204
+        ],
+        "chief_slope_mrad": [
+          1.936909965629668e-05,
+          -1.771992493518622e-05
+        ],
+        "effective_samples": 99999.99999999633
+      }
+    }
+  },
+  "after": {
+    "tn": {
+      "method": "thin",
+      "illumination": "nano_probe",
+      "mode": "diffraction",
+      "request_sha256": "b7d13235852c3a21b83a132aa9e741f02395401e9be7e3da489bf4d3eacc7946",
+      "count": 100000,
+      "gun_exits": 100000,
+      "specimen": 100000,
+      "detectors": {
+        "haadf": 509,
+        "df": 23008,
+        "bf": 57985
+      },
+      "stops": {
+        "exit": 18498
+      },
+      "detector_current_pa": {
+        "haadf": 76350.00000000001,
+        "df": 3451200.0,
+        "bf": 8697750.0
+      },
+      "specimen_current_pa": 15000000.0,
+      "gun_seconds": 909.1090577000286,
+      "column_seconds": 91.77947749989107,
+      "seconds": 1000.8885351999197,
+      "batch_count": 196,
+      "batch_size": 512,
+      "step_mm": 0.05,
+      "paths_sha256": "c94bf1135e47c80060cb6745bd3c5b6137bf90371640823b2beb8b1236e2f28d",
+      "electrons_sha256": "5673ac59ec161d3a9f769c611521625408a13a0ba62d8934b51da2c28a6260a2",
+      "landmarks": [
+        [
+          "Tip",
+          0.0
+        ],
+        [
+          "Gun exit",
+          450.0
+        ],
+        [
+          "C1",
+          500.0
+        ],
+        [
+          "C2",
+          650.0
+        ],
+        [
+          "condenser_aperture_2",
+          765.0
+        ],
+        [
+          "C3",
+          915.0
+        ],
+        [
+          "condenser_aperture_3",
+          1010.0
+        ],
+        [
+          "ADL",
+          1088.2
+        ],
+        [
+          "Mini",
+          1522.5
+        ],
+        [
+          "OL / specimen",
+          1599.2
+        ],
+        [
+          "DL",
+          1896.9
+        ],
+        [
+          "IL",
+          2066.9
+        ],
+        [
+          "P1",
+          2246.9
+        ],
+        [
+          "P2",
+          2449.4
+        ],
+        [
+          "projection_chamber_dpa_aperture",
+          2586.9
+        ],
+        [
+          "haadf",
+          2594.15
+        ],
+        [
+          "df",
+          2804.15
+        ],
+        [
+          "bf",
+          2874.15
+        ]
+      ],
+      "mesh": {
+        "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+        "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "column": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        }
+      },
+      "reused_gun": false,
+      "gui_seconds": 1003.5891616998706,
+      "peak_sampled_rss": 4682113024,
+      "beam_at_specimen": {
+        "d50_nm": 0.07209453247631067,
+        "d95_nm": 0.15253848546969612,
+        "rms_radius_nm": 0.043549763507293233,
+        "alpha95_mrad": 30.00016158323766,
+        "centre_nm": [
+          22.545715578690753,
+          12.272165893120338
+        ],
+        "chief_slope_mrad": [
+          0.2885359011052553,
+          0.15705691459569848
+        ],
+        "effective_samples": 99999.99999999633
+      },
+      "gui_image_sha256": "effa6e81f5e59b5ac6b441e769f1ca75b25ca760b4dded6a02f90c881b565a10",
+      "non_illumination_graph_sha256": "d2cb68f8cae9b6168a539ac571b5e5d15597b1b453d740d801644de1c4766e8a",
+      "displayed": 99
+    },
+    "tm": {
+      "method": "thin",
+      "illumination": "micro_probe",
+      "mode": "diffraction",
+      "request_sha256": "80578973b9f17d82f26257bce39f6ad4714a952ff55cf9b8ac8a345e3923d772",
+      "count": 100000,
+      "gun_exits": 100000,
+      "specimen": 100000,
+      "detectors": {
+        "haadf": 0,
+        "df": 0,
+        "bf": 100000
+      },
+      "stops": {},
+      "detector_current_pa": {
+        "haadf": 0.0,
+        "df": 0.0,
+        "bf": 15000000.0
+      },
+      "specimen_current_pa": 15000000.0,
+      "gun_seconds": 909.1090577000286,
+      "column_seconds": 54.661484400043264,
+      "seconds": 963.7705421000719,
+      "batch_count": 196,
+      "batch_size": 512,
+      "step_mm": 0.05,
+      "paths_sha256": "f7bfc51c851adf843f2fc81fb12b166e1af65cd184ccdd18a45815e5c19d9ee0",
+      "electrons_sha256": "dcbbb1f1b225fd41f60178d8d27b1ac005ebfcab81293472dd700341fd0f97b8",
+      "landmarks": [
+        [
+          "Tip",
+          0.0
+        ],
+        [
+          "Gun exit",
+          450.0
+        ],
+        [
+          "C1",
+          500.0
+        ],
+        [
+          "C2",
+          650.0
+        ],
+        [
+          "condenser_aperture_2",
+          765.0
+        ],
+        [
+          "C3",
+          915.0
+        ],
+        [
+          "condenser_aperture_3",
+          1010.0
+        ],
+        [
+          "ADL",
+          1088.2
+        ],
+        [
+          "Mini",
+          1522.5
+        ],
+        [
+          "OL / specimen",
+          1599.2
+        ],
+        [
+          "DL",
+          1896.9
+        ],
+        [
+          "IL",
+          2066.9
+        ],
+        [
+          "P1",
+          2246.9
+        ],
+        [
+          "P2",
+          2449.4
+        ],
+        [
+          "projection_chamber_dpa_aperture",
+          2586.9
+        ],
+        [
+          "haadf",
+          2594.15
+        ],
+        [
+          "df",
+          2804.15
+        ],
+        [
+          "bf",
+          2874.15
+        ]
+      ],
+      "mesh": {
+        "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+        "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "column": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        }
+      },
+      "reused_gun": true,
+      "gui_seconds": 57.28451809985563,
+      "peak_sampled_rss": 1237843968,
+      "beam_at_specimen": {
+        "d50_nm": 2151.1419419220974,
+        "d95_nm": 4884.648691618409,
+        "rms_radius_nm": 1355.3211875058814,
+        "alpha95_mrad": 0.0010686395420421214,
+        "centre_nm": [
+          32.62819551663779,
+          14.484950167455853
+        ],
+        "chief_slope_mrad": [
+          1.3376057199681644e-06,
+          5.938151857919375e-07
+        ],
+        "effective_samples": 99999.99999999633
+      },
+      "gui_image_sha256": "12a2346f7848df1ff2092937c2b3c9e14f5311b74ba2ab0a529920c899c89269",
+      "non_illumination_graph_sha256": "c8d87740df084e1918e4f517663340cbc0a975c5af4bf65823e37f512e896363",
+      "displayed": 96
+    },
+    "cm": {
+      "method": "coil",
+      "illumination": "micro_probe",
+      "mode": "diffraction",
+      "request_sha256": "717b452a19f698c91471957d4995f7804ef7614ac3fcddab341fe36d4d14c1ce",
+      "count": 100000,
+      "gun_exits": 100000,
+      "specimen": 100000,
+      "detectors": {
+        "haadf": 0,
+        "df": 0,
+        "bf": 100000
+      },
+      "stops": {},
+      "detector_current_pa": {
+        "haadf": 0.0,
+        "df": 0.0,
+        "bf": 15000000.0
+      },
+      "specimen_current_pa": 15000000.0,
+      "gun_seconds": 1275.668755199993,
+      "column_seconds": 738.4142672000453,
+      "seconds": 2014.0830224000383,
+      "batch_count": 196,
+      "batch_size": 512,
+      "step_mm": 0.05,
+      "paths_sha256": "189636032aa4cd256bb5da89bb8d76a16b374672e7a44852a98a2eb3725b6160",
+      "electrons_sha256": "4431d6841ca515e5cf11872f9779e4ef0c320d828160c60a472cdb19698d9a58",
+      "landmarks": [
+        [
+          "Tip",
+          0.0
+        ],
+        [
+          "Gun exit",
+          450.0
+        ],
+        [
+          "C1",
+          500.0
+        ],
+        [
+          "C2",
+          650.0
+        ],
+        [
+          "condenser_aperture_2",
+          765.0
+        ],
+        [
+          "C3",
+          915.0
+        ],
+        [
+          "condenser_aperture_3",
+          1010.0
+        ],
+        [
+          "ADL",
+          1088.2
+        ],
+        [
+          "Mini",
+          1522.5
+        ],
+        [
+          "OL / specimen",
+          1599.2
+        ],
+        [
+          "DL",
+          1896.9
+        ],
+        [
+          "IL",
+          2066.9
+        ],
+        [
+          "P1",
+          2246.9
+        ],
+        [
+          "P2",
+          2449.4
+        ],
+        [
+          "projection_chamber_dpa_aperture",
+          2586.9
+        ],
+        [
+          "haadf",
+          2594.15
+        ],
+        [
+          "df",
+          2804.15
+        ],
+        [
+          "bf",
+          2874.15
+        ]
+      ],
+      "mesh": {
+        "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+        "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "column": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        }
+      },
+      "reused_gun": false,
+      "gui_seconds": 2017.4454306000844,
+      "peak_sampled_rss": 13441331200,
+      "beam_at_specimen": {
+        "d50_nm": 839.7879541105971,
+        "d95_nm": 1906.9809618901247,
+        "rms_radius_nm": 529.1552422413797,
+        "alpha95_mrad": 0.41537012126718337,
+        "centre_nm": [
+          12.06709076934008,
+          -14.189082218968355
+        ],
+        "chief_slope_mrad": [
+          -0.00042686971167170954,
+          0.00018614156071518453
+        ],
+        "effective_samples": 99999.99999999633
+      },
+      "gui_image_sha256": "3c6c58267054e6426a8a8465c3daa128fcf6cbe6e10a70a8b7dc85ebe9b3d967",
+      "non_illumination_graph_sha256": "3646f914fdb3cd24500981a22cdc78669b5ba18916bb3293cad8307cc908375d",
+      "displayed": 96
+    },
+    "cn": {
+      "method": "coil",
+      "illumination": "nano_probe",
+      "mode": "diffraction",
+      "request_sha256": "94e166f6b02aec0547c439f0e5722697d83c34b3ec1fdef9095bf7c7266e99c3",
+      "count": 100000,
+      "gun_exits": 100000,
+      "specimen": 100000,
+      "detectors": {
+        "haadf": 0,
+        "df": 0,
+        "bf": 100000
+      },
+      "stops": {},
+      "detector_current_pa": {
+        "haadf": 0.0,
+        "df": 0.0,
+        "bf": 15000000.0
+      },
+      "specimen_current_pa": 15000000.0,
+      "gun_seconds": 1290.0349291998427,
+      "column_seconds": 723.760199900018,
+      "seconds": 2013.7951290998608,
+      "batch_count": 196,
+      "batch_size": 512,
+      "step_mm": 0.05,
+      "paths_sha256": "d52f52100222079482529a4894ef32e94b780a526b747826ec2a8eea164bdee2",
+      "electrons_sha256": "4537f72d792a92d7abfee87e93465ac8e4c93f342d9347bbcb9ef5320512b1c4",
+      "landmarks": [
+        [
+          "Tip",
+          0.0
+        ],
+        [
+          "Gun exit",
+          450.0
+        ],
+        [
+          "C1",
+          500.0
+        ],
+        [
+          "C2",
+          650.0
+        ],
+        [
+          "condenser_aperture_2",
+          765.0
+        ],
+        [
+          "C3",
+          915.0
+        ],
+        [
+          "condenser_aperture_3",
+          1010.0
+        ],
+        [
+          "ADL",
+          1088.2
+        ],
+        [
+          "Mini",
+          1522.5
+        ],
+        [
+          "OL / specimen",
+          1599.2
+        ],
+        [
+          "DL",
+          1896.9
+        ],
+        [
+          "IL",
+          2066.9
+        ],
+        [
+          "P1",
+          2246.9
+        ],
+        [
+          "P2",
+          2449.4
+        ],
+        [
+          "projection_chamber_dpa_aperture",
+          2586.9
+        ],
+        [
+          "haadf",
+          2594.15
+        ],
+        [
+          "df",
+          2804.15
+        ],
+        [
+          "bf",
+          2874.15
+        ]
+      ],
+      "mesh": {
+        "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+        "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "column": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        }
+      },
+      "reused_gun": false,
+      "gui_seconds": 2018.161354499869,
+      "peak_sampled_rss": 13432102912,
+      "beam_at_specimen": {
+        "d50_nm": 0.1769249477829156,
+        "d95_nm": 0.43307688511940023,
+        "rms_radius_nm": 0.1261833421969996,
+        "alpha95_mrad": 0.8157912494806454,
+        "centre_nm": [
+          11.46751628684392,
+          -14.8025759242179
+        ],
+        "chief_slope_mrad": [
+          -0.00023740921556540822,
+          0.0001387728153351497
+        ],
+        "effective_samples": 99999.99999999633
+      },
+      "gui_image_sha256": "ae9be25171551e1df1aed9c3348358e997493b2c8974d6b65759ddc036850aec",
+      "non_illumination_graph_sha256": "a167e73214c8a1db723ed7e86bb56f3d5f2ea609dc74ef728febd27c6919763a",
+      "displayed": 96
+    }
+  }
+}

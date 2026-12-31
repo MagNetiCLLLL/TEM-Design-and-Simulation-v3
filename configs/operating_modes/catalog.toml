@@ -309,38 +309,18 @@ nearby_step_refinement_steps_mm = [
 ]
 nearby_half_increment_check = true
 
-# Ideal Optics (thin-lens) working points. They are separate from the percent
-# presets above: a thin working point sets equivalent axial fields (T) on the
-# thin planes directly and never reads another calculation method's data.
+# Fixed initialization shared by the two thin probes on the installed column.
+# The eight independent incident fields for each probe live in thin_illumination.toml.
 [thin_lens_working_points.nano_probe]
-calibration_status = "computed_300kv_thin_lens_normal_nanoprobe"
-calibration_reference = "Thin Normal at 300 kV for the default FEG / C3 + Probe Corrector / No Energy Filter. C1 and C2 relay the physical gun bundle through the 100 um C2 opening. The C3 and transfer planes place the three subsequent waists before ADL, inside the corrector and before Mini. The pre-field sheet focuses at the upper specimen surface, 2.5 nm upstream of the default specimen centre. The ideal thin model has zero lens Cs and uses no hexapole kicks. Geometric illumination only. Use tools/validate_thin_normal.py to recompute the probe and downstream interception counts."
+calibration_status = "thin_objective_reference"
+calibration_reference = "300 kV objective sheet at the upper specimen focus. See thin_illumination.toml for both incident relays."
 compatible_columns = ["C3 + Probe Corrector"]
 hexapoles_off = ["probe_hp2_hexapole", "probe_hpc_hexapole", "probe_hp1_hexapole", "probe_hpol_hexapole"]
 
 [thin_lens_working_points.nano_probe.lenses]
-condenser_lens_1 = { field_t = 0.28322214043030913 }
-condenser_lens_2 = { field_t = 0.11197052688414391 }
-condenser_lens_3 = { field_t = 0.12055524685965469 }
-adapter_lens = { field_t = 0.026314185344749545 }
-probe_tl22_lens = { field_t = -0.3150275457043419 }
-probe_tl21_lens = { field_t = 0.29333876695962596 }
-probe_tl12_lens = { field_t = 0.23673132441668837 }
-mini_condenser = { field_t = -0.15376660255399785 }
 objective_lens = { field_t = 0.3676421917626391, specimen_offset_mm = -1.5 }
 
 [thin_lens_working_points.nano_probe.targets]
-beam_character = "convergent_probe"
 calibration_model = "ideal_thin"
 objective_prefield_focal_length_mm = 1.4999977626049623
-achieved_convergence_sem_angle_mrad = 30.0
-achieved_surface_geometric_diameter_95_nm = 0.04772424
-achieved_surface_geometric_diameter_50_nm = 0.01486591
-achieved_surface_rms_waist_offset_nm = 0.0
-achieved_transmission_fraction = 0.990234375
-achieved_intermediate_crossovers = 4
 c2_aperture_diameter_um = 100.0
-calibration_ray_count = 1024
-calibration_step_mm = 0.05
-sampling_convergence = "NOT_TESTED"
-coherent_resolution_qualification = "NOT_TESTED"

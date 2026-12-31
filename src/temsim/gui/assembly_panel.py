@@ -98,7 +98,9 @@ class AssemblyPanel(QWidget):
         self.apply_condenser_button = QPushButton("Apply illumination only")
         self.apply_condenser_button.setObjectName("applyCondenserButton")
         self.apply_condenser_button.setToolTip(
-            "Apply the selected illumination preset and C2 aperture. Preserve all projection settings."
+            "Switch illumination and C2 aperture while retaining projection settings. "
+            "For calibrated Thin Lens and Ideal Coil probes, switching back restores tuned "
+            "illumination strengths. Reapply the current probe to reset those strengths."
         )
         self.apply_projector_button = QPushButton("Apply projection only")
         self.apply_projector_button.setObjectName("applyProjectorButton")
@@ -526,7 +528,8 @@ class AssemblyPanel(QWidget):
         devices = condenser.devices
         if not devices:
             label = "Thin lens" if self._catalog_key == "ideal_thin" else "Ideal coil"
-            action = "Keep lens settings" if retained else "Apply thin working point"
+            action = "Keep lens settings" if retained else (
+                "Apply thin working point" if self._catalog_key == "ideal_thin" else "Apply coil working point")
             aperture_um = 1000 * float(condenser.apertures["condenser_aperture_2"]["diameter_mm"])
             calibrated = self._catalog_key == "ideal_thin" and getattr(self, "_thin_projection_available", False)
             projection_tip = (self.thin_receiver.toolTip() if calibrated else

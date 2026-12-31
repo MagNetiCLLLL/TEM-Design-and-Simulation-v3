@@ -64,6 +64,14 @@ class StartupTests(unittest.TestCase):
         second = make(2, "new")
         self.assertNotEqual(first[0], second[0])
         self.assertEqual(first[1], second[1])
+        (self.root / "coil_illumination.toml").write_text("[micro_probe]\ncondenser_lens_1=-1")
+        coil_changed = make(2, "new")
+        self.assertEqual(second[0], coil_changed[0])
+        self.assertNotEqual(second[1], coil_changed[1])
+        (self.root / "thin_illumination.toml").write_text("[nano_probe]\ncondenser_lens_1=0.1")
+        thin_changed = make(2, "new")
+        self.assertEqual(coil_changed[1], thin_changed[1])
+        self.assertNotEqual(coil_changed[0], thin_changed[0])
 
     def test_solver_rejects_physics_edits_but_ignores_widget_changes(self):
         gui = self.root/"gui"

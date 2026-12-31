@@ -233,6 +233,14 @@ def _editable_catalog(catalog, method):
                 base = rows.get(key) or next(mode for mode in modes if mode.key == key)
                 rows[key] = replace(base, targets=point.targets, calibration_status=point.calibration_status,
                                     calibration_reference=point.calibration_reference)
+    if method == "ideal_coil":
+        from temsim.editor_illumination import COLUMN, working_points
+        for key in working_points(method):
+            rows = overrides.setdefault(COLUMN, {})
+            base = rows.get(key) or next(mode for mode in modes if mode.key == key)
+            rows[key] = replace(base, calibration_status="coil_illumination_" + key,
+                                calibration_reference=f"Ideal coil · {base.name} · independent incident "
+                                "series currents in A. The objective and projector currents stay fixed.")
     return replace(catalog, modes=modes, column_overrides=overrides, method=method)
 
 
@@ -729,6 +737,7 @@ def _apply_operating_mode_pair(
     require_compatible(condenser)
     if projector is not None:
         require_compatible(projector)
+    previous = condenser_mode_key(state)
     state.illumination_mode = {
         "micro_probe": "TEM",
         "nano_probe": "STEM",
@@ -744,19 +753,28 @@ def _apply_operating_mode_pair(
     changed = _apply_values(state, condenser)
     if projector is not None:
         changed += _apply_values(state, projector)
-    if not bool(getattr(state, "monochromator_installed", False)):
-        state.condenser_aperture_3.radius_mm = (
-            state.condenser_aperture_3.maximum_radius_mm
-        )
+    from temsim.editor_illumination import FILES, MODES, apply_drives, installed, working_points
+    from temsim.simulation_modes import is_thin
+    method = operating_catalog_key(state)
+    calibrated = method in FILES and installed(state, column_name) and bool(working_points(method))
+    switching = calibrated and projector is None and condenser.key in MODES
+    if not switching and not bool(getattr(state, "monochromator_installed", False)):
+        state.condenser_aperture_3.radius_mm = state.condenser_aperture_3.maximum_radius_mm
 
     state.sync_objective()
-    from temsim.simulation_modes import is_thin
+    if calibrated:
+        changed += apply_drives(state, method, previous, condenser.key, reset=projector is not None)
     if is_thin(state):
-        # Thin planes ignore percent presets; apply the thin model's own point.
-        from temsim.thin_working_points import apply_thin_working_point
-        point = apply_thin_working_point(state, condenser.key, column_name=column_name)
-        if point is not None:
-            changed += tuple(point.lenses) + point.hexapoles_off
+        from temsim.thin_working_points import apply_thin_working_point, load_thin_working_points
+        point = load_thin_working_points().get(condenser.key)
+        if point:
+            validate_illumination_devices((*point.lenses, *point.hexapoles_off))
+        # The combined initialization also owns the thin objective pre-field
+        # and hexapole defaults. An illumination-only switch never resets them.
+        if not calibrated or projector is not None:
+            point = apply_thin_working_point(state, condenser.key, column_name=column_name)
+            if point is not None:
+                changed += tuple(point.lenses) + point.hexapoles_off
         from temsim.thin_projector import (
             POSTFIELD, PROJECTOR_KEYS, apply_thin_projector, supports_thin_projector,
         )
@@ -794,7 +812,7 @@ def apply_operating_mode_pair(
     """
     catalog = _selected_catalog(state, catalog)
     column_name = _operating_column_name(state, column_name)
-    if column_name is None and catalog.method == "ideal_thin":
+    if column_name is None and catalog.method in ("ideal_thin", "ideal_coil"):
         from temsim.thin_working_points import _installed_column_name
         column_name = _installed_column_name(state)
     arguments = dict(
@@ -823,6 +841,8 @@ def apply_operating_mode_pair(
     ))
     from copy import deepcopy
     saved_thin_planes = deepcopy(getattr(state, "thin_lens_planes", {}))
+    saved_coils = deepcopy(getattr(state, "ideal_coil_inputs", {}))
+    edits = getattr(state, "editor_illumination_edits", None)
     try:
         return _apply_operating_mode_pair(
             state, condenser_key, projector_key, **arguments
@@ -832,6 +852,12 @@ def apply_operating_mode_pair(
             setattr(obj, field, value)
         if hasattr(state, "thin_lens_planes"):
             state.thin_lens_planes = saved_thin_planes
+        if hasattr(state, "ideal_coil_inputs"):
+            state.ideal_coil_inputs = saved_coils
+        if edits is None:
+            vars(state).pop("editor_illumination_edits", None)
+        else:
+            state.editor_illumination_edits = edits
         state.sync_objective()
         raise
 

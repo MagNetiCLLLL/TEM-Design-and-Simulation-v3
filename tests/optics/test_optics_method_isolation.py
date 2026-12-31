@@ -4,7 +4,8 @@ import unittest
 from unittest.mock import patch
 
 from temsim.editable_auxiliary import _STATIONS, auxiliary_controls, set_auxiliary_strength
-from temsim.editable_optics import select_optics_mode, set_thin_lens
+from temsim.editable_optics import select_optics_mode, set_coil_current, set_thin_lens
+from temsim.editor_illumination import working_points
 from temsim.operating_modes import (
     apply_operating_mode_pair, apply_projector_mode, load_operating_mode_catalog,
     mode_by_key, operating_catalog_key,
@@ -18,8 +19,9 @@ class MethodIsolationTests(unittest.TestCase):
         state = default_state()
         select_optics_mode(state, "coil")
         self.assertEqual(operating_catalog_key(state), "ideal_coil")
-        state.ideal_coil_inputs["condenser_lens_2"] = {"current_a": -3., "current_source": "User"}
-        before = deepcopy(state.ideal_coil_inputs)
+        set_coil_current(state, "projector_lens_1", -3.)
+        before = deepcopy(state.ideal_coil_inputs["projector_lens_1"])
+        expected = working_points("ideal_coil")["nano_probe"]
         c2 = next(l for l in state.lenses if l.key == "condenser_lens_2")
         c2.percent = 12.
         projector = next(l for l in state.lenses if l.key == "diffraction_lens")
@@ -33,7 +35,8 @@ class MethodIsolationTests(unittest.TestCase):
             self.assertIn("Ideal coil", result.condenser.calibration_reference)
             self.assertAlmostEqual(state.condenser_aperture_2.diameter_mm, .1)
             self.assertEqual(c2.percent, 12.)
-            self.assertEqual(state.ideal_coil_inputs, before)
+            self.assertEqual({k: state.ideal_coil_inputs[k]["current_a"] for k in expected}, expected)
+            self.assertEqual(state.ideal_coil_inputs["projector_lens_1"], before)
             projection = apply_projector_mode(state, "imaging", catalog=catalog)
             self.assertEqual(projection.changed_devices, ())
             self.assertEqual(projector.percent, 11.)

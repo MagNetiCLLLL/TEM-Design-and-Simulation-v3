@@ -30,6 +30,12 @@ def preset_identity(method, root=None):
     with (root / "catalog.toml").open("rb") as stream:
         catalog = tomllib.load(stream)
     settings = {"method": method, "defaults": catalog.get("editor_defaults", {}).get(method)}
+    from temsim.editor_illumination import FILES
+    if method in FILES:
+        illumination = root / FILES[method]
+        if illumination.is_file():
+            with illumination.open("rb") as stream:
+                settings["illumination"] = tomllib.load(stream)
     if method == "ideal_thin":
         settings["points"] = {
             name: {key: point.get(key) for key in ("compatible_columns", "lenses", "hexapoles_off")}

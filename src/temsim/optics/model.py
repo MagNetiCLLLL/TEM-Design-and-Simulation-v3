@@ -1866,6 +1866,9 @@ class State:
                 for item in payload.get(collection, ())
             ]
         payload["sample"] = strip_position_fields(payload["sample"], "sample")
+        if getattr(self, "editor_illumination_edits", None):
+            from temsim.editor_illumination import validated_edits
+            payload["editor_illumination_edits"] = validated_edits(self.editor_illumination_edits)
         if getattr(self, "probe_service_gains", None):
             from temsim.optics.probe_service import validated_service_settings
             payload["probe_service_gains"] = validated_service_settings(self.probe_service_gains)
@@ -2761,6 +2764,9 @@ class State:
         if "probe_service_percent" in d:
             from temsim.optics.probe_service import validated_percent_settings
             state.probe_service_percent = validated_percent_settings(d["probe_service_percent"])
+        if "editor_illumination_edits" in d:
+            from temsim.editor_illumination import validated_edits
+            state.editor_illumination_edits = validated_edits(d["editor_illumination_edits"])
         if state.ideal_coil_inputs:
             from temsim.editable_optics import discard_imported_fem_currents
             discard_imported_fem_currents(state)

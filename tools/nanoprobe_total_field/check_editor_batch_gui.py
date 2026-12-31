@@ -19,6 +19,44 @@ def _launch(value):
     return dict(zip(("x_nm","y_nm","energy_ev","polar_deg","azimuth_deg"),parts))
 
 
+def specimen_metrics(data, result):
+    """Check the full source census and measure the beam about its own chief ray."""
+    import numpy as np
+    from temsim.editor_batch_gun import digest
+    from temsim.physics.beam_statistics import _weighted_quantile, transverse_beam_statistics
+
+    for name in ("electrons", "paths"):
+        if digest(data/(name+".npz")) != result[name+"_sha256"]:
+            raise ValueError("Batch output digest mismatch")
+    with np.load(data/"electrons.npz", allow_pickle=False) as file:
+        ids, phase, weights = file["source_id"], file["sample"], file["weight"]
+        labels, exits = file["component"], file["gun_exit"]
+    count = result["count"]
+    if (phase.shape != (count, 6) or any(a.shape != (count,) for a in (ids, labels, weights, exits))
+            or len(np.unique(ids)) != count or int(exits.sum()) != result["gun_exits"]):
+        raise ValueError("Incomplete source census")
+    at_sample = np.isfinite(phase[:, 0])
+    if (int(at_sample.sum()) != result["specimen"] or np.any(at_sample & ~exits)
+            or not np.isfinite(phase[at_sample]).all()):
+        raise ValueError("Unexpected specimen population")
+    names, counts = np.unique(labels, return_counts=True)
+    expected = {**result["stops"], **result["detectors"]}
+    if dict(zip(names, counts)) != {k: v for k, v in expected.items() if v}:
+        raise ValueError("Terminal counts do not match the source census")
+    if not at_sample.any():
+        return None
+    x, tx, y, ty = phase[at_sample, :4].T
+    w = weights[at_sample]
+    stats = transverse_beam_statistics(x, y, tx, ty, weights=w)
+    radii = np.hypot(x-stats.mean_x_m, y-stats.mean_y_m)
+    return dict(d50_nm=2.e9*_weighted_quantile(radii, w/w.sum(), .5),
+                d95_nm=2.e9*stats.radius_95_m, rms_radius_nm=1.e9*stats.radius_rms_m,
+                alpha95_mrad=1.e3*stats.convergence_95_rad,
+                centre_nm=[1.e9*stats.mean_x_m, 1.e9*stats.mean_y_m],
+                chief_slope_mrad=[1.e3*stats.mean_tx_rad, 1.e3*stats.mean_ty_rad],
+                effective_samples=float(w.sum()**2 / np.dot(w, w)))
+
+
 def measure_exact(window, output, positions):
     """Time the native Trace exact button through the first completed plot paint."""
     import numpy as np
@@ -61,7 +99,7 @@ def measure_exact(window, output, positions):
     (output/"timings.json").write_text(json.dumps(timings,indent=2),encoding="utf8")
 
 
-def run(method, probe, output, *, gun=None, count=100000, exact=()):
+def run(method, probe, output, *, gun=None, count=100000, exact=(), keep_gun=False):
     if sys.platform != "win32":
         raise ValueError("Select the native Windows Qt backend for this verification")
     output = Path(output).resolve()
@@ -123,6 +161,7 @@ def run(method, probe, output, *, gun=None, count=100000, exact=()):
         request = batch_request(window)
         if json.loads(request)["count"] != count:
             raise ValueError(f"The High-accuracy rays control did not accept {count:,} electrons")
+        (output/"job.json").write_bytes(request)
         data = output/"data"
         begin = perf_counter()
         process = None
@@ -133,7 +172,6 @@ def run(method, probe, output, *, gun=None, count=100000, exact=()):
         else:
             # Same-method, exact dependency check inside the worker.
             # Use a private QProcess so Qt keeps servicing events during the run.
-            (output/"job.json").write_bytes(request)
             process = QProcess(window)
             process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
             job_file = Path(__file__).resolve().parents[2]/"src/temsim/editor_batch_job.py"
@@ -172,9 +210,13 @@ def run(method, probe, output, *, gun=None, count=100000, exact=()):
         assert result["request_sha256"]==hashlib.sha256(request).hexdigest()
         if gun is None:
             data.mkdir()
+            if keep_gun:
+                for part in (Path(dialog.scratch.path())/"output").glob("gun*"):
+                    shutil.copyfile(part, data/part.name)
             for name in ("paths.npz","electrons.npz","result.json"):
                 shutil.copyfile(Path(dialog.scratch.path())/"output"/name,data/name)
         result = dict(result, mesh=mesh, reused_gun=bool(gun),gui_seconds=seconds,peak_sampled_rss=peak)
+        result["beam_at_specimen"] = specimen_metrics(data, result)
         (output/"measurement.json").write_text(json.dumps(result,indent=2,allow_nan=False),encoding="utf8")
         print(dialog.status.text(),dialog.census.text(),flush=True)
         dialog.close()
@@ -190,5 +232,6 @@ if __name__ == "__main__":
     parser.add_argument("--count",type=int,default=100_000)
     parser.add_argument("--exact",nargs="+",type=_launch,metavar="X[,Y,EV,POLAR,AZIMUTH]",
                         help="Measure fresh single-electron launches instead of a population")
+    parser.add_argument("--keep-gun",action="store_true",help="Preserve verified gun slices for paired checks")
     a = parser.parse_args()
-    run(a.method,a.probe,a.output,gun=a.verified_gun,count=a.count,exact=a.exact)
+    run(a.method,a.probe,a.output,gun=a.verified_gun,count=a.count,exact=a.exact,keep_gun=a.keep_gun)

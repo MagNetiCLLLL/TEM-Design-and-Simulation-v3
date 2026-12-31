@@ -1,0 +1,21 @@
+# Signed series currents in amperes for the standard editable copper windings.
+
+[nano_probe]
+condenser_lens_1 = 12.000000000000
+condenser_lens_2 = -5.000000000000
+condenser_lens_3 = -7.000000000000
+adapter_lens = -80.000000000000
+probe_tl22_lens = 100.000000000000
+probe_tl21_lens = -120.000000000000
+probe_tl12_lens = -1800.000000000000
+mini_condenser = -851.943810090000
+
+[micro_probe]
+condenser_lens_1 = -2.446426091975
+condenser_lens_2 = -10.105531059666
+condenser_lens_3 = -17.802055811467
+adapter_lens = -10.093612016968
+probe_tl22_lens = 28.526065909432
+probe_tl21_lens = -775.268087988847
+probe_tl12_lens = -1856.790347226950
+mini_condenser = -668.110913931496

@@ -1,0 +1,22 @@
+# Equivalent axial fields (T). 300 kV, C3 + Probe Corrector, 100 um C2.
+# Both prescriptions retain the 1.5 mm objective pre-field and all projection settings.
+
+[nano_probe]
+condenser_lens_1 = 0.22082629280166244
+condenser_lens_2 = 0.10548531220491117
+condenser_lens_3 = 0.13251834365477053
+adapter_lens = 0.026314185344749545
+probe_tl22_lens = -0.3150275457043419
+probe_tl21_lens = 0.281649378442491
+probe_tl12_lens = 0.24335187510297282
+mini_condenser = -0.15376660255399785
+
+[micro_probe]
+condenser_lens_1 = 0.2065827494419304
+condenser_lens_2 = 0.18801163240687
+condenser_lens_3 = 0.08015149431528888
+adapter_lens = 0.03721387779734415
+probe_tl22_lens = -0.5717021589550129
+probe_tl21_lens = 0.28280040552771674
+probe_tl12_lens = 0.3216739529247815
+mini_condenser = -0.18133857906215065

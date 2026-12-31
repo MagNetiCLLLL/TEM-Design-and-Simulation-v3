@@ -9,7 +9,7 @@ import sys
 from zipfile import BadZipFile
 
 import numpy as np
-from PySide6.QtCore import QObject, QProcess, QTemporaryDir, Signal
+from PySide6.QtCore import QObject, QProcess, QTemporaryDir, QTimer, Signal
 
 from temsim.fem.illumination import LENSES, set_lenses
 from temsim.fem.live_buffer import LiveBuffer
@@ -44,6 +44,7 @@ class PathPreview(QObject):
     ready = Signal(object)
     tracking = Signal(object, object)
     warmed = Signal()
+    fitted = Signal(int)
     unavailable = Signal(str)
 
     def __init__(self, parent):
@@ -51,9 +52,16 @@ class PathPreview(QObject):
         self.worker = None
         self.serial = 0
         self.buffer = None
+        self.resume = QTimer(self, singleShot=True, interval=750)
+        self.resume.timeout.connect(self._prepare_responses)
         self.close()
 
     def close(self):
+        self.resume.stop()
+        self.warming = False
+        self.warm_drives = ()
+        self.prepared_count = 0
+        self.estimated = False
         worker, self.worker = self.worker, None
         if worker is not None:
             worker.kill()
@@ -133,12 +141,39 @@ class PathPreview(QObject):
             self.active = False
             self.unavailable.emit("Fast display unavailable. Waiting for the full worker.")
 
+    def prepare_drives(self, rows):
+        """Only warm controls the user actually armed, and yield to any edit."""
+        priority = ("C1", "C2", "ADL", "HPOL Y")
+        self.warm_drives = tuple(sorted((key[1] for key in rows),
+                                        key=lambda k: priority.index(k) if k in priority else len(priority)))
+        self._prepare_responses()
+
+    def _prepare_responses(self):
+        if not self.active or self.warming or not self.warm_drives or not self.worker:
+            return
+        if self.busy or self.request is not None:
+            self.resume.start()
+            return
+        self.warming = True
+        message = dict(prepare=self.warm_drives, serial=self.serial)
+        self.worker.write((json.dumps(message)+"\n").encode())
+
+    def _interrupt(self):
+        try:
+            (Path(self.folder.path()) / "released").write_text(str(self.serial), encoding="ascii")
+        except OSError:
+            pass
+
     def edit(self, key, value):
         if not self.worker:
             return
         self.values[key] = value
         self.serial += 1
         self.request = self.serial
+        if self.warming and not self.busy:
+            self._interrupt()
+        if self.resume.isActive():
+            self.resume.start()
         # Dispatch the first edit before the GUI starts its population worker.
         # While busy only the latest command remains queued.
         self._send()
@@ -150,10 +185,7 @@ class PathPreview(QObject):
         # The worker is serial. Once this command is sent, _receive ignores
         # every older serial before reading either shared buffer or file.
         # The marker only saves work. A failed write still gives the right frame.
-        try:
-            (Path(self.folder.path()) / "released").write_text(str(self.request), encoding="ascii")
-        except OSError:
-            pass
+        self._interrupt()
         self.busy = False
         self._send()
 
@@ -182,6 +214,16 @@ class PathPreview(QObject):
                 if line == "PATHS_READY 0":
                     self.unavailable.emit("Projection preview ready. Illumination needs full transport.")
                 self._send()
+                self._prepare_responses()
+            elif line.startswith("RESPONSE "):
+                self.warming = False
+                _, complete, count = line.split()
+                self.prepared_count = int(count)
+                if complete == "1":
+                    self.warm_drives = ()
+                    self.fitted.emit(self.prepared_count)
+                else:
+                    self.resume.start()
             elif line.startswith(("PATHS ", "NO_PATHS ")):
                 fields = line.split()
                 if not self.sent or fields[1:2] != [str(self.sent[0])]:
@@ -198,6 +240,7 @@ class PathPreview(QObject):
                         else:
                             raw = (Path(self.folder.path()) / "rays.npz").read_bytes()
                             up, down = unpack(raw, fields[2], self.incident, self.projection)
+                        self.estimated = fields[-1] == "estimate"
                         metadata = dict(geometry=self.data["geometry"], field=self.data["field"],
                                         calibration={k: v for k, v in self.data["calibration"].items()
                                                      if k in ("image_corrector", "physical_objective")},

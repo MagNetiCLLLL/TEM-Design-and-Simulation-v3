@@ -38,6 +38,30 @@ from temsim.fem.profiles import (CURRENT_FIELD_STATUS, TIP_PAIR_SCHEMA, default_
 from temsim.paths import bundled_root
 
 
+def _preview_rows(preview):
+    """Render the same particle IDs on both sides, retaining rare detector misses."""
+    if preview is None or not preview[1]:
+        return None
+    front, (data, back) = preview
+    count = len(front.source_ids)
+    if (count <= 16 or not data.get("preview_only") or not np.all(front.groups == 3)
+            or not np.array_equal(front.source_ids, back.source_ids)):
+        return None
+    rows = np.linspace(0, count-1, 16, dtype=int)
+    # The projector distinguishes hits from misses. Preserve both classes.
+    if np.all(back.groups[rows] == back.groups[rows[0]]):
+        other = np.flatnonzero(back.groups != back.groups[rows[0]])
+        if len(other):
+            rows[-1] = other[0]
+    return rows
+
+
+def _preview_suffix(preview):
+    rows = _preview_rows(preview)
+    detail = f" · {len(rows)} drawn" if rows is not None else ""
+    return f" | Live preview{detail} | Full counts pending"
+
+
 def _normal_b_label(options=()):
     source = "Cold FEG (MG)" if "--mg-feg" in options else "Default"
     if "--current" in options or "--probe-current" in options:
@@ -427,7 +451,7 @@ class JointFEMPage(QWidget):
         ray_layout.addWidget(self.navigation, 0, Qt.AlignRight)
         self.plot = pg.PlotWidget(background="#050816")
         self.plot.setObjectName("femRayPlot")
-        # Every live C2 step replaces both dense antialiased ray paths. Tiling
+        # Every live C2 step replaces both dense ray paths. Tiling
         # the damage region makes Qt clip the paths repeatedly. Use one paint
         # for the plot, without changing resolution or the displayed points.
         self.plot.setViewportUpdateMode(QGraphicsView.ViewportUpdateMode.FullViewportUpdate)
@@ -508,19 +532,25 @@ class JointFEMPage(QWidget):
         incident, projection = self._preview or (self.ray_paths, self.projection)
         if incident is None:
             return
+        rows = _preview_rows(self._preview)
         for group, curve in self._curves.items():
             if downstream_only and group <= 3:
                 continue
             if group > 3 and projection is None:
                 continue
             paths = incident if group <= 3 else projection[1]
-            chosen = paths.groups == group
-            xy = paths.xy_mm if chosen.all() else paths.xy_mm[chosen]
+            if rows is None:
+                chosen = paths.groups == group
+                xy = paths.xy_mm if chosen.all() else paths.xy_mm[chosen]
+            else:
+                xy = paths.xy_mm[rows[paths.groups[rows] == group]]
             projected = project_transverse_values(xy[:, :, 0], xy[:, :, 1], angle)
             # A NaN per row breaks the line between different source particles.
             y = np.pad(projected, ((0, 0), (0, 1)), constant_values=np.nan).ravel()
             z = np.tile(np.append(paths.z_mm, np.nan), len(xy))
-            curve.setData(z, y, connect="finite")
+            # Keep all samples and breaks, including detector misses. Only the
+            # provisional stroke skips antialiasing, even on a reused curve.
+            curve.setData(z, y, connect="finite", antialias=self._preview is None)
 
     def _show_markers(self):
         for item in self.plot.plotItem.items:
@@ -679,7 +709,7 @@ class JointFEMPage(QWidget):
                 self.plot.removeItem(self._curves.pop(key))
         self._project_rays(self.projection_controls.angle_deg)
         self._show_ray_groups()
-        self.heading.setText(self._scene_title + " | Live preview | Full counts pending")
+        self.heading.setText(self._scene_title + _preview_suffix(preview))
         return True
 
     def _draw_rays(self, *, preview=None):
@@ -738,7 +768,7 @@ class JointFEMPage(QWidget):
                 continue
             paths = incident if group <= 3 else projection[1]
             if np.any(paths.groups == group):
-                self._curves[group] = self.plot.plot(pen=pg.mkPen(colour, width=1), antialias=True)
+                self._curves[group] = self.plot.plot(pen=pg.mkPen(colour, width=1))
         self._project_rays(self.projection_controls.angle_deg)
         markers = [(z, name) for z, name in incident_lens_markers(self.profile, self.result)
                    if z >= incident.z_mm[0]]
@@ -810,7 +840,7 @@ class JointFEMPage(QWidget):
             self.heading.setText(f"Electron ray paths — Tip → {receiver} · {geometry['detector_z_mm']:,.2f} mm · "
                                  f"{len(projection[1].source_ids)} matched rays · open beam")
         if preview:
-            self.heading.setText(self.heading.text() + " | Live preview | Full counts pending")
+            self.heading.setText(self.heading.text() + _preview_suffix(preview))
         self._mark_planes(self.plot, sorted(markers))
         end = projection[1].z_mm[-1] if projection else incident.z_mm[-1]
         self.plane_cursor.setBounds((incident.z_mm[0], end))

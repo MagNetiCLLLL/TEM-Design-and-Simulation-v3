@@ -131,6 +131,7 @@ class FEMLiveTuning(QWidget):
         self.preview.tracking.connect(self._tracking)
         self.preview.unavailable.connect(self._preview_note)
         self.preview.warmed.connect(self._warmed)
+        self.preview.fitted.connect(self._fitted)
         self.preview_seconds = None
         self._latest_paths = None
         self._reused = False
@@ -186,8 +187,9 @@ class FEMLiveTuning(QWidget):
         self.listing.addStretch()
         self.area.setWidget(column)
         box.addWidget(self.area, 1)
-        box.addWidget(_label("OL drives both sides of the specimen. Image corrector and projection edits "
-                             "reuse the incident beam. X/Y select normal and skew windings."))
+        box.addWidget(_label("OL drives both sides of the specimen. Image edits reuse the beam. "
+                             "X/Y are normal and skew. Small single-drive previews may be interpolated. "
+                             "Counts always use full transport."))
         page.live_reset.connect(self.reset)
         page.job_state_changed.connect(self._schedule)
         page.illumination_changed.connect(self._schedule)
@@ -219,7 +221,13 @@ class FEMLiveTuning(QWidget):
 
     def _warmed(self):
         if self.armed and not self.running and not self.pending:
-            self.status.setText("Live preview ready. Move a slider or enter a current in A.")
+            self.status.setText("Live preview ready. Checking local ranges in the background. "
+                                "Move a slider or enter a current in A.")
+
+    def _fitted(self, count):
+        if self.armed and not self.running and not self.pending:
+            self.status.setText(f"Live preview ready. {count} of {len(self.rows)} local ranges checked "
+                                "for interpolation. Other edits use numerical tracing.")
 
     def _preview_note(self, text):
         self.activity.setToolTip(text)
@@ -254,14 +262,16 @@ class FEMLiveTuning(QWidget):
             # Limit layout work even when every winding has a slider.
             values = ", ".join(f"{k[1]} {tracking[k]:+.12g} A" for k, row in self.rows.items()
                                if row.slider.isSliderDown() and k in tracking)
-            self.context.setText(f"Intermediate paths · {values}")
+            kind = "Interpolated paths" if self.preview.estimated else "Intermediate paths"
+            self.context.setText(f"{kind} · {values}")
             self.status.setText("Following drag. Newer settings queued. Full counts pending.")
             return
         if self.preview_seconds is None:
             self.preview_seconds = monotonic()-self._last_edit
         # Avoid reflowing the entire dock for each change of the timer digits.
         # Publish the measured time on the normal activity tick after a pause.
-        self.context.setText("Matched paths · Full detector counts pending.")
+        description = "Interpolated paths" if self.preview.estimated else "Matched paths"
+        self.context.setText(f"{description} · Full detector counts pending.")
         self.status.setText("Live preview active. Verifying the full population…")
 
     def _schedule(self, *_):
@@ -289,7 +299,8 @@ class FEMLiveTuning(QWidget):
             self.clock.start()
         if (self.preview_seconds is not None and p._preview and not self.pending
                 and monotonic()-self._last_edit > self.preview_seconds + .5):
-            self.context.setText(f"Preview in {self.preview_seconds:.3f} s · Full detector counts pending.")
+            kind = "Interpolated preview" if self.preview.estimated else "Preview"
+            self.context.setText(f"{kind} in {self.preview_seconds:.3f} s · Full detector counts pending.")
         stage = ("Checking stored FEM result" if self._checking else
                  "Projecting specimen arrivals" if p.projector.worker is not None else
                  "Tracing illumination" if p._trial is not None else "Preparing FEM fields")
@@ -429,6 +440,7 @@ class FEMLiveTuning(QWidget):
             for key, row in self.rows.items():
                 row.arm(True, actual[key])
             self.armed = True
+            self.preview.prepare_drives(self.rows)
             if self.preview.active:
                 self._warmed()
             elif self.preview.worker:

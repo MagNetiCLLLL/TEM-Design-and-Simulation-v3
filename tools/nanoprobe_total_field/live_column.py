@@ -13,7 +13,7 @@ from temsim.fem.illumination import LENSES, compose_field, read_lenses, set_lens
 from temsim.fem.symmetry import single_order
 from temsim.physics.bore_interpolation import CYLINDER_STENCIL, column_samples, inner_coefficients
 from temsim.physics.fem_inner_batch import _batch, _REPLAY
-from temsim.physics.live_spline import LiveSpline, _coeff, coefficients
+from temsim.physics.live_spline import LiveSpline, _coeff, _rhs, coefficients
 from temsim.physics.joint_fem_column import RoundFlux, column_launch, polar_samples
 
 
@@ -180,6 +180,87 @@ def _first_change(derivatives, previous, stop):
     return stop
 
 
+@njit(nogil=True, cache=True)
+def _sweep(upper, diagonal, factors, rhs, forward, slopes, start, stop):
+    """Resume the unpivoted tridiagonal solve only through identical binary tails."""
+    n, width = rhs.shape
+    before = forward.view(np.uint64)
+    solved = slopes.view(np.uint64)
+    previous = np.empty(width, np.uint64)
+    if start == 0:
+        forward[0] = rhs[0]
+    end = n
+    for i in range(max(1, start), n):
+        if i >= stop:
+            previous[:] = before[i]
+        for k in range(width):
+            forward[i, k] = rhs[i, k]-factors[i-1]*forward[i-1, k]
+        if i >= stop and np.array_equal(previous, before[i]):
+            end = i
+            break
+    if end == n:
+        slopes[-1] = forward[-1]/diagonal[-1]
+    for i in range(min(n-2, end-1), -1, -1):
+        if i < start:
+            previous[:] = solved[i]
+        for k in range(width):
+            slopes[i, k] = (forward[i, k]-upper[i+1]*slopes[i+1, k])/diagonal[i]
+        if i < start and np.array_equal(previous, solved[i]):
+            return i+1, end
+    return 0, end
+
+
+class _WindowSlopes:
+    """Cache both substitution passes, never discard an axial spline tail by magnitude."""
+
+    def __init__(self, spline, slopes):
+        self.spline = spline
+        self.upper, self.diagonal, self.factors = spline.a.copy()
+        self.active = False
+        self.pending = None
+        if not spline.native:
+            return
+        for i in range(len(self.diagonal)-1):
+            if abs(self.diagonal[i]) < abs(self.factors[i]):
+                return  # Keep the general pivoted solver on nonuniform grids.
+            self.factors[i] /= self.diagonal[i]
+            self.diagonal[i+1] -= self.factors[i]*self.upper[i+1]
+        self.forward = np.empty_like(slopes)
+        self.slopes = np.empty_like(slopes)
+        self.solve(0, len(slopes))
+        self.active = np.array_equal(self.slopes.view(np.uint64), slopes.view(np.uint64))
+
+    def solve(self, start, stop):
+        return _sweep(self.upper, self.diagonal, self.factors, self.spline.rhs,
+                      self.forward, self.slopes, start, stop)
+
+    def update(self, values, span):
+        # The not-a-knot boundary equations depend on the first/last three
+        # knots. The interior RHS uses just three neighbouring ordinates.
+        s = self.spline
+        h, rhs = s.h, s.rhs
+        n = len(values)
+        start = 0 if span.start <= 2 else span.start-1
+        stop = n if span.stop >= n-2 else span.stop+1
+        part = slice(max(0, start-1), min(n, stop+1))
+        _rhs(h[part], values[part], rhs[part])
+        if start == 0:
+            left = s.a[0, 1]
+            diff = np.diff(values[:3], axis=0)/h[:2, None]
+            rhs[0] = ((h[0]+2*left)*h[1]*diff[0]+h[0]**2*diff[1])/left
+        if stop == n:
+            right = s.a[2, -2]
+            diff = np.diff(values[-3:], axis=0)/h[-2:, None]
+            rhs[-1] = (h[-1]**2*diff[0]+(2*right+h[-1])*h[-2]*diff[1])/right
+        left, right = self.solve(start, stop)
+        # An interrupted request may have updated these slopes before its
+        # Taylor coefficients were installed. Include that entire span too.
+        if self.pending is not None:
+            left, right = min(left, self.pending[0]), max(right, self.pending[1])
+        self.pending = left, right
+        return self.slopes
+
+
 def _span(sections):
     return slice(min(s.start for s in sections), max(s.stop for s in sections))
 
@@ -286,9 +367,10 @@ class LiveColumn:
             return 0
         span = self.dirty or self.split.span
         values = samples[:, :4].reshape(len(self.z), -1)
+        local = not full and self.local.active
         delta, slopes = self._both(
             lambda: self._flux(samples, full),
-            lambda: self.spline.slopes(values, None if full else span.stop),
+            lambda: self.local.update(values, span) if local else self.spline.slopes(values, None if full else span.stop),
         )
         # Before committing the Taylor coefficients, a superseding edit
         # can still reuse the previous slopes and include the pending span.
@@ -297,10 +379,16 @@ class LiveColumn:
         # A local change perturbs both tails of the global spline. Include
         # the intervals on either side of every changed value or derivative
         # and check the independent radial correction at every RK node.
+        if full:
+            self.local = _WindowSlopes(self.spline, slopes)
         old = slopes if full else self.previous
         low, high = (0, len(self.z)) if full else (span.start, span.stop)
-        left = _first_change(slopes.view(np.uint64), old.view(np.uint64), int(low))
-        right = _last_change(slopes.view(np.uint64), old.view(np.uint64), int(high))
+        if local:
+            left, stop = self.local.pending
+            right = stop-1
+        else:
+            left = _first_change(slopes.view(np.uint64), old.view(np.uint64), int(low))
+            right = _last_change(slopes.view(np.uint64), old.view(np.uint64), int(high))
         start = max(0, left-1)
         end = min(len(self.z), right+2)
         first_node = int(np.searchsorted(self.intervals, start))
@@ -350,6 +438,7 @@ class LiveColumn:
             self.direct = False
             self.inner[:] = inner_coefficients(exact)
         self.previous, self.delta = slopes, delta
+        self.local.pending = None
         if self.prefix is not None and 2*self.obs[self.prefix[0]] >= first_node:
             self.prefix = None
         return first_node
@@ -468,7 +557,7 @@ class LiveColumn:
         self.dirty = _span(changes) if changes else None
         return self.samples, False
 
-    def _transport(self, first_node):
+    def _transport(self, first_node, superseded=None):
         # Cache one unchanged RK prefix for repeated edits far down the
         # column. Use the double precision mechanical state at a real
         # observation, never a rounded display coordinate. The margin can
@@ -493,7 +582,20 @@ class LiveColumn:
             head = part if head is None else np.concatenate((head, part), axis=1)
             start, initial = cut, checkpoint
             self.prefix = start, initial, head
-        end, loss, tail = segment(initial, start, len(self.obs)-1)
+        # Split long drags at an exact double-precision observation so a
+        # newly released command need not wait for the entire stale trace.
+        last = len(self.obs)-1
+        if superseded is not None and last-start > 128:
+            mid = (start+last)//2
+            checkpoint, loss, history = segment(initial, start, mid)
+            if superseded():
+                raise InterruptedError("Superseded display request")
+            if np.any(loss != -1):
+                return checkpoint, loss, history
+            part = history[:, :-1]
+            head = part if head is None else np.concatenate((head, part), axis=1)
+            start, initial = mid, checkpoint
+        end, loss, tail = segment(initial, start, last)
         return end, loss, tail if head is None else np.concatenate((head, tail), axis=1)
 
     def trace(self, currents, *, superseded=None):
@@ -514,7 +616,7 @@ class LiveColumn:
         # when a newer release makes this transport unnecessary.
         if superseded is not None and superseded():
             raise InterruptedError("Superseded display request")
-        end, loss, paths = self._transport(first_node)
+        end, loss, paths = self._transport(first_node, superseded)
         if np.any(loss == _REPLAY):
             raise ValueError("Display IDs require full off-axis interpolation")
         if np.any(loss != -1):

@@ -92,6 +92,30 @@ class FullDiagramTests(unittest.TestCase):
         self.assertAlmostEqual(planes["projection_chamber_dpa_aperture"][0], 3186.9)
         self.assertTrue(all(lo < z < hi for z, _, (lo, hi) in planes.values()))
 
+    def test_live_subset_preserves_matched_ids_rare_misses_and_all_planes(self):
+        page = JointFEMPage()
+        self.addCleanup(page.close)
+        page.profile = self.profile
+        page.result = self.result
+        page.ray_paths = self.read()
+        ids = np.arange(64)
+        z = np.array([0., 451., self.screen.sample_z_mm])
+        xyz = np.broadcast_to(ids[:, None, None], (64, 3, 2)).astype(float)
+        front = FEMRayPaths(z, xyz, ids, np.full(64, 3))
+        stops = np.full(64, 4)
+        stops[1] = 5
+        back = FEMRayPaths(np.linspace(z[-1], self.screen.detector_z_mm, 3), xyz, ids, stops)
+        preview = dict(geometry=self.screen.summary(), calibration={}, preview_only=True,
+                       field=dict(peak_z_mm=self.screen.lens_z_mm))
+        page._draw_rays(preview=(front, (preview, back)))
+        self.assertIn("16 drawn", page.heading.text())
+        incident, hits, misses = [page._curves[g].yData.reshape(-1, 4)[:, :-1] for g in (3, 4, 5)]
+        self.assertEqual(incident.shape, (16, 3))
+        np.testing.assert_array_equal(misses, [[1., 1., 1.]])
+        np.testing.assert_array_equal(incident, np.vstack((hits, misses)))
+        np.testing.assert_array_equal(incident, xyz[incident[:, 0].astype(int), :, 0])
+        self.assertEqual(len(page._preview[0].source_ids), 64)
+
     def test_full_screen_is_default_and_rejects_stale_landings(self):
         page = JointFEMPage()
         self.addCleanup(page.close)
@@ -188,10 +212,15 @@ class FullDiagramTests(unittest.TestCase):
         front = FEMRayPaths(up.z_mm, up.xy_mm[selected], up.source_ids[selected], up.groups[selected])
         preview = dict(report, calibration={}, preview_only=True)
         curve = page._curves[4]
+        self.assertTrue(curve.curve.opts["antialias"])
+        before = curve.xData.copy(), curve.yData.copy()
         view.setRange(xRange=(620., 690.), yRange=(-.1, .15), padding=0.)
         zoom = view.viewRange()
         page._draw_rays(preview=(front, (preview, rays)))
         self.assertIs(page._curves[4], curve)
+        self.assertFalse(curve.curve.opts["antialias"])
+        np.testing.assert_array_equal(curve.xData, before[0])
+        np.testing.assert_array_equal(curve.yData, before[1])
         self.assertEqual(set(page._curves), {3, 4})
         self.assertEqual(view.viewRange(), zoom)
         self.assertFalse(page.plane_cursor.isVisible())
@@ -202,6 +231,7 @@ class FullDiagramTests(unittest.TestCase):
         self.assertFalse(images[0].isVisible())
         self.assertFalse(page._reuse_live_axes((front, (dict(preview, geometry={}), rays))))
         page._overlay((report, rays))
+        self.assertTrue(all(c.curve.opts["antialias"] for c in page._curves.values()))
         self.assertTrue(page.plane_cursor.isVisible())
         self.assertTrue(page._image_planes[0].isVisible())
         self.assertTrue(page.beam_panel.isEnabled())

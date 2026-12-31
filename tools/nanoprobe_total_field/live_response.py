@@ -1,0 +1,206 @@
+"""Session-only current interpolation for the live diagram. Never count particles here."""
+from __future__ import annotations
+
+import numpy as np
+
+from temsim.fem.illumination import LENSES, read_lenses, set_lenses
+from temsim.fem.normal_default import PROBE_TRIMS
+
+# Maximum component discrepancy on independent check traces, in mm.
+# Use a tighter bound at the incident-to-projector handoff.
+PATH_MM = 5.e-5        # 50 nm in the column or projector
+SPECIMEN_MM = 5.e-10   # 0.5 pm at the specimen
+MAX_BYTES = 256 << 20
+
+
+def _difference(lo, mid, hi, dtype=np.float32):
+    """Store only the changes, retaining the reference coordinates and native dtypes."""
+    plus = hi.astype(np.float64) - mid
+    minus = lo.astype(np.float64) - mid
+    return ((plus-minus)*.5).astype(dtype), ((plus+minus)*.5).astype(dtype)
+
+
+def _evaluate(mid, coefficients, fraction):
+    if coefficients is None:
+        return mid
+    fraction = coefficients[0].dtype.type(fraction)
+    change = coefficients[-1] * fraction
+    for component in reversed(coefficients[:-1]):
+        change += component
+        change *= fraction
+    return mid + change
+
+
+def _refine(outer, inner):
+    """Fit the odd and even parts separately at normalized distances 1 and 1/2."""
+    if outer is None:
+        return None
+    odd, even = outer
+    cubic = (odd - 2*inner[0]) * (4./3.)
+    quartic = (even - 4*inner[1]) * (4./3.)
+    return odd - cubic, even - quartic, cubic, quartic
+
+
+def _matches(predicted, actual):
+    for key in ("upstream", "xy_mm"):
+        delta = predicted[key] - actual[key]
+        if not np.max(np.abs(delta)) <= PATH_MM:
+            return False
+        if not np.max(np.abs(delta[:, -1 if key == "upstream" else 0])) <= SPECIMEN_MM:
+            return False
+    # Transverse position in m, direction slopes in rad. Reuse this state
+    # only after checking the angular components as well as the diagram.
+    error = np.abs(predicted["exit_state"] - actual["exit_state"])
+    return np.max(error[:, :2]) <= SPECIMEN_MM * 1.e-3 and np.max(error[:, 2:]) <= 1.e-7
+
+
+class LiveResponse:
+    """Interpolate one drive at a time. A separately edited projector is retraced."""
+
+    def __init__(self, session, reference):
+        self.session = session
+        self.reference = reference
+        self.up = session.plan["current_A"].copy()
+        self.down = session.amps.copy()
+        self.lenses = read_lenses(self.up)
+        self.trims = {label: k for k, label in PROBE_TRIMS.items() if k in self.up}
+        self.values = self.lenses | {label: self.up[k] for label, k in self.trims.items()} | self.down
+        self.tables = {}
+        self.checked = set()
+        self.used = 0
+
+    def _setting(self, name, value):
+        up, down = self.up, self.down
+        if name in self.lenses:
+            up = set_lenses(up, {name: value})
+        elif name in self.trims:
+            up = up | {self.trims[name]: value}
+        if name in down:  # Includes the downstream side of the same OL supply.
+            down = down | {name: value}
+        return up, down
+
+    def _eligible(self, data):
+        base = self.reference
+        return (np.array_equal(base["source_ids"], data["source_ids"])
+                and np.array_equal(base["z_mm"], data["z_mm"])
+                and data["hit"].all() and np.array_equal(base["hit"], data["hit"])
+                and np.isfinite(data["exit_state"]).all()
+                and np.isfinite(data["upstream"]).all() and np.isfinite(data["xy_mm"]).all())
+
+    def _paths(self, table, fraction):
+        _, before, after, state = table
+        base = self.reference
+        return dict(base, upstream=_evaluate(base["upstream"], before, fraction),
+                    exit_state=_evaluate(base["exit_state"], state, fraction),
+                    xy_mm=_evaluate(base["xy_mm"], after, fraction))
+
+    def _fit(self, name, stop):
+        base = self.reference
+        centre = self.values[name]
+        # Try the default range. Halve it on loss, clipping or excessive
+        # error. Valid midpoint checks can become the next endpoints.
+        radius = max(abs(centre)*.01, .001)
+        if name == "OL":
+            radius = min(radius, abs(centre)*.25)
+
+        def sample(factor):
+            if stop():
+                raise InterruptedError
+            args = self._setting(name, centre + radius*factor)
+            packet = self.session.trace(*args, superseded=stop)
+            if not self._eligible(packet):
+                raise ValueError("Changed display population")
+            return packet
+
+        def terms(lo, hi):
+            before = state = None
+            if name in self.lenses or name in self.trims:
+                before = _difference(lo["upstream"], base["upstream"], hi["upstream"])
+                state = _difference(lo["exit_state"], base["exit_state"], hi["exit_state"], np.float64)
+            after = _difference(lo["xy_mm"], base["xy_mm"], hi["xy_mm"])
+            return before, after, state
+
+        outer = None
+        for _ in range(5):
+            try:
+                if outer is None:
+                    outer = terms(sample(-1.), sample(1.))
+                halves = sample(-.5), sample(.5)
+                table = (radius, *outer)
+                if all(_matches(self._paths(table, f), test) for f, test in zip((-.5, .5), halves)):
+                    return table
+                inner = terms(*halves)
+                # Strongly nonlinear controls such as OL can need two more
+                # terms. The old checks now fit the curve, so test new points.
+                refined = (radius, *map(_refine, outer, inner))
+                if all(_matches(self._paths(refined, f), sample(f)) for f in (-.75, .75, -.25, .25)):
+                    return refined
+                outer = inner
+            except (ValueError, ArithmeticError):
+                outer = None
+            radius *= .5
+        return None
+
+    def prepare(self, names, stop):
+        """Run only in idle time. An edit takes precedence over the next field or RK step."""
+        for name in names:
+            if name in self.checked or name not in self.values:
+                continue
+            if stop():
+                return False
+            try:
+                if not self._eligible(self.reference):
+                    return True
+                table = self._fit(name, stop)
+                if table is not None:
+                    size = sum(a.nbytes for pair in table[1:] if pair for a in pair)
+                    if self.used+size <= MAX_BYTES:
+                        self.tables[name] = table
+                        self.used += size
+            except InterruptedError:
+                return False
+            except (ValueError, ArithmeticError, KeyError, MemoryError):
+                pass  # An unsupported range must remain available through exact transport.
+            self.checked.add(name)
+        return True
+
+    def lookup(self, up, down, superseded=None):
+        if self.down.keys() != down.keys() or self.up.keys() != up.keys():
+            return None
+        if up == self.up and down == self.down:
+            return self.reference
+        for name, table in self.tables.items():
+            if name in self.down:
+                value = down[name]
+            elif name in self.trims:
+                value = up[self.trims[name]]
+            else:
+                value = next(v for k, v in up.items() if k.partition("/")[0] == LENSES[name])
+            delta = value - self.values[name]
+            if not 0 < abs(delta) <= table[0]:
+                continue
+            # Match every incident winding and both sides of the shared OL.
+            # Never add separate responses. If the user also changed the
+            # projector, propagate all exit states through its actual fields.
+            expected_up, expected_down = self._setting(name, value)
+            if expected_up != up or expected_down.get("OL") != down.get("OL"):
+                continue
+            fraction = delta/table[0]
+            if expected_down != down:
+                if table[3] is None:
+                    continue
+                base = self.reference
+                beam = (_evaluate(base["exit_state"], table[3], fraction),
+                        self.session.original[1], _evaluate(base["upstream"], table[1], fraction))
+                try:
+                    packet = self.session.project(beam, down, superseded)
+                except (ValueError, ArithmeticError):
+                    # A marginal handoff can cross the entrance boundary.
+                    # Retry the whole column numerically before giving up.
+                    return None
+                return packet if self._eligible(packet) else None
+            data = self._paths(table, fraction)
+            x, y = data["xy_mm"][:, -1].T
+            if self.session.base.geometry.active(x, y).all():
+                return data
+        return None

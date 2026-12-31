@@ -130,11 +130,35 @@ class LiveColumnTests(unittest.TestCase):
                 worker._downstream(part, currents, block)
                 np.testing.assert_array_equal(block.view(np.uint64), expected[part].view(np.uint64))
 
+    def test_local_spline_resumes_exact_tails_after_interrupted_and_boundary_edits(self):
+        rng = np.random.default_rng(176)
+        z = np.linspace(.45, 1.6, 4609)
+        values = np.zeros((len(z), 16))
+        values[1200:3100] = rng.normal(size=(1900, 16))
+        spline = live_column.LiveSpline(z)
+        slopes = spline.slopes(values)
+        local = live_column._WindowSlopes(spline, slopes)
+        if not local.active:
+            self.skipTest("Host requires the general pivoted spline solver")
+        for i, span in enumerate((slice(1740, 1820), slice(2000, 2015), slice(0, 2),
+                                  slice(len(z)-2, len(z)), slice(345, 421), slice(4468, 4471))):
+            values[span] += rng.normal(size=values[span].shape)
+            updated = local.update(values, span)
+            expected = live_column.LiveSpline(z).slopes(values)
+            np.testing.assert_array_equal(updated.view(np.uint64), expected.view(np.uint64))
+            left, stop = local.pending
+            for section in (slice(0, left), slice(stop, None)):
+                self.assertEqual(updated[section].tobytes(), slopes[section].tobytes())
+            if i % 2:
+                # Every other change was superseded before its RK tables committed.
+                slopes = updated.copy()
+                local.pending = None
+
     def test_checkpoint_uses_exact_state_and_is_invalidated_by_spline_tails(self):
         rng = np.random.default_rng(232)
         z = np.linspace(.8, .804, 106)
         mesh = dict(z=np.linspace(z[0], z[-1], 212), radius=np.full(211, .002))
-        obs = np.r_[np.arange(0, 210, 3), 211]
+        obs = np.r_[np.arange(0, 210), 211]
         worker = live_column.LiveColumn(mesh, np.ones((18, 6)), obs,
                                         None, SimpleNamespace(span=slice(78, 84), units=[]), False)
         launch = (rng.normal(size=(18, 4))*[1e-5, 1e-5, 1e-4, 1e-4],
@@ -146,6 +170,10 @@ class LiveColumnTests(unittest.TestCase):
             worker._start(data)
         worker._update(samples, True)
         expected = worker._transport(0)
+        with self.assertRaises(InterruptedError):
+            worker._transport(0, superseded=lambda: True)
+        for a, b in zip(expected, worker._transport(0, superseded=lambda: False), strict=True):
+            self.assertEqual(a.tobytes(), b.tobytes())
         for _ in range(2):
             actual = worker._transport(352)
             self.assertIsNotNone(worker.prefix)

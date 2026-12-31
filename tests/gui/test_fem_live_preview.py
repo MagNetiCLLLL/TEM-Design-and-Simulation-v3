@@ -177,6 +177,39 @@ class PreviewTests(unittest.TestCase):
         preview.worker = None
         preview.close()
 
+    def test_local_fit_yields_to_edits_resumes_only_after_idle_and_stops_on_close(self):
+        import json
+
+        preview = PathPreview(None)
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        preview.folder = SimpleNamespace(path=lambda: str(folder))
+        preview.winding = {}
+        preview.data = dict(calibration=dict(currents_a={"P2": 2.}))
+        commands, replies = [], []
+        preview.worker = SimpleNamespace(canReadLine=lambda: bool(replies), readLine=lambda: replies.pop(0),
+                                         write=lambda msg: commands.append(json.loads(msg)))
+        preview.active = True
+        preview.prepare_drives([("Projection", "P2"), ("Illumination", "C2")])
+        self.assertEqual(commands, [dict(prepare=["C2", "P2"], serial=0)])
+        preview.edit(("Projection", "P2"), 2.01)
+        self.assertEqual((folder/"released").read_text(), "1")
+        self.assertEqual(commands[-1]["amps"], dict(P2=2.01))
+        replies.append(b"RESPONSE 0 1")
+        preview._receive(preview.worker)
+        self.assertTrue(preview.resume.isActive())
+        preview._prepare_responses()
+        self.assertEqual(len(commands), 2)
+        preview.busy = False
+        preview._prepare_responses()
+        self.assertEqual(commands[-1], dict(prepare=["C2", "P2"], serial=1))
+        replies.append(b"RESPONSE 1 2")
+        preview._receive(preview.worker)
+        self.assertFalse(preview.warm_drives)
+        self.assertEqual(preview.prepared_count, 2)
+        preview.worker = None
+        preview.close()
+        self.assertFalse(preview.resume.isActive())
+
     def test_center_tick_restores_the_exact_binary_capture(self):
         for value in (-7.184928108717162, 2.720979778790466, 4.913919159493307, -149.0326446363306):
             row = _Drive(("Projection", "P2"), value)

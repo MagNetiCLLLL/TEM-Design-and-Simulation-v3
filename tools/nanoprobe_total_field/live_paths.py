@@ -40,10 +40,12 @@ if __package__:
     from .gun_exit_cache import GunSession
     from .population_trace import GUN_STEP_SCALE, prepare_population
     from .live_column import LiveColumn
+    from .live_response import LiveResponse
 else:
     from gun_exit_cache import GunSession
     from population_trace import GUN_STEP_SCALE, prepare_population
     from live_column import LiveColumn
+    from live_response import LiveResponse
 
 
 class LivePaths:
@@ -81,6 +83,7 @@ class LivePaths:
             if not all(np.array_equal(check[k], saved[k], equal_nan=True)
                        for k in ("source_ids", "z_mm", "xy_mm", "hit")):
                 raise ValueError("Display worker and full projected paths disagree")
+        self.reference = check
         with np.load(incident / "paths.npz", allow_pickle=False) as saved:
             self.column_z = saved["z_mm"]
 
@@ -145,6 +148,10 @@ class LivePaths:
             self.last = currents, beam
             if superseded is not None and superseded():
                 raise InterruptedError("Superseded display request")
+        return self.project(beam, amps, superseded)
+
+    def project(self, beam, amps, superseded):
+        """Trace the requested projector for one matched specimen handoff."""
         end, energies, upstream = beam
         states = end.copy()
         states[:, :2] *= 1.e3
@@ -157,7 +164,7 @@ class LivePaths:
             z, xy, hit = self.relay.trace(states, energies, amps, superseded)
         if superseded is not None and superseded():
             raise InterruptedError("Superseded display request")
-        return dict(upstream=upstream, z_mm=z, xy_mm=xy, hit=hit, source_ids=self.ids)
+        return dict(upstream=upstream, z_mm=z, xy_mm=xy, hit=hit, source_ids=self.ids, exit_state=end)
 
 
 def _interactive_pool():
@@ -241,6 +248,7 @@ def main():
     if narrow:
         _resume(pool, session, psutil.cpu_percent(interval=None))
     print("PATHS_READY", int(session.bundle is not None), flush=True)
+    response = LiveResponse(session, session.reference) if session.bundle is not None else None
     marker = folder / "released"
     released = time.monotonic() if narrow else None
     activity = session.fixed[1] / "preview-active"
@@ -254,6 +262,15 @@ def main():
         if released is not None and time.monotonic()-released >= .35:
             _resume(pool, session, psutil.cpu_percent(interval=None))
             released = None
+        def superseded():
+            return _superseded(marker, cmd["serial"])
+
+        if "prepare" in cmd:
+            complete = response is None or response.prepare(cmd["prepare"], superseded)
+            count = len(response.tables) if response else 0
+            print("RESPONSE", int(complete), count, flush=True)
+            continue
+
         start = time.perf_counter()
         if pool:
             try:
@@ -261,8 +278,12 @@ def main():
             except OSError:
                 pass
         try:
-            data = session.trace(cmd["currents"], cmd["amps"],
-                                 lambda: _superseded(marker, cmd["serial"]))
+            data = response.lookup(cmd["currents"], cmd["amps"], superseded) if response else None
+            kind = "exact"
+            if data is None:
+                data = session.trace(cmd["currents"], cmd["amps"], superseded)
+            elif data is not session.reference:
+                kind = "estimate"
             if shared is not None:
                 try:
                     digest = shared.publish(data)
@@ -270,15 +291,15 @@ def main():
                     shared.close()
                     shared = None
                 else:
-                    print("PATHS", cmd["serial"], digest, "mapped", time.perf_counter()-start, flush=True)
+                    print("PATHS", cmd["serial"], digest, "mapped", time.perf_counter()-start, kind, flush=True)
                     continue
             path = folder / "rays.npz"
             buffer = BytesIO()
-            np.savez(buffer, **data)
+            np.savez(buffer, **{k: v for k, v in data.items() if k != "exit_state"})
             payload = buffer.getbuffer()
             digest = hashlib.sha256(payload).hexdigest()
             path.write_bytes(payload)
-            print("PATHS", cmd["serial"], digest, time.perf_counter()-start, flush=True)
+            print("PATHS", cmd["serial"], digest, "npz", time.perf_counter()-start, kind, flush=True)
         except (ValueError, ArithmeticError, OSError, KeyError) as exc:
             print("NO_PATHS", cmd["serial"], str(exc), flush=True)
     if shared is not None:

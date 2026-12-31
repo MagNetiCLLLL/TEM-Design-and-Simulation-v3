@@ -440,7 +440,7 @@ class AssemblyPanel(QWidget):
         from temsim.thin_projector import supports_thin_projector
         self._thin_projection_available = supports_thin_projector(state)
         self.focus_image_button.setToolTip(
-            "Ideal Coil has no calibrated image focus solver. Set projector currents in Model Inspector."
+            "Ideal Coil uses a fixed image relay. To refocus at another plane, adjust the projector currents."
             if self._catalog_key == "ideal_coil" else self._focus_image_help
         )
         self.thin_receiver.setVisible(self._thin_projection_available)
@@ -534,6 +534,8 @@ class AssemblyPanel(QWidget):
             calibrated = self._catalog_key == "ideal_thin" and getattr(self, "_thin_projection_available", False)
             projection_tip = (self.thin_receiver.toolTip() if calibrated else
                               "Projection mode changes retain the current lens settings.")
+            if projector and projector.calibration_status.startswith("coil_projection_"):
+                projection_tip = projector.calibration_reference
             self.projector_mode.setToolTip(projection_tip)
             self.operating_mode_status.setText(f"{label} | {action} | C2 aperture {aperture_um:.0f} µm")
             self.operating_mode_status.setToolTip(

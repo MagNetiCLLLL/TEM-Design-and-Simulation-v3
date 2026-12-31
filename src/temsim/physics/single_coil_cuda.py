@@ -148,7 +148,7 @@ __device__ inline bool prefix(double x,double y,D coeff,double *field){
     return ok;
 }
 extern "C" __global__ void copper_rays(int n,int first,int stop,int count,D z,I rows,I cp,
-        D q,D inv,D axis,D limit,D dynamic,D small,D r,int nr,D plane,int nz,D volt,
+        D q,D inv,D axis,D limit,D dynamic,D small,int raster,D r,int nr,D plane,int nz,D volt,
         double low,double high,D pieces,I which,I ends,D free2,
         double epoch,D energy,D phi0,double *phase,double *times,int *active,double *blocked,
         int *owners,double *bounds,double *hist,double *clocks,double *energies,
@@ -202,10 +202,11 @@ extern "C" __global__ void copper_rays(int n,int first,int stop,int count,D z,I 
                 double bz=0.,br=0.;
                 for(int k=last-2;k>=0;k-=2){bz=bz*s+axis[80*j+k];br=br*s+axis[80*j+k+1];}
                 br*=inv[j];
-                double a[9];
-                if(!prefix(X,Y,small+315*j,a)) harmonics(X,Y,dynamic+1377*j,a);
-                double bx=X*br+(a[0]+(T-low)*a[3]),by=Y*br+(a[1]+(T-low)*a[4]);
-                bz+=a[2]+(T-low)*a[5];
+                double a[9]={0.};
+                if(raster && !prefix(X,Y,small+315*j,a)) harmonics(X,Y,dynamic+1377*j,a);
+                double dt=raster ? T-low : 0.;
+                double bx=X*br+(a[0]+dt*a[3]),by=Y*br+(a[1]+dt*a[4]);
+                bz+=a[2]+dt*a[5];
                 double ex,ey,ez;
                 double phi=electricity(X,Y,Z,r,nr,plane,nz,volt,ex,ey,ez);
                 double kinetic=(energy[p]+phi-phi0[p]+v[5])*e;
@@ -260,14 +261,15 @@ def _on_device(cp, fields):
         if ctx == device and original is fields:
             return cached
     q, axis, dynamic, electric, interval = fields
-    if axis[1].shape != (len(q), 80) or dynamic[1].shape != (len(q), 153, 9):
+    if axis[1].shape != (len(q), 80) or dynamic[1].shape not in ((0, 153, 9), (len(q), 153, 9)):
         raise ValueError("Incompatible copper stage table")
     if len(keep) >= 2:
         keep.pop(0)
     cached = [cp.asarray(np.ascontiguousarray(a)) for a in (q, *axis, *dynamic, *electric)]
-    small = cp.empty((len(q),315), dtype=cp.float64)
-    pack = cp.RawKernel(_KERNEL, "pack_prefix", options=("--std=c++11","--fmad=false"))
-    pack(((len(q)*9+127)//128,), (128,), (np.int32(len(q)), cached[4], small))
+    small = cp.empty((len(dynamic[1]),315), dtype=cp.float64)
+    if len(dynamic[1]):
+        pack = cp.RawKernel(_KERNEL, "pack_prefix", options=("--std=c++11","--fmad=false"))
+        pack(((len(q)*9+127)//128,), (128,), (np.int32(len(q)), cached[4], small))
     cached.insert(5, small)
     keep.append((device, fields, cached))
     _LOCAL.fields = keep
@@ -290,7 +292,8 @@ def run(cp, mesh, fields, geometry, initial, stage, output, check, progress):
     q, inv, axis, limits, dynamic, small, r, plane, voltage = _on_device(cp, fields)
     n = len(energy)
     errors = cp.zeros(n, dtype=cp.int32)
-    args = (np.int32(len(z)), f(z), iv(rows), iv(indices), q, inv, axis, limits, dynamic, small, r,
+    args = (np.int32(len(z)), f(z), iv(rows), iv(indices), q, inv, axis, limits, dynamic, small,
+            np.int32(bool(len(dynamic))), r,
             np.int32(len(r)), plane, np.int32(len(plane)), voltage, np.float64(lo), np.float64(hi),
             f(pieces), iv(which), iv(ends), f(clearance), np.float64(epoch), f(energy), f(phi0),
             *dstate, *dout, errors, np.float64(e), np.float64(c), np.float64(m_e))

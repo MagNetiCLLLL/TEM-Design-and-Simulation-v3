@@ -241,6 +241,15 @@ def _editable_catalog(catalog, method):
             rows[key] = replace(base, calibration_status="coil_illumination_" + key,
                                 calibration_reference=f"Ideal coil · {base.name} · independent incident "
                                 "series currents in A. The objective and projector currents stay fixed.")
+        from temsim.coil_projector import MODES, working_points as relay_points
+        if relay_points():
+            rows = overrides.setdefault(COLUMN, {})
+            for key in MODES:
+                base = rows.get(key) or next(mode for mode in modes if mode.key == key)
+                rows[key] = replace(base, calibration_status="coil_projection_" + key,
+                                    calibration_reference=f"Ideal coil {key} uses independent DL, IL, P1 and P2 "
+                                    "currents. Switching back restores edits. Reapply to restore the relay defaults. "
+                                    "The shared objective and all receivers stay fixed.")
     return replace(catalog, modes=modes, column_overrides=overrides, method=method)
 
 
@@ -278,7 +287,7 @@ class AppliedOperatingModes:
         )
         if self.image_projection is not None:
             details.append(self.image_projection.summary)
-        if self.projector and self.projector.calibration_status.startswith("thin_normal_"):
+        if self.projector and self.projector.calibration_status.startswith(("thin_normal_", "coil_projection_")):
             details.append(self.projector.calibration_reference)
         suffix = "; ".join(details)
         return (
@@ -738,6 +747,7 @@ def _apply_operating_mode_pair(
     if projector is not None:
         require_compatible(projector)
     previous = condenser_mode_key(state)
+    previous_projection = state.projector_mode
     state.illumination_mode = {
         "micro_probe": "TEM",
         "nano_probe": "STEM",
@@ -764,6 +774,10 @@ def _apply_operating_mode_pair(
     state.sync_objective()
     if calibrated:
         changed += apply_drives(state, method, previous, condenser.key, reset=projector is not None)
+    if (method == "ideal_coil" and projector is not None and installed(state, column_name)
+            and projector.calibration_status.startswith("coil_projection_")):
+        from temsim.coil_projector import apply_relay
+        changed += apply_relay(state, projector.key, previous_projection, initialize=True)
     if is_thin(state):
         from temsim.thin_working_points import apply_thin_working_point, load_thin_working_points
         point = load_thin_working_points().get(condenser.key)
@@ -904,7 +918,11 @@ def apply_projector_mode(
     Request focus_at_receiver explicitly to solve D/I at the active receiver.
     """
     column_name = _operating_column_name(state, column_name)
-    projector = mode_by_key(projector_key, _selected_catalog(state, catalog), column_name=column_name)
+    selected_catalog = _selected_catalog(state, catalog)
+    if column_name is None and selected_catalog.method == "ideal_coil":
+        from temsim.thin_working_points import _installed_column_name
+        column_name = _installed_column_name(state)
+    projector = mode_by_key(projector_key, selected_catalog, column_name=column_name)
     if projector.family != "projector" or projector.key not in {"imaging", "diffraction"}:
         raise ValueError("A projector switch requires Image or Diffraction")
     for selected, supported, label in (
@@ -914,6 +932,14 @@ def apply_projector_mode(
         if selected is not None and "*" not in supported and selected not in supported:
             raise ValueError(f"{projector.name} is not compatible with {label} {selected}")
     _validate_preset_scope(projector)
+    if selected_catalog.method == "ideal_coil" and projector.calibration_status.startswith("coil_projection_"):
+        from temsim.coil_projector import apply_relay
+        from temsim.editor_illumination import installed
+        if not installed(state, column_name):
+            raise ValueError("Ideal Coil projection requires the installed C3 + Probe Corrector")
+        if focus_at_receiver:
+            raise ValueError("Automatic refocusing at a different receiver is unavailable for Ideal Coil")
+        return AppliedProjectorMode(projector, apply_relay(state, projector.key, state.projector_mode))
     from temsim.thin_projector import apply_thin_projector, supports_thin_projector
     if supports_thin_projector(state):
         preset = _thin_preset(state, projector_key)

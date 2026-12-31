@@ -202,6 +202,11 @@ class MethodSessionTests(unittest.TestCase):
                     self.assertEqual((state.illumination_mode, state.projector_mode), ("TEM", "image"))
                     self.assertEqual(lens_controls(state, c2), illumination)
                     self.assertEqual(state.condenser_aperture_2.radius_mm, .037)
+                if method == "coil":
+                    from temsim.coil_projector import working_points as relay_points
+                    self.assertEqual(lens_controls(state, p2)[drive], relay_points()["imaging"][p2])
+                    self.assertEqual(lens_controls(state, "objective_lens")[drive],
+                                     relay_points()["objective"]["objective_lens"])
                 # A legacy paired callback with unchanged selections is a no-op.
                 w.apply_operating_modes("micro_probe", "imaging")
                 self.assertEqual(lens_controls(state, c2), illumination)
@@ -213,6 +218,8 @@ class MethodSessionTests(unittest.TestCase):
                 self.assertEqual((state.illumination_mode, state.projector_mode), ("TEM", "diffraction"))
                 self.assertEqual(panel.selected_condenser_mode_key(), "nano_probe")
                 self.assertEqual(lens_controls(state, c2), illumination)
+                if method == "coil":
+                    self.assertEqual(lens_controls(state, p2), projection)
                 projection = edit(p2)
                 panel.apply_condenser_button.click()
                 self.assertEqual((state.illumination_mode, state.projector_mode), ("STEM", "diffraction"))

@@ -361,7 +361,7 @@ def execute_unified_plan(state, plan, x, tx, y, ty, energy_offset_ev=None, *, st
     evaluations = 0
     advanced = False
     from temsim.physics.compiled_copper_instrument import njit
-    if dynamic and njit is not None and getattr(state, "round_lens_field_model", None) == "copper_coil":
+    if njit is not None and getattr(state, "round_lens_field_model", None) == "copper_coil":
         from temsim.physics.single_coil_transport import advance
         from temsim.physics.compute_backend import BACKEND_AUTO
         import os

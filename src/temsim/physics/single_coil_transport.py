@@ -7,7 +7,6 @@ from collections import OrderedDict
 from hashlib import sha256
 from threading import RLock
 from types import SimpleNamespace
-import math
 
 import numpy as np
 from numba import njit, get_num_threads
@@ -40,9 +39,26 @@ def _planes(z):
     return np.ascontiguousarray(q).reshape(-1)
 
 
+def _guard_unpowered(planes, radius_squared, windings):
+    """Restrict the vacuum to the inner bore within each aligned, idle pack.
+
+    No current flows here. A saddle needs radius >= its inner radius and
+    a rectangular winding needs at least that much radial projection.
+    At the pack or bore boundary decline the trial for native checking.
+    This geometry test never shortens the tails of an energised drive.
+    """
+    pad = 1.e-10  # m, wider than the domain roundoff guard
+    for winding in windings:
+        start, stop = np.asarray(winding.native_support_mm)*.001
+        overlap = (planes >= start-pad) & (planes <= stop+pad)
+        free = max(0., winding.radial_support_m-pad)
+        radius_squared[overlap] = np.minimum(radius_squared[overlap], free*free)
+
+
 def _prepared(sampler, z, time):
     snap = sampler.snapshot
-    interval = raster_interval(snap, time)
+    stationary = snap is sampler.static_snapshot
+    interval = (-np.inf, np.inf) if stationary else raster_interval(snap, time)
     if interval is None or sampler.compiled is not None:
         return None
     key = snap.numerical_digest, interval, sha256(np.ascontiguousarray(z)).digest()
@@ -52,7 +68,7 @@ def _prepared(sampler, z, time):
             return _GRIDS[key][0]
     electric = None
     rounds = []
-    bore = math.inf
+    unpowered = []
     for row in sampler.static_snapshot.contributions:
         potential = row.potential
         if row.kind == "electric" and electric is None:
@@ -64,7 +80,7 @@ def _prepared(sampler, z, time):
         elif (type(potential) is TransverseCoilPotential and not any(potential.currents_a)
               and _identity_registration(potential.registration)
               and transverse_potential_implementation_is_supported(potential)):
-            bore = min(bore, .25*potential.radial_support_m)
+            unpowered.append(potential)
         else:
             return None
     copper = pack_copper_instrument_sources(rounds)
@@ -81,9 +97,13 @@ def _prepared(sampler, z, time):
     q = _planes(z)
     if len(q) > 105_000:
         return None
-    dynamic = dynamic_grid(snap, q, interval[0], min(bore, limit))
+    if stationary:
+        dynamic = np.full(len(q), limit**2), np.empty((0, 153, 9))
+    else:
+        dynamic = dynamic_grid(snap, q, interval[0], limit)
     if dynamic is None:
         return None
+    _guard_unpowered(q, dynamic[0], unpowered)
     axis = axis_grid(copper, q)
     electric_table = r, axial, voltage
     table = q, axis, dynamic, electric_table, interval
@@ -169,7 +189,9 @@ def _rk(i, z, fields, geometry, values, clock, energy, phi0, bounds):
             ok, bx, by, bz = axis_b(x, y, j, axis)
             if not ok:
                 return False
-            dbx, dby, dbz, ax, ay, az = dynamic_field(x, y, t-interval[0], dynamic[1][j])
+            dbx = dby = dbz = ax = ay = az = 0.
+            if len(dynamic[1]):
+                dbx, dby, dbz, ax, ay, az = dynamic_field(x, y, t-interval[0], dynamic[1][j])
             phi, ex, ey, ez = _electric(x, y, axial, electric_table)
             kinetic = (energy+phi-phi0+work)*e
             if not kinetic > 0. or not np.isfinite(kinetic):

@@ -26,6 +26,7 @@ from temsim.optics.electron_gun.tracing import (
 from .compiled_magnetic_field import compiled_magnetic_field
 from .discrete_gradient import MAXIMUM_ITERATIONS, NORMALIZED_MOMENTUM_FLOOR
 from .gun_transport_domain import bounded_gun_time_step
+from .gun_vector_field import evaluate as _magnetic_group, scratch as _scratch
 from .relativistic_lorentz import ELECTRON_MASS_KG as M
 from .relativistic_lorentz import ELEMENTARY_CHARGE_C as E
 from .relativistic_lorentz import SPEED_OF_LIGHT_M_PER_S as C
@@ -93,8 +94,16 @@ def _norm(x, y, z):
     return math.sqrt(x * x + y * y + z * z)
 
 
+@njit(cache=True, inline="always")
+def _displacement(out, stage, dt, k):
+    ux, uy, uz = stage[k, 0], stage[k, 1], stage[k, 2]
+    a, b, d = out[k, 3], out[k, 4], out[k, 5]
+    g = math.sqrt(1.0 + (a * a + b * b + d * d)) + stage[k, 3]
+    return g, dt * (C * (a + ux) / g), dt * (C * (b + uy) / g), dt * (C * (d + uz) / g)
+
+
 @njit(cache=True, nogil=True)
-def _dg(q, out, dt, field, idx, stage, magnetic):
+def _dg(q, out, dt, field, idx, stage, magnetic, buf=None):
     grid, table = field
     n = len(q)
     for k in range(n):
@@ -112,19 +121,35 @@ def _dg(q, out, dt, field, idx, stage, magnetic):
         )
     for _ in range(MAXIMUM_ITERATIONS):
         error = 0.0
+        if buf is not None:
+            # Stage the identical midpoint fields without changing the common
+            # clock, implicit-iteration stopping criterion or particle order.
+            for k in range(n):
+                g, dx, dy, dz = _displacement(out, stage, dt, k)
+                buf[3, k], buf[4, k], buf[5, k], buf[6, k] = dx, dy, dz, g
+                x, y, z = q[k, 0], q[k, 1], q[k, 2]
+                buf[0, k] = 0.5 * (x + (x + dx))
+                buf[1, k] = 0.5 * (y + (y + dy))
+                buf[2, k] = 0.5 * (z + (z + dz))
+            _magnetic_group(buf, table)
         for k in range(n):
             x, y, z = q[k, 0], q[k, 1], q[k, 2]
             ux, uy, uz = stage[k, 0], stage[k, 1], stage[k, 2]
             a, b, d = out[k, 3], out[k, 4], out[k, 5]
-            g = math.sqrt(1.0 + (a * a + b * b + d * d)) + stage[k, 3]
-            dx, dy, dz = dt * (C * (a + ux) / g), dt * (C * (b + uy) / g), dt * (C * (d + uz) / g)
+            if buf is None:
+                g, dx, dy, dz = _displacement(out, stage, dt, k)
+            else:
+                dx, dy, dz, g = buf[3, k], buf[4, k], buf[5, k], buf[6, k]
             x1, y1, z1 = x + dx, y + dy, z + dz
             xm, ym, zm = 0.5 * (x + x1), 0.5 * (y + y1), 0.5 * (z + z1)
             phi, ex, ey, ez, __, i, j = _electric(xm, ym, zm, idx[k, 0], idx[k, 1], grid)
             idx[k, 0], idx[k, 1] = i, j
-            good, bx, by, bz = magnetic(xm, ym, zm, table)
-            if not good:
-                raise ValueError("Gun field table miss")
+            if buf is None:
+                good, bx, by, bz = magnetic(xm, ym, zm, table)
+                if not good:
+                    raise ValueError("Gun field table miss")
+            else:
+                bx, by, bz = buf[0, k], buf[1, k], buf[2, k]
             phi1 = _electric(x1, y1, z1, i, j, grid)[0]
             ax, ay, az = _update(ux, uy, uz, g, dx, dy, dz, ex, ey, ez, bx, by, bz, stage[k, 4], phi1, dt)
             if not (math.isfinite(ax) and math.isfinite(ay) and math.isfinite(az)):
@@ -212,15 +237,16 @@ def _event(q, fine, bores, planes):
 def _run(q, clock, suggestion, limit, field, step, supports, upper, bores, planes, magnetic):
     full, half, fine = np.empty_like(q), np.empty_like(q), np.empty_like(q)
     stage, idx = np.empty_like(q), np.zeros((len(q), 2), dtype=np.int64)
+    buf = _scratch(q, field[1])
     for step_index in range(limit):
         dt = min(suggestion, _cap(q, field, idx, step, supports, upper))
         if not (math.isfinite(dt) and dt > 0.0 and clock + dt > clock):
             raise ValueError("Step must advance a finite population clock")
         for attempt in range(GEOMETRY_STEP_MAXIMUM_RETRIES):
             if (
-                _dg(q, full, dt, field, idx, stage, magnetic)
-                and _dg(q, half, 0.5 * dt, field, idx, stage, magnetic)
-                and _dg(half, fine, 0.5 * dt, field, idx, stage, magnetic)
+                _dg(q, full, dt, field, idx, stage, magnetic, buf)
+                and _dg(q, half, 0.5 * dt, field, idx, stage, magnetic, buf)
+                and _dg(half, fine, 0.5 * dt, field, idx, stage, magnetic, buf)
             ):
                 ratio = _ratio(q, full, fine)
                 if ratio <= 1.0:

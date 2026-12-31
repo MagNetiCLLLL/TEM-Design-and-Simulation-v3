@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from temsim.editable_auxiliary import _STATIONS, auxiliary_controls, set_auxiliary_strength
 from temsim.editable_optics import select_optics_mode, set_coil_current, set_thin_lens
+from temsim.coil_projector import PROJECTORS, working_points as relay_points
 from temsim.editor_illumination import working_points
 from temsim.operating_modes import (
     apply_operating_mode_pair, apply_projector_mode, load_operating_mode_catalog,
@@ -38,7 +39,9 @@ class MethodIsolationTests(unittest.TestCase):
             self.assertEqual({k: state.ideal_coil_inputs[k]["current_a"] for k in expected}, expected)
             self.assertEqual(state.ideal_coil_inputs["projector_lens_1"], before)
             projection = apply_projector_mode(state, "imaging", catalog=catalog)
-            self.assertEqual(projection.changed_devices, ())
+            self.assertEqual(projection.changed_devices, PROJECTORS)
+            self.assertEqual({key: state.ideal_coil_inputs[key]["current_a"] for key in PROJECTORS},
+                             relay_points()["imaging"])
             self.assertEqual(projector.percent, 11.)
         other = mode_by_key("nano_probe", load_operating_mode_catalog("ideal_coil"), column_name="C2")
         self.assertEqual(other.devices, {})

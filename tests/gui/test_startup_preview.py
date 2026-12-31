@@ -72,6 +72,10 @@ class StartupTests(unittest.TestCase):
         thin_changed = make(2, "new")
         self.assertEqual(coil_changed[1], thin_changed[1])
         self.assertNotEqual(coil_changed[0], thin_changed[0])
+        (self.root / "coil_projection.toml").write_text("[objective]\nobjective_lens=12")
+        relay_changed = make(2, "new")
+        self.assertEqual(thin_changed[0], relay_changed[0])
+        self.assertNotEqual(thin_changed[1], relay_changed[1])
 
     def test_solver_rejects_physics_edits_but_ignores_widget_changes(self):
         gui = self.root/"gui"

@@ -36,6 +36,12 @@ def preset_identity(method, root=None):
         if illumination.is_file():
             with illumination.open("rb") as stream:
                 settings["illumination"] = tomllib.load(stream)
+    if method == "ideal_coil":
+        from temsim.coil_projector import FILE
+        projector = root / FILE
+        if projector.is_file():
+            with projector.open("rb") as stream:
+                settings["projector"] = tomllib.load(stream)
     if method == "ideal_thin":
         settings["points"] = {
             name: {key: point.get(key) for key in ("compatible_columns", "lenses", "hexapoles_off")}

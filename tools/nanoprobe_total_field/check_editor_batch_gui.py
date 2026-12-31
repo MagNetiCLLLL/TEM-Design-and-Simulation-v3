@@ -99,7 +99,8 @@ def measure_exact(window, output, positions):
     (output/"timings.json").write_text(json.dumps(timings,indent=2),encoding="utf8")
 
 
-def run(method, probe, output, *, gun=None, count=100000, exact=(), keep_gun=False):
+def run(method, probe, output, *, gun=None, count=100000, exact=(), keep_gun=False,
+        projection="diffraction", camera=False, stationary=False):
     if sys.platform != "win32":
         raise ValueError("Select the native Windows Qt backend for this verification")
     output = Path(output).resolve()
@@ -152,13 +153,25 @@ def run(method, probe, output, *, gun=None, count=100000, exact=(), keep_gun=Fal
         spin(250)
         window.set_simulation_mode(method)
         window.apply_operating_modes(probe,None)
-        window.apply_operating_modes(None,"diffraction")
+        window.apply_operating_modes(None, projection)
+        # The receiver is an independent hardware action. Changing a relay
+        # never inserts a camera or retracts an upstream detector.
+        if stationary:
+            window.state.ac_deflector.scan_enabled = False
+            window.state.descan_deflector.scan_enabled = False
+        if camera:
+            for plane in window.state.recording_planes:
+                plane.inserted = plane.key == "camera"
+            if not window.state.camera.inserted:
+                raise RuntimeError("The active column has no inserted camera")
         window.high_rays.setValue(count)
         window.high_step.setValue(.05)
         spin(300)
         if exact:
             return measure_exact(window, output, exact)
         request = batch_request(window)
+        if json.loads(request)["context"]["mode"] != projection:
+            raise ValueError("The GUI did not switch to the requested projection")
         if json.loads(request)["count"] != count:
             raise ValueError(f"The High-accuracy rays control did not accept {count:,} electrons")
         (output/"job.json").write_bytes(request)
@@ -208,6 +221,8 @@ def run(method, probe, output, *, gun=None, count=100000, exact=(), keep_gun=Fal
         result = dialog.result
         assert (result["method"],result["illumination"],result["count"])==(method,probe,count)
         assert result["request_sha256"]==hashlib.sha256(request).hexdigest()
+        if camera and set(result["detectors"]) != {"camera"}:
+            raise ValueError("Unexpected receiver in the camera-only run")
         if gun is None:
             data.mkdir()
             if keep_gun:
@@ -215,7 +230,7 @@ def run(method, probe, output, *, gun=None, count=100000, exact=(), keep_gun=Fal
                     shutil.copyfile(part, data/part.name)
             for name in ("paths.npz","electrons.npz","result.json"):
                 shutil.copyfile(Path(dialog.scratch.path())/"output"/name,data/name)
-        result = dict(result, mesh=mesh, reused_gun=bool(gun),gui_seconds=seconds,peak_sampled_rss=peak)
+        result = dict(result, mesh=mesh, stationary=stationary, reused_gun=bool(gun),gui_seconds=seconds,peak_sampled_rss=peak)
         result["beam_at_specimen"] = specimen_metrics(data, result)
         (output/"measurement.json").write_text(json.dumps(result,indent=2,allow_nan=False),encoding="utf8")
         print(dialog.status.text(),dialog.census.text(),flush=True)
@@ -229,9 +244,13 @@ if __name__ == "__main__":
     parser.add_argument("--probe",required=True,choices=("nano_probe","micro_probe"))
     parser.add_argument("--output",required=True,type=Path)
     parser.add_argument("--verified-gun",type=Path)
+    parser.add_argument("--projection", choices=("imaging", "diffraction"), default="diffraction")
+    parser.add_argument("--camera", action="store_true", help="Insert the camera and retract other receivers")
+    parser.add_argument("--stationary", action="store_true", help="Park the scan and descan for an optical calibration")
     parser.add_argument("--count",type=int,default=100_000)
     parser.add_argument("--exact",nargs="+",type=_launch,metavar="X[,Y,EV,POLAR,AZIMUTH]",
                         help="Measure fresh single-electron launches instead of a population")
     parser.add_argument("--keep-gun",action="store_true",help="Preserve verified gun slices for paired checks")
     a = parser.parse_args()
-    run(a.method,a.probe,a.output,gun=a.verified_gun,count=a.count,exact=a.exact,keep_gun=a.keep_gun)
+    run(a.method,a.probe,a.output,gun=a.verified_gun,count=a.count,exact=a.exact,keep_gun=a.keep_gun,
+        projection=a.projection, camera=a.camera, stationary=a.stationary)

@@ -173,7 +173,12 @@ class ThinProjectorTests(unittest.TestCase):
                         for key in PROJECTOR_KEYS:
                             after["thin_lens_planes"][key]["field_t"] = before["thin_lens_planes"][key]["field_t"]
                     else:
-                        self.assertEqual(applied.changed_devices, ())
+                        from temsim.coil_projector import PROJECTORS, working_points
+                        self.assertEqual(applied.changed_devices, PROJECTORS)
+                        for key, current in working_points()[mode].items():
+                            relay = after["ideal_coil_inputs"].pop(key)
+                            self.assertEqual(relay["current_a"], current)
+                            self.assertEqual(set(relay), {"current_a", "current_source"})
                     self.assertEqual(after, before)
 
     def test_actual_thickness_edit_survives_portable_projection_round_trip(self):

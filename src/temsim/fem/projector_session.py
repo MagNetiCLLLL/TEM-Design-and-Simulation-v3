@@ -24,6 +24,10 @@ def local_basis(folder):
         _folder.reset(token)
 
 
+def active():
+    return _folder.get() is not None
+
+
 def session_file(identity):
     """Called after verifying the actual wound/bare meshes and winding partition."""
     folder = _folder.get()

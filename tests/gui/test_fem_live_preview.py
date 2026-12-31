@@ -1,14 +1,18 @@
 """Fail closed on disconnected provisional diagrams and altered beam identifiers."""
 from hashlib import sha256
 from io import BytesIO
+from types import SimpleNamespace
+from tempfile import TemporaryDirectory
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
 import numpy as np
+from PySide6.QtCore import QProcess
 from PySide6.QtWidgets import QApplication
 
 from temsim.fem.ray_paths import FEMRayPaths
-from temsim.gui.fem_live_preview import unpack
+from temsim.gui.fem_live_preview import PathPreview, unpack
 from temsim.gui.fem_live_tuning import _Drive
 
 
@@ -17,6 +21,72 @@ class PreviewTests(unittest.TestCase):
     def setUpClass(cls):
         with patch.dict("os.environ", {"QT_QPA_PLATFORM": "offscreen"}):
             cls.app = QApplication.instance() or QApplication([])
+
+    def test_prewarm_requires_same_controls_landings_and_matched_paths(self):
+        preview = PathPreview(None)
+        preview.priming = True
+        preview.worker = SimpleNamespace(state=lambda: QProcess.Running)
+        preview.context = ("profile", "trial", "camera")
+        preview.incident = object()
+        data = {"incident_landings_sha256": "digest", "drive": 1.}
+        paths = FEMRayPaths(np.arange(2), np.zeros((1, 2, 2)), np.array([123]), np.array([4]))
+        preview.data, preview.projection = data.copy(), paths
+        coords = paths.xy_mm.copy()
+        accepted = FEMRayPaths(paths.z_mm, coords, paths.source_ids, paths.groups)
+        page = SimpleNamespace(ray_paths=preview.incident, total_field_manifest="profile", trial_directory="trial",
+                               projection=(data, accepted), projector=SimpleNamespace(_controls=lambda: "camera"))
+        captured = {("Projection", "P2"): 1.}
+        with patch("temsim.fem.projection_state.freeze_projection", side_effect=lambda d: d["drive"]):
+            page.trial_directory = "other"
+            self.assertFalse(preview.adopt(page, captured))
+            page.trial_directory = "trial"
+            for key in data:
+                original, data[key] = data[key], "other"
+                self.assertFalse(preview.adopt(page, captured))
+                data[key] = original
+            coords[0, -1, 0] = 1.e-14
+            self.assertFalse(preview.adopt(page, captured))
+            coords[:] = 0.
+            self.assertTrue(preview.adopt(page, captured))
+            self.assertFalse(preview.priming)
+            self.assertIs(preview.projection, accepted)
+            self.assertFalse(preview.adopt(page, captured))
+        preview.worker = None
+        preview.close()
+
+    def test_worker_keeps_the_newest_command_while_presenting_a_drag(self):
+        preview = PathPreview(None)
+        folder = self.enterContext(TemporaryDirectory())
+        preview.folder = SimpleNamespace(path=lambda: folder)
+        paths = FEMRayPaths(np.arange(2), np.zeros((1, 2, 2)), np.array([123]), np.array([3]))
+        preview.incident = preview.projection = paths
+        preview.data = {"geometry": {}, "field": {}, "calibration": {}}
+        file = Path(folder) / "rays.npz"
+        np.savez(file, upstream=paths.xy_mm, z_mm=paths.z_mm, source_ids=paths.source_ids,
+                 xy_mm=paths.xy_mm, hit=np.array([True]))
+        digest = sha256(file.read_bytes()).hexdigest()
+        queue = []
+        preview.worker = SimpleNamespace(canReadLine=lambda: bool(queue), readLine=lambda: queue.pop(0))
+        key = ("Projection", "P2")
+        preview.sent = 4, {key: 1.03}
+        preview.serial = preview.request = 8
+        interim, accepted = [], []
+        preview.tracking.connect(lambda _, values: interim.append(values))
+        preview.ready.connect(accepted.append)
+        with patch.object(preview, "_send") as send:
+            queue.extend([f"PATHS {n} {digest}".encode() for n in (3, 4)])
+            preview._receive(preview.worker)
+            self.assertEqual(interim, [{key: 1.03}])
+            self.assertFalse(accepted)
+            self.assertEqual(preview.request, 8)
+            send.assert_called_once()
+            preview.sent, preview.request = (8, {key: 1.04}), None
+            queue.append(f"PATHS 8 {digest}".encode())
+            preview._receive(preview.worker)
+            self.assertEqual(len(accepted), 1)
+            self.assertEqual(len(interim), 1)
+        preview.worker = None
+        preview.close()
 
     def test_center_tick_restores_the_exact_binary_capture(self):
         for value in (-7.184928108717162, 2.720979778790466, 4.913919159493307, -149.0326446363306):

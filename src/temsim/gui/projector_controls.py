@@ -364,6 +364,7 @@ class CameraMatch(QCheckBox):
 class ProjectorBar(QWidget):
     changed = Signal(object)
     preview_ready = Signal(object)
+    prepare_live = Signal(object)
     job_finished = Signal(bool)
 
     def __init__(self, parent=None):
@@ -886,12 +887,10 @@ class ProjectorBar(QWidget):
         if (incident and (result.get("illumination") or {}).get("mode") in ("nano_probe", "nano_probe_large_angle")
                 and mode in ("imaging", "diffraction") and detector in ("flu_screen", "camera")):
             args.append("--record-receiver")
-        if self.sa.currentData() is not None:
-            args.extend(["--selected-area-um", str(self.sa.currentData())])
         self.worker = worker = QProcess(self)
         worker.setProcessChannelMode(QProcess.MergedChannels)
         log_tail = bytearray()
-        if held is not None and "--session-basis" in args and incident:
+        if "--session-basis" in args and incident and (held is not None or detector in ("camera", "flu_screen")):
             preview = Path(self._basis_session.path()) / ("preview-" + out.name)
             args.extend(["--live-preview", str(preview)])
             request = self._controls()
@@ -919,9 +918,14 @@ class ProjectorBar(QWidget):
                                 (preview / filename).unlink(missing_ok=True)
                             except OSError:
                                 pass
-                    self.preview_ready.emit(packet)
+                    if held is None:
+                        self.prepare_live.emit(packet)
+                    else:
+                        self.preview_ready.emit(packet)
 
             worker.readyReadStandardOutput.connect(read_progress)
+        if self.sa.currentData() is not None:
+            args.extend(["--selected-area-um", str(self.sa.currentData())])
 
         def finished(code, status):
             if self.worker is not worker:

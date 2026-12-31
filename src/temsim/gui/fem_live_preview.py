@@ -37,6 +37,7 @@ def unpack(payload, digest, incident, projection):
 class PathPreview(QObject):
     """Hold one source and relay basis for a live capture. Send only the latest edit."""
     ready = Signal(object)
+    tracking = Signal(object, object)
     warmed = Signal()
     unavailable = Signal(str)
 
@@ -44,7 +45,7 @@ class PathPreview(QObject):
         super().__init__(parent)
         self.worker = None
         self.serial = 0
-        self.throttle = QTimer(self, singleShot=True, interval=35)
+        self.throttle = QTimer(self, singleShot=True, interval=0)
         self.throttle.timeout.connect(self._send)
         self.close()
 
@@ -56,23 +57,55 @@ class PathPreview(QObject):
             worker.waitForFinished(1000)
             worker.deleteLater()
         self.folder = self.incident = self.projection = self.data = self.request = None
-        self.busy = self.active = False
+        self.busy = self.active = self.priming = False
         self.values = {}
+        self.sent = None
 
-    def prepare(self, page, captured):
+    def adopt(self, page, captured):
+        """Check the speculative preparation against the final accepted population."""
+        if (not self.priming or not self.worker or self.worker.state() == QProcess.NotRunning
+                or self.incident is not page.ray_paths or not page.projection
+                or ("Projection", "P2") not in captured):
+            return False
+        from temsim.fem.projection_state import freeze_projection
+        data, paths = page.projection
+        if (self.context != (page.total_field_manifest, page.trial_directory, page.projector._controls())
+                or freeze_projection(data) != freeze_projection(self.data)
+                or self.data["incident_landings_sha256"] != data.get("incident_landings_sha256")
+                or any(not np.array_equal(getattr(paths, key), getattr(self.projection, key), equal_nan=True)
+                       for key in ("z_mm", "xy_mm", "source_ids", "groups"))):
+            return False
+        self.data, self.projection = data, paths
+        self.values = captured.copy()
+        self.priming = False
+        return True
+
+    def prepare(self, page, captured, *, initial=None):
         bar = page.projector
         gun = getattr(page, "_gun_session", None)
         if (not gun or not gun.isValid() or not bar._basis_session or not bar._basis_session.isValid()
-                or not bar.output or not page.projection or ("Projection", "P2") not in captured):
+                or not page.trial_directory or not page.ray_paths
+                or (initial is None and (not bar.output or not page.projection or ("Projection", "P2") not in captured))):
             return
         self.folder = QTemporaryDir()
         if not self.folder.isValid():
             return
         self.incident = page.ray_paths
-        self.data, self.projection = page.projection
+        self.data, self.projection = initial or page.projection
         self.values = captured.copy()
         self.winding = page.result["illumination"]["current_A"]
-        setup = dict(paths=[str(page.total_field_manifest), str(page.trial_directory), str(bar.output),
+        output = bar.output
+        if initial is not None:
+            # No detector census exists yet. Store only the matched reference
+            # paths in a private worker folder, never in the result library.
+            self.context = page.total_field_manifest, page.trial_directory, bar._controls()
+            output = Path(self.folder.path())
+            (output / "projection.json").write_text(json.dumps(self.data, allow_nan=False), encoding="utf8")
+            paths = self.projection
+            np.savez(output / "paths.npz", z_mm=paths.z_mm, xy_mm=paths.xy_mm,
+                     source_ids=paths.source_ids, hit=paths.groups == 4)
+            self.priming = True
+        setup = dict(paths=[str(page.total_field_manifest), str(page.trial_directory), str(output),
                             gun.path(), bar._basis_session.path()], sa=bar.sa.currentData())
         self.worker = proc = QProcess(self)
         proc.setProcessChannelMode(QProcess.MergedChannels)
@@ -106,6 +139,7 @@ class PathPreview(QObject):
         amps.update({k: v for (side, k), v in self.values.items() if side == "Projection"})
         message = dict(serial=self.request, currents=currents, amps=amps)
         self.busy = True
+        self.sent = (self.request, self.values.copy())
         self.request = None
         self.worker.write((json.dumps(message, allow_nan=False)+"\n").encode())
 
@@ -119,11 +153,15 @@ class PathPreview(QObject):
                     self.unavailable.emit("Projection preview ready. Illumination needs full transport.")
                 self._send()
             elif line.startswith(("PATHS ", "NO_PATHS ")):
-                self.busy = False
                 fields = line.split()
+                if not self.sent or fields[1:2] != [str(self.sent[0])]:
+                    continue
+                serial, values = self.sent
+                self.sent = None
+                self.busy = False
                 if fields[:2] == ["NO_PATHS", str(self.serial)]:
                     self.unavailable.emit("Waiting for new matched rays from the full calculation.")
-                if fields[:2] == ["PATHS", str(self.serial)]:
+                if fields[0] == "PATHS":
                     try:
                         raw = (Path(self.folder.path()) / "rays.npz").read_bytes()
                         up, down = unpack(raw, fields[2], self.incident, self.projection)
@@ -131,7 +169,13 @@ class PathPreview(QObject):
                                         calibration={k: v for k, v in self.data["calibration"].items()
                                                      if k in ("image_corrector", "physical_objective")},
                                         preview_only=True)
-                        self.ready.emit((up, (metadata, down)))
+                        packet = up, (metadata, down)
+                        if serial == self.serial:
+                            self.ready.emit(packet)
+                        elif self.request is not None:
+                            # Do not starve the plot under a continuous drag.
+                            # Never report this as the latest requested result.
+                            self.tracking.emit(packet, values)
                     except (OSError, IndexError, KeyError, ValueError, EOFError, BadZipFile):
                         self.unavailable.emit("Invalid preview. Waiting for the full worker.")
                 self._send()

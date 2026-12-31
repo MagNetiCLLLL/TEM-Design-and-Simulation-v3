@@ -482,7 +482,7 @@ class JointFEMPage(QWidget):
             self.beam_panel.select_z(z)
             event.accept()
 
-    def _project_rays(self, angle):
+    def _project_rays(self, angle, *, downstream_only=False):
         # Only the projection changes. Leave both axes at the user's chosen zoom.
         self.plot.disableAutoRange()
         self.plot.setLabel("left", projection_axis_name(angle), units="mm")
@@ -490,6 +490,8 @@ class JointFEMPage(QWidget):
         if incident is None:
             return
         for group, curve in self._curves.items():
+            if downstream_only and group <= 3:
+                continue
             paths = incident if group <= 3 else projection[1]
             xy = paths.xy_mm[paths.groups == group]
             projected = project_transverse_values(xy[:, :, 0], xy[:, :, 1], angle)
@@ -631,7 +633,9 @@ class JointFEMPage(QWidget):
                     and np.array_equal(old.groups, new.groups)
                     and np.array_equal(old_down.groups, new_down.groups)):
                 self._preview = preview
-                self._project_rays(self.projection_controls.angle_deg)
+                same_upstream = (np.array_equal(old.z_mm, new.z_mm)
+                                 and np.array_equal(old.xy_mm, new.xy_mm, equal_nan=True))
+                self._project_rays(self.projection_controls.angle_deg, downstream_only=same_upstream)
                 return
         self.probe_details.setVisible(not preview)
         self.projector.info.setVisible(not preview)
@@ -748,7 +752,12 @@ class JointFEMPage(QWidget):
         self.fit.setEnabled(True)
         self.arrivals.setEnabled(3 in self._curves)
         self.projection_controls.setEnabled(True)
-        self._fit_rays()
+        if preview:
+            # Live edits retain the user's viewport. Avoid a full auto-fit and
+            # two rounds of label layout before restoring the same view.
+            self._show_ray_groups()
+        else:
+            self._fit_rays()
         self._show_markers()
 
     def _position_plane_labels(self):

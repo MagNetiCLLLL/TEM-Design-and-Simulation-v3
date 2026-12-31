@@ -92,6 +92,28 @@ class FEMLiveTuningTests(unittest.TestCase):
         self.assertEqual(t.rows[C2].value.value(), last)
         self.assertFalse(t.pending)
 
+    def test_inflight_paths_are_labelled_only_during_continuous_drag(self):
+        self.choose(C2)
+        p, t = self.page, self.live
+        slider = t.rows[C2].slider
+        slider.setSliderDown(True)
+        slider.setValue(5080)
+        earlier = {C2: t.rows[C2].value.value()}
+        slider.setValue(5084)
+        requested = t.pending.copy()
+        t.preview.tracking.emit((p.ray_paths, None), earlier)
+        self.assertIn(f"C2 {earlier[C2]:+.12g} A", t.context.text())
+        self.assertTrue(p._preview)
+        self.assertIsNone(t._latest_paths)
+        self.assertIsNone(t.preview_seconds)
+        self.assertEqual(t.pending, requested)
+        slider.setSliderDown(False)
+        self.assertEqual(t.running, requested)
+        with patch.object(p, "_draw_rays") as draw:
+            t.preview.tracking.emit((p.ray_paths, None), earlier)
+            draw.assert_not_called()
+        self.launch.assert_called_once()
+
     def test_return_before_submission_discards_preview_and_restores_zoom(self):
         p, t = self.page, self.live
         self.choose(C2)

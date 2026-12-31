@@ -82,18 +82,21 @@ def _batch(initial, energies, z, aperture2, observations, cell, factor, inner, v
     paths = np.full((len(initial), len(observations), 2), np.nan, np.float32)
     endpoint = initial.copy()
     loss = np.full(len(initial), -1)
-    for block in prange((len(initial)+_BLOCK-1)//_BLOCK):
-        start = block*_BLOCK
-        n = min(_BLOCK, len(initial)-start)
-        work = np.empty((6, _BLOCK))
+    # Two complete SIMD packets let the 64 live paths share the same
+    # compiled transport as a full column run, including interception logic.
+    packet = 32 if len(initial) <= 64 else _BLOCK
+    for block in prange((len(initial)+packet-1)//packet):
+        start = block*packet
+        n = min(packet, len(initial)-start)
+        work = np.empty((6, packet))
         # The vector kernel reads full packets. Reserve lanes in a
         # partially occupied final block need finite states and momentum.
-        if n < _BLOCK:
-            for j in range(n, _BLOCK):
+        if n < packet:
+            for j in range(n, packet):
                 for k in range(4):
                     work[k, j] = 0.
                 work[4, j] = 1.
-        ids = np.empty(_BLOCK, np.int64)
+        ids = np.empty(packet, np.int64)
         for j in range(n):
             ray = start+j
             ids[j] = ray

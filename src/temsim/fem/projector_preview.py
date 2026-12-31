@@ -15,7 +15,11 @@ from .relay import reference
 
 def publish_live_preview(folder, tracer, receipt, ids, states, energies):
     """Continue the exact displayed particle IDs at full precision before bulk transport."""
-    if not receipt.get("held_projector") or not receipt.get("incident_landings_sha256"):
+    # Initial calibration may provision a worker, but only a held command
+    # may display a preview. The GUI checks the completed calibration again.
+    if not receipt.get("incident_landings_sha256"):
+        return
+    if not receipt.get("held_projector") and not receipt["calibration"].get("physical_objective"):
         return
     try:
         paths = tracer.trace(states, energies, keep=len(ids), check_turns=True)
@@ -46,12 +50,15 @@ def load_live_preview(folder, profile, result, upstream, mode, detector, target,
     check_projector_model(data, model)
     verify_receipt(data)
     cal, geometry = data["calibration"], data["geometry"]
-    if (not data.get("preview_only") or not data.get("held_projector") or "detector_rays" in data
+    first = expected is None and data.get("held_projector") is False
+    if (not data.get("preview_only") or "detector_rays" in data
             or data["reference"] != reference(profile) or data["incident_sha256"] != result["field_sha256"]
             or not result.get("landings_sha256") or data["incident_landings_sha256"] != result["landings_sha256"]
             or data["illumination_mode"] != result["illumination"]["mode"]
             or (cal["mode"], geometry["detector"], cal["target"]) != (mode, detector, target)
-            or expected is None or freeze_projection(data) != expected):
+            or (first and (data.get("manual_projector") or not cal.get("physical_objective")))
+            or (not first and (not data.get("held_projector") or expected is None))
+            or (expected is not None and freeze_projection(data) != expected)):
         raise ValueError("Live preview does not match this illumination and held projection")
     source = upstream.groups == 3
     if (not np.array_equal(upstream.source_ids[source], ids) or not len(ids) or z.ndim != 1 or z.size < 2

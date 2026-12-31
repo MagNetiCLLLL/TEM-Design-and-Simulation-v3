@@ -55,12 +55,16 @@ specimen wave transfer until the relay supports that transfer again.
 Use **Calibrate** to return to the specified projection target. The Sample
 tab, scan controls and receiver choice remain separate.
 
-### Default 100,000-electron measurements
+### Live projection with 100,000 launches
 
-**Capture current settings** starts a background process for the ray diagram.
-Leave the dock open while it checks the launch and the current field basis.
-Wait for **Live preview ready** after starting live tuning. During a drag, the
-process drops superseded requests. It retraces the matched display particles
+The initial linear Plan B projection can prepare the display worker in parallel
+with the detector calculation. **Capture current settings** checks this worker
+against the accepted calibration, launch, controls and matched paths. A mismatch
+discards the preparation. If needed, capture starts a fresh worker.
+Wait for **Live preview ready** after starting live tuning. During a drag,
+the GUI labels an intermediate frame with the currents it represents and
+queues the latest request. After release an older response cannot update
+the requested preview. The worker retraces the matched display particles
 through the same integration planes and physical stops. When a particle leaves
 the supported inner field or is lost upstream, the diagram waits for a new
 matched set from the population worker. Zoom and the selected Z are retained.
@@ -72,6 +76,94 @@ A session can revisit up to eight accepted settings. The GUI rechecks the
 solver, mesh locks, source data, active settings and particle files before
 reloading a match. Verification runs in the background. Moving the slider
 back to its original tick restores the captured binary current exactly.
+
+#### GUI latency
+
+The Windows test used a native hidden 2350 × 1320 Qt window on a Xeon w3-2425
+with Python 3.12.10 and PySide6 6.8.3. Each mode ran separately with a full
+population job in the background. Times are medians of four non-centre slider
+changes. Curve timing ends when the plot has new data. Paint timing includes
+the next completed Qt viewport paint, excluding screenshot capture and
+physical monitor scanout.
+
+| Mode | P2 curves | P2 paint | C2 curves | C2 paint | Screen arrivals | Screen current |
+|---|---:|---:|---:|---:|---:|---:|
+| Microprobe | 141 ms | 189 ms | 238 ms | 294 ms | 87,500 | 1865.738 pA |
+| Nanoprobe Normal | 136 ms | 193 ms | 248 ms | 297 ms | 76,584 | 770.247 pA |
+
+P2 met the 100–200 ms target on median. Individual P2 paints reached 208 ms
+and 201 ms respectively. The first C2 paint including layout took 444 ms
+and 521 ms. C2 changes the incident states and requires both sections of the
+column to be traced. A separate continuous P2 drag through 50 slider values
+produced 13 intermediate updates in each mode and delivered the final command.
+Concurrent FEM jobs can increase latency. With one logical CPU admitted for
+the preview in the stress runs, median C2 paints took 711 and 555 ms.
+
+Preparation took 31.07 s and 58.50 s on the shared host. It finished 3.32 s
+and 3.61 s before the initial projection results. With the worker ready, capture
+through starting the two controls took about 0.11 s per mode. That interval
+excludes application launch and initial FEM calibration. The initial results
+arrived about 170 and 200 s after window construction began in these runs,
+with verified gun exits available. When the full result was already loaded
+and there was no worker to adopt, preparing the preview separately took
+about 14 s in either mode, with the session field basis available.
+
+#### All specimen arrivals
+
+The full-result tests used individual GUI sessions with matching gun
+and projector field caches. The table measures one release per control from
+edit to confirmed detector totals. The return columns measure validation and
+restoration of previously accepted data.
+
+| Mode | P2 full GUI | C2 full GUI | Return P2 | Return C2 |
+|---|---:|---:|---:|---:|
+| Microprobe | 9.81 s | 50.42 s | 2.23 s | 2.31 s |
+| Nanoprobe Normal | 9.66 s | 51.91 s | 1.81 s | 2.12 s |
+
+A standalone release includes UI setup and validation. On the first P2
+release in each session the curves
+updated in 318 and 276 ms. Rendering and copying the entire window took the
+elapsed time to 404 and 362 ms. These single events include the initial layout
+change and are separate from the repeated viewport paint series above.
+
+The same four logical CPUs ran the previous and new projectors in sequence on
+the same specimen states, energies and weights. Each run used the new P2 value.
+Times include the full ordered crossover statistics. They exclude worker launch,
+unit-field preparation, GUI work and file validation outside the trace.
+
+| Mode | Full trace at 811c4b4 | Full trace now | P2 with verified upstream states |
+|---|---:|---:|---:|
+| Microprobe | 58.73 s | 23.61 s | 2.76 s |
+| Nanoprobe Normal | 51.46 s | 40.12 s | 3.01 s |
+
+A session stores canonical states at observation planes before the four drives.
+A P2-only edit in these tests reused the states up to 2912.723407 mm. The key
+includes the exact inputs, mesh, stops, ordered weights and all upstream field
+coefficients including the spline tails. A stop or changed hit population
+requires a fresh trace so that the upstream statistics use the right population.
+The solver retains the original RK4 stages. The special drift path requires
+exactly zero multipole coefficients at all three field samples of a step.
+
+The test used the default Plan B illuminations, seed 1249 and verified gun
+exits from the same 100,000 launches. In vacuum at 50 mm diffraction, 87,662
+particles exited the gun. The C2 aperture stayed at 100 µm, SA was out and
+the screen was at 3314.15 mm. The fixed illumination, projection and EELS mesh
+archives passed verification. This timing run did not acquire an EELS spectrum.
+
+For the full tests, start at 5000 with the initial ±1% ranges. Change P2 to
+5050 and back, then C2 to 5080 and back. Wait for acceptance at each step.
+All stored projection arrays including coordinates, stops, detector hits and
+currents matched the 811c4b4 baseline byte for byte across all ten states.
+The 64 display IDs, positions at 2359 upstream and 2677 downstream planes,
+and hit flags matched the full solution for both edits in both modes.
+For the latency series, use C2 ticks 5080, 5082, 5084, 5080, 5000 followed by
+P2 ticks 5050, 5052, 5048, 5050, 5000. Move again after each repaint.
+
+[Timing samples and checks](projector-100k.json) ·
+[Microprobe full GUI after P2](microprobe-projector-100k.png) ·
+[Nanoprobe full GUI after P2](nanoprobe-projector-100k.png)
+
+### Earlier 100,000-electron measurements at 811c4b4
 
 | Plan B mode | C2 diagram | P2 diagram | C2 window capture | P2 window capture | C2 full calculation | P2 full calculation |
 |---|---:|---:|---:|---:|---:|---:|

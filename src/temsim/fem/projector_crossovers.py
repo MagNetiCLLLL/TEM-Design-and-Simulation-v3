@@ -120,7 +120,8 @@ def _survey(z, sums, momentum, weights, hit, rotation):
                       "in the design-energy Larmor frame. No single-coordinate sign count.")
 
 
-def trace_with_crossovers(tracer, states, energy_ev, weights, calibration, *, keep, batch=2048):
+def trace_with_crossovers(tracer, states, energy_ev, weights, calibration, *, keep, batch=2048,
+                          ids=None, windows=None):
     """Trace each ray once. Keep full-resolution statistics but only display paths on disk."""
     n = len(states)
     z = tracer.z[tracer.obs]
@@ -141,17 +142,31 @@ def trace_with_crossovers(tracer, states, energy_ev, weights, calibration, *, ke
     knots, _, bz = tracer.field_samples
     voltage = calibration["energy_ev"]
     angle = cumulative_trapezoid(bz[:, 0], knots, initial=0.)*(.0005*c/np.sqrt(voltage*(voltage+2.*REST_EV)))
+    prefix = None
+    if windows:
+        from .projector_prefix import prepare, RetryFullTrace
+        prefix = prepare(tracer, states, energy, weights, ids, windows, saved, sums, batch)
+    offset = prefix.offset if prefix else 0
     for start in range(0, n, batch):
         end = min(n, start+batch)
         part = slice(start, end)
-        paths = tracer.trace(states[part], energy[part], keep=end-start, check_turns=True)
+        if prefix:
+            try:
+                paths = prefix.trace(part)
+            except RetryFullTrace:
+                return trace_with_crossovers(tracer, states, energy_ev, weights, calibration,
+                                             keep=keep, batch=batch)
+        else:
+            paths = tracer.trace(states[part], energy[part], keep=end-start, check_turns=True)
         if start < keep:
-            saved[start:min(end, keep)] = paths.xy_mm[:min(end, keep)-start]
+            saved[start:min(end, keep), offset:] = paths.xy_mm[:min(end, keep)-start]
         final[part], stops[part], hit[part], stop_z[part] = (
             paths.final_mm, paths.stop_index, paths.hit, paths.stop_z_mm)
         checks.extend(dict(row, index=row["index"]+start) for row in paths.turn_checks)
-        _accumulate(sums, paths.xy_mm, weights[part], paths.hit, momentum[part])
+        _accumulate(sums[offset:], paths.xy_mm, weights[part], paths.hit, momentum[part])
         del paths
+    if prefix:
+        prefix.save(saved, sums)
     result = ProjectionPaths(z, saved, final, stops, hit, stop_z, tuple(checks))
     return result, _survey(z, sums, momentum, weights, hit, np.interp(z, knots, angle))
 

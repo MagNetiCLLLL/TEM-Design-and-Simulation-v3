@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
 import sys
@@ -16,7 +17,7 @@ from temsim.fem.profiles import input_file, load_profile
 from temsim.fem.projection_state import freeze_projection
 from temsim.fem.projector import solve_projector, trial_trace
 from temsim.fem.projector_session import local_basis
-from temsim.fem.projector_transport import ProjectorTransport
+from temsim.fem.live_relay import LiveRelay
 from temsim.fem.ray_paths import load_illumination_paths
 from temsim.fem.resources import limit_worker
 from temsim.fem.split_condenser import SplitCondenser
@@ -51,9 +52,7 @@ class LivePaths:
             self.base, _ = solve_projector(
                 profile, report, frozen["mode"], frozen["detector"], selected_area_um=sa,
                 held_projection=frozen, retain_linear_basis=True)
-        self.field, self.divisions = self.base.linear_basis
-        self.relay = self.base
-        self.current = self.amps
+        self.relay = LiveRelay(self.base, self.amps)
         beam = load_illumination_paths(incident, report)
         self.ids = beam.source_ids[beam.groups == 3]
         ii = np.searchsorted(arrivals["ray_ids"], self.ids)
@@ -112,18 +111,10 @@ class LivePaths:
             beam = self.column(currents)
             self.last = currents, beam
         end, energies, upstream = beam
-        if amps != self.current:
-            if (amps.keys() != self.amps.keys() or amps["OL"] != self.amps["OL"]
-                    or not np.isfinite(list(amps.values())).all()):
-                raise ValueError("Invalid live projector")
-            self.relay = (self.base if amps == self.amps else
-                          ProjectorTransport(self.field, self.base.geometry, amps, subdivide=self.divisions))
-            self.current = amps
         states = end.copy()
         states[:, :2] *= 1.e3
-        result = self.relay.trace(states, energies, keep=len(self.ids), check_turns=True)
-        return dict(upstream=upstream, z_mm=result.z_mm, xy_mm=result.xy_mm,
-                    hit=result.hit, source_ids=self.ids)
+        z, xy, hit = self.relay.trace(states, energies, amps)
+        return dict(upstream=upstream, z_mm=z, xy_mm=xy, hit=hit, source_ids=self.ids)
 
 
 def main():
@@ -144,8 +135,11 @@ def main():
         try:
             data = session.trace(cmd["currents"], cmd["amps"])
             path = folder / "rays.npz"
-            np.savez(path, **data)
-            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            buffer = BytesIO()
+            np.savez(buffer, **data)
+            payload = buffer.getbuffer()
+            digest = hashlib.sha256(payload).hexdigest()
+            path.write_bytes(payload)
             print("PATHS", cmd["serial"], digest, time.perf_counter()-start, flush=True)
         except (ValueError, ArithmeticError, OSError, KeyError) as exc:
             print("NO_PATHS", cmd["serial"], str(exc), flush=True)

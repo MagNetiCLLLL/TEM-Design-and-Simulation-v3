@@ -22,7 +22,7 @@ def identify_column(table, verified_sha):
     return table
 
 
-def column_samples(table, samples=None):
+def column_samples(table, samples=None, *, transverse_rings=None):
     """Correct the m=3 potential once, before axial interpolation or flux matching.
 
     For an axially constant hexapole the centered radial Laplacian continues
@@ -31,6 +31,9 @@ def column_samples(table, samples=None):
     profile at fixed wall potential, then differentiate it analytically. Add
     only the change from the old derivative to retain radial edge impulses.
     This leading correction does not eliminate axial discretisation error.
+    For a live inner-disk trace, limit only the transverse outputs. The
+    complete radial input and every Bz ring remain essential to RoundFlux.
+
     """
     raw = table["polar_field_T"] if samples is None else samples
     if str(table.get("cylinder_stencil", "")) != CYLINDER_STENCIL:
@@ -52,6 +55,8 @@ def column_samples(table, samples=None):
     cs, sn = np.cos(theta), np.sin(theta)
     mode = np.exp(3j*theta)
     projection = mode.conj()/len(theta)
+    output = slice(1, transverse_rings)
+    inner = slice(None, None if transverse_rings is None else transverse_rings-1)
     for j in range(start, len(raw), 512):
         block = out[j:j+512, :-1]
         bt = (np.einsum("zra,a->zr", block[..., 1], cs*projection)
@@ -63,10 +68,10 @@ def column_samples(table, samples=None):
         delta_r = (3*g + 2*s*dg)*s - old[:, 1:]
         delta_t = 3j*s*g - bt[:, 1:]
         delta_z = bz*(s*scale - 1)
-        br = 2*(delta_r[..., None]*mode).real
-        bt = 2*(delta_t[..., None]*mode).real
-        block[:, 1:, :, 0] += br*cs - bt*sn
-        block[:, 1:, :, 1] += br*sn + bt*cs
+        br = 2*(delta_r[:, inner, None]*mode).real
+        bt = 2*(delta_t[:, inner, None]*mode).real
+        block[:, output, :, 0] += br*cs - bt*sn
+        block[:, output, :, 1] += br*sn + bt*cs
         block[:, 1:, :, 2] += 2*(delta_z[..., None]*mode).real
     return out
 

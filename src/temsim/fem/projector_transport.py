@@ -84,7 +84,7 @@ def _velocity(p, coeff, dr, node, factor):
 
 @njit(inline="always")
 def _rhs(p, coeff, dr, node, factor, hexes):
-    if hexes is None or hexes[node, 0] == 0.:
+    if hexes is None or not len(hexes) or hexes[node, 0] == 0.:
         return _velocity(p, coeff, dr, node, factor)
     # Within each separated multipole the state uses mechanical direction
     # cosines. A_phi vanishes at both interfaces with the round-lens track.
@@ -118,6 +118,33 @@ def _rhs(p, coeff, dr, node, factor, hexes):
     bx = main*(2*c*x*y-s*(x*x-y*y))-x*poly*second/8.
     by = main*(c*(x*x-y*y)+2*s*x*y)-y*poly*second/8.
     bz = poly*(grad-r2*third/16.)
+    return tx, ty, factor*(by-ty*bz), factor*(tx*bz-bx)
+
+
+@njit(inline="always")
+def _joint_hex(p, factor, hexes, node):
+    """Real and imaginary parts of _rhs for n=3, preserving the complex operation order.
+
+    In particular the zero terms in multiplication and division by a real
+    number retain the signed-zero convention of the scalar implementation.
+    """
+    x, y, u, v = p
+    w = sqrt(1.-u*u-v*v)
+    tx, ty = u/w, v/w
+    g, grad = hexes[node, 3], hexes[node, 4]
+    second, third = hexes[node, 5], hexes[node, 6]
+    b, db = -hexes[node, 7], -hexes[node, 8]
+    d2b, d3b = -hexes[node, 9], -hexes[node, 10]
+    r2 = x*x+y*y
+    a, c = x*x-y*y, x*y+y*x
+    hx, hy = a*x-c*y, a*y+c*x
+    hr, hi = (hx+hy*0.)/3., (hy-hx*0.)/3.
+    sx, sy = r2*second-0.*d2b, r2*d2b+0.*second
+    dx, dy = r2*third-0.*d3b, r2*d3b+0.*third
+    qx, qy = g-(sx+sy*0.)/16., b-(sy-sx*0.)/16.
+    radial = -2.*(hr*d2b+hi*second)/16.
+    bx, by = (a*qy+c*qx)+x*radial, (a*qx-c*qy)+y*radial
+    bz = hr*(db-(dy-dx*0.)/16.)+hi*(grad-(dx+dy*0.)/16.)
     return tx, ty, factor*(by-ty*bz), factor*(tx*bz-bx)
 
 
@@ -178,15 +205,88 @@ def _try_first_cell(state, target, coeff, j, h, factors, limit, radius2):
     return invalid == 0
 
 
-@njit(parallel=True, nogil=True, cache=True)
+@njit(error_model="numpy")
+def _try_hex(state, target, hexes, j, h, factors, radius2):
+    invalid = 0
+    for i in range(len(factors)):
+        p = state[0, i], state[1, i], state[2, i], state[3, i]
+        factor = factors[i]
+        a = _joint_hex(p, factor, hexes, 2*j)
+        b = _joint_hex(_advance(p, a, h*.5), factor, hexes, 2*j+1)
+        d = _joint_hex(_advance(p, b, h*.5), factor, hexes, 2*j+1)
+        e = _joint_hex(_advance(p, d, h), factor, hexes, 2*j+2)
+        nxt = _advance(_advance(_advance(_advance(p, a, h/6.), b, h/3.), d, h/3.), e, h/6.)
+        good = (p[0]*p[0]+p[1]*p[1] < radius2) & (nxt[0]**2+nxt[1]**2 < radius2)
+        good &= np.isfinite(nxt[0]+nxt[1]+nxt[2]+nxt[3])
+        invalid += int(not good)
+        target[0, i], target[1, i] = nxt[0], nxt[1]
+        target[2, i], target[3, i] = nxt[2], nxt[3]
+    return invalid == 0
+
+
+@njit
+def _unpowered_steps(hexes, count):
+    """A de-energised multipole still has its own mechanical momentum convention."""
+    dark = np.zeros(count, np.bool_)
+    if len(hexes) and hexes.shape[1] == 11:
+        for j in range(count):
+            if hexes[2*j, 0] == 0.:
+                continue
+            ok = True
+            for k in range(2*j, 2*j+3):
+                ok &= hexes[k, 0] != 0.
+                for t in range(3, 11):
+                    ok &= hexes[k, t] == 0.
+            dark[j] = ok
+    return dark
+
+
+@njit(error_model="numpy")
+def _try_unpowered(state, target, n, h, radius2):
+    """Retain all four RK4 position additions, with zero magnetic force.
+
+    All three joint-field nodes must be exactly zero. Use division here,
+    unlike the round-field reciprocal multiply. Signed-zero momenta and
+    invalid or nearly turning states fall back to the scalar equations.
+    """
+    invalid = 0
+    for i in range(n):
+        x, y, u, v = state[0, i], state[1, i], state[2, i], state[3, i]
+        w2 = 1.-u*u-v*v
+        w = sqrt(w2)
+        tx, ty = u/w, v/w
+        a, b = tx*(h/6.), ty*(h/6.)
+        c, d = tx*(h/3.), ty*(h/3.)
+        ex, ey = (((x+a)+c)+c)+a, (((y+b)+d)+d)+b
+        good = (w2 > 1.e-16) & (u != 0.) & (v != 0.)
+        good &= (x*x+y*y < radius2) & (ex*ex+ey*ey < radius2)
+        invalid += int(not good)
+        target[0, i], target[1, i] = ex, ey
+        target[2, i], target[3, i] = u, v
+    return invalid == 0
+
+
 def _trace(initial, factor, canonical, z, coeff, dr, radii, owners, obs, keep, checkpoint=None,
            cs_index=-1, excitation=(1., 0., 0., 0.), hexes=None):
+    """Share compiled code between display, full census and checkpoint segments."""
+    if checkpoint is None:
+        checkpoint = np.empty((0, 4))
+    if hexes is None:
+        hexes = np.empty((0, 11))
+    return _trace_batch(initial, factor, canonical, z, coeff, dr, radii, owners, obs, keep,
+                        checkpoint, cs_index, excitation, hexes)
+
+
+@njit(parallel=True, nogil=True, cache=True)
+def _trace_batch(initial, factor, canonical, z, coeff, dr, radii, owners, obs, keep,
+                 checkpoint, cs_index, excitation, hexes):
     paths = np.full((keep, len(obs), 2), np.nan)
     final = np.full((len(initial), 2), np.nan)
     loss = np.full(len(initial), -1, dtype=np.int32)
     end_z = np.full(len(initial), z[-1])
     # Advance a small group together so each field row stays hot in cache.
     # The outer index and returned arrays retain the original electron order.
+    unpowered = _unpowered_steps(hexes, len(z)-1)
     block = min(64, max(1, len(initial)//8))
     for ib in prange((len(initial)+block-1)//block):
         start = np.int64(ib)*block
@@ -210,10 +310,19 @@ def _trace(initial, factor, canonical, z, coeff, dr, radii, owners, obs, keep, c
         for j in range(len(z)-1):
             h = z[j+1]-z[j]
             record = oi < len(obs) and j+1 == obs[oi]
-            if (j >= retry_at and alive == end-start and j != cs_index and block >= 8
-                    and (hexes is None or (hexes[2*j, 0] == 0. and hexes[2*j+1, 0] == 0.
-                                           and hexes[2*j+2, 0] == 0.))):
-                if _try_first_cell(state, target, coeff, j, h, factors, .99*dr*dr, radii[j]**2):
+            if j >= retry_at and alive == end-start and j != cs_index and block >= 8:
+                ok = False
+                if (not len(hexes) or
+                        (hexes[2*j, 0] == 0. and hexes[2*j+1, 0] == 0. and hexes[2*j+2, 0] == 0.)):
+                    ok = _try_first_cell(state, target, coeff, j, h, factors, .99*dr*dr, radii[j]**2)
+                elif unpowered[j] and abs(radii[j]) < 1.e6 and abs(h) < 1.e6:
+                    # Stay within a conservative finite domain for the scalar
+                    # fifth powers, even at the minimum accepted forward speed.
+                    ok = _try_unpowered(state, target, len(factors), h, radii[j]**2)
+                elif (hexes.shape[1] == 11 and hexes[2*j, 0] != 0. and hexes[2*j, 0] != 3.
+                      and hexes[2*j, 0] == hexes[2*j+1, 0] == hexes[2*j+2, 0]):
+                    ok = _try_hex(state, target, hexes, j, h, factors, radii[j]**2)
+                if ok:
                     state, target = target, state
                     if record:
                         for i in range(start, min(end, keep)):
@@ -258,7 +367,7 @@ def _trace(initial, factor, canonical, z, coeff, dr, radii, owners, obs, keep, c
         for i in range(start, end):
             if loss[i] == -1:
                 final[i, 0], final[i, 1] = state[0, i-start], state[1, i-start]
-                if checkpoint is not None:
+                if len(checkpoint):
                     for q in range(4):
                         checkpoint[i, q] = state[q, i-start]
     return paths, final, loss, end_z

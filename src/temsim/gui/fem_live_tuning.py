@@ -122,6 +122,7 @@ class FEMLiveTuning(QWidget):
         self.frames = LiveFrames(page)
         self.preview = PathPreview(self)
         self.preview.ready.connect(self._preview)
+        self.preview.tracking.connect(self._tracking)
         self.preview.unavailable.connect(self._preview_note)
         self.preview.warmed.connect(self._warmed)
         self.preview_seconds = None
@@ -186,10 +187,27 @@ class FEMLiveTuning(QWidget):
         page.illumination_changed.connect(self._schedule)
         page.projector.changed.connect(self._projection_changed)
         page.projector.preview_ready.connect(self._matched)
+        page.projector.prepare_live.connect(self._prime)
+        page.projector.job_finished.connect(self._prime_finished)
         page.projector.job_finished.connect(self._schedule)
         page.status_changed.connect(self._progress)
         page.projector.apply.clicked.connect(self.reset)
         self._buttons()
+
+    def _prime(self, packet):
+        # Overlap imports, compilation and field preparation with the first
+        # population trace. No path is displayed until a real live capture.
+        if self.captured or not self.page._active or not live_illumination_currents(self.page):
+            return
+        self.preview.close()
+        try:
+            self.preview.prepare(self.page, {}, initial=packet)
+        except (OSError, ValueError, KeyError, TypeError):
+            self.preview.close()
+
+    def _prime_finished(self, accepted):
+        if self.preview.priming and not accepted:
+            self.preview.close()
 
     def _warmed(self):
         if self.armed and not self.running and not self.pending:
@@ -202,18 +220,28 @@ class FEMLiveTuning(QWidget):
         if not self.pending and self.running and self.page.ray_paths is not None:
             self._preview((self.page.ray_paths, packet))
 
-    def _preview(self, packet):
+    def _tracking(self, packet, currents):
+        if any(row.slider.isSliderDown() for row in self.rows.values()):
+            self._preview(packet, tracking=currents)
+
+    def _preview(self, packet, *, tracking=None):
         p = self.page
         if (not self.armed or not p._active or self._context != self._identity()
                 or not (self.running or self.pending) or p.ray_paths is None):
             return
-        self._latest_paths = packet
+        if tracking is None:
+            self._latest_paths = packet
         if self._view is None and p._curves:
             self._view = p.plot.viewRange(), p.beam_panel.z_spin.value()
         p._draw_rays(preview=packet)
-        if self._view:
+        if self._view and p.plot.viewRange() != self._view[0]:
             (x, y), _ = self._view
             p.plot.setRange(xRange=x, yRange=y, padding=0)
+        if tracking is not None:
+            values = ", ".join(f"{k[1]} {tracking[k]:+.12g} A" for k in self.rows if k in tracking)
+            self.context.setText(f"Intermediate paths · {values}")
+            self.status.setText("Following drag. Newer settings queued. Full counts pending.")
+            return
         if self.preview_seconds is None:
             self.preview_seconds = monotonic()-self._last_edit
         self.context.setText(f"Preview in {self.preview_seconds:.3f} s · Full detector counts pending.")
@@ -223,6 +251,8 @@ class FEMLiveTuning(QWidget):
         self.settle.start()
 
     def _projection_changed(self, projection):
+        if projection is None and self.preview.priming:
+            self.preview.close()
         if self.captured and not self.running and projection is None:
             self.reset()
         self._schedule()
@@ -326,12 +356,16 @@ class FEMLiveTuning(QWidget):
         try:
             if self.running or self._busy():
                 return
-            self.reset()
-            self.captured = self._currents()
+            currents = self._currents()
+            warm = self.preview.adopt(self.page, currents)
+            if not warm:
+                self.reset()
+            self.captured = currents
             if not self.captured:
                 raise ValueError("Select Plan B Nanoprobe Normal or Microprobe and complete the illumination trace.")
             self._context = self._identity()
-            self.preview.prepare(self.page, self.captured)
+            if not warm:
+                self.preview.prepare(self.page, self.captured)
             self.frames.remember()
             for key, value in self.captured.items():
                 self.choice.addItem(f"{key[0]} · {key[1]}  ({value:+.8g} A)", key)
@@ -374,7 +408,12 @@ class FEMLiveTuning(QWidget):
             for key, row in self.rows.items():
                 row.arm(True, actual[key])
             self.armed = True
-            self.status.setText("Live tuning ready. Move a slider or enter a current in A.")
+            if self.preview.active:
+                self._warmed()
+            elif self.preview.worker:
+                self.status.setText("Preparing live paths. Full transport is available.")
+            else:
+                self.status.setText("Live tuning ready. Move a slider or enter a current in A.")
             self._buttons()
         except (OSError, ValueError, KeyError, TypeError) as exc:
             self.status.setText(str(exc))

@@ -51,10 +51,10 @@ def main(argv=None):
     if args.tecnai and not normal_default.is_reference_profile(args.profile):
         parser.error("--tecnai requires the standard Normal profile")
     optics = projector_options(parser, args)
-    if args.live_preview is not None and (args.held_projection is None or args.session_basis is None
+    if args.live_preview is not None and (args.session_basis is None
                                           or args.incident is None or args.live_preview == args.output
                                           or args.live_preview.exists()):
-        parser.error("A live preview needs fresh session storage and a held incident projection")
+        parser.error("A live preview needs fresh session storage and a verified incident beam")
     if args.output.exists():
         parser.error("Choose a new output directory")
     if args.session_basis is not None:

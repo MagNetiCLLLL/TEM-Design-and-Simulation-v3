@@ -62,6 +62,43 @@ class ProjectorTransportTests(unittest.TestCase):
             scalar = np.concatenate([getattr(row, name) for row in pieces])
             self.assertEqual(getattr(bundled, name).tobytes(), scalar.tobytes(), name)
 
+    def test_powered_and_unpowered_joint_steps_match_scalar_with_checkpoints(self):
+        from temsim.fem.projector_transport import _trace
+
+        g = replace(self.haadf, sample_z_mm=0., detector_z_mm=8., inner_mm=0.,
+                    stops=((0., 4., 2., "bore"), (4., 8., .42, "plate")))
+        tracer = ProjectorTransport(uniform_field(g, .03), g, {"OL": 1.})
+        rng = np.random.default_rng(61238)
+        # Include normal, skew and longitudinal coefficients. Clocking and
+        # source-order changes at the boundaries require the ordinary RHS.
+        field = np.zeros((2*len(tracer.z)-1, 11))
+        field[:, 0] = 1.
+        field[:160, 0] = 3.
+        field[160:400, 3:] = rng.normal(size=(240, 8))*.01
+        field[400:560, 0] = 3.
+        field[400:560, 3:] = rng.normal(size=(160, 8))*.01
+        field[700:820, 0] = 0.
+        states = rng.normal(size=(535, 4))*[.05, .05, .002, .002]
+        states[128:192, 2] = np.linspace(.04, .16, 64)
+        states[256] = [0., -0., -0., 0.]
+        factors = np.linspace(.4, .6, len(states))
+        obs = np.arange(len(tracer.z))
+
+        def run(part, checkpoint=True):
+            incident = states[part]
+            end = np.zeros_like(incident) if checkpoint else None
+            result = _trace(incident, factors[part], True, tracer.z, tracer.coeff, tracer.dr,
+                            tracer.radii, tracer.owners, obs, len(incident), end, hexes=field)
+            return result + (end,) if checkpoint else result
+
+        grouped = run(slice(None))
+        self.assertTrue((grouped[2] >= 0).any() and (grouped[2] == -1).any())
+        scalar = [run(slice(i, i+17)) for i in range(0, len(states), 17)]
+        for a, pieces in zip(grouped, zip(*scalar), strict=True):
+            self.assertEqual(a.tobytes(), np.concatenate(pieces).tobytes())
+        for a, b in zip(grouped[:-1], run(slice(None), False), strict=True):
+            self.assertEqual(a.tobytes(), b.tobytes())
+
     def test_relativistic_helix_at_two_energies(self):
         g = replace(self.haadf, sample_z_mm=0., detector_z_mm=12., stops=((0., 12., 10., "bore"),))
         tracer = ProjectorTransport(uniform_field(g, .7), g, {"OL": 1.})

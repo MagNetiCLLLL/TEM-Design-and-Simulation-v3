@@ -62,7 +62,7 @@ class RoundFlux:
     in s=r², which is smooth at the axis. Only the azimuthal mean of Br
     is replaced. The full non-axisymmetric response remains in the table.
     """
-    def __init__(self, z_m, radii_m, samples):
+    def __init__(self, z_m, radii_m, samples, *, output_rings=None):
         r = np.asarray(radii_m, dtype=float)
         if (r.ndim != 1 or len(r) < 4 or r[0] != 0 or np.any(np.diff(r) <= 0)
                 or samples.ndim != 4 or samples.shape[:2] != (len(z_m), len(r))
@@ -70,13 +70,16 @@ class RoundFlux:
             raise ValueError("Expected a polar bore table with increasing radii from zero")
         azimuth = np.arange(samples.shape[2]) * (2*np.pi / samples.shape[2])
         self.direction = np.column_stack((np.cos(azimuth), np.sin(azimuth)))
+        # Keep the complete contiguous radial layout for the einsum reduction.
+        # Slicing its input would change NumPy summation order.
         br = np.einsum("zrac,ac->zr", samples[..., :2], self.direction) / len(azimuth)
         bz = np.mean(samples[..., 2], axis=2)
         integral = CubicSpline(r*r, np.eye(len(r))).antiderivative()
         weights = integral(r*r) - integral(0.)
         weights[1:] /= 2*r[1:, None]
-        self._potential = CubicSpline(z_m, bz @ weights.T, axis=0, extrapolate=False)
-        self._radial = CubicSpline(z_m, br, axis=0, extrapolate=False)
+        # Every output radius still integrates Bz over the complete radial stencil.
+        self._potential = CubicSpline(z_m, (bz @ weights.T)[:, :output_rings], axis=0, extrapolate=False)
+        self._radial = CubicSpline(z_m, br[:, :output_rings], axis=0, extrapolate=False)
 
     def apply(self, nodes, field):
         """Correct a fresh axial spline evaluation in place, including block traces."""
@@ -311,46 +314,35 @@ def electric_coefficients(voltage, r2, j, fraction, dz):
     )
 
 
-def column_inputs(mesh, table, gun_exit):
-    """Prepare the common Lorentz integration data for full and split traces."""
-    z = mesh["z"]
-    nodes = np.empty(2 * len(z) - 1)
-    nodes[::2], nodes[1::2] = z, (z[:-1] + z[1:]) / 2
-    polar = "polar_field_T" in table
-    if polar:
-        samples = table["polar_field_T"]
-        scales = table["radii_m"]
-        if (
-            samples.ndim != 4
-            or scales.ndim != 1
-            or samples.shape[:2] != (len(table["z_m"]), len(scales))
-            or samples.shape[-1] != 3
-            or min(samples.shape[1:3]) < 4
-            or scales[0] != 0
-            or scales[1] <= 0
-            or not np.allclose(np.diff(scales), scales[1], atol=1e-14, rtol=1e-10)
-            or not np.allclose(samples[:, 0], samples[:, 0, :1], rtol=1e-12, atol=1e-15)
-            or nodes[0] < table["z_m"][0]
-            or nodes[-1] > table["z_m"][-1]
-        ):
-            raise ValueError("Invalid periodic polar magnetic field table")
-        # For inverse objective designs the combined native grid is for
-        # display. Interpolate just the FEM part and evaluate the harmonic
-        # addition at every actual RK node, including half steps.
-        if "objective_field" in table:
-            samples = table["winding_only_T"]
-        samples = column_samples(table, samples)
-    else:
-        if int(table["degree"]) != 5 or table["layers"].shape[2:] != (21, 3):
-            raise ValueError("Unsupported magnetic field interpolation order")
-        scales = table["scales"]
-        samples = table["layers"].swapaxes(0, 1)
-    field = CubicSpline(table["z_m"], samples, axis=0)(nodes)
-    if polar:
-        RoundFlux(table["z_m"], scales, samples).apply(nodes, field)
-        if "objective_field" in table:
-            from temsim.fem.objective_field import add_at_nodes
-            add_at_nodes(table, nodes, field)
+def polar_samples(table, nodes):
+    """Validate the cylindrical export and continue its full radial stencil."""
+    samples = table["polar_field_T"]
+    scales = table["radii_m"]
+    if (
+        samples.ndim != 4
+        or scales.ndim != 1
+        or samples.shape[:2] != (len(table["z_m"]), len(scales))
+        or samples.shape[-1] != 3
+        or min(samples.shape[1:3]) < 4
+        or scales[0] != 0
+        or scales[1] <= 0
+        or not np.allclose(np.diff(scales), scales[1], atol=1e-14, rtol=1e-10)
+        or not np.allclose(samples[:, 0], samples[:, 0, :1], rtol=1e-12, atol=1e-15)
+        or nodes[0] < table["z_m"][0]
+        or nodes[-1] > table["z_m"][-1]
+    ):
+        raise ValueError("Invalid periodic polar magnetic field table")
+    # For inverse objective designs the combined native grid is for
+    # display. Interpolate just the FEM part and evaluate the harmonic
+    # addition at every actual RK node, including half steps.
+    if "objective_field" in table:
+        samples = table["winding_only_T"]
+    samples = column_samples(table, samples)
+    return samples, scales
+
+
+def column_launch(mesh, gun_exit):
+    """Prepare the electric force, kinetic energies and directions at the gun exit."""
     r = mesh["electric_r"]
     r = r[: np.searchsorted(r, 0.004) + 2]
     r2 = r * r
@@ -366,7 +358,30 @@ def column_inputs(mesh, table, gun_exit):
         * float(mesh["reference_factor"])
         * np.sqrt(300000.0 * (300000.0 + 2.0 * REST_EV))
     )
-    return initial, energy, field, scales, np.ascontiguousarray(ep), r2, factor, polar
+    return initial, energy, np.ascontiguousarray(ep), r2, factor
+
+
+def column_inputs(mesh, table, gun_exit):
+    """Prepare the common Lorentz integration data for full and split traces."""
+    z = mesh["z"]
+    nodes = np.empty(2 * len(z) - 1)
+    nodes[::2], nodes[1::2] = z, (z[:-1] + z[1:]) / 2
+    polar = "polar_field_T" in table
+    if polar:
+        samples, scales = polar_samples(table, nodes)
+    else:
+        if int(table["degree"]) != 5 or table["layers"].shape[2:] != (21, 3):
+            raise ValueError("Unsupported magnetic field interpolation order")
+        scales = table["scales"]
+        samples = table["layers"].swapaxes(0, 1)
+    field = CubicSpline(table["z_m"], samples, axis=0)(nodes)
+    if polar:
+        RoundFlux(table["z_m"], scales, samples).apply(nodes, field)
+        if "objective_field" in table:
+            from temsim.fem.objective_field import add_at_nodes
+            add_at_nodes(table, nodes, field)
+    initial, energy, ep, r2, factor = column_launch(mesh, gun_exit)
+    return initial, energy, field, scales, ep, r2, factor, polar
 
 
 def propagate(mesh, table, gun_exit):

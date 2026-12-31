@@ -483,7 +483,7 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
     states[:, :2] *= 1.e3
     from temsim.fem.projector_turns import TURNED
     energies = np.broadcast_to(energy, len(ids))[order]
-    if live_preview is not None and held_projection is not None and "incident_landings_sha256" in receipt:
+    if live_preview is not None and "incident_landings_sha256" in receipt:
         from .projector_preview import publish_live_preview
         publish_live_preview(live_preview, tracer, receipt, ids[selected], states[:len(selected)], energies[:len(selected)])
     if "zoom" in receipt["calibration"]:
@@ -500,8 +500,10 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
         receipt["hrtem_transfer"] = hrtem_transfer(tracer, receipt, energy_eV=energy, current_uA=current)
     if "image_corrector" in receipt["calibration"]:
         from temsim.fem.projector_crossovers import trace_with_crossovers
+        from .projector_session import active
+        reuse = (dict(ids=ids[order], windows=receipt["field"].get("windows_mm")) if active() else {})
         result, receipt["post_crossovers"] = trace_with_crossovers(
-            tracer, states, energies, current[order], receipt["calibration"], keep=len(selected))
+            tracer, states, energies, current[order], receipt["calibration"], keep=len(selected), **reuse)
     else:
         result = tracer.trace(states, energies, keep=len(selected), check_turns=True)
     if task["task"] == "diffraction_spots":

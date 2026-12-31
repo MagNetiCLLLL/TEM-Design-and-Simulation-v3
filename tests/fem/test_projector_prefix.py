@@ -83,6 +83,15 @@ class PrefixTests(unittest.TestCase):
             self.assertEqual(live.tracer.coeff.tobytes(), direct.coeff.tobytes())
             for x, y in zip((zz, xy, hit), (expected.z_mm, expected.xy_mm, expected.hit)):
                 self.assertEqual(x.tobytes(), y.tobytes())
+        # A release can supersede either a field rebuild or a transport.
+        # No partial frame or checkpoint may be reused for the next edit.
+        for checks in ((True,), (False, True)):
+            with self.assertRaises(InterruptedError):
+                live.trace(states, energy, amps | {"P1": .034}, iter(checks).__next__)
+            _, xy, hit = live.trace(states, energy, amps)
+            expected = build(amps).trace(states, energy, keep=len(states))
+            self.assertEqual(xy.tobytes(), expected.xy_mm.tobytes())
+            self.assertEqual(hit.tobytes(), expected.hit.tobytes())
         with self.assertRaises(ValueError):
             live.update(amps | {"OL": 1.001})
 

@@ -116,7 +116,7 @@ def verify_projector(tracer, solution):
                 canonical_step=size, xy_blocks=blocks.tolist())
 
 
-def _normal_settings(profile, report, mode, detector, target, ol, energy, *, projection_family=None, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False, prior_chromatic=False):
+def _normal_settings(profile, report, mode, detector, target, ol, energy, *, manual=False, projection_family=None, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False, prior_chromatic=False):
     """Use the dedicated settings only on the matching installed Normal B column."""
     from temsim.fem.normal_default import matches_b_projector
     from temsim.paths import project_root
@@ -145,7 +145,7 @@ def _normal_settings(profile, report, mode, detector, target, ol, energy, *, pro
     config = load_profile(project_root()/"configs/physics"/name)
     if config["schema"] != schema:
         raise ValueError("Unknown Normal B projector settings")
-    if config["voltage_V"] != energy or config["objective_A"] != ol:
+    if config["voltage_V"] != energy or (config["objective_A"] != ol and not manual):
         if installed:
             raise ValueError("Projection calibration requires the reference high tension and objective current")
         return None
@@ -224,6 +224,8 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         target = SCREEN_MAGNIFICATION if detector == "flu_screen" else imaging_default(report, family)
     energy = load_profile(input_file(profile, "electrodes"))["request"]["high_tension_v"]
     drives = corrector = insert = settings = mount = None
+    manual = held_projection is not None and held_projection.get("manual_projector") is True
+    live_basis = {} if retain_linear_basis else None
     check_sa = False
     if probe_diffraction:
         # Keep the actual convergent probe and fixed OL. Only borrow diffraction
@@ -244,7 +246,7 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         settings = config, diffraction_zoom.setting(ref, target)
     elif not (baseline or compact or use_coils or nonlinear):
         settings = _normal_settings(profile, report, mode, detector, target, ol, energy,
-                                    projection_family=family, previous=previous, equivalent=equivalent, original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band, prior_chromatic=prior_chromatic)
+                                    manual=manual, projection_family=family, previous=previous, equivalent=equivalent, original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band, prior_chromatic=prior_chromatic)
     if settings:
         config, entry = settings
         drives = entry["drives_A"]
@@ -276,7 +278,16 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
             energy = float(entry.get("reference_energy_eV",energy))
             if not abs(energy-config["voltage_V"]) < 2.:
                 raise ValueError("Imaging calibration lies outside the source band")
-        field, insert = image_column.assemble(profile, geometry, ol, entry, step_mm, pitch_mm)
+        if manual and "image_currents_a" in held_projection:
+            from .image_drives import manual_entry, read
+
+            requested = held_projection["image_currents_a"]
+            nominal = read(dict(currents_a=entry["insert_A"],
+                                rotation_rad=dict(DP=entry["dp_rad"], **entry["trim_rad"])))
+            if requested != nominal:
+                entry = manual_entry(entry, requested)
+        field, insert = image_column.assemble(profile, geometry, ol, entry, step_mm, pitch_mm,
+                                              live_basis=live_basis)
     else:
         geometry = projector_geometry(profile, detector, objective_um=objective_um,
                                       selected_area_um=selected_area_um)
@@ -285,7 +296,6 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         if use_coils:
             field = _coil_post_field(field, spec, spectrum)
     held = None
-    manual = held_projection is not None and held_projection.get("manual_projector") is True
     if manual and (not mount or compact or nonlinear or experimental_mesh or not projection_state.on_b_column(report, profile)
                    or not settings or detector not in ("camera", "flu_screen")):
         raise ValueError("Manual currents require an installed linear B relay with fixed meshes")
@@ -328,6 +338,8 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
                                 subdivide=subdivision, corrector=corrector)
     if retain_linear_basis and settings and not nonlinear and corrector is None:
         tracer.linear_basis = field, subdivision
+        if live_basis:
+            tracer.live_insert = live_basis
     receipt = dict(reference=reference(profile), incident_sha256=report["field_sha256"],
                    projection_family=family, held_projector=held is not None,
                    field=field.meta, geometry=geometry.summary(), calibration=solution.report(),

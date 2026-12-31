@@ -87,12 +87,13 @@ def multipoles(nodes, spec, fields=None):
     if spec["joint_sha256"] != field_digest(fields):
         raise ValueError("The round and multipole fields require the same joint solve")
     currents = spec["currents_a"]
-    dp = currents["DP"]*np.exp(6j*spec["rotation_rad"]["DP"])
-    drives = [currents["HP1"],currents["HP2"],dp.real,dp.imag]
     if "auxiliary_hexapoles" in spec:
-        for key in AUX:
-            trim = currents[key]*np.exp(3j*spec["rotation_rad"][key])
-            drives.extend([trim.real, trim.imag])
+        from .image_drives import POLAR, PAIRED, read
+        winding = read(spec)
+        drives = [winding[key] for key in POLAR+PAIRED]
+    else:
+        dp = currents["DP"]*np.exp(6j*spec["rotation_rad"]["DP"])
+        drives = [currents["HP1"],currents["HP2"],dp.real,dp.imag]
     result = np.zeros((len(nodes),11))
     for j, ((idx,row),current) in enumerate(zip(components(nodes, fields), drives, strict=True)):
         result[idx,0] = (1,2,3,3,4,4,5,5)[j]

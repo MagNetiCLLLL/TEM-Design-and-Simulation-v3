@@ -33,17 +33,23 @@ class ProjectionPaths:
     turn_checks: tuple = ()
 
 
-def _flux_coefficients(radii_mm, bz):
-    """Cubic Hermite k(s) from Bz(s) and its integral, s=r², before rigidity scaling."""
+def _flux_weights(radii_mm):
+    """Common flux and on-axis derivative weights on the native radial grid."""
     s = radii_mm**2
     basis = CubicSpline(s, np.eye(len(s))).antiderivative()
     matrix = basis(s)-basis(0.)
     matrix[1:] /= 2*s[1:, None]
     matrix[0, 0] = .5
-    flux = bz @ matrix.T
+    return s, matrix.T, basis(0., 2)
+
+
+def _flux_coefficients(radii_mm, bz):
+    """Cubic Hermite k(s) from Bz(s) and its integral, s=r², before rigidity scaling."""
+    s, matrix, derivative = _flux_weights(radii_mm)
+    flux = bz @ matrix
     slope = np.empty_like(flux)
     slope[:, 1:] = (.5*bz[:, 1:] - flux[:, 1:])/s[1:]
-    slope[:, 0] = .25*(bz @ basis(0., 2))
+    slope[:, 0] = .25*(bz @ derivative)
     coeff = CubicHermiteSpline(s, flux, slope, axis=1).c
     return np.ascontiguousarray(coeff.transpose(2, 1, 0))
 

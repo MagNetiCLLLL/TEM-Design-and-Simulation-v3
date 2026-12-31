@@ -23,11 +23,11 @@ import numpy as np
 import psutil
 
 from temsim.fem import normal_default as normal
-from temsim.fem.illumination import restrict_aperture
+from temsim.fem.illumination import packs, restrict_aperture
 from temsim.fem.illumination_mesh import check_transport, verify_inputs
 from temsim.fem.profiles import input_file, load_profile
 from temsim.fem.live_buffer import LiveBuffer
-from temsim.fem.projection_state import freeze_projection
+from temsim.fem.projection_state import freeze_projection, live_drives
 from temsim.fem.projector import solve_projector, trial_trace
 from temsim.fem.projector_session import local_basis
 from temsim.fem.live_relay import LiveRelay
@@ -60,7 +60,7 @@ class LivePaths:
                 or receipt["incident_sha256"] != report["field_sha256"]):
             raise ValueError("Mismatched launch")
         frozen = freeze_projection(receipt)
-        self.amps = frozen["currents_a"]
+        self.amps = live_drives(frozen)
         with local_basis(basis):
             self.base, _ = solve_projector(
                 profile, report, frozen["mode"], frozen["detector"], selected_area_um=sa,
@@ -116,6 +116,10 @@ class LivePaths:
     def trace(self, currents, amps, superseded=None):
         if superseded is not None and superseded():
             raise InterruptedError("Superseded display request")
+        if "OL" in amps:
+            pair = packs(currents, "OL")
+            if len(pair) != 2 or currents[pair[0]] != amps["OL"]:
+                raise ValueError("Mismatched pre- and post-specimen objective current")
         if currents == self.plan["current_A"]:
             beam = self.original
         elif currents == self.last[0]:
@@ -123,7 +127,21 @@ class LivePaths:
         else:
             if self.bundle is None:
                 raise ValueError("Display IDs require full column transport")
-            beam = self.column(currents, superseded)
+            # Both fields depend on the same OL current. Rebuild the downstream
+            # field while transporting the incident beam. Only the main loop
+            # may dispatch parallel RK kernels. The helper uses serial field
+            # arithmetic and shares the existing bounded column pool.
+            preparation = None
+            if ("OL" in amps and amps["OL"] != self.relay.currents["OL"]
+                    and self.bundle.pool is not None):
+                # Also invalidate the previous handoffs on a cancelled edit.
+                self.relay.parts.clear()
+                preparation = self.bundle.pool.submit(self.relay.update, amps, superseded)
+            try:
+                beam = self.column(currents, superseded)
+            finally:
+                if preparation is not None:
+                    preparation.result()
             self.last = currents, beam
             if superseded is not None and superseded():
                 raise InterruptedError("Superseded display request")
@@ -131,12 +149,14 @@ class LivePaths:
         states = end.copy()
         states[:, :2] *= 1.e3
         if beam is not self.original and amps == self.relay.currents:
-            # C2 changes every specimen state. There is no reusable projector
+            # A new beam changes specimen states. There is no reusable projector
             # prefix. Run a single full RK dispatch without checkpoint barriers.
             result = self.base.trace(states, energies, keep=len(states), check_turns=True)
             z, xy, hit = result.z_mm, result.xy_mm, result.hit
         else:
-            z, xy, hit = self.relay.trace(states, energies, amps)
+            z, xy, hit = self.relay.trace(states, energies, amps, superseded)
+        if superseded is not None and superseded():
+            raise InterruptedError("Superseded display request")
         return dict(upstream=upstream, z_mm=z, xy_mm=xy, hit=hit, source_ids=self.ids)
 
 
@@ -193,6 +213,11 @@ def main():
         selected = selected[-4:]
         psutil.Process().cpu_affinity(selected)
     _display_threads(len(selected))
+    # Capture may overlap an unrelated calculation. If that job leaves
+    # before prewarm finishes, reassess headroom within the original cap.
+    narrow = len(selected) < min(4, len(pool))
+    if narrow:
+        psutil.cpu_percent(interval=None)
     session = LivePaths(*(Path(p) for p in request["paths"]), request["sa"])
     print("RELAY_READY", flush=True)
     try:
@@ -213,9 +238,11 @@ def main():
             psutil.Process().nice(psutil.ABOVE_NORMAL_PRIORITY_CLASS)
         except (psutil.Error, OSError):
             pass
+    if narrow:
+        _resume(pool, session, psutil.cpu_percent(interval=None))
     print("PATHS_READY", int(session.bundle is not None), flush=True)
     marker = folder / "released"
-    released = None
+    released = time.monotonic() if narrow else None
     activity = session.fixed[1] / "preview-active"
     for line in sys.stdin:
         cmd = json.loads(line)

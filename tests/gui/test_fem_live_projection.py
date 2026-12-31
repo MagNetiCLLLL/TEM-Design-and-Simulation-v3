@@ -72,6 +72,40 @@ class LiveProjectionTests(unittest.TestCase):
         bar.cancel()
         self.assertEqual(done, [True, False])
 
+    def test_signed_image_drive_is_independent_and_ol_follows_the_new_beam(self):
+        from temsim.fem.image_drives import ROUND, POLAR, QUADRATURES
+
+        currents = dict.fromkeys(ROUND + POLAR + tuple(QUADRATURES), 0.)
+        currents["TL11"] = -3.5
+        self.data["calibration"]["image_corrector"] = dict(
+            currents_a=currents, rotation_rad=dict.fromkeys(POLAR + tuple(QUADRATURES), 0.),
+            cartridge_A={"fixed": 1.})
+        beam = self.bind()
+        actual = live_projector_currents(self.bar)
+        self.assertNotIn("OL", actual)
+        self.assertEqual(len(actual), 17)
+        self.assertEqual(actual["Image TL11"], -3.5)
+        apply_live_projector(self.bar, {"Image HX1 Y": -.125, "Image HP1": .037})
+        args = self.launch.call_args.args[1]
+        held = json.loads(args[args.index("--held-projection")+1])
+        self.assertIs(self.bar.inputs[2], beam)
+        self.assertEqual(held["currents_a"], self.data["calibration"]["currents_a"])
+        image = held["image_currents_a"]
+        self.assertEqual(image["HX1 Y"], -.125)
+        self.assertEqual(image["HX1 X"], 0.)
+        self.assertEqual(image["HP1"], .037)
+        self.assertEqual(actual["Image HP1"], 0.)
+        self.bar.cancel()
+        self.bar.reset()
+        new = dict(illumination=dict(mode="nano_probe", lenses_A={"OL": -10.25}), sample=5)
+        self.bar.bind(Path("profile"), {}, new, None, Path("new-beam"))
+        args = self.launch.call_args.args[1]
+        updated = json.loads(args[args.index("--held-projection")+1])
+        self.assertTrue(updated["manual_projector"])
+        self.assertEqual(updated["currents_a"], dict(held["currents_a"], OL=-10.25))
+        self.assertEqual(updated["image_currents_a"], freeze_projection(self.data)["image_currents_a"])
+        self.bar.cancel()
+
     def test_reject_untrusted_controls_and_unrequested_drives(self):
         self.bind()
         for changes in ({"OL": 5.}, {"C2": 3.}, {"P1": True}, {"P2": float("nan")}, {}):

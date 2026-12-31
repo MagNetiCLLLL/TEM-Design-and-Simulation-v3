@@ -58,12 +58,11 @@ def post_field_caption(data):
     physical = cal.get("branch") == "normal-b-projection-v3"
     from temsim.fem.projection_state import family_of
     multipoles = cal.get("mode") == "imaging"
-    if data.get("manual_projector"):
-        # The motor currents have moved away from a calibrated relay. The
-        # installed insert is still the same physical, independently held one.
+    manual = data.get("manual_projector") is True
+    if manual:
+        # Incremental edits may excite just one of the installed multipoles.
         from temsim.fem.projection_state import freeze_projection
         freeze_projection(data)
-        multipoles = bool(cal["image_corrector"]["currents_a"]["HP1"])
     if cal.get("probe_screen"):
         if not physical or not multipoles or cal.get("detector") != "flu_screen":
             raise ValueError("Invalid imaging screen relay")
@@ -123,7 +122,7 @@ def post_field_caption(data):
                 or any(drives[k] != field["round_transfer_A"][k] for k in ROUND)):
             raise ValueError("Inconsistent image corrector position or current")
         active = [bool(drives[k]) for k in ("HP1", "HP2")]
-        if active != [multipoles]*2:
+        if not manual and active != [multipoles]*2:
             raise ValueError("Hexapole excitation differs from the projection mode")
         if "DP" in keys:
             joint = field["transfer_fem"]
@@ -131,7 +130,7 @@ def post_field_caption(data):
                     or correction["joint_scale"] != joint["scale"]
                     or correction["rotation_rad"]["HP2"] != joint["hp2_rad"]):
                 raise ValueError("Inconsistent joint magnetic solve")
-            if bool(drives["DP"]) != active[0]:
+            if not manual and bool(drives["DP"]) != active[0]:
                 raise ValueError("Dodecapole excitation differs from the projection mode")
             auxiliary = "HX1" in keys
             if (auxiliary != bool(joint.get("auxiliary"))
@@ -142,11 +141,16 @@ def post_field_caption(data):
                 raise ValueError("Auxiliary hexapoles disagree with the magnetic solve or imaging mode")
             if auxiliary:
                 if (centres != BAND_CENTRES or correction["auxiliary_hexapoles"] != DODECA
-                        or any(bool(drives[k]) != active[0] or not math.isfinite(correction["rotation_rad"].get(k, np.nan))
+                        or any((not manual and bool(drives[k]) != active[0])
+                               or not math.isfinite(correction["rotation_rad"].get(k, np.nan))
                                for k in ("HX1", "HX2"))):
                     raise ValueError("Invalid auxiliary hexapole geometry, current or clocking")
             field_label = ("Wound OL cartridge" if cartridge else
                            "OL chromatic trim" if chromatic else "Shaped OL post-field")
+            if manual:
+                enabled = [name for name in keys if name not in ROUND and drives[name]]
+                poles = ", ".join(enabled) or "off"
+                return f"{field_label} · TL11 shield · Image multipoles {poles}"
             poles = "HP + DP on" if active[0] else "HP + DP off"
             if zoom is not None:
                 return f"{field_label} · TL11 shield · HP + HX + DP {'on' if multipoles else 'off'}"

@@ -43,6 +43,35 @@ class LiveColumnTests(unittest.TestCase):
             worker.trace({"C2": -1.02}, amps, Mock(side_effect=[False, True]))
         worker.base.trace.assert_called_once()
 
+    def test_shared_objective_overlaps_fields_and_discards_old_checkpoints(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        worker = object.__new__(live_paths.LivePaths)
+        initial = {"objective_lens/upper": -11., "objective_lens/lower": -11.}
+        worker.ids = np.array([3])
+        worker.plan = {"current_A": initial}
+        worker.original = (np.zeros((1, 4)), np.ones(1), np.zeros((1, 2, 2)))
+        worker.last = initial, worker.original
+        worker.bundle = SimpleNamespace(pool=self.enterContext(ThreadPoolExecutor(1)))
+        worker.column = Mock(return_value=(np.ones((1, 4)), *worker.original[1:]))
+        worker.relay = Mock(currents={"OL": -11.}, parts=[object()])
+        worker.base = Mock()
+        worker.base.trace.return_value = SimpleNamespace(z_mm=np.arange(2), xy_mm=worker.original[2],
+                                                         hit=np.ones(1, bool))
+        currents = dict.fromkeys(initial, -10.95)
+        amps = {"OL": -10.95}
+        worker.relay.update.side_effect = lambda values, _: worker.relay.currents.update(values)
+        with self.assertRaisesRegex(ValueError, "Mismatched"):
+            worker.trace(currents, {"OL": -11.})
+        with self.assertRaisesRegex(ValueError, "series winding"):
+            worker.trace({**currents, "objective_lens/upper": -11.}, amps)
+        worker.column.assert_not_called()
+        worker.trace(currents, amps)
+        self.assertEqual(worker.relay.parts, [])
+        worker.relay.update.assert_called_once_with(amps, None)
+        worker.base.trace.assert_called_once()
+        worker.relay.trace.assert_not_called()
+
     def test_round_and_arbitrary_windings_match_reference(self):
         rng = np.random.default_rng(9128)
         a, b = rng.standard_normal((2, 37, 8, 32, 3))
@@ -70,6 +99,62 @@ class LiveColumnTests(unittest.TestCase):
             for part in (slice(None, 68), slice(68, None)):
                 live_column._continue(dict(table, z_m=z[part]), actual[part], direction)
             np.testing.assert_array_equal(actual.view(np.uint64), expected.view(np.uint64))
+
+    def test_downstream_overlap_replays_all_windings_in_the_original_order(self):
+        rng = np.random.default_rng(491)
+        z = np.linspace(1.499, 1.60, 80)
+        r = np.arange(9)*.0001
+        angles = np.arange(32)*(2*np.pi/32)
+        worker = object.__new__(live_column.LiveColumn)
+        worker.z = z
+        worker.direction = np.column_stack((np.cos(angles), np.sin(angles)))
+        worker.pair_table = dict(radii_m=r, cylinder_stencil=CYLINDER_STENCIL)
+        # Two OL packs and overlapping multipole and relay supports.
+        sections = {"HP": slice(3, 54), "relay": slice(12, 58),
+                    "OL/1": slice(37, 80), "OL/2": slice(37, 80)}
+        worker.windows = {
+            name: (s, -2.13, rng.normal(size=(len(z[s]), len(r), 32, 3))) for name, s in sections.items()
+        }
+        for rounded in (False, True):
+            worker.round_only = rounded
+            currents = {"HP": 0. if rounded else 3.7, "relay": -101.25, "OL/1": -11.9, "OL/2": -11.9}
+            whole = np.zeros((len(z), len(r), 32, 3))
+            for name, (s, reference, field) in worker.windows.items():
+                if currents[name]:
+                    whole[s] += field * (currents[name]/reference)
+            if rounded:
+                whole = single_order(whole, 0)
+            expected = column_samples(dict(worker.pair_table, z_m=z), whole, transverse_rings=4)
+            for part in (sections["relay"], sections["OL/1"]):
+                block = np.empty_like(expected[part])
+                worker._downstream(part, currents, block)
+                np.testing.assert_array_equal(block.view(np.uint64), expected[part].view(np.uint64))
+
+    def test_checkpoint_uses_exact_state_and_is_invalidated_by_spline_tails(self):
+        rng = np.random.default_rng(232)
+        z = np.linspace(.8, .804, 106)
+        mesh = dict(z=np.linspace(z[0], z[-1], 212), radius=np.full(211, .002))
+        obs = np.r_[np.arange(0, 210, 3), 211]
+        worker = live_column.LiveColumn(mesh, np.ones((18, 6)), obs,
+                                        None, SimpleNamespace(span=slice(78, 84), units=[]), False)
+        launch = (rng.normal(size=(18, 4))*[1e-5, 1e-5, 1e-4, 1e-4],
+                  np.full(18, 300000.), np.zeros(3), np.array([0., 1.]), -299792458.)
+        samples = rng.normal(size=(len(z), 9, 32, 3))*.001
+        samples[:, 0] = samples[:, 0, :1]
+        data = dict(z_m=z, radii_m=np.arange(9)*.00012, polar_field_T=samples)
+        with patch.object(live_column, "column_launch", return_value=launch):
+            worker._start(data)
+        worker._update(samples, True)
+        expected = worker._transport(0)
+        for _ in range(2):
+            actual = worker._transport(352)
+            self.assertIsNotNone(worker.prefix)
+            for a, b in zip(expected, actual, strict=True):
+                self.assertEqual(a.tobytes(), b.tobytes())
+        worker.dirty = slice(4, 20)
+        samples[worker.dirty] *= 1.01
+        worker._update(samples, False)
+        self.assertIsNone(worker.prefix)
 
     def test_live_hermite_and_flux_keep_all_knots_and_nonlocal_tails(self):
         rng = np.random.default_rng(843)

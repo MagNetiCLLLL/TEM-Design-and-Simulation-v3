@@ -33,11 +33,32 @@ Click **Start live tuning**. Drag a slider or type a current and press Enter.
 The initial limits are ±1% with a minimum half-span of 1 mA. The applied
 current is reported separately from the slider request.
 
-Both illuminations expose C1, C2, C3 and Mini. Nanoprobe also exposes ADL,
-TL22, TL21, TL12, HP1, HP2 and the X/Y pairs on HPC, HPOL and QPOL.
-The installed linear B projector provides DL, IL, P1 and P2 after successful
-projection. The main objective stays fixed. This panel uses the active count,
-seed and 100 µm C2 aperture. The normal 100,000-launch default is unchanged.
+The installed linear B system provides 34 signed drives in Nanoprobe
+Normal and 22 in Microprobe. The panel keeps the launch count, seed and
+100 µm C2 aperture. The default remains 100,000 launches.
+
+| Group | Controls | Nanoprobe | Microprobe |
+|---|---|---:|---:|
+| Condensers | C1, C2, C3, Mini | 4 | 4 |
+| Shared objective | OL | 1 | 1 |
+| Probe relay and corrector | ADL, TL22, TL21, TL12, HP1, HP2, HPC X/Y, HPOL X/Y, QPOL X/Y | 12 | 0 |
+| Projectors | DL, IL, P1, P2 | 4 | 4 |
+| Image corrector | Image TL11, TL12, TL21, TL22, ADL, HP1, HP2, DP X/Y, HX1 X/Y and HX2 X/Y | 13 | 13 |
+
+The **Image** prefix identifies downstream windings. X and Y are the
+signed normal and skew currents. Editing one preserves its partner. The
+installed HP pole clocking stays fixed. Microprobe uses the round-only
+incident model and can still energize individual image multipoles.
+The projection controls require a completed linear B projection.
+
+**OL** has a single nonzero series current. Choose a range that stays on
+one side of zero. An edit updates both incident packs and the downstream
+objective field, including the response of the installed iron. The 42
+post-field compensation windings keep their individual settings. The
+hard-edge model reports the cartridge's reverse leakage separately and
+does not feed it back into the pre-specimen field. Image and projection
+edits reuse the same incident population. The panel does not refit the
+other lens currents to recover the nominal target after an edit.
 
 The dock sends the final preview immediately on release. If a preview
 is still in flight and the full calculation has yet to start, that
@@ -58,7 +79,12 @@ specimen wave transfer until the relay supports that transfer again.
 Use **Calibrate** to return to the specified projection target. The Sample
 tab, scan controls and receiver choice remain separate.
 
-### Continuous C2 drags with 100,000 launches
+### All winding controls with 100,000 launches
+
+See the [per-drive GUI measurements and full transport checks](all-drives.md).
+The following C2 results document the earlier implementation.
+
+### Earlier continuous C2 drags with 100,000 launches
 
 The ray diagram schedules one full-viewport Qt paint for a new frame. It
 keeps the user's zoom, antialiasing and all observation points. The private

@@ -24,7 +24,8 @@ def _binding(page):
     if (not accepted or accepted[0] is not plan or accepted[1] != tuple(options)
             or plan["mode"] != mode or not on_b_column(page.result, page.profile)
             or plan["count"] != page.result["emitted"] or plan["foil_diameter_um"] != normal.APERTURE_UM
-            or plan["focus_calibration"] is not None or plan["lenses_A"] != read_lenses(plan["current_A"])):
+            or plan["focus_calibration"] is not None or plan["lenses_A"] != read_lenses(plan["current_A"])
+            or plan["lenses_A"]["OL"] == 0.):
         raise ValueError("The B illumination settings changed. Retrace before tuning.")
     if "mesh_lock" in plan and plan["mesh_lock"] != dict(mesh_id=MESH_ID, mesh_sha256=MESH_SHA256):
         raise ValueError("The selected illumination does not match the fixed Plan B mesh")
@@ -41,7 +42,7 @@ def _binding(page):
 
 def _currents(plan):
     lenses = plan["lenses_A"]
-    currents = {key: lenses[key] for key in normal.CONDENSER_LENSES}
+    currents = {key: lenses[key] for key in normal.B_ILLUMINATION_LENSES}
     if plan["mode"] == normal.MODE:
         values = plan["current_A"] | lenses
         currents.update({label: values[key] for key, label in B_PROBE_DRIVES.items()})
@@ -73,6 +74,8 @@ def _options(page, edits):
     for key, value in edits.items():
         if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value) or abs(value) > 1.e6:
             raise ValueError(f"{key} requires a finite signed winding current within ±1,000,000 A")
+        if key == "OL" and value == 0.:
+            raise ValueError("Live projection requires a nonzero OL series current")
         active[key] = float(value)
 
     mode, count, seed = plan["mode"], plan["count"], plan["seed"]
@@ -93,9 +96,7 @@ def _options(page, edits):
     defaults = (normal.mg_relay(page.profile)["current_A"] if regulated
                 else normal.dual_gap_drives(page.profile))
     nominal = read_lenses(defaults)
-    if plan["lenses_A"]["OL"] != nominal["OL"]:
-        raise ValueError("Live tuning cannot change the main objective")
-    trims = {k: active[k] for k in normal.CONDENSER_LENSES if active[k] != nominal[k]}
+    trims = {k: active[k] for k in normal.B_ILLUMINATION_LENSES if active[k] != nominal[k]}
     baseline = defaults | nominal
     probe = {key: active[label] for key, label in B_PROBE_DRIVES.items() if active[label] != baseline[key]}
     return mode, normal_b_options(count, seed, trims, probe, regulated=regulated)

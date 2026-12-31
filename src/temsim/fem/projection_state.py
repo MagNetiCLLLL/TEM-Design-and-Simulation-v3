@@ -72,13 +72,53 @@ def freeze_projection(receipt):
                  mount=receipt.get("sa_mount"), branch=cal.get("branch"),
                  insert={key: insert.get(key) for key in ("z_mm", "currents_a", "rotation_rad", "cartridge_A")},
                  coils=cal.get("coil_currents_a"), equivalent=cal.get("cs_corrector"))
+    image = None
+    if cal.get("physical_objective") and insert.get("cartridge_A"):
+        from .image_drives import read
+
+        image = read(insert)
+        # Only HP1/HP2 have mechanically clocked pole shoes. HX and DP
+        # phases follow their two independent normal and skew currents.
+        fixed["insert"].pop("currents_a")
+        fixed["insert"]["rotation_rad"] = {k: insert["rotation_rad"][k] for k in ("HP1", "HP2")}
     signature = hashlib.sha256(json.dumps(fixed, sort_keys=True, allow_nan=False).encode()).hexdigest()
     setting = dict(family=family_of(receipt), model=recorded_model(receipt),
                    mode=cal["mode"], detector=cal["detector"], target=cal["target"],
                    energy_ev=cal["energy_ev"], currents_a=dict(drives), geometry_sha256=signature)
+    if image is not None:
+        setting["image_currents_a"] = image
     if manual:
         setting["manual_projector"] = True
     return setting
+
+
+def live_drives(setting):
+    """Flat view of held main and image currents. OL is one physical supply."""
+    drives = dict(setting["currents_a"])
+    if "image_currents_a" in setting:
+        from .image_drives import LABELS, check
+
+        image = setting["image_currents_a"]
+        check(image)
+        drives.update({label: image[key] for key, label in LABELS.items()})
+    return drives
+
+
+def edit_drives(setting, edits):
+    """Apply only requested winding changes without moving a pole or fitting a preset."""
+    drives = live_drives(setting)
+    if (not isinstance(edits, dict) or not edits or not edits.keys() <= drives.keys()
+            or any(type(v) not in (int, float) or not math.isfinite(v) for v in edits.values())):
+        raise ValueError("Unknown or non-finite manual projector drive")
+    drives.update(edits)
+    if not drives["OL"]:
+        raise ValueError("The installed transfer model requires a powered series objective")
+    edited = dict(setting, manual_projector=True, currents_a={k: drives[k] for k in DRIVES})
+    if "image_currents_a" in setting:
+        from .image_drives import LABELS
+
+        edited["image_currents_a"] = {k: drives[label] for k, label in LABELS.items()}
+    return edited
 
 
 def receiver_transfer_supported(receipt):

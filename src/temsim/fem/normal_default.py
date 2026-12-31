@@ -15,6 +15,8 @@ MODE = "nano_probe"
 DESIGN = "normal_halo"
 DUAL_GAP = "split_return"
 CONDENSER_LENSES = ("C1", "C2", "C3", "Mini")
+# The objective has a single series drive spanning illumination and projection.
+B_ILLUMINATION_LENSES = (*CONDENSER_LENSES, "OL")
 MG_RELAY = "normal-b-mg-relay-v1"
 PROBE_TRIMS = {
     "probe_hp1_hexapole": "HP1", "probe_hp2_hexapole": "HP2",
@@ -222,7 +224,7 @@ def matches_relay(report, profile):
         return False
 
 
-def _matches_tem_hardware(report, profile):
+def _matches_tem_hardware(report, profile, *, adjusted=False):
     """Validate the Microprobe winding map separately from collimation."""
     from .illumination import LENSES, read_lenses
 
@@ -236,12 +238,15 @@ def _matches_tem_hardware(report, profile):
         _check_insert(plan.get("split"))
         currents = plan["current_A"]
         normal = dual_gap_drives(profile)
+        # Manual TEM starts from the same collimation, then applies explicit
+        # independent edits. An OL change must appear in the overrides below.
+        base = plan["condenser_base_A"] if adjusted else plan["lenses_A"]
         return (plan["reference"] == reference(profile)
                 and set(currents) == set(normal)
                 and all(math.isfinite(v) and (not v or k.partition("/")[0] in LENSES.values())
                         for k, v in currents.items())
                 and read_lenses(currents) == plan["lenses_A"]
-                and plan["lenses_A"]["OL"] == read_lenses(normal)["OL"]
+                and base["OL"] == read_lenses(normal)["OL"]
                 and math.isfinite(plan["pencil"]["edge_mrad"])
                 and 0. <= plan["pencil"]["edge_mrad"])
     except (KeyError, OSError, TypeError, ValueError):
@@ -256,15 +261,15 @@ def matches_tem_b(report, profile):
 
 
 def matches_adjusted_tem_b(report, profile):
-    """Accept explicit trims while keeping the initial relay and both OL windings fixed."""
+    """Accept explicit trims with a verified starting objective and a single series OL current."""
     from .illumination import set_lenses
 
-    if not _matches_tem_hardware(report, profile):
+    if not _matches_tem_hardware(report, profile, adjusted=True):
         return False
     plan = report["illumination"]
     overrides = plan.get("condenser_overrides_A")
     base = plan.get("condenser_base_A")
-    return (isinstance(overrides, dict) and bool(overrides) and overrides.keys() <= set(CONDENSER_LENSES)
+    return (isinstance(overrides, dict) and bool(overrides) and overrides.keys() <= set(B_ILLUMINATION_LENSES)
             and isinstance(base, dict) and base.keys() == plan["lenses_A"].keys()
             and all(type(v) in (int, float) and math.isfinite(v) for v in (*base.values(), *overrides.values()))
             and base | overrides == plan["lenses_A"]

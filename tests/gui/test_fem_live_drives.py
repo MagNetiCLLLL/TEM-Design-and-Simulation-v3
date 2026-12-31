@@ -9,7 +9,7 @@ from unittest.mock import patch
 from PySide6.QtWidgets import QApplication, QDialog
 
 from temsim.fem import normal_default as normal
-from temsim.fem.illumination import LENSES, read_lenses, set_lenses
+from temsim.fem.illumination import LENSES, packs, read_lenses, set_lenses
 from temsim.fem.illumination_mesh import MESH_ID, MESH_SHA256
 from temsim.fem.profiles import default_fem_profile, load_profile
 from temsim.gui.fem_live_drives import live_illumination_currents, live_illumination_options
@@ -71,7 +71,7 @@ class LiveIlluminationTests(unittest.TestCase):
         make_trace(folder, self.profile, dual_gap=True)
         page._show_illumination(folder, normal.MODE, normal.dual_gap_options())
         drives = live_illumination_currents(page)
-        self.assertEqual(set(drives), set(LENSES) - {"OL"} | set(normal.PROBE_TRIMS.values()))
+        self.assertEqual(set(drives), set(LENSES) | set(normal.PROBE_TRIMS.values()))
         mode, opts = live_illumination_options(page, {"C2": -1.016})
         args = parse_args(["trial", *opts])
         self.assertEqual((mode, args.mode, args.current), (normal.MODE, [normal.MODE], [("C2", -1.016)]))
@@ -109,23 +109,59 @@ class LiveIlluminationTests(unittest.TestCase):
         for manual in (False, True):
             with self.subTest(manual=manual):
                 page = self._fixture(micro=True, manual=manual)
-                self.assertEqual(set(live_illumination_currents(page)), set(normal.CONDENSER_LENSES))
+                self.assertEqual(set(live_illumination_currents(page)), set(normal.B_ILLUMINATION_LENSES))
                 mode, options = live_illumination_options(page, {"Mini": 120.5})
                 args = parse_args(["trial", *options])
                 self.assertEqual((mode, args.tem_b, args.count, args.seed), ("micro_probe", True, 1024, 2026))
                 plan = page.result["illumination"]
                 self.assertEqual(dict(args.current), plan.get("condenser_overrides_A", {}) | {"Mini": 120.5})
                 self.assertFalse(args.probe_current or args.mg_feg or args.focus_lens)
-                for key in ("TL12", "HP1", "P1", "OL"):
+                for key in ("TL12", "HP1", "P1"):
                     with self.assertRaises(ValueError):
                         live_illumination_options(page, {key: 0.})
                 if manual:
                     _, reset = live_illumination_options(page, {"C1": plan["condenser_base_A"]["C1"]})
                     self.assertEqual(reset, tem_b_options(1024, 2026))
 
+    def test_live_objective_updates_both_series_packs_and_retains_every_other_drive(self):
+        for micro, mg in ((True, False), (False, False), (False, True)):
+            with self.subTest(micro=micro, regulated=mg):
+                page = self._fixture(micro=micro, mg=mg, manual=True)
+                plan = page.result["illumination"]
+                old = plan["current_A"]
+                change = plan["lenses_A"]["OL"] * 1.0001
+                mode, options = live_illumination_options(page, {"OL": change})
+                args = parse_args(["trial", *options])
+                self.assertEqual(dict(args.current)["OL"], change)
+                self.assertEqual((args.tem_b, args.mg_feg), (micro, mg))
+                new = set_lenses(old, dict(args.current)) | dict(args.probe_current)
+                keys = packs(old, "OL")
+                self.assertEqual(len(keys), 2)
+                self.assertEqual(new, old | dict.fromkeys(keys, change))
+                if micro:
+                    plan["condenser_overrides_A"] = dict(args.current)
+                plan.update(current_A=new, lenses_A=read_lenses(new))
+                page._trial_options = mode, options
+                page._illumination_settings[self.manifest, mode] = plan, tuple(options)
+                self.assertEqual(live_illumination_currents(page)["OL"], change)
+                _, next_opts = live_illumination_options(page, {"C2": -1.111})
+                self.assertEqual(dict(parse_args(["trial", *next_opts]).current)["OL"], change)
+                dialog = FEMIlluminationDialog(mode, self.profile, self.manifest)
+                self.addCleanup(dialog.close)
+                dialog.select_normal_trial(plan)
+                self.assertTrue(dialog.ol_override.isChecked())
+                self.assertEqual(dict(parse_args(["trial", *dialog.arguments()]).current)["OL"], change)
+                if micro:
+                    self.assertTrue(normal.matches_adjusted_tem_b(page.result, self.profile))
+                    self.assertFalse(normal.matches_tem_b(page.result, self.profile))
+                    plan["condenser_base_A"]["OL"] = change
+                    self.assertFalse(normal.matches_adjusted_tem_b(page.result, self.profile))
+                new[keys[0]] += .01
+                self.assertFalse(live_illumination_currents(page))
+
     def test_reject_invalid_edits_stale_fields_and_inactive_references(self):
         page = self._fixture()
-        for edit in (None, {}, {"C1": True}, {"Mini": float("nan")}, {"C1": 9., "OL": 3.},
+        for edit in (None, {}, {"C1": True}, {"Mini": float("nan")}, {"C1": 9., "OL": 0.},
                      {"HP1": float("inf")}, {"C2": "3"}, {"HP2": 1.1e6}):
             with self.subTest(edit=edit), self.assertRaises(ValueError):
                 live_illumination_options(page, edit)

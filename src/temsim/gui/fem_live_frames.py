@@ -15,6 +15,7 @@ from temsim.calculation_manifest import solver_source_identity
 from temsim.fem import illumination_mesh, projector_mesh
 from temsim.fem.profiles import input_file, load_profile
 from temsim.fem.projection_state import freeze_projection
+from temsim.fem import projection_state
 from temsim.gui.fem_live_drives import live_illumination_currents, live_illumination_options
 from temsim.gui.fem_live_projection import live_projector_currents
 from temsim.paths import project_root
@@ -172,16 +173,19 @@ class LiveFrames:
                 return False
             if side == "Illumination":
                 mode, args = live_illumination_options(page, edits)
+                if "OL" in edits:
+                    held = projection_state.edit_drives(held, {"OL": edits["OL"]})
             elif side == "Projection" and edits.keys() <= live_projector_currents(bar).keys():
                 mode, args = page._trial_options
-                held = dict(held, currents_a={**held["currents_a"], **edits}, manual_projector=True)
+                held = projection_state.edit_drives(held, edits)
+            else:
+                return False
+            if side == "Projection" or "OL" in edits:
                 # An exact return to the captured, certified setting can
                 # restore that receipt. Never upgrade a different manual edit.
                 calibrated = {k: v for k, v in held.items() if k != "manual_projector"}
                 if _key(page, mode, args, calibrated) == self._captured and self._captured in self._frames:
                     held = calibrated
-            else:
-                return False
             key = _key(page, mode, args, held)
             frame = self._frames.get(key)
             if frame is None:

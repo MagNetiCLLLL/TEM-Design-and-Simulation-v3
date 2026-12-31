@@ -190,8 +190,8 @@ def run(args, *, flat_output=False, cold_feg=False, mg_feg=False, share=None):
                               surface_mm=profile["specimen_upper_surface_z_mm"])
             model.nominal = read_lenses(settings)
             if args.tem_b:
-                # Collimate with the actual shared objective powered. Changing OL
-                # after the condenser solve would invalidate the Mini setting.
+                # Derive the automatic Microprobe settings at the installed OL.
+                # Manual OL changes below must not silently refit the Mini.
                 model.nominal["OL"] = read_lenses(normal_default.dual_gap_drives(profile))["OL"]
             if args.coupled:
                 design, coupled = coordinated_currents(model, mode, spot_mm=args.spot_mm,
@@ -373,15 +373,15 @@ def parse_args(argv=None):
     args = parser.parse_args(argv)
     if args.tem_b:
         if (len(dict(args.current)) != len(args.current)
-                or not dict(args.current).keys() <= set(normal_default.CONDENSER_LENSES)):
-            parser.error("Use at most one signed --current for each of C1, C2, C3 and Mini with --tem-b")
+                or not dict(args.current).keys() <= set(normal_default.B_ILLUMINATION_LENSES)):
+            parser.error("Use at most one signed --current for each of C1, C2, C3, Mini and OL with --tem-b")
         if (args.mode != ["micro_probe"] or not normal_default.is_reference_profile(args.profile)
                 or args.reference or args.coupled or args.split_return
                 or args.tecnai or args.manual or args.relay or args.angle_mrad is not None
                 or args.focus_lens or args.spot_mm is not None
                 or args.pitch_mm not in (None, normal_default.DUAL_PITCH_MM)
                 or args.aperture_um not in (None, normal_default.APERTURE_UM)):
-            parser.error("Use --tem-b with --mode micro_probe and the standard B aperture and objective")
+            parser.error("Use --tem-b with --mode micro_probe and the standard B aperture and geometry")
         args.split = True
         args.pitch_mm = normal_default.DUAL_PITCH_MM
         args.aperture_um = normal_default.APERTURE_UM
@@ -410,6 +410,8 @@ def parse_args(argv=None):
         parser.error("Gun session reuse requires the Normal B or Microprobe B relay")
     if args.mg_feg and not args.split_return:
         parser.error("Use --mg-feg with the dual-gap Normal B relay")
+    if args.split_return and len(dict(args.current)) != len(args.current):
+        parser.error("Use one signed --current per lens with --split-return")
     if args.probe_current and (not args.split_return or len(dict(args.probe_current)) != len(args.probe_current)):
         parser.error("Use unique --probe-current windings with --split-return")
     if args.pitch_mm is None:

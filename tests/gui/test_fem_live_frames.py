@@ -82,6 +82,20 @@ class LiveFrameTests(unittest.TestCase):
         self.assertFalse(self.frames.restore("Illumination", {"C2": -1.}))
         p._show_illumination.assert_called_once()
 
+    def test_shared_ol_can_restore_only_the_same_incident_and_projector(self):
+        original = self.p.output, self.p._trial_options, self.bar.output
+        self.bind(c2=-2., manual=True)
+        data = self.p.projection[0]
+        data["calibration"]["currents_a"]["OL"] = -10.75
+        self.bar._held = self.controls, live.freeze_projection(data)
+        with patch.object(live, "live_illumination_options", return_value=original[1]):
+            self.assertFalse(self.frames.restore("Illumination", {"OL": -10.99}))
+            self.assertTrue(self.frames.restore("Illumination", {"OL": -11.}))
+            self.p._show_illumination.assert_called_once_with(original[0], *original[1], projection=original[2])
+            data["calibration"]["currents_a"]["P1"] = -2.25
+            self.bar._held = self.controls, live.freeze_projection(data)
+            self.assertFalse(self.frames.restore("Illumination", {"OL": -11.}))
+
     def test_calibration_requires_original_drive_geometry_and_beam(self):
         target, expected = self.bar.output, self.bar._held[1]
         self.bind(p2=4.1, manual=True)

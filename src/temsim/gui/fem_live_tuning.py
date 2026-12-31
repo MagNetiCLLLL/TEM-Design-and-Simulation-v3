@@ -41,6 +41,10 @@ class _Drive(QGroupBox):
         family, name = key
         super().__init__(f"{family} · {name}")
         self.reference = reference
+        self.shared_objective = name == "OL"
+        if self.shared_objective:
+            self.setTitle("OL · Shared objective")
+            self.setToolTip("One signed series current for both packs, before and after the specimen.")
         box = QVBoxLayout(self)
         span = max(abs(reference) * .01, .001)
         self.minimum = QLineEdit(f"{max(-1e6, reference - span):.15g}")
@@ -77,6 +81,8 @@ class _Drive(QGroupBox):
             raise ValueError(f"{self.title()} needs numeric limits in amperes.") from None
         if not -1e6 <= low < high <= 1e6 or high-low < 1.e-12 or not low <= current <= high:
             raise ValueError(f"{self.title()} needs distinct limits within ±10⁶ A containing {current:+.15g} A.")
+        if self.shared_objective and low <= 0 <= high:
+            raise ValueError("The physical OL model requires an energized objective. Exclude zero from its range.")
         return low, high
 
     def arm(self, enabled, current=None):
@@ -180,8 +186,8 @@ class FEMLiveTuning(QWidget):
         self.listing.addStretch()
         self.area.setWidget(column)
         box.addWidget(self.area, 1)
-        box.addWidget(_label("Illumination retraces the beam at the held projection currents. "
-                             "Projection uses the current specimen arrivals. The main objective stays fixed."))
+        box.addWidget(_label("OL drives both sides of the specimen. Image corrector and projection edits "
+                             "reuse the incident beam. X/Y select normal and skew windings."))
         page.live_reset.connect(self.reset)
         page.job_state_changed.connect(self._schedule)
         page.illumination_changed.connect(self._schedule)
@@ -236,11 +242,18 @@ class FEMLiveTuning(QWidget):
         if self._view is None and p._curves:
             self._view = p.plot.viewRange(), p.beam_panel.z_spin.value()
         p._draw_rays(preview=packet)
+        if packet[1] and packet[1][0].get("preview_only"):
+            drives = tracking if tracking is not None else self.preview.values
+            p._set_image_currents({name.removeprefix("Image "): value
+                                   for (side, name), value in drives.items()
+                                   if side == "Projection" and name.startswith("Image ")}, live=True)
         if self._view and p.plot.viewRange() != self._view[0]:
             (x, y), _ = self._view
             p.plot.setRange(xRange=x, yRange=y, padding=0)
         if tracking is not None:
-            values = ", ".join(f"{k[1]} {tracking[k]:+.12g} A" for k in self.rows if k in tracking)
+            # Limit layout work even when every winding has a slider.
+            values = ", ".join(f"{k[1]} {tracking[k]:+.12g} A" for k, row in self.rows.items()
+                               if row.slider.isSliderDown() and k in tracking)
             self.context.setText(f"Intermediate paths · {values}")
             self.status.setText("Following drag. Newer settings queued. Full counts pending.")
             return
@@ -375,7 +388,8 @@ class FEMLiveTuning(QWidget):
                 self.preview.prepare(self.page, self.captured)
             self.frames.remember()
             for key, value in self.captured.items():
-                self.choice.addItem(f"{key[0]} · {key[1]}  ({value:+.8g} A)", key)
+                label = "Shared objective · OL" if key[1] == "OL" else f"{key[0]} · {key[1]}"
+                self.choice.addItem(f"{label}  ({value:+.8g} A)", key)
             self.status.setText("Add signed current ranges, then start live tuning."
                                 + ("" if any(k[0] == "Projection" for k in self.captured) else
                                    " Projection needs a completed linear B relay."))

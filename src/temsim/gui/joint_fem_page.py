@@ -406,6 +406,7 @@ class JointFEMPage(QWidget):
         self.arrivals.toggled.connect(self._show_ray_groups)
         self._crossovers = []
         self._image_planes = []
+        self._image_markers = {}
         self._scene_projection = None
         self._hold_live_axes = False
         self._axis_angle = None
@@ -483,6 +484,7 @@ class JointFEMPage(QWidget):
         self.plot.clear()
         self._scene_projection = None
         self._image_planes.clear()
+        self._image_markers.clear()
         self._crossovers.clear()
         self.heading.setText("Electron ray paths — waiting for FEM trajectories")
         self.beam_panel.clear()
@@ -710,6 +712,7 @@ class JointFEMPage(QWidget):
         self.plot.clear()
         self._scene_projection = None
         self._image_planes.clear()
+        self._image_markers.clear()
         self._crossovers.clear()
         self._curves = {}
         self._preview = preview
@@ -874,9 +877,34 @@ class JointFEMPage(QWidget):
             role = "dodecapole" if key == "DP" else "hexapole" if multipole else "round lens"
             if key.startswith("HX"):
                 role = "air-core hexapole"
-            marker.setToolTip(f"Image corrector {role} {key} at {z:.4f} mm from tip\n"
-                              f"Signed winding current {current:+.8g} A")
+            title = f"Image corrector {role} {key} at {z:.4f} mm from tip"
+            self._image_markers[key] = marker, title, multipole, bool(current)
+            marker.setToolTip(f"{title}\nSigned winding current {current:+.8g} A")
             self.plot.addItem(marker, ignoreBounds=True)
+        if stage.get("cartridge_A") and stage.get("rotation_rad"):
+            from temsim.fem.image_drives import read
+            self._set_image_currents(read(stage))
+
+    def _set_image_currents(self, currents, *, live=False):
+        """Keep marker readouts tied to the displayed packet, including skew drives."""
+        for key, (marker, title, multipole, powered) in self._image_markers.items():
+            if key in currents:
+                enabled = bool(currents[key])
+                value = f"{currents[key]:+.12g} A"
+            elif key+" X" in currents and key+" Y" in currents:
+                x, y = currents[key+" X"], currents[key+" Y"]
+                enabled = bool(x or y)
+                value = f"X {x:+.12g} A, Y {y:+.12g} A"
+            else:
+                continue
+            text = f"{title}\n{'Preview' if live else 'Signed winding current'} {value}"
+            if marker.toolTip() != text:
+                marker.setToolTip(text)
+            if multipole and enabled != powered:
+                color = "#ff98c3" if enabled else "#a5adbe"
+                marker.setPen(pg.mkPen(color, style=Qt.PenStyle.DashDotLine))
+                marker.label.setColor(color)
+                self._image_markers[key] = marker, title, multipole, enabled
 
     @staticmethod
     def _mark_planes(plot, markers):

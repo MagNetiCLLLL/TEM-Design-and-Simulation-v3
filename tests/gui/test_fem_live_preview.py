@@ -117,6 +117,28 @@ class PreviewTests(unittest.TestCase):
         preview.worker = None
         preview.close()
 
+    def test_objective_one_signed_value_reaches_both_packs_and_the_projector(self):
+        import json
+
+        preview = PathPreview(None)
+        preview.active = True
+        preview.winding = {"objective_lens/top": -11., "objective_lens/bottom": -11.}
+        preview.data = dict(calibration=dict(currents_a={"OL": -11., "P2": 2.}))
+        commands = []
+        preview.worker = SimpleNamespace(write=lambda msg: commands.append(json.loads(msg)))
+        preview.values = {("Projection", "Image TL11"): 4.125}
+        preview.edit(("Illumination", "OL"), -10.25)
+        self.assertEqual(commands[0]["currents"], dict.fromkeys(preview.winding, -10.25))
+        self.assertEqual(commands[0]["amps"], {"OL": -10.25, "P2": 2., "Image TL11": 4.125})
+        self.assertEqual(preview.winding["objective_lens/top"], -11.)
+        preview.worker = None
+        preview.close()
+        row = _Drive(("Illumination", "OL"), -11.)
+        row.maximum.setText("0")
+        with self.assertRaisesRegex(ValueError, "energized objective"):
+            row.bounds(-11.)
+        row.deleteLater()
+
     def test_release_preempts_a_drag_and_ignores_the_late_packet(self):
         import json
 

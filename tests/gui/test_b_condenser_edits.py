@@ -28,8 +28,8 @@ class CondenserEditTests(unittest.TestCase):
         cls.manifest = default_fem_profile()
         cls.profile = load_profile(cls.manifest)
 
-    def test_four_windings_are_independent_for_each_design(self):
-        trims = dict(C1=-7.62, C2=-7.185, C3=-3.301, Mini=829.8)
+    def test_condenser_and_objective_currents_are_independent_for_each_design(self):
+        trims = dict(C1=-7.62, C2=-7.185, C3=-3.301, Mini=829.8, OL=-11.978)
         for mode, design in (("micro_probe", TEM_B), (normal.MODE, normal.DUAL_GAP)):
             with self.subTest(mode=mode):
                 dialog = FEMIlluminationDialog(mode, self.profile, self.manifest)
@@ -51,7 +51,7 @@ class CondenserEditTests(unittest.TestCase):
                 for check, _ in dialog._controls:
                     check.setChecked(False)
                 self.assertEqual(dialog.arguments(), original)
-        for extra in (["--current", "OL=-11."], ["--current", "TL12=3."],
+        for extra in (["--current", "OL=-11.", "--current", "OL=-12."], ["--current", "TL12=3."],
                       ["--current", "C1=1.", "--current", "C1=2."],
                       ["--probe-current", "qpolx=1."]):
             with self.subTest(extra=extra), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
@@ -139,8 +139,8 @@ class CondenserEditTests(unittest.TestCase):
 
     def test_reference_and_apply_mode_recover_each_successful_launch_separately(self):
         page = self._page()
-        nano = self._trial(normal.MODE, dict(C1=-7.1, C3=-3.8))
-        micro = self._trial("micro_probe", dict(C1=-7.6, C2=-7.2, Mini=829.8))
+        nano = self._trial(normal.MODE, dict(C1=-7.1, C3=-3.8, OL=-11.93))
+        micro = self._trial("micro_probe", dict(C1=-7.6, C2=-7.2, Mini=829.8, OL=-11.91))
         for trial in (nano, micro):
             page._show_illumination(*trial)
             page._set_job_controls(True)

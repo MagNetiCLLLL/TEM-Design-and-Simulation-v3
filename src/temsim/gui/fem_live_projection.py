@@ -1,10 +1,10 @@
-"""Live control of the signed DL, IL, P1 and P2 drives of an installed B column."""
+"""Signed downstream lens and image corrector controls of an installed B column."""
 from __future__ import annotations
 
 from math import isfinite
 from numbers import Real
 
-from temsim.fem.projection_state import DRIVES
+from temsim.fem import projection_state
 
 
 def live_projector_currents(bar):
@@ -14,7 +14,8 @@ def live_projector_currents(bar):
             or bar._live_projection_inputs is not bar.inputs):
         return {}
     setting = bar._held[1]
-    return {name: setting["currents_a"][name] for name in DRIVES[1:]}
+    # OL belongs to the incident command. Both sides use its series current.
+    return {name: value for name, value in projection_state.live_drives(setting).items() if name != "OL"}
 
 
 def apply_live_projector(bar, edits):
@@ -23,9 +24,8 @@ def apply_live_projector(bar, edits):
     if not active or bar.worker is not None or not bar.isEnabled():
         raise ValueError("Finish the active job and calibrate the installed linear B projection first.")
     if not isinstance(edits, dict) or not edits or not edits.keys() <= active.keys():
-        raise ValueError("Only DL, IL, P1 and P2 can be tuned on the projection side.")
+        raise ValueError("Choose an installed projection lens or image corrector drive.")
     if any(isinstance(x, bool) or not isinstance(x, Real) or not isfinite(x) for x in edits.values()):
         raise ValueError("Enter finite signed projector winding currents in A.")
     held = bar._held[1]
-    drives = {**held["currents_a"], **{name: float(v) for name, v in edits.items()}}
-    bar.run(manual_setting=dict(held, currents_a=drives, manual_projector=True))
+    bar.run(manual_setting=projection_state.edit_drives(held, edits))

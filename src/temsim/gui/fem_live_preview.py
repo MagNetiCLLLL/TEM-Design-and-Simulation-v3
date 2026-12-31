@@ -165,6 +165,8 @@ class PathPreview(QObject):
         currents.update({key: up[label] for key, label in PROBE_TRIMS.items() if label in up})
         amps = dict(self.data["calibration"]["currents_a"])
         amps.update({k: v for (side, k), v in self.values.items() if side == "Projection"})
+        if "OL" in up:
+            amps["OL"] = up["OL"]
         message = dict(serial=self.request, currents=currents, amps=amps)
         self.busy = True
         self.sent = (self.request, self.values.copy())

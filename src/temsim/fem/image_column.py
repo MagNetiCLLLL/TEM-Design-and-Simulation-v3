@@ -176,7 +176,7 @@ def hex_samples(nodes, physical):
     return result
 
 
-def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5):
+def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5, *, live_basis=None):
     """Build the installed linear insert from windings, never from a saved field or impulse."""
     from temsim.paths import project_root
 
@@ -201,8 +201,9 @@ def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5):
         if not (powered and cartridge and auxiliary and type(entry["multipoles_enabled"]) is bool):
             raise ValueError("Invalid zoom corrector configuration")
         powered = entry["multipoles_enabled"]
+    manual = "winding_currents_a" in entry and cartridge
     if (set(currents) != set(centres) or not np.isfinite([*rotations.values(), *currents.values()]).all()
-            or any((currents[k] != 0.) != powered for k in rotations)):
+            or (not manual and any((currents[k] != 0.) != powered for k in rotations))):
         raise ValueError("Invalid image corrector winding configuration")
     path = project_root()/"configs/physics/image_hex.json"
     spec = dict(z_mm=centres.copy(), currents_a=currents.copy(), rotation_rad=rotations,
@@ -210,6 +211,10 @@ def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5):
                 round_sha256=hashlib.sha256(json.dumps(sections(shield), sort_keys=True).encode()).hexdigest(),
                 scope="Linear FEM. Two finite 3D m=3 fields with longitudinal fringes. "
                       "Five round transfer lenses. Independent open-core solves.")
+    if manual:
+        from .image_drives import read
+        spec["winding_currents_a"] = entry["winding_currents_a"].copy()
+        read(spec)
     joint = None
     if shield:
         from .image_bore import basis, SCALE
@@ -234,6 +239,8 @@ def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5):
         spec["post_axis_T"] = list(coefficients)
     fixed = blank(profile, g, ol, step_mm, pitch_mm, coefficients=coefficients, untrimmed=cartridge)
     if cartridge:
+        if live_basis is not None:
+            live_basis.update(fields=fields, local=local, bare=fixed.bz_t_per_a_r[:, :, 0].copy())
         fixed = mc.apply(fixed,ol,entry['cartridge_A'],local)
         spec['scope'] = 'Joint 3D solution with both main OL packs, the wound cartridge, TL11 shield and full image relay.'
     field = with_transfer(fixed, ol, {k: currents[k] for k in ROUND}, pitch_mm, shield, joint=joint)

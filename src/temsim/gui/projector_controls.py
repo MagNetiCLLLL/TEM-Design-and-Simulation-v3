@@ -138,7 +138,7 @@ def _projection_tooltip(data, model):
             leak = profile["leakage"]
             lines.append(f"OL cartridge   ·   Sample increment {leak['sample_T']:+.5g} T"
                          f"   ·   Upstream peak {leak['upstream_peak_T']:.5g} T")
-            lines.append("The incident illumination and main OL current stay fixed during the projection check.")
+            lines.append("The same OL series current sets the incident and projected fields.")
             for tag, current in cal["image_corrector"]["cartridge_A"].items():
                 turns = profile["hardware"]["packs"][tag]["turns"]
                 lines.append(f"{tag}   {turns} turns   {current:+.7g} A")
@@ -150,6 +150,8 @@ def _projection_tooltip(data, model):
             lines.append("Image corrector   ·   Centre from tip   ·   Signed winding current")
             for key in image_stages(stage):
                 lines.append(f"{key}   {stage['z_mm'][key]:,.3f} mm   {stage['currents_a'][key]:+.8g} A")
+            if currents := stage.get("winding_currents_a"):
+                lines.extend(f"{key}   {value:+.10g} A" for key, value in currents.items() if " " in key)
         elif cal["mode"] == "imaging":
             lines.append(f"Equivalent multipole transfer at {cal['cs_corrector']['z_mm']:,.4f} mm from tip. "
                          "Individual corrector poles are not resolved.")
@@ -197,6 +199,9 @@ def load_projection(folder, profile, result, upstream, mode, detector, target, *
     manual = data.get("manual_projector") is True
     if manual:
         from temsim.fem.projector_mesh import verify_receipt
+        from temsim.fem.projector import objective_current
+        if cal["currents_a"]["OL"] != objective_current(profile, result):
+            raise ValueError("The objective current differs across the specimen")
         from temsim.fem.sa_mount import validate_mount
         if not _normal_b(profile, result) or not data.get("incident_landings_sha256"):
             raise ValueError("Manual projection requires a current Normal B beam")
@@ -864,6 +869,13 @@ class ProjectorBar(QWidget):
         held = self._held[1] if rebind and self._held and self._held[0] == self._controls() else None
         if manual_setting is not None:
             held = manual_setting
+        elif held and self._normal_b and self.material.currentData() == "linear":
+            # The newly accepted beam fixes the one series OL winding. Keep
+            # the downstream drive settings, but remeasure the relay when
+            # the same winding changes its post-specimen field.
+            ol = result.get("illumination", {}).get("lenses_A", {}).get("OL")
+            if ol is not None and held["currents_a"]["OL"] != ol:
+                held = projection_state.edit_drives(held, {"OL": ol})
         action = ("Tracing at manual projector currents… " if held and held.get("manual_projector") else
                   "Tracing the new beam at the existing lens currents… " if held is not None else
                   "Calibrating DL, IL, P1 and P2 and tracing the open beam… ")

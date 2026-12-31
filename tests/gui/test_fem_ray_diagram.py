@@ -217,6 +217,12 @@ class FullDiagramTests(unittest.TestCase):
         stages = [item for item in page.plot.getPlotItem().items if "Image corrector" in item.toolTip()]
         self.assertEqual([line.value() for line in stages], list(CENTRES.values()))
         self.assertEqual(sum("hexapole" in line.toolTip() for line in stages), 2)
+        hp = page._image_markers["HP1"][0]
+        page._set_image_currents({"HP1": 0.}, live=True)
+        self.assertIn("Preview +0 A", hp.toolTip())
+        page._set_image_currents({"HP1": -.12}, live=True)
+        self.assertIn("Preview -0.12 A", hp.toolTip())
+        self.assertEqual(report["calibration"]["image_corrector"]["currents_a"]["HP1"], 1.)
         from temsim.fem import image_cartridge
         report["calibration"]["physical_objective"] = True
         report["calibration"]["image_corrector"]["cartridge_A"] = dict.fromkeys(image_cartridge.COILS, 1.)

@@ -143,6 +143,20 @@ class PathPreview(QObject):
         # While busy only the latest command remains queued.
         self._send()
 
+    def release(self):
+        """Submit the final slider position even when a drag packet is in flight."""
+        if not self.active or not self.busy or self.request is None:
+            return
+        # The worker is serial. Once this command is sent, _receive ignores
+        # every older serial before reading either shared buffer or file.
+        # The marker only saves work. A failed write still gives the right frame.
+        try:
+            (Path(self.folder.path()) / "released").write_text(str(self.request), encoding="ascii")
+        except OSError:
+            pass
+        self.busy = False
+        self._send()
+
     def _send(self):
         if not self.active or self.busy or self.request is None:
             return

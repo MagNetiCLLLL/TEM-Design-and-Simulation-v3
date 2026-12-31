@@ -39,7 +39,10 @@ The installed linear B projector provides DL, IL, P1 and P2 after successful
 projection. The main objective stays fixed. This panel uses the active count,
 seed and 100 µm C2 aperture. The normal 100,000-launch default is unchanged.
 
-The dock submits after 180 ms of inactivity or immediately on release.
+The dock sends the final preview immediately on release. If a preview
+is still in flight and the full calculation has yet to start, that
+calculation keeps its existing 180 ms inactivity deadline. Otherwise the
+dock submits the full change on release or after 180 ms of inactivity.
 During a solve only the latest value for each waiting drive survives.
 Illumination changes retrace through the held projection system.
 Projection changes start from the same incident electrons at the specimen.
@@ -55,7 +58,91 @@ specimen wave transfer until the relay supports that transfer again.
 Use **Calibrate** to return to the specified projection target. The Sample
 tab, scan controls and receiver choice remain separate.
 
-### C2 live tuning with 100,000 launches
+### Continuous C2 drags with 100,000 launches
+
+The ray diagram schedules one full-viewport Qt paint for a new frame. It
+keeps the user's zoom, antialiasing and all observation points. The private
+preview worker follows the same 64 identified electrons on the original
+RK grid. It skips projector checkpoints when a new incident beam requires
+a complete projection at unchanged excitation. A release supersedes queued
+drag commands. Older replies cannot supply the final frame, even if their
+shared buffer has already been overwritten.
+
+On Windows the display worker uses up to four admitted CPUs. When the
+display is active, the illumination worker temporarily yields up to four
+CPUs at population batch boundaries, keeping at least one. The next batch
+after 450 ms of inactivity can reclaim the original allocation. Background
+confirmation workers use below-normal priority. No system-wide scheduling
+setting changes. On a busy host this can extend the full calculation.
+
+#### Timing the actual Qt ray diagram
+
+One native Windows Qt main window (2350 × 1320, hidden) ran at a time.
+The test reopened a verified Plan B session in vacuum, with seed 1249, a
+100 µm aperture, 50 mm diffraction and the 3,314.15 mm fluorescent screen.
+It reused verified gun exits and unit fields. The changed C2 setting had
+no saved projector checkpoint.
+
+The test pressed the C2 slider, moved it 50 times with a requested 12 ms
+Qt event loop turn after each change, then moved it once more immediately
+before release. The timer stopped only when the last paint used the
+packet corresponding to the released slider value.
+The first drag ended at tick 5080. After the column worker reported its
+first 4,096 electrons, the test made three more drags, six with four extra
+busy processes and six with nine. It returned to 5080 for the full
+confirmation. Each of these drags started during a population calculation.
+
+Intervals below measure consecutive new frames painted while the slider
+was down. Release measures the time from slider up to the end of the
+matching ray plot paint event. The two metrics exclude monitor scanout.
+CPU is the mean of the per-gesture system utilization samples. P95 uses
+linear interpolation. The release groups have only six observations at
+each elevated load, so the table includes the maximum and counts as well.
+
+| Mode | Load | CPU | Interval median / P95 / max (ms) | ≤200 ms | Release median / P95 / max (ms) | ≤200 ms |
+|---|---|---:|---:|---:|---:|---:|
+| Nanoprobe Normal | Background job | 47.4% | 101.4 / 151.3 / 159.3 | 28/28 | 129.6 / 161.8 / 165.4 | 3/3 |
+| Nanoprobe Normal | High | 77.6% | 95.2 / 123.9 / 135.4 | 63/63 | 144.1 / 162.0 / 164.9 | 6/6 |
+| Nanoprobe Normal | Saturated | 97.3% | 126.0 / 145.7 / 159.3 | 37/37 | 197.8 / 221.1 / 223.4 | 3/6 |
+| Microprobe | Background job | 49.5% | 75.3 / 100.6 / 137.0 | 45/45 | 108.2 / 116.0 / 116.9 | 3/3 |
+| Microprobe | High | 78.8% | 77.6 / 116.6 / 132.6 | 102/102 | 128.5 / 144.4 / 147.0 | 6/6 |
+| Microprobe | Saturated | 97.7% | 108.0 / 120.0 / 122.9 | 53/53 | 179.4 / 186.5 / 187.4 | 6/6 |
+
+All 90 intervals during continuous dragging met the 200 ms target at
+near-saturation. Three of six Nanoprobe releases exceeded 200 ms. The first frame
+of the first gesture after worker preparation took 258.2 ms for Nanoprobe
+and 233.3 ms for Microprobe. Under saturation the median time from press
+to first frame was 179.7 and 157.9 ms respectively. The median cost of the
+ray plot paint event itself was 29.8 and 30.0 ms. Median 51-tick input
+durations with just the population job were 1.26 and 1.35 s respectively.
+
+In the earlier single 51-tick trials at `87c21dd`, input took 7.10 s for
+Nanoprobe and 7.64 s for Microprobe. The earlier trials measured the last
+packet at arrival, before painting. They had different CPU workloads.
+Use the earlier values only as context for the input delays.
+
+The full 100,000-electron confirmation ran during the drags. Its elapsed
+time includes contention and the reduced CPU allocation during interaction.
+Only the full population supplies specimen and detector totals.
+
+| Mode | C2 (A) | Gun exit | Specimen | Screen | Weighted screen current | Full job |
+|---|---:|---:|---:|---:|---:|---:|
+| Nanoprobe Normal | -1.01283792 | 87,662 | 76,584 | 76,584 | 770.247 pA | 82.33 s |
+| Microprobe | -7.18377852021977 | 87,662 | 87,500 | 87,500 | 1865.738 pA | 74.70 s |
+
+At tick 5080 the illumination and projector path archives matched revision
+`87c21dd` byte for byte in every array, including current weights, stop
+records and screen hits. The specimen arrival digest and post-specimen
+crossover reports matched. Each preview coordinate and hit flag for the
+64 displayed IDs matched the full result at that setting. The illumination,
+projection and EELS mesh locks passed. This vacuum measurement used the
+screen and did not run an EELS exposure.
+
+[Measurements and per-gesture times](c2-drag-100k.json) ·
+[Nanoprobe GUI](nanoprobe-drag-100k.png) ·
+[Microprobe GUI](microprobe-drag-100k.png)
+
+### Earlier C2 live tuning with 100,000 launches
 
 C2 changes the incident beam. The GUI retraces both illumination and
 projection at the held projector currents. The matched display contains 64

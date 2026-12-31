@@ -59,6 +59,12 @@ def main(argv=None):
         parser.error("Choose a new output directory")
     if args.session_basis is not None:
         limit_worker(wait_for_capacity=True)
+        if args.live_preview is not None and args.held_projection is not None:
+            if __package__:
+                from .live_schedule import background_census
+            else:
+                from live_schedule import background_census
+            background_census()
     else:
         limit_worker()
     profile = load_profile(args.profile)

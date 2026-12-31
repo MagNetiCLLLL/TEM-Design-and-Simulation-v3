@@ -101,7 +101,7 @@ def prepare_population(profile, *, angular=False, seed=17, count=100000, gun_cac
     return mesh, table, exits, entering, weights, parents
 
 
-def _column(mesh, table, exits, observations, *, chunk=4096, specimen=None):
+def _column(mesh, table, exits, observations, *, chunk=4096, specimen=None, share=None):
     """Prepare the full RK grid once, then retain only common beam observation planes."""
     # Ten RK output rings cover the usual beam envelope and all four
     # cubic neighbours through eight radial cells. Keep the original full radii,
@@ -123,6 +123,8 @@ def _column(mesh, table, exits, observations, *, chunk=4096, specimen=None):
         from temsim.physics.fem_inner_batch import trace_batch
         propagate = partial(trace_batch, vector=bool(installed or matched or mesh.get("objective_rk_substeps")))
     for start in range(0, len(initial), chunk):
+        if share is not None:
+            share()
         block = slice(start, start+chunk)
         final, losses, history = propagate(
             initial[block], energies[block], mesh["z"], mesh["radius"], observations,

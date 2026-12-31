@@ -29,14 +29,18 @@ else:
     from population_trace import GUN_STEP_SCALE, _column, evaluate_population, prepare_population
 
 
-def trace(profile, mesh, table, rays, foil, output):
+def trace(profile, mesh, table, rays, foil, output, *, share=None):
     """Save a display subset from the scored population, never re-sample it."""
     _, entering, weights, parents = rays
     last = foil_intervals(mesh["z"], foil)[-1]
 
     def record(mesh, table, exits, observations):
         specimen = {}
-        end, loss, paths = _column(mesh, table, exits, observations, specimen=specimen)
+        try:
+            end, loss, paths = _column(mesh, table, exits, observations, specimen=specimen, share=share)
+        finally:
+            if share is not None:
+                share(done=True)
         groups = np.where(loss == -1, 3, np.where(loss > last, 2, 1))
         selected = np.concatenate([representative_indices(np.flatnonzero(groups == g), 64)
                                    for g in (1, 2, 3)])
@@ -102,7 +106,7 @@ def _fixed_plan(args):
     return None, 4096, normal_default.SEED
 
 
-def run(args, *, flat_output=False, cold_feg=False, mg_feg=False):
+def run(args, *, flat_output=False, cold_feg=False, mg_feg=False, share=None):
     profile = load_profile(args.profile)
     mg_feg = mg_feg or args.mg_feg
     folder, _, _ = _fixed_plan(args)
@@ -264,7 +268,7 @@ def run(args, *, flat_output=False, cold_feg=False, mg_feg=False):
             args.split_return or (recipe is not None and recipe.get("normal_geometry") == NORMAL_GEOMETRY))
         # Both B modes use the same polar Taylor branch and installed RK4 grid.
         mesh["batch_fixed_b"] = bool(args.split_return or args.tem_b)
-        report = trace(profile, mesh, trial, rays, foil, dest)
+        report = trace(profile, mesh, trial, rays, foil, dest, share=share)
         from temsim.fem.probe_screen import incident_cone, screen
         if mode == "micro_probe":
             with np.load(dest / "landings.npz", allow_pickle=False) as landings:
@@ -469,11 +473,20 @@ def _run_flat(output, profile, options, gun_cache, *, cold_feg=False, mg_feg=Fal
 
 def main(argv=None):
     args = parse_args(argv)
+    share = None
     if args.gun_cache_dir is not None:
-        limit_worker(wait_for_capacity=True)
+        selected, _ = limit_worker(wait_for_capacity=True)
+        if args.current or args.probe_current:
+            if __package__:
+                from .live_schedule import ColumnShare, background_census
+            else:
+                from live_schedule import ColumnShare, background_census
+            background_census()
+            if len(selected) > 1:
+                share = ColumnShare(selected, args.gun_cache_dir)
     else:
         limit_worker()
-    run(args)
+    run(args, share=share)
 
 
 if __name__ == "__main__":

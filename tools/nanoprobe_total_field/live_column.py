@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 
 from numba import get_num_threads, njit
 from llvmlite.binding import get_host_cpu_features
@@ -178,7 +178,9 @@ class LiveColumn:
 
     def enable_parallel_updates(self):
         if self.pool is None and get_num_threads() > 1:
-            self.pool = ThreadPoolExecutor(1)
+            # Threads start lazily. At most three helpers plus the caller
+            # process disjoint slices, within the current admission.
+            self.pool = ThreadPoolExecutor(3)
 
     def _both(self, first, second):
         # Two independent jobs at most. Never run them during the Numba
@@ -239,7 +241,7 @@ class LiveColumn:
         field = CubicSpline(self.z, samples[:, :4])(self.nodes)
         return RoundFlux(self.z, self.r, samples, output_rings=4).apply(self.nodes, field)
 
-    def _update(self, samples, full):
+    def _update(self, samples, full, superseded=None):
         if not self.direct:
             self.inner[:] = inner_coefficients(self._reference(samples))
             return
@@ -248,6 +250,10 @@ class LiveColumn:
             lambda: self._flux(samples, full),
             lambda: self.spline.slopes(values, None if full else self.split.span.stop),
         )
+        # The persistent Taylor coefficients and reference slopes are still
+        # untouched. The next pair edit replaces this entire span again.
+        if not full and superseded is not None and superseded():
+            raise InterruptedError("Superseded display request")
         # Only the split cartridge has new raw field samples. The global
         # solve above includes all spline tails. Check both the derivatives
         # and the round flux correction before retaining a previous node.
@@ -272,7 +278,7 @@ class LiveColumn:
         def compute(start, stop):
             # Project each block while it is hot. Never materialise the
             # full angular field on a warm edit.
-            scratch = np.empty((512, 4, len(self.direction), 3))
+            scratch = np.empty((256, 4, len(self.direction), 3))
             for low in range(start, stop, len(scratch)):
                 part = slice(low, min(stop, low+len(scratch)))
                 field = _axial(self.intervals[part], self.nodes[part], self.z, co,
@@ -282,7 +288,17 @@ class LiveColumn:
                 self.inner[part] = inner_coefficients(field)
             return True
 
-        valid = self._both(lambda: compute(0, changed//2), lambda: compute(changed//2, changed))
+        # The matrix products are independent per axial node. Always wait
+        # for all writers before reusing the scratch field on another edit.
+        lanes = min(4, get_num_threads()) if self.pool and changed >= 2048 else 1
+        stops = [changed*i//lanes for i in range(lanes+1)]
+        jobs = [self.pool.submit(compute, stops[i], stops[i+1]) for i in range(1, lanes)]
+        try:
+            first = compute(0, stops[1])
+        finally:
+            if jobs:
+                wait(jobs)
+        valid = [first, *(job.result() for job in jobs)]
         if not all(valid):
             self.direct = False
             self.inner[:] = inner_coefficients(exact)
@@ -337,12 +353,21 @@ class LiveColumn:
             self.samples[span] = self._pair(lenses, self.samples[span])
         return self.samples, full
 
-    def trace(self, currents):
+    def trace(self, currents, *, superseded=None):
         try:
-            self._update(*self._samples(currents))
+            samples, full = self._samples(currents)
+            # The next pair update overwrites the entire split span. Only
+            # abort here if no other drive changed the underlying field.
+            if not full and superseded is not None and superseded():
+                raise InterruptedError("Superseded display request")
+            self._update(samples, full, superseded)
         except (ValueError, ArithmeticError):
             self.other_drives = None
             raise
+        # Keep the spline, angular samples and Taylor tables consistent even
+        # when a newer release makes this transport unnecessary.
+        if superseded is not None and superseded():
+            raise InterruptedError("Superseded display request")
         end, loss, paths = _batch(self.initial, self.energies, self.mesh["z"], self.aperture2,
                                   self.obs, self.r[1], self.factor, self.inner, self.vector)
         if np.any(loss == _REPLAY):

@@ -92,6 +92,23 @@ class FEMLiveTuningTests(unittest.TestCase):
         self.assertEqual(t.rows[C2].value.value(), last)
         self.assertFalse(t.pending)
 
+    def test_release_prioritizes_inflight_paths_but_keeps_the_full_trial_deadline(self):
+        self.choose(C2)
+        t = self.live
+        slider = t.rows[C2].slider
+        slider.setSliderDown(True)
+        slider.setValue(5080)
+        t.preview.busy = True
+        with patch.object(t.preview, "release") as release:
+            slider.setSliderDown(False)
+            release.assert_called_once()
+        self.assertTrue(t.timer.isActive())
+        self.launch.assert_not_called()
+        # Missing or intercepted preview IDs may never supply a packet.
+        t.timer.timeout.emit()
+        self.launch.assert_called_once()
+        self.assertEqual(t.running, {C2: t.rows[C2].value.value()})
+
     def test_inflight_paths_are_labelled_only_during_continuous_drag(self):
         self.choose(C2)
         p, t = self.page, self.live

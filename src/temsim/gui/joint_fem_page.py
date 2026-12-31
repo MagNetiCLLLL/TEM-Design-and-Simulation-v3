@@ -14,6 +14,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QComboBox,
     QGraphicsItem,
+    QGraphicsView,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -425,6 +426,10 @@ class JointFEMPage(QWidget):
         ray_layout.addWidget(self.navigation, 0, Qt.AlignRight)
         self.plot = pg.PlotWidget(background="#050816")
         self.plot.setObjectName("femRayPlot")
+        # Every live C2 step replaces both dense antialiased ray paths. Tiling
+        # the damage region makes Qt clip the paths repeatedly. Use one paint
+        # for the plot, without changing resolution or the displayed points.
+        self.plot.setViewportUpdateMode(QGraphicsView.ViewportUpdateMode.FullViewportUpdate)
         self.plot.setLabel("bottom", "Axial position", units="mm")
         self.plot.getAxis("left").setWidth(90)
         self.plot.setLabel("left", "X", units="mm")
@@ -689,7 +694,7 @@ class JointFEMPage(QWidget):
                     and np.array_equal(old_down.groups, new_down.groups)):
                 self._preview = preview
                 same_upstream = (np.array_equal(old.z_mm, new.z_mm)
-                                 and np.array_equal(old.xy_mm, new.xy_mm, equal_nan=True))
+                                 and np.array_equal(old.xy_mm, new.xy_mm))
                 self._project_rays(self.projection_controls.angle_deg, downstream_only=same_upstream)
                 return
         self.probe_details.setVisible(not preview)

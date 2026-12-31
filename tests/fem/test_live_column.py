@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 from scipy.interpolate import CubicSpline
@@ -10,10 +10,39 @@ from scipy.interpolate import CubicSpline
 from temsim.fem.symmetry import single_order
 from temsim.physics.bore_interpolation import CYLINDER_STENCIL, column_samples, inner_coefficients
 from temsim.physics.joint_fem_column import RoundFlux
-from tools.nanoprobe_total_field import live_column
+from tools.nanoprobe_total_field import live_column, live_paths
 
 
 class LiveColumnTests(unittest.TestCase):
+    def test_changed_beam_uses_full_projection_unless_a_projector_drive_changes(self):
+        worker = object.__new__(live_paths.LivePaths)
+        worker.ids = np.array([3, 8])
+        worker.plan = {"current_A": {"C2": -1.}}
+        worker.original = (np.zeros((2, 4)), np.ones(2), np.zeros((2, 2, 2)))
+        worker.last = worker.plan["current_A"], worker.original
+        worker.bundle = object()
+        worker.column = Mock(return_value=(np.ones((2, 4)), *worker.original[1:]))
+        amps = {"P2": 1.}
+        worker.relay = Mock(currents=amps)
+        worker.base = Mock()
+        path = SimpleNamespace(z_mm=np.arange(2), xy_mm=worker.original[2], hit=np.ones(2, bool))
+        worker.base.trace.return_value = path
+        worker.relay.trace.return_value = path.z_mm, path.xy_mm, path.hit
+        edit = {"C2": -1.01}
+        packet = worker.trace(edit, amps)
+        worker.base.trace.assert_called_once()
+        worker.relay.trace.assert_not_called()
+        self.assertEqual(worker.base.trace.call_args.kwargs, {"keep": 2, "check_turns": True})
+        np.testing.assert_array_equal(packet["source_ids"], worker.ids)
+        worker.trace(edit, {"P2": 1.03})
+        worker.relay.trace.assert_called_once()
+        worker.column.assert_called_once()
+        # After the column finishes, a superseded command cannot start a
+        # second projection or publish the old display packet.
+        with self.assertRaises(InterruptedError):
+            worker.trace({"C2": -1.02}, amps, Mock(side_effect=[False, True]))
+        worker.base.trace.assert_called_once()
+
     def test_round_and_arbitrary_windings_match_reference(self):
         rng = np.random.default_rng(9128)
         a, b = rng.standard_normal((2, 37, 8, 32, 3))
@@ -45,24 +74,33 @@ class LiveColumnTests(unittest.TestCase):
     def test_live_hermite_and_flux_keep_all_knots_and_nonlocal_tails(self):
         rng = np.random.default_rng(843)
         z = .46 + np.cumsum(rng.uniform(.0001, .0005, 207))
-        mesh = dict(z=np.linspace(z[0], z[-1], 552), radius=np.ones(551))
+        mesh = dict(z=np.linspace(z[0], z[-1], 1552), radius=np.ones(1551))
         r = np.arange(9)*.0001
         field = rng.normal(size=(len(z), len(r), 32, 3))
         field[:, 0] = field[:, 0, :1]
         data = dict(polar_field_T=field, radii_m=r, z_m=z, cylinder_stencil=CYLINDER_STENCIL)
         span = slice(64, 106)
-        worker = live_column.LiveColumn(mesh, np.ones((1, 6)), np.array([0, 551]),
+        worker = live_column.LiveColumn(mesh, np.ones((1, 6)), np.array([0, 1551]),
                                         None, SimpleNamespace(span=span, units=[]), False)
         launch = np.zeros((1, 4)), np.array([300000.]), np.zeros(3), np.array([0., 1.]), 1.
         with patch.object(live_column, "column_launch", return_value=launch):
             samples = worker._start(data)
-        for first in (True, False, False):
+        for attempt in range(4):
+            first = attempt == 0
             if not first:
                 field[span, 1:] *= -1.00023
                 # Changing the direct outer ring also changes the interior flux.
                 field[span, -1, :, 2] += 0.03
                 reduced = column_samples(dict(data, z_m=z[span]), field[span], transverse_rings=4)
                 samples[span] = reduced
+            if attempt == 1 and worker.direct:
+                # A released current interrupts the intermediate spline solve.
+                # The next edit must still match all reference coefficients.
+                before = worker.inner.copy()
+                with self.assertRaises(InterruptedError):
+                    worker._update(samples, first, superseded=lambda: True)
+                np.testing.assert_array_equal(before, worker.inner)
+                continue
             worker._update(samples, first)
             full = column_samples(data)
             raw = CubicSpline(z, full)(worker.nodes)

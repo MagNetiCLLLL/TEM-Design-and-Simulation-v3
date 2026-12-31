@@ -117,6 +117,44 @@ class PreviewTests(unittest.TestCase):
         preview.worker = None
         preview.close()
 
+    def test_release_preempts_a_drag_and_ignores_the_late_packet(self):
+        import json
+
+        preview = PathPreview(None)
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        preview.folder = SimpleNamespace(path=lambda: str(folder))
+        paths = FEMRayPaths(np.arange(2), np.zeros((1, 2, 2)), np.array([123]), np.array([3]))
+        preview.incident = preview.projection = paths
+        preview.winding = {}
+        preview.data = dict(geometry={}, field={}, calibration=dict(currents_a={"P2": 2.}))
+        queue, messages, rejected, accepted, tracking = [], [], [], [], []
+        preview.worker = SimpleNamespace(canReadLine=lambda: bool(queue), readLine=lambda: queue.pop(0),
+                                         write=lambda buf: messages.append(json.loads(buf)))
+        preview.ready.connect(accepted.append)
+        preview.unavailable.connect(rejected.append)
+        preview.tracking.connect(lambda *_: tracking.append(True))
+        preview.active = True
+        with patch("temsim.gui.fem_live_preview.set_lenses", side_effect=lambda _, v: v):
+            for value in (1.0, 1.1, 1.2):
+                preview.edit(("Illumination", "C2"), value)
+            self.assertEqual(len(messages), 1)
+            preview.release()
+            preview.release()
+        self.assertEqual([m["serial"] for m in messages], [1, 3])
+        self.assertEqual(messages[1]["currents"]["C2"], 1.2)
+        self.assertEqual(messages[1]["amps"]["P2"], 2.)
+        self.assertEqual((folder / "released").read_text(), "3")
+        file = folder / "rays.npz"
+        np.savez(file, upstream=paths.xy_mm, z_mm=paths.z_mm, source_ids=paths.source_ids,
+                 xy_mm=paths.xy_mm, hit=np.array([True]))
+        digest = sha256(file.read_bytes()).hexdigest()
+        queue.extend([b"PATHS 1 obsolete", b"NO_PATHS 1 stopped", f"PATHS 3 {digest}".encode()])
+        preview._receive(preview.worker)
+        self.assertEqual(len(accepted), 1)
+        self.assertFalse(tracking or rejected or preview.busy)
+        preview.worker = None
+        preview.close()
+
     def test_center_tick_restores_the_exact_binary_capture(self):
         for value in (-7.184928108717162, 2.720979778790466, 4.913919159493307, -149.0326446363306):
             row = _Drive(("Projection", "P2"), value)

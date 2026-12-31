@@ -239,10 +239,6 @@ class FEMLiveTuning(QWidget):
         if self._view and p.plot.viewRange() != self._view[0]:
             (x, y), _ = self._view
             p.plot.setRange(xRange=x, yRange=y, padding=0)
-        # Complete the viewport paint before wrapped dock text can trigger a
-        # much larger layout pass through all the other instrument pages.
-        if p.plot.isVisible():
-            p.plot.viewport().repaint()
         if tracking is not None:
             values = ", ".join(f"{k[1]} {tracking[k]:+.12g} A" for k in self.rows if k in tracking)
             self.context.setText(f"Intermediate paths · {values}")
@@ -398,7 +394,7 @@ class FEMLiveTuning(QWidget):
         self.listing.insertWidget(self.listing.count()-1, row)
         row.remove.clicked.connect(lambda: self._remove(key))
         row.edited.connect(lambda value: self._queue(key, value))
-        row.released.connect(self._submit)
+        row.released.connect(self._release)
         self._buttons()
 
     def _remove(self, key):
@@ -440,6 +436,16 @@ class FEMLiveTuning(QWidget):
         self.timer.start()
         if not self.page._preview:
             self.status.setText("Current changes queued. Waiting for updated paths.")
+
+    def _release(self):
+        if self.armed:
+            self.preview.release()
+            # Let a pending display packet reach the viewport before a new
+            # population starts changing the dock layout. Keep the original
+            # inactivity deadline, even if the display path is intercepted.
+            if self.preview.busy and self.timer.isActive() and not self.running:
+                return
+        self._submit()
 
     def _submit(self):
         self.timer.stop()

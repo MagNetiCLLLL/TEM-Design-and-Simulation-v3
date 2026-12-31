@@ -2,11 +2,12 @@
 import os
 import sys
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch, Mock
 
 from temsim.fem import resources
-from tools.nanoprobe_total_field import live_paths
+from tools.nanoprobe_total_field import live_paths, live_schedule
 
 
 class LiveAdmissionTests(unittest.TestCase):
@@ -46,6 +47,61 @@ class LiveAdmissionTests(unittest.TestCase):
             self.busy.return_value = 50.
             os.environ["OMP_THREAD_LIMIT"] = "4"
             self.assertEqual(resources.limit_worker(wait_for_capacity=True, preview=True)[0], [2])
+
+    def test_only_normal_priority_background_jobs_are_demoted(self):
+        with (patch.object(live_schedule.sys, "platform", "win32"),
+              patch.object(resources.psutil, "NORMAL_PRIORITY_CLASS", 32, create=True),
+              patch.object(resources.psutil, "BELOW_NORMAL_PRIORITY_CLASS", 16384, create=True)):
+            self.proc.nice.return_value = 32
+            live_schedule.background_census()
+            self.proc.nice.assert_called_with(16384)
+            self.proc.nice.reset_mock()
+            self.proc.nice.return_value = 64
+            live_schedule.background_census()
+            self.proc.nice.assert_called_once_with()
+            self.proc.nice.side_effect = resources.psutil.AccessDenied()
+            live_schedule.background_census()
+
+    def test_active_drag_borrows_only_admitted_cores_until_idle_or_done(self):
+        cpus = [0, 2, 4, 6, 8, 10]
+        share = live_schedule.ColumnShare(cpus, Path("."))
+        share.marker = Mock()
+        threads = sys.modules["numba"].set_num_threads
+        with patch.object(live_schedule, "time") as clock:
+            clock.time.return_value = 30.
+            share.marker.stat.return_value.st_mtime = 29.9
+            share()
+            share()
+            self.proc.cpu_affinity.assert_called_once_with([0, 2])
+            threads.assert_called_once_with(2)
+            clock.time.return_value = 31.
+            share()
+            self.proc.cpu_affinity.assert_called_with(cpus)
+            threads.assert_called_with(6)
+            share.marker.stat.return_value.st_mtime = 31.
+            share()
+            share(done=True)
+            self.proc.cpu_affinity.assert_called_with(cpus)
+            threads.assert_called_with(6)
+            self.proc.cpu_affinity.reset_mock()
+            share.marker.stat.side_effect = FileNotFoundError()
+            share()
+            self.proc.cpu_affinity.assert_not_called()
+
+    def test_skipping_older_display_work_never_interrupts_the_released_setting(self):
+        marker = Mock()
+        for value, skip in (("18", True), ("17", False), ("16", False), ("", False)):
+            marker.read_text.return_value = value
+            self.assertEqual(live_paths._superseded(marker, 17), skip)
+        marker.read_text.side_effect = FileNotFoundError()
+        self.assertFalse(live_paths._superseded(marker, 17))
+
+    def test_preview_does_not_launch_more_threads_than_transport_packets(self):
+        worker = sys.modules["numba"]
+        for admitted, expected in [(1, 1), (2, 2), (3, 3), (4, 4), (6, 4), (12, 4)]:
+            with self.subTest(admitted=admitted):
+                live_paths._display_threads(admitted)
+                worker.set_num_threads.assert_called_with(expected)
 
     def test_preview_can_recover_only_the_original_pool_when_calibration_finishes(self):
         worker = sys.modules["numba"]

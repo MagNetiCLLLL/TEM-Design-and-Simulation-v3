@@ -9,6 +9,16 @@ from pathlib import Path
 import sys
 import time
 
+if __name__ == "__main__" and sys.platform == "win32":
+    # The Windows OpenMP runtime can spin between short RK batches, even
+    # while this process waits for input. Only this serial command loop
+    # enters parallel kernels. The field helper runs serial numerical code,
+    # so the sleeping workqueue never sees nested or concurrent dispatch.
+    # Choose before importing Numba and preserve explicit user settings.
+    os.environ.setdefault("NUMBA_THREADING_LAYER", "workqueue")
+    from temsim.cpu_resources import numerical_thread_budget
+    os.environ["NUMBA_NUM_THREADS"] = str(numerical_thread_budget(4))
+
 import numpy as np
 import psutil
 
@@ -98,12 +108,14 @@ class LivePaths:
         if not all(np.array_equal(x, y, equal_nan=True) for x, y in zip(check, self.original, strict=True)):
             raise ValueError("Display worker and full column paths disagree")
 
-    def column(self, currents):
-        end, energy, paths = self.bundle.trace(currents)
+    def column(self, currents, superseded=None):
+        end, energy, paths = self.bundle.trace(currents, superseded=superseded)
         prefix = self.original[2][:, :-len(self.column_z)]
         return end, energy, np.concatenate((prefix, paths*1000.), axis=1)
 
-    def trace(self, currents, amps):
+    def trace(self, currents, amps, superseded=None):
+        if superseded is not None and superseded():
+            raise InterruptedError("Superseded display request")
         if currents == self.plan["current_A"]:
             beam = self.original
         elif currents == self.last[0]:
@@ -111,12 +123,20 @@ class LivePaths:
         else:
             if self.bundle is None:
                 raise ValueError("Display IDs require full column transport")
-            beam = self.column(currents)
+            beam = self.column(currents, superseded)
             self.last = currents, beam
+            if superseded is not None and superseded():
+                raise InterruptedError("Superseded display request")
         end, energies, upstream = beam
         states = end.copy()
         states[:, :2] *= 1.e3
-        z, xy, hit = self.relay.trace(states, energies, amps)
+        if beam is not self.original and amps == self.relay.currents:
+            # C2 changes every specimen state. There is no reusable projector
+            # prefix. Run a single full RK dispatch without checkpoint barriers.
+            result = self.base.trace(states, energies, keep=len(states), check_turns=True)
+            z, xy, hit = result.z_mm, result.xy_mm, result.hit
+        else:
+            z, xy, hit = self.relay.trace(states, energies, amps)
         return dict(upstream=upstream, z_mm=z, xy_mm=xy, hit=hit, source_ids=self.ids)
 
 
@@ -124,12 +144,18 @@ def _interactive_pool():
     """Preserve the parent limits before concurrent calibration narrows them."""
     if sys.platform != "win32":
         return ()
-    import numba
-
     allowed = sorted(psutil.Process().cpu_affinity())
-    limit = min(int(os.environ["OMP_THREAD_LIMIT"]), numba.get_num_threads(),
+    limit = min(int(os.environ["OMP_THREAD_LIMIT"]),
                 max(1, (os.cpu_count() or len(allowed)) // 2))
     return _spread(allowed)[:limit]
+
+
+def _display_threads(admitted):
+    # The 64 matched paths use four independent packets in both RK kernels.
+    # More workers consume scheduling time at every barrier without work.
+    import numba
+
+    numba.set_num_threads(min(4, admitted))
 
 
 def _resume(pool, session, busy):
@@ -139,14 +165,23 @@ def _resume(pool, session, busy):
     vm = psutil.virtual_memory()
     try:
         count, _ = capacity(os.cpu_count() or len(pool), busy, vm.total, vm.available, len(pool))
-        if count <= numba.get_num_threads():
+        if min(count, 4) <= numba.get_num_threads():
             return
-        psutil.Process().cpu_affinity(pool[-count:])
+        psutil.Process().cpu_affinity(pool[-min(count, 4):])
     except (RuntimeError, OSError, psutil.Error):
         return  # The initial admission remains valid.
-    numba.set_num_threads(count)
+    _display_threads(count)
     if session.bundle is not None:
         session.bundle.enable_parallel_updates()
+
+
+def _superseded(marker, serial):
+    # A partial read or a missing file is harmless. The GUI independently
+    # verifies each returned serial, path digest and set of electron IDs.
+    try:
+        return int(marker.read_text(encoding="ascii")) > serial
+    except (ValueError, OSError):
+        return False
 
 
 def main():
@@ -154,6 +189,10 @@ def main():
     request = json.loads(sys.stdin.readline())
     pool = _interactive_pool()
     selected, _ = limit_worker(wait_for_capacity=True, preview=True)
+    if pool and len(selected) > 4:
+        selected = selected[-4:]
+        psutil.Process().cpu_affinity(selected)
+    _display_threads(len(selected))
     session = LivePaths(*(Path(p) for p in request["paths"]), request["sa"])
     print("RELAY_READY", flush=True)
     try:
@@ -168,14 +207,16 @@ def main():
         except (OSError, ValueError):
             pass
     if sys.platform == "win32":
-        # Only the short display process gets a scheduling preference. The
-        # population, application and other processes retain their priorities.
+        # The display receives a short-lived preference. Only background
+        # confirmations can separately lower their own priority.
         try:
             psutil.Process().nice(psutil.ABOVE_NORMAL_PRIORITY_CLASS)
         except (psutil.Error, OSError):
             pass
     print("PATHS_READY", int(session.bundle is not None), flush=True)
+    marker = folder / "released"
     released = None
+    activity = session.fixed[1] / "preview-active"
     for line in sys.stdin:
         cmd = json.loads(line)
         if cmd.get("projection_finished"):
@@ -187,8 +228,14 @@ def main():
             _resume(pool, session, psutil.cpu_percent(interval=None))
             released = None
         start = time.perf_counter()
+        if pool:
+            try:
+                activity.touch()
+            except OSError:
+                pass
         try:
-            data = session.trace(cmd["currents"], cmd["amps"])
+            data = session.trace(cmd["currents"], cmd["amps"],
+                                 lambda: _superseded(marker, cmd["serial"]))
             if shared is not None:
                 try:
                     digest = shared.publish(data)

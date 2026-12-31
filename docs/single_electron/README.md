@@ -1,5 +1,7 @@
 # A single electron through the selected column
 
+See [exact-launch timings and 100,000-electron batch checks](batches/README.md) for Thin Lens and Ideal Coil, including the new **Trace in batches** action.
+
 Open **Ray Diagram → Column Rays** and choose the method and optics. Set the material in **Sample** and choose the physical receiver. In FEM, wait for a completed illumination and projector calibration. Open **Single electron**, set the tip position, kinetic energy and local launch angles, then choose **Emit one electron**. **Fit trajectory** reveals the full instrument. Rotating the view preserves both zoom ranges.
 
 A green circle marks emission. The diamond marks the actual endpoint. Yellow dashed lines locate apertures. The plot keeps downstream hardware visible when an electron stops early. The trajectory itself ends at the first stop. A detector contributes one count only when this electron hits its active surface. A central hole, a wall and numerical loss outside the carbon calculation bandwidth contribute zero. An individual diagnostic launch has no assigned beam current.

@@ -132,3 +132,61 @@ def spatial_runtime_payload(runtime, bounds_m):
 
 def spatial_runtime_identity(runtime, bounds_m):
     return json_digest(spatial_runtime_payload(runtime, bounds_m))
+
+
+def spatial_runtime_identities(runtime, boxes):
+    """Apply the existing proof to many nested, executed checkpoint boxes.
+
+    Electric snapshots, circular windings and transverse winding tails are
+    always included by potential_is_zero_on_box. In that case only geometry
+    membership can vary. Preserve ordered ownership and rounding at every
+    multiply and addition of the original local_bounds transform.
+    """
+    from .copper_coil_field_provider import CopperCoilAssemblyPotential
+    from .dynamic_transverse_coil import DynamicTransverseCoilPotential
+    from .electric_potential_snapshot import ElectricPotentialSnapshot
+    from .transverse_coil_field import TransverseCoilPotential
+    from .potential_geometry import _piece_dict
+
+    all_z = (CopperCoilAssemblyPotential, TransverseCoilPotential,
+             DynamicTransverseCoilPotential, ElectricPotentialSnapshot)
+    if len(boxes) < 2 or any(type(row.potential) not in all_z for row in runtime.snapshot.contributions):
+        return tuple(reversed([spatial_runtime_identity(runtime, b) for b in boxes[::-1]]))
+    a = np.asarray(boxes, dtype=float)
+    if a.shape != (len(a), 2, 3) or not np.isfinite(a).all() or np.any(a[:,0] > a[:,1]):
+        raise ValueError("Invalid checkpoint bounds")
+    payload = spatial_runtime_payload(runtime, a[0])
+    masks, hosts = [], []
+    for host in runtime.geometry.boundaries:
+        items = []
+        for p in host.pieces:
+            reg = p.registration
+            rotation = reg.rotation_array
+            lo = np.nextafter(a[:,0]-reg.origin_array_m, -np.inf)
+            hi = np.nextafter(a[:,1]-reg.origin_array_m, np.inf)
+            low = np.zeros(len(a))
+            high = np.zeros(len(a))
+            for axis in range(3):
+                b = lo[:,axis]*rotation[axis,2]
+                c = hi[:,axis]*rotation[axis,2]
+                low = np.nextafter(low + np.nextafter(np.minimum(b,c), -np.inf), -np.inf)
+                high = np.nextafter(high + np.nextafter(np.maximum(b,c), np.inf), np.inf)
+            if not (np.isfinite(low).all() and np.isfinite(high).all()):
+                raise ValueError("Non-finite local checkpoint bounds")
+            include = ((high >= np.nextafter(p.local_start_z_mm*.001, -np.inf)) &
+                       (low <= np.nextafter(p.local_end_z_mm*.001, np.inf)))
+            items.append((len(masks), _piece_dict(p)))
+            masks.append(include)
+        hosts.append((host.host_key, tuple(host.source_keys), items))
+    if not masks:
+        return (json_digest(payload),)*len(a)
+    unique, groups = np.unique(np.asarray(masks).T, axis=0, return_inverse=True)
+    digests = []
+    for included in unique:
+        geometry = []
+        for key, sources, items in hosts:
+            pieces = tuple(row for i, row in items if included[i])
+            if pieces:
+                geometry.append((key, sources, pieces))
+        digests.append(json_digest(dict(payload, geometry=geometry)))
+    return tuple(digests[i] for i in groups.ravel())

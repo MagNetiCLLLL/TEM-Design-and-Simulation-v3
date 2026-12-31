@@ -264,6 +264,7 @@ class MainWindow(QMainWindow):
         bar.apply_requested.connect(self._apply_ray_illumination)
         bar.report_requested.connect(self._show_beam_report)
         self._physical_revision = 0
+        self.batch_rays_dialog = None
         self._alignment_commits = AlignmentCommitGate()
         self._active_working_checkpoint = None
         self.working_points = WorkingPointPanel(self)
@@ -985,9 +986,14 @@ class MainWindow(QMainWindow):
             method = editor_optics_mode(self.state)
             if not method:
                 raise ValueError("Select Thin Lens, Ideal Coil or Hard-Edge Lens FEM")
+            from temsim.gui.single_ray_identity import EditorLaunchCapture
+            if not hasattr(self, "_single_editor_capture"):
+                self._single_editor_capture = EditorLaunchCapture()
             illumination, mode = self._state_operating_mode_keys(self.state)
+            snapshot = self._single_editor_capture.snapshot(
+                self.state, method, (illumination, mode), self._physical_revision)
             return dict(method=method, illumination=illumination, mode=mode, revision=self._physical_revision,
-                        state=capture_instrument_snapshot(self.state).to_dict())
+                        state=snapshot)
 
         page, live = self.fem_page, self.fem_live_tuning
         projector = page.projector
@@ -1024,6 +1030,9 @@ class MainWindow(QMainWindow):
         self._toolbar_setup.setText("Emission settings" if single else "Calculate setup")
         for action in self._editable_ray_toolbar_actions:
             action.setVisible(not (self._material_fields_active or single or scanning))
+        self._batch_ray_action.setVisible(method in ("thin", "coil") and not (single or scanning))
+        if self.batch_rays_dialog is not None:
+            self.batch_rays_dialog.check_current()
         self.result_files.refresh_actions()
         if scanning:
             self.simulation_mode_label.setText("Lens current scan · FEM")
@@ -1308,6 +1317,14 @@ class MainWindow(QMainWindow):
         )
         high_button.clicked.connect(lambda: self._request_toolbar_rays(self.run_high_accuracy))
         toolbar.addWidget(high_button)
+        self.batch_rays_button = QPushButton("Trace in batches")
+        self.batch_rays_button.setObjectName("batchRaysButton")
+        self.batch_rays_button.setProperty("calculationAction", True)
+        self.batch_rays_button.setToolTip(
+            "Trace the high-accuracy population in bounded batches and show full-column paths "
+            "and arrival counts in a separate window. The main result remains unchanged.")
+        self.batch_rays_button.clicked.connect(lambda: self.open_batched_rays())
+        self._batch_ray_action = toolbar.addWidget(self.batch_rays_button)
         wave_settings_button = QPushButton("Coherent settings")
         wave_settings_button.setObjectName("coherentNumericalSettingsButton")
         wave_settings_button.setToolTip(
@@ -1323,6 +1340,31 @@ class MainWindow(QMainWindow):
         cancel_button.clicked.connect(self._cancel_toolbar_calculations)
         toolbar.addWidget(cancel_button)
         self.addToolBar(toolbar)
+
+    def open_batched_rays(self, *, folder=None):
+        from temsim.gui.batched_rays import BatchedRaysDialog
+        if self._material_fields_active or editor_optics_mode(self.state) not in ("thin", "coil"):
+            raise ValueError("Choose Thin Lens or Ideal Coil to trace in batches.")
+        old = self.batch_rays_dialog
+        if old is not None:
+            if old.cancel_button.isEnabled():
+                old.raise_()
+                return old
+            old.close()
+        dialog = self.batch_rays_dialog = BatchedRaysDialog(self)
+        dialog.finished.connect(lambda _code: self._release_batch_dialog(dialog))
+        dialog.show()
+        try:
+            dialog.start(folder)
+        except (OSError, KeyError, IndexError, ValueError, TypeError, RuntimeError) as exc:
+            dialog.invalidate(f"Cannot start or verify this batch. {exc}")
+            if folder is not None:
+                raise
+        return dialog
+
+    def _release_batch_dialog(self, dialog):
+        if self.batch_rays_dialog is dialog:
+            self.batch_rays_dialog = None
 
     def _request_toolbar_rays(self, editor_calculation):
         if self.workspace.viewing_lens_current_scan():
@@ -1344,6 +1386,8 @@ class MainWindow(QMainWindow):
             self._cancel_calculations()
 
     def _cancel_calculations(self):
+        if self.batch_rays_dialog is not None:
+            self.batch_rays_dialog.cancel()
         self._discard_live_archive()
         if self._material_fields_active:
             self.fem_page.cancel_run()
@@ -3006,6 +3050,8 @@ class MainWindow(QMainWindow):
 
     def _invalidate_direct_alignment(self) -> None:
         self._physical_revision += 1
+        if self.batch_rays_dialog is not None:
+            self.batch_rays_dialog.invalidate("The column changed. Run a new batch.")
         if not self._material_fields_active:
             self.workspace.single_electron_rays.emission.invalidate()
         panel = self.probe_correction
@@ -4029,6 +4075,9 @@ class MainWindow(QMainWindow):
         self.resize(1500, 920)
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
+        if self.batch_rays_dialog is not None and not self.batch_rays_dialog.close():
+            event.ignore()
+            return
         self.workspace.lens_scan.cancel()
         if self.fem_page is not None and self.fem_page.shutdown() is False:
             event.ignore()

@@ -33,6 +33,32 @@ def _ray_plot(object_name):
     return plot
 
 
+def add_column_planes(plot, landmarks):
+    lines = []
+    # Only draw references captured by this solver. An aperture line marks
+    # its axial position, not a second ray or evidence of transmission.
+    for key, z in landmarks:
+        label = _plane_name(key)
+        name = label.lower()
+        aperture = "aperture" in name
+        sample = "specimen" in name or "sample" in name
+        detector = any(key in name for key in ("detector", "camera", "screen")) or name in {
+            "bf", "df", "haadf",
+        }
+        colour = ("#fbbf24" if aperture else "#f0abfc" if sample else
+                  "#5eead4" if detector else "#bfdbfe")
+        ink = pg.mkColor(colour)
+        ink.setAlpha(170 if aperture or sample or detector else 95)
+        pen = pg.mkPen(ink, style=Qt.PenStyle.DashLine if aperture else Qt.PenStyle.DotLine)
+        line = pg.InfiniteLine(pos=float(z), angle=90, movable=False, pen=pen, label=label,
+                               labelOpts=label_options(colour, bottom=aperture))
+        line.priority = aperture or sample or detector
+        line.setZValue(-1)
+        line.setToolTip(f"{label}  ·  Z = {z:.8g} mm from tip")
+        plot.addItem(line, ignoreBounds=True)
+        lines.append(line)
+    return lines
+
 class SingleElectronRays(QWidget):
     request_field_map = Signal()
     request_lens_scan = Signal()
@@ -84,30 +110,6 @@ class SingleElectronRays(QWidget):
         entries = ((line.label, line.value(), line.priority) for line in self._planes)
         position_plane_labels(self.plot.getViewBox(), entries)
 
-    def _mark_planes(self, landmarks):
-        # Only draw references captured by this solver. An aperture line marks
-        # its axial position, not a second ray or evidence of transmission.
-        for key, z in landmarks:
-            label = _plane_name(key)
-            name = label.lower()
-            aperture = "aperture" in name
-            sample = "specimen" in name or "sample" in name
-            detector = any(key in name for key in ("detector", "camera", "screen")) or name in {
-                "bf", "df", "haadf",
-            }
-            colour = ("#fbbf24" if aperture else "#f0abfc" if sample else
-                      "#5eead4" if detector else "#bfdbfe")
-            ink = pg.mkColor(colour)
-            ink.setAlpha(170 if aperture or sample or detector else 95)
-            pen = pg.mkPen(ink, style=Qt.PenStyle.DashLine if aperture else Qt.PenStyle.DotLine)
-            line = pg.InfiniteLine(pos=float(z), angle=90, movable=False, pen=pen, label=label,
-                                   labelOpts=label_options(colour, bottom=aperture))
-            line.priority = aperture or sample or detector
-            line.setZValue(-1)
-            line.setToolTip(f"{label}  ·  Z = {z:.8g} mm from tip")
-            self.plot.addItem(line, ignoreBounds=True)
-            self._planes.append(line)
-
     def display_trace(self, trace):
         self._full_curve = None
         self._trace = trace
@@ -121,7 +123,7 @@ class SingleElectronRays(QWidget):
                 self.plot.removeItem(line)
             self._planes.clear()
             self._landmarks = landmarks
-            self._mark_planes(landmarks)
+            self._planes.extend(add_column_planes(self.plot, landmarks))
         if trace is None:
             for item in (self.trajectory, self.origin, self.endpoint):
                 item.clear()

@@ -15,6 +15,7 @@ import numpy as np
 
 from temsim.immutable_json import freeze_json, json_digest, thaw_json
 from temsim.instrument_snapshot import capture_instrument_snapshot
+from temsim import single_ray_segments
 from temsim.physics.potential_snapshot import ElectromagneticPotentialSnapshot, PotentialContribution
 from temsim.physics.potential_geometry import PotentialGeometrySnapshot, capture_potential_geometry
 from temsim.physics.dynamic_potential import DynamicPotentialSnapshot
@@ -24,6 +25,27 @@ _SCHEMA = "unified-field-runtime-v1"
 _CACHE = {}
 _INTERN = weakref.WeakValueDictionary()
 _LOCK = RLock()
+
+
+def _instrument_digest(state):
+    """Reuse a verified physical digest only in one serial, exact worker.
+
+    Building and executing each half-column both revalidate its owner.
+    Check the live graph and external inputs at each such boundary, including
+    the solver signature. A worker can hold one full source identity even
+    when changes to the emission invalidate its earlier particle segments.
+    """
+    session = single_ray_segments.current()
+    if session is None or session.snapshot_key is None:
+        return capture_instrument_snapshot(state).digest
+    from temsim.instrument_identity import instrument_input_identity
+    from temsim.calculation_manifest import solver_source_identity
+    state.sample.ensure_upper_surface_reference()
+    key = (session.snapshot_key, solver_source_identity(), instrument_input_identity(state))
+    if session.input_identity != key:
+        digest = capture_instrument_snapshot(state).digest
+        session.input_identity, session.field_identity = key, digest
+    return session.field_identity
 
 
 def field_execution_identity(state, snapshot):
@@ -108,7 +130,7 @@ class UnifiedFieldRuntime:
         return result
 
     def require_state(self, state):
-        if capture_instrument_snapshot(state).digest != self.source_identity:
+        if _instrument_digest(state) != self.source_identity:
             raise ValueError("Instrument inputs or implementation changed after unified field capture")
         if not _field_execution_matches(state, self):
             raise ValueError("Field execution backend or CUDA device changed after unified field capture")
@@ -225,7 +247,7 @@ def capture_unified_field_runtime(state, start_z_m=None, stop_z_m=None):
     if dynamic_coils:
         snapshot = DynamicPotentialSnapshot(snapshot, tuple(dynamic_coils))
     geometry = capture_potential_geometry(state, start, stop)
-    identity = capture_instrument_snapshot(state).digest
+    identity = _instrument_digest(state)
     return UnifiedFieldRuntime(snapshot, geometry, identity, {
         "source_contract": report["source"], "electric_policy": report["electric_policy"],
         "emission_time_s": epoch, "time_policy": report["time_policy"],
@@ -240,7 +262,17 @@ def capture_unified_field_runtime(state, start_z_m=None, stop_z_m=None):
 
 def get_unified_field_runtime(state):
     """Reuse exactly matching immutable captures; edits invalidate both solvers."""
-    identity = capture_instrument_snapshot(state).digest
+    session = single_ray_segments.current()
+    result = _get_runtime(state)
+    if session is not None and session.snapshot_key is not None:
+        # The weak interning table must survive replacement of the per-launch
+        # state and checkpoints. Pin only this last immutable runtime.
+        session.runtime = result
+    return result
+
+
+def _get_runtime(state):
+    identity = _instrument_digest(state)
     with _LOCK:
         previous = _CACHE.get(id(state))
         if (previous is not None and previous[0]() is state

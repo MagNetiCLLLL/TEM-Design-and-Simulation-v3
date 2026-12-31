@@ -118,6 +118,18 @@ def _diagnostic_emission(gun, bundle):
 
 
 def _trace_feg_to_exit(gun, count=None, *, cancelled=None, emitted_bundle=None, observer=None) -> GunTraceResult:
+    # No state from a declined field-table trial may enter the general path.
+    # Only explicit, static vacuum launches can use the compiled batch.
+    kwargs = dict(cancelled=cancelled, emitted_bundle=emitted_bundle, observer=observer)
+    try:
+        return _execute_feg_to_exit(gun, count, **kwargs)
+    except ValueError as exc:
+        if str(exc) != "Gun field table miss":
+            raise
+        return _execute_feg_to_exit(gun, count, **kwargs, native=True)
+
+
+def _execute_feg_to_exit(gun, count, *, cancelled, emitted_bundle, observer, native=False):
     from temsim.physics.transport_progress import report_transport_progress, transport_progress_active
     started = last_report = perf_counter()
     report_transport_progress("Electron gun | preparing emission and electrode field")
@@ -247,6 +259,13 @@ def _trace_feg_to_exit(gun, count=None, *, cancelled=None, emitted_bundle=None, 
     # Stochastic medium interactions keep their established selection path.
     from temsim.physics.gun_step_control import SurfaceStepPredictor
     surface_predictor = SurfaceStepPredictor() if geometry_field and not medium.regions else None
+    closed_batch = None
+    if (not native and emitted_bundle is not None and observer is None and surface_predictor is not None
+            and step_diagnostics is None and getattr(gun, "compiled_particle_steps", True)):
+        from temsim.physics.axis_field_interpolation import njit
+        if njit is not None:
+            from temsim.physics.gun_closed_batch import prepare
+            closed_batch = prepare(gun, electric_provider, magnetic_provider)
     step_index = 0
     while step_index < maximum_steps:
         if cancelled is not None and cancelled():
@@ -271,6 +290,8 @@ def _trace_feg_to_exit(gun, count=None, *, cancelled=None, emitted_bundle=None, 
             maximum_steps=min(until_history, maximum_steps-step_index),
             impulse=ANALYTIC_MAXIMUM_RELATIVE_IMPULSE,
         ) if analytic_batch is not None else None)
+        if closed_batch is not None:
+            batched = closed_batch.advance(phase, active, min(until_history, maximum_steps-step_index))
         if batched is not None:
             phase, previous_position, previous_momentum, previous_time_s, dt, batch_count = batched
             step_index += batch_count-1
@@ -438,10 +459,10 @@ def _trace_feg_to_exit(gun, count=None, *, cancelled=None, emitted_bundle=None, 
             arrival_time_s=dpa_arrival_time,
             arrival_x_m=dpa_arrival_x,
             arrival_y_m=dpa_arrival_y,
-            **({"electric": electric_provider, "magnetic": magnetic_provider}
+            **({"electric": electric_provider, "magnetic": magnetic_provider, "closed_batch": closed_batch}
                if geometry_field else {}),
         )
-        extra = {"electric": electric_provider, "magnetic": magnetic_provider} if geometry_field else {}
+        extra = {"electric": electric_provider, "magnetic": magnetic_provider, "closed_batch": closed_batch} if geometry_field else {}
         # C1 owns either its circular opening or the bound monochromator slit
         # and mechanical bore. Apply it once, where the component is installed.
         # The column handoff is a propagation plane, not another aperture.
@@ -910,8 +931,10 @@ def _surface_step(phase, dt, active, magnetic, electric, *, predictor=None):
 
 
 def _surface_plane_crossing(plane_z_m, position, momentum, previous_time_s,
-                            duration, electric, magnetic):
+                            duration, electric, magnetic, closed_batch=None):
     """Locate a plane on the same two-half-step path as the accepted update."""
+    if closed_batch is not None:
+        return closed_batch.crossing(plane_z_m, position, momentum, previous_time_s, duration)
     from scipy.optimize import brentq
     from temsim.physics.static_energy_lorentz import static_energy_step
     start = RelativisticPhaseSpace(position[None, :], momentum[None, :], previous_time_s)
@@ -972,7 +995,7 @@ def _static_surface_root_cache_supported(electric, magnetic):
 def _resolve_surface_exit_crossing(exit_z_m, previous_position, previous_momentum,
         new_position, new_momentum, alive, completed, exit_position, exit_momentum,
         *, previous_time_s, new_time_s, arrival_time_s, arrival_x_m, arrival_y_m,
-        electric, magnetic):
+        electric, magnetic, closed_batch=None):
     """Complete transport at the handoff without imposing a second C1 mask.
 
     Linear momentum interpolation loses work at the end of the accelerating
@@ -983,7 +1006,7 @@ def _resolve_surface_exit_crossing(exit_z_m, previous_position, previous_momentu
     duration = new_time_s-previous_time_s
     for index in indices:
         crossing = _surface_plane_crossing(exit_z_m, previous_position[index],
-            previous_momentum[index], previous_time_s, duration, electric, magnetic)
+            previous_momentum[index], previous_time_s, duration, electric, magnetic, closed_batch)
         position = crossing.position_m[0]
         arrival_time_s[index] = crossing.time_s
         arrival_x_m[index], arrival_y_m[index] = position[:2]
@@ -1393,6 +1416,7 @@ def _resolve_aperture_crossing(
     arrival_y_m,
     electric=None,
     magnetic=None,
+    closed_batch=None,
 ):
     candidates = (
         alive
@@ -1417,7 +1441,7 @@ def _resolve_aperture_crossing(
         for local, index in enumerate(indices):
             crossing = _surface_plane_crossing(plane_z_m, previous_position[index],
                 previous_momentum[index], previous_time_s, new_time_s-previous_time_s,
-                electric, magnetic)
+                electric, magnetic, closed_batch)
             xy[local] = crossing.position_m[0, :2]
             times[local] = crossing.time_s
     arrival_x_m[indices] = xy[:, 0]

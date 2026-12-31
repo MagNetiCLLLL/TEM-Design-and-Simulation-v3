@@ -1,0 +1,542 @@
+{
+  "baseline": "81c878c79f073edf1dc3cc919bcb5e69a312a8a6",
+  "hardware": "Xeon w3-2425, RTX A4000 16 GiB, Windows, Qt windows backend",
+  "from_tip": [
+    {
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.01,
+        "x_nm": 0.117,
+        "y_nm": 0.0
+      },
+      "component": "bf",
+      "before_ms": 240064.6865000017,
+      "after_ms": 94957.42179988883,
+      "speedup": 2.528129786483764,
+      "rows": [
+        48982,
+        48985
+      ],
+      "maximum_xy_nm": 0.3462659399749417,
+      "at_z_mm": 402.83609487113876,
+      "specimen_xy_nm": 0.018123065782982603,
+      "terminal_xy_nm": 0.3296943516692369,
+      "plane_xy_nm": {
+        "Tip": 0.0,
+        "Gun exit": 0.023580637640114747,
+        "C1": 0.007041528314941992,
+        "C2": 0.015262006957380062,
+        "condenser_aperture_2": 0.017575031693685267,
+        "C3": 0.018018359566641634,
+        "condenser_aperture_3": 0.05817797801585688,
+        "ADL": 0.05495804674767998,
+        "Mini": 0.011450209756492625,
+        "OL / specimen": 0.018123065782982603,
+        "DL": 0.012446342775950277,
+        "IL": 0.026232394018624882,
+        "P1": 0.04184764573387703,
+        "P2": 0.02681000706441893,
+        "projection_chamber_dpa_aperture": 0.10910887057389634,
+        "haadf": 0.11666330835302458,
+        "df": 0.2798633019292423,
+        "bf": 0.3296943516692369
+      },
+      "terminal_energy_difference_ev": 1.3969838619232178e-08
+    },
+    {
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.01,
+        "x_nm": 0.119,
+        "y_nm": 0.0
+      },
+      "component": "bf",
+      "before_ms": 214419.09720003605,
+      "after_ms": 2869.068400003016,
+      "speedup": 74.73474567556865,
+      "rows": [
+        48979,
+        48980
+      ],
+      "maximum_xy_nm": 0.42739226466807556,
+      "at_z_mm": 427.28584501472915,
+      "specimen_xy_nm": 0.015204206554995632,
+      "terminal_xy_nm": 0.3606855857526582,
+      "plane_xy_nm": {
+        "Tip": 0.0,
+        "Gun exit": 0.009630440904303053,
+        "C1": 0.016364261292934838,
+        "C2": 0.020295307242513293,
+        "condenser_aperture_2": 0.03112072767215598,
+        "C3": 0.033048177770547714,
+        "condenser_aperture_3": 0.042635002252756585,
+        "ADL": 0.023902263376386672,
+        "Mini": 0.003922531048913175,
+        "OL / specimen": 0.015204206554995632,
+        "DL": 0.02385634999072642,
+        "IL": 0.011721662024156561,
+        "P1": 0.018784380631467,
+        "P2": 0.04553382403788255,
+        "projection_chamber_dpa_aperture": 0.04025943712674178,
+        "haadf": 0.04005672900665077,
+        "df": 0.2764642948796,
+        "bf": 0.3606855857526582
+      },
+      "terminal_energy_difference_ev": 5.820766091346741e-10
+    }
+  ],
+  "nano_fresh": [
+    {
+      "azimuth_deg": 0.0,
+      "energy_ev": 0.3,
+      "polar_deg": 0.01,
+      "x_nm": 0.117,
+      "y_nm": 0.0,
+      "ms": 94957.42179988883,
+      "last": "bf"
+    },
+    {
+      "azimuth_deg": 0.0,
+      "energy_ev": 0.3,
+      "polar_deg": 0.01,
+      "x_nm": 0.119,
+      "y_nm": 0.0,
+      "ms": 2869.068400003016,
+      "last": "bf"
+    },
+    {
+      "azimuth_deg": 0.0,
+      "energy_ev": 0.3,
+      "polar_deg": 0.01,
+      "x_nm": 0.121,
+      "y_nm": 0.0,
+      "ms": 2594.9303000234067,
+      "last": "bf"
+    },
+    {
+      "azimuth_deg": 0.0,
+      "energy_ev": 0.3,
+      "polar_deg": 0.01,
+      "x_nm": 0.123,
+      "y_nm": 0.0,
+      "ms": 2330.729000037536,
+      "last": "bf"
+    },
+    {
+      "azimuth_deg": 0.0,
+      "energy_ev": 0.3,
+      "polar_deg": 0.01,
+      "x_nm": 0.125,
+      "y_nm": 0.0,
+      "ms": 2581.195499980822,
+      "last": "bf"
+    },
+    {
+      "azimuth_deg": 0.0,
+      "energy_ev": 0.3,
+      "polar_deg": 0.01,
+      "x_nm": 0.127,
+      "y_nm": 0.0,
+      "ms": 2489.208299899474,
+      "last": "bf"
+    },
+    {
+      "azimuth_deg": 0.0,
+      "energy_ev": 0.3,
+      "polar_deg": 0.01,
+      "x_nm": 0.129,
+      "y_nm": 0.0,
+      "ms": 2399.490399984643,
+      "last": "bf"
+    }
+  ],
+  "micro_fresh": [
+    {
+      "azimuth_deg": 17.0,
+      "energy_ev": 0.345,
+      "polar_deg": 0.028,
+      "x_nm": 0.15,
+      "y_nm": 0.11,
+      "ms": 63210.66890005022,
+      "last": "bf"
+    },
+    {
+      "azimuth_deg": 31.0,
+      "energy_ev": 0.37,
+      "polar_deg": 0.024,
+      "x_nm": 0.271,
+      "y_nm": 0.35,
+      "ms": 2402.5212000124156,
+      "last": "bf"
+    },
+    {
+      "azimuth_deg": 66.0,
+      "energy_ev": 0.435,
+      "polar_deg": 0.045,
+      "x_nm": 0.366,
+      "y_nm": -0.4,
+      "ms": 2588.360199937597,
+      "last": "bf"
+    },
+    {
+      "azimuth_deg": 110.0,
+      "energy_ev": 0.545,
+      "polar_deg": 0.12,
+      "x_nm": 0.601,
+      "y_nm": 0.45,
+      "ms": 2593.881200067699,
+      "last": "bf"
+    },
+    {
+      "azimuth_deg": 176.0,
+      "energy_ev": 0.251,
+      "polar_deg": 0.242,
+      "x_nm": 0.843,
+      "y_nm": -0.31,
+      "ms": 2576.05000003241,
+      "last": "bf"
+    },
+    {
+      "azimuth_deg": 287.0,
+      "energy_ev": 0.282,
+      "polar_deg": 0.381,
+      "x_nm": 1.083,
+      "y_nm": 0.22,
+      "ms": 2552.2040999494493,
+      "last": "bf"
+    }
+  ],
+  "same_gun_exit": {
+    "id": 74,
+    "gun_exit_z_mm": 450.0,
+    "step_mm": 0.05,
+    "old_s": 201.06320150010288,
+    "cold_s": 101.93313120002858,
+    "warm_s": 3.5404169999528676,
+    "cuda_cohort_size": 128,
+    "cuda_s": 13.181960399961099,
+    "retained_points": 48502,
+    "specimen_delta_nm": 6.881029093981893e-14,
+    "maximum_xy_nm": 2.5488668419759827e-11,
+    "bf_xy_nm": 2.502605422590854e-11,
+    "cpu_gpu_equal": true
+  },
+  "census": [
+    {
+      "method": "thin",
+      "illumination": "nano_probe",
+      "mode": "diffraction",
+      "request_sha256": "4ab3834381a67d7dcdc9dea8ea1ff248a04352dc0e9f508ae86b90fa00e7ebe4",
+      "count": 100000,
+      "gun_exits": 100000,
+      "specimen": 98628,
+      "detectors": {
+        "haadf": 0,
+        "df": 23847,
+        "bf": 56137
+      },
+      "stops": {
+        "exit": 18644,
+        "condenser_aperture_2": 1372
+      },
+      "detector_current_pa": {
+        "haadf": 0.0,
+        "df": 3577050.0,
+        "bf": 8420550.000000002
+      },
+      "specimen_current_pa": 14794200.0,
+      "gun_seconds": 636.6969665000215,
+      "column_seconds": 69.63074609986506,
+      "seconds": 706.3277125998866,
+      "batch_count": 196,
+      "batch_size": 512,
+      "step_mm": 0.05,
+      "paths_sha256": "f4e31ee916467fd11e206aaf08029586da651262e2fa2ec09e1b15fc78525f31",
+      "electrons_sha256": "bcb8b0fc62fd1acc8944a3aac728e8b5e66cb59fdf150b74b1d486a1aea9657d",
+      "mesh": {
+        "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+        "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "column": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        }
+      },
+      "reused_gun": true,
+      "gui_seconds": 72.29391329991631
+    },
+    {
+      "method": "thin",
+      "illumination": "micro_probe",
+      "mode": "diffraction",
+      "request_sha256": "50db949b363a310d4fe1ac6e6fe8aa4707dcf91d221bf93d30a84e6addacd751",
+      "count": 100000,
+      "gun_exits": 100000,
+      "specimen": 98628,
+      "detectors": {
+        "haadf": 0,
+        "df": 23847,
+        "bf": 56137
+      },
+      "stops": {
+        "exit": 18644,
+        "condenser_aperture_2": 1372
+      },
+      "detector_current_pa": {
+        "haadf": 0.0,
+        "df": 3577050.0,
+        "bf": 8420550.000000002
+      },
+      "specimen_current_pa": 14794200.0,
+      "gun_seconds": 636.6969665000215,
+      "column_seconds": 69.12341749994084,
+      "seconds": 705.8203839999624,
+      "batch_count": 196,
+      "batch_size": 512,
+      "step_mm": 0.05,
+      "paths_sha256": "f4e31ee916467fd11e206aaf08029586da651262e2fa2ec09e1b15fc78525f31",
+      "electrons_sha256": "bcb8b0fc62fd1acc8944a3aac728e8b5e66cb59fdf150b74b1d486a1aea9657d",
+      "mesh": {
+        "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+        "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "column": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        }
+      },
+      "reused_gun": true,
+      "gui_seconds": 71.72874860023148
+    },
+    {
+      "method": "coil",
+      "illumination": "nano_probe",
+      "mode": "diffraction",
+      "request_sha256": "17bd30a0c05e30adca0322b2620bcff913dc0e422968ffea52ddabeec3e06f67",
+      "count": 100000,
+      "gun_exits": 100000,
+      "specimen": 100000,
+      "detectors": {
+        "haadf": 0,
+        "df": 0,
+        "bf": 100000
+      },
+      "stops": {},
+      "detector_current_pa": {
+        "haadf": 0.0,
+        "df": 0.0,
+        "bf": 15000000.0
+      },
+      "specimen_current_pa": 15000000.0,
+      "gun_seconds": 1168.7573432000354,
+      "column_seconds": 407.6780437999405,
+      "seconds": 1576.435386999976,
+      "batch_count": 196,
+      "batch_size": 512,
+      "step_mm": 0.05,
+      "paths_sha256": "f35bb7aefce3ff666ebd40f15380f45d5cbd28b34c6401a9b81defd63737cd53",
+      "electrons_sha256": "e6ac4252105cc7cc532d3b90e1ff80e138003d81dd626a995da950dca5a831f3",
+      "mesh": {
+        "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+        "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "column": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        }
+      },
+      "reused_gun": true,
+      "gui_seconds": 411.4866464000661,
+      "peak_sampled_rss": 13607407616
+    },
+    {
+      "method": "coil",
+      "illumination": "micro_probe",
+      "mode": "diffraction",
+      "request_sha256": "5d61593963d33c885b14ceb7415dff011ee3ae46a9829e7c05f84dcaacba9ac0",
+      "count": 100000,
+      "gun_exits": 100000,
+      "specimen": 100000,
+      "detectors": {
+        "haadf": 0,
+        "df": 0,
+        "bf": 100000
+      },
+      "stops": {},
+      "detector_current_pa": {
+        "haadf": 0.0,
+        "df": 0.0,
+        "bf": 15000000.0
+      },
+      "specimen_current_pa": 15000000.0,
+      "gun_seconds": 1063.4333285000175,
+      "column_seconds": 358.1400472000241,
+      "seconds": 1421.5733757000417,
+      "batch_count": 196,
+      "batch_size": 512,
+      "step_mm": 0.05,
+      "paths_sha256": "f35bb7aefce3ff666ebd40f15380f45d5cbd28b34c6401a9b81defd63737cd53",
+      "electrons_sha256": "e6ac4252105cc7cc532d3b90e1ff80e138003d81dd626a995da950dca5a831f3",
+      "mesh": {
+        "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+        "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "column": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        }
+      },
+      "reused_gun": false,
+      "gui_seconds": 1425.0734896999784,
+      "peak_sampled_rss": 13602570240
+    }
+  ],
+  "thin_from_tip": [
+    {
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.01,
+        "x_nm": 0.117,
+        "y_nm": 0.0
+      },
+      "component": "bf",
+      "before_ms": 35668.75399998389,
+      "after_ms": 20486.332800006494,
+      "speedup": 1.7410999981398616,
+      "rows": [
+        2136,
+        2136
+      ],
+      "maximum_xy_nm": 0.0,
+      "at_z_mm": 0.0,
+      "specimen_xy_nm": 0.0,
+      "terminal_xy_nm": 0.0,
+      "plane_xy_nm": {
+        "Tip": 0.0,
+        "Gun exit": 0.0,
+        "C1": 0.0,
+        "C2": 0.0,
+        "condenser_aperture_2": 0.0,
+        "C3": 0.0,
+        "condenser_aperture_3": 0.0,
+        "ADL": 0.0,
+        "Mini": 0.0,
+        "OL / specimen": 0.0,
+        "DL": 0.0,
+        "IL": 0.0,
+        "P1": 0.0,
+        "P2": 0.0,
+        "projection_chamber_dpa_aperture": 0.0,
+        "haadf": 0.0,
+        "df": 0.0,
+        "bf": 0.0
+      },
+      "terminal_energy_difference_ev": 0.0
+    },
+    {
+      "emission": {
+        "azimuth_deg": 0.0,
+        "energy_ev": 0.3,
+        "polar_deg": 0.01,
+        "x_nm": 0.119,
+        "y_nm": 0.0
+      },
+      "component": "bf",
+      "before_ms": 7420.281900092959,
+      "after_ms": 2019.9415001552552,
+      "speedup": 3.673513267350875,
+      "rows": [
+        2136,
+        2136
+      ],
+      "maximum_xy_nm": 0.0,
+      "at_z_mm": 0.0,
+      "specimen_xy_nm": 0.0,
+      "terminal_xy_nm": 0.0,
+      "plane_xy_nm": {
+        "Tip": 0.0,
+        "Gun exit": 0.0,
+        "C1": 0.0,
+        "C2": 0.0,
+        "condenser_aperture_2": 0.0,
+        "C3": 0.0,
+        "condenser_aperture_3": 0.0,
+        "ADL": 0.0,
+        "Mini": 0.0,
+        "OL / specimen": 0.0,
+        "DL": 0.0,
+        "IL": 0.0,
+        "P1": 0.0,
+        "P2": 0.0,
+        "projection_chamber_dpa_aperture": 0.0,
+        "haadf": 0.0,
+        "df": 0.0,
+        "bf": 0.0
+      },
+      "terminal_energy_difference_ev": 0.0
+    }
+  ],
+  "thin_same_electrons": true,
+  "coil_same_electrons": true,
+  "thin_repeat": {
+    "electrons_sha256": "bcb8b0fc62fd1acc8944a3aac728e8b5e66cb59fdf150b74b1d486a1aea9657d",
+    "gui_seconds": 88.58626909996383,
+    "peak_sampled_rss": 1234399232
+  },
+  "width_check": {
+    "thin": {
+      "n": 1024,
+      "max_xy_nm": 1.5475384651007407,
+      "rms_xy_nm": 0.2987161243704379,
+      "max_angle_mrad": 3.2018705620457744e-06,
+      "max_energy_ev": 2.019805833697319e-08,
+      "max_clock_s": 7.438104103745942e-17,
+      "specimen_max_xy_nm": 0.0004891272068015366,
+      "specimen_rms_xy_nm": 0.00010004506752397817,
+      "changed_outcome": 2,
+      "same_terminal_max_xy_nm": 172.10717904517008,
+      "compared_widths": [
+        512,
+        1024
+      ],
+      "wider_gun_seconds": 35.60657740011811,
+      "c2_radius_nm": [
+        50003.44715898,
+        49999.9857193
+      ],
+      "c2_near_edge_rows": [
+        352,
+        353
+      ]
+    },
+    "coil": {
+      "n": 1024,
+      "max_xy_nm": 0.10214929487090009,
+      "rms_xy_nm": 0.023383849316915492,
+      "max_angle_mrad": 5.298156286063639e-05,
+      "max_energy_ev": 6.298068910837173e-08,
+      "max_clock_s": 1.02733932045219e-16,
+      "specimen_max_xy_nm": 0.06668542646967689,
+      "specimen_rms_xy_nm": 0.01895915646956419,
+      "terminal_max_xy_nm": 2.4119948828727056,
+      "terminal_rms_xy_nm": 0.6349739647455799,
+      "changed_outcome": 0,
+      "compared_widths": [
+        512,
+        1024
+      ],
+      "wider_gun_seconds": 62.52223420003429
+    }
+  },
+  "coil_matched_gun_files": 196,
+  "coil_nano_cuda": {
+    "segments": 18,
+    "electron_segments": 200000,
+    "elapsed_s": 290.95449520112015
+  },
+  "previous_high_accuracy_estimate_gib": {
+    "thin": 22.61,
+    "coil": 30.17,
+    "application_limit": 24.0
+  },
+  "tests_passed": 476
+}

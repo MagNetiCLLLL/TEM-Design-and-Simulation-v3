@@ -184,7 +184,7 @@ def encode_instrument(state, *, asset_store=None) -> Mapping:
     return freeze_json(graph)
 
 
-def decode_instrument(graph, *, assets=None):
+def _decode_instrument(graph, *, assets=None):
     """Return a detached editable state; never normalize saved controls."""
     if graph.get("schema") not in {SNAPSHOT_SCHEMA, ASSET_SNAPSHOT_SCHEMA}:
         raise ValueError("Unsupported working-point schema; historical viewing only")
@@ -365,10 +365,16 @@ def decode_instrument(graph, *, assets=None):
                 raise ValueError("Descan requires an explicit current component key")
     if "archived_inputs" in graph:
         input_io.bind_archive(result, graph["archived_inputs"])
+    return result
+
+
+def decode_instrument(graph, *, assets=None):
+    """Return a detached editable state, verifying a complete round trip."""
+    result = _decode_instrument(graph, assets=assets)
     # Exact current graphs restore without injected defaults or aliases.
     reencoded = encode_instrument(result,
         asset_store=assets if graph.get("schema") == ASSET_SNAPSHOT_SCHEMA else None)
-    if not tagged_coordinates:
+    if "coordinate_conventions" not in graph:
         # Zero X alignment is identical in both conventions. Compare every
         # original value, omitting only the newly supplied coordinate metadata.
         reencoded = dict(reencoded)
@@ -480,6 +486,24 @@ class InstrumentSnapshot:
         """
         self._verify_implementation()
         self._verify_external_inputs(restored_state)
+
+    def repeatable_restore(self):
+        """Return the first verified state and a factory for fresh copies.
+
+        Only the exact frozen graph that passed the full round trip can use
+        the factory. Decode and validate a new state on every call, including
+        the current solver and external files. Nothing from a running solver
+        is carried back into the next state.
+        """
+        first = self.restore()
+
+        def another():
+            self._verify_implementation()
+            result = _decode_instrument(self.graph)
+            self._verify_external_inputs(result)
+            return result
+
+        return first, another
 
     def restore(self):
         """Restore once, with the same complete checks used before commits.

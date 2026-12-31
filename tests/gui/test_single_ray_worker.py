@@ -56,6 +56,100 @@ class PersistentRayTests(unittest.TestCase):
         self.assertNotEqual(key(), b)
 
 
+class LaunchSnapshotTests(unittest.TestCase):
+    def setUp(self):
+        from temsim.editable_optics import select_optics_mode
+        from temsim.optics.column import default_state
+        from temsim.gui.single_ray_identity import EditorLaunchCapture
+        self.state = default_state()
+        select_optics_mode(self.state, "coil")
+        self.capture = EditorLaunchCapture()
+        self.source = self.enterContext(patch(
+            "temsim.calculation_manifest.solver_source_identity", return_value="unchanged"))
+
+    def snapshot(self):
+        return self.capture.snapshot(self.state, "coil", ("nano_probe", "diffraction"), 1)
+
+    def test_repeated_requests_are_detached_and_see_live_edits(self):
+        from temsim.instrument_snapshot import capture_instrument_snapshot
+
+        original = self.snapshot()
+        digest = original["digest"]
+        original["graph"]["nodes"].clear()
+        with patch("temsim.instrument_snapshot.capture_instrument_snapshot",
+                   wraps=capture_instrument_snapshot) as capture:
+            again = self.snapshot()
+            self.assertTrue(again["graph"]["nodes"])
+            self.assertEqual(again["digest"], digest)
+            capture.assert_not_called()
+            self.state.camera.inserted = not self.state.camera.inserted
+            changed = self.snapshot()
+            capture.assert_called_once()
+            self.assertNotEqual(changed["digest"], digest)
+            self.assertEqual(changed, capture_instrument_snapshot(self.state).to_dict())
+            self.source.return_value = "different"
+            self.assertNotEqual(self.snapshot()["digest"], changed["digest"])
+
+    def test_only_identical_verified_input_graph_can_skip_round_trip(self):
+        from temsim.single_ray_job import _editor_state
+        from temsim.single_ray_segments import segment_session
+
+        data = self.snapshot()
+        with segment_session():
+            first = _editor_state(data)
+            first.camera.inserted = not first.camera.inserted
+            with patch("temsim.instrument_snapshot.encode_instrument",
+                       side_effect=AssertionError("unexpected graph round trip")):
+                repeated = _editor_state(data)
+            self.assertIsNot(first, repeated)
+            self.assertIsNot(first.camera, repeated.camera)
+            self.assertEqual(repeated.camera.inserted, self.state.camera.inserted)
+            with patch("temsim.calculation_manifest.capture_external_input_identities",
+                       return_value=()):
+                with self.assertRaisesRegex(ValueError, "inventory changed"):
+                    _editor_state(data)
+            self.source.return_value = "different"
+            with self.assertRaisesRegex(ValueError, "implementation changed"):
+                _editor_state(data)
+            self.source.return_value = "unchanged"
+            data["graph"]["nodes"][0]["attributes"]["step_mm"] = 2.
+            with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                _editor_state(data)
+
+    def test_repeated_field_checks_see_unannounced_optical_edits(self):
+        from temsim.instrument_snapshot import capture_instrument_snapshot
+        from temsim.physics.unified_field_runtime import _instrument_digest
+        from temsim.single_ray_job import _editor_state
+        from temsim.single_ray_segments import segment_session
+
+        with segment_session():
+            state = _editor_state(self.snapshot())
+            before = _instrument_digest(state)
+            with patch("temsim.physics.unified_field_runtime.capture_instrument_snapshot",
+                       wraps=capture_instrument_snapshot) as capture:
+                self.assertEqual(before, _instrument_digest(state))
+                capture.assert_not_called()
+                state.condenser_aperture_2.offset_x_mm += .00001
+                after = _instrument_digest(state)
+                capture.assert_called_once()
+                self.assertNotEqual(before, after)
+                self.assertEqual(after, capture_instrument_snapshot(state).digest)
+                self.source.return_value = "different"
+                self.assertNotEqual(after, _instrument_digest(state))
+
+    def test_different_launch_always_executes_editor_transport(self):
+        from temsim.single_ray_job import trace
+        from temsim.single_ray_segments import segment_session
+
+        context = dict(method="coil", mode="diffraction", illumination="nano_probe", state=self.snapshot())
+        launches = [dict(x_nm=x, y_nm=0., energy_ev=.3, polar_deg=.01, azimuth_deg=0.) for x in (.1, .2)]
+        with segment_session(), patch("temsim.editor_single_ray.trace_editor") as solve:
+            for launch in launches:
+                trace(context, launch)
+            self.assertEqual([call.args[1] for call in solve.call_args_list], launches)
+            self.assertIsNot(solve.call_args_list[0].args[0], solve.call_args_list[1].args[0])
+
+
 class PanelPreviewTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

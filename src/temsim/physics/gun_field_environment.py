@@ -15,6 +15,32 @@ def bind_approximation_liner(state, gun):
         gun._grounded_outlet_liner_segments = active_vacuum_geometry(state)[1]
 
 
+def _magnetic_capture(state):
+    """Pin one complete B provider in a serial exact-launch worker only."""
+    from temsim.physics.instrument_magnetic import capture_instrument_magnetic_field
+    from temsim.single_ray_segments import current
+
+    session = current()
+    if (session is None or session.snapshot_key is None
+            or getattr(state, "round_lens_field_model", None) != "copper_coil"
+            or getattr(state, "lens_field_map_descriptors", {})):
+        return capture_instrument_magnetic_field(state)
+
+    # Revalidate the whole graph, including the external input bytes. Never
+    # key a magnetic provider on a lens current or the gun setting alone.
+    from temsim.instrument_identity import instrument_input_identity
+    from temsim.calculation_manifest import solver_source_identity
+
+    state.sync_objective()
+    key = session.snapshot_key, solver_source_identity(), instrument_input_identity(state)
+    previous = session.magnetic_capture
+    if previous is not None and previous[0] == key:
+        return previous[1]
+    provider = capture_instrument_magnetic_field(state)
+    session.magnetic_capture = key, provider
+    return provider
+
+
 @contextmanager
 def instrument_gun_field_context(state):
     """Bind shared E-domain and B inputs for an executed gun call or identity.
@@ -24,7 +50,6 @@ def instrument_gun_field_context(state):
     includes the gun magnets and installed velocity selector already; callers
     must not add the gun-local magnetic provider a second time.
     """
-    from temsim.physics.instrument_magnetic import capture_instrument_magnetic_field
     from temsim.physics.instrument_electric import instrument_electric_end_mm, configure_instrument_electric_domain
     gun = state.electron_gun
     end_mm = instrument_electric_end_mm(state)
@@ -35,7 +60,7 @@ def instrument_gun_field_context(state):
     try:
         bind_approximation_liner(state, gun)
         configure_instrument_electric_domain(gun, end_mm)
-        provider = capture_instrument_magnetic_field(state)
+        provider = _magnetic_capture(state)
         from temsim.physics.gun_transport_domain import gun_magnetic_query_upper_m
         upper = gun_magnetic_query_upper_m(gun)
         identity = _gun_magnetic_dependency_identity(gun, provider)

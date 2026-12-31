@@ -16,6 +16,13 @@ def signature(*parts):
 class Segments:
     # A single entry per stage bounds memory independently of the number of
     # launches. The editor checkpoint includes the private captured runtime.
+    snapshot_key: bytes | None = None
+    restore_editor: object = None
+    input_identity: object = None
+    field_identity: str | None = None
+    runtime: object = None
+    magnetic_capture: tuple | None = None
+    plans: dict = field(default_factory=dict)
     gun_key: bytes | None = None
     gun: object = None
     checkpoints: dict = field(default_factory=dict)

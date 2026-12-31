@@ -1,55 +1,30 @@
-"""In-process preview identity. Exact jobs still capture the full instrument snapshot."""
+"""Reuse the exact editor request for a verified unchanged launch environment."""
 
-from hashlib import sha256
-import pickle
-from types import MappingProxyType
+import json
 
-from temsim import input_io
-from temsim.calculation_manifest import capture_external_input_identities
-from temsim.instrument_snapshot import _attribute_names, _model_types, _STATE_PRODUCT_NAMES
+from temsim.instrument_identity import instrument_input_identity as editor_preview_identity
 
 
-class _IdentityStream(pickle.Pickler):
-    """Hash the live graph once, without JSON encoding every scalar twice.
+class EditorLaunchCapture:
+    """Keep one detached request payload for repeated launches in one column."""
 
-    No serialized payload is saved or loaded. Model attributes follow the
-    snapshot policy, retaining even default-valued fields and graph aliases.
-    """
-    def __init__(self, sink):
-        super().__init__(sink, protocol=5)
-        self.models = frozenset(_model_types().values())
-
-    def reducer_override(self, obj):
-        cls = type(obj)
-        if cls is MappingProxyType:
-            return dict, (tuple(obj.items()),)
-        if cls in self.models:
-            names = _attribute_names(obj)
-            if cls.__name__ == "State":
-                names = [name for name in names if name not in _STATE_PRODUCT_NAMES]
-            # Include the type and complete names to distinguish otherwise
-            # identical parameters on different components.
-            return dict, (), (cls.__module__, cls.__qualname__, tuple(
-                (name, getattr(obj, name)) for name in names))
-        return NotImplemented
-
-
-class _Digest:
     def __init__(self):
-        self.content = sha256()
+        self._identity = self._implementation = self._wire = None
 
-    def write(self, data):
-        self.content.update(data)
-        return memoryview(data).nbytes
+    def snapshot(self, state, method, modes, revision):
+        from temsim.calculation_manifest import solver_source_identity
+        from temsim.instrument_snapshot import capture_instrument_snapshot
 
-
-def editor_preview_identity(state, method, modes, revision):
-    with input_io.input_scope(state, inherit=False):
-        files = [(d.role, d.path, d.sha256, d.available) for d in capture_external_input_identities(state)]
-        digest = _Digest()
-        try:
-            _IdentityStream(digest).dump((state, method, modes, revision, files, input_io.archive_payload(state)))
-        except (pickle.PicklingError, TypeError, AttributeError, RecursionError):
-            from temsim.instrument_snapshot import capture_instrument_snapshot
-            return capture_instrument_snapshot(state).digest, method, modes, revision
-        return digest.content.hexdigest()
+        # Include unannounced edits and external file contents on both GUI
+        # admission and completion. A numerical revision alone cannot prove
+        # this is the original model. The worker still verifies the snapshot.
+        state.sample.ensure_upper_surface_reference()
+        identity = editor_preview_identity(state, method, modes, revision)
+        if identity == self._identity and self._implementation == solver_source_identity():
+            return json.loads(self._wire)
+        archived = capture_instrument_snapshot(state)
+        data = archived.to_dict()
+        # Hold bytes so a caller cannot mutate the record between launches.
+        wire = json.dumps(data, allow_nan=False).encode("utf8")
+        self._identity, self._implementation, self._wire = identity, archived.implementation, wire
+        return data

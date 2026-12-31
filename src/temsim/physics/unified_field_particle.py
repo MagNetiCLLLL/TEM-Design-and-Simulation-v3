@@ -91,6 +91,17 @@ def build_unified_plan(state, z0, z1, events=(), *, save_z_mm=(), checkpoint_z_m
     # checkpoints and physical faces remain exact even with sampled display history.
     cp = np.searchsorted(z, sorted(set((z0, z1, *(v for v in checkpoint_z_mm if z0 <= v <= z1)))))
     save = np.searchsorted(z, sorted(set((z0, z1, *(v for v in requested if z0 <= v <= z1)))))
+    # Reuse immutable plans only after resolving and revalidating the runtime
+    # and regenerating every integration plane for this request.
+    from temsim.single_ray_segments import current
+    session = current()
+    key = None
+    if session is not None and session.snapshot_key is not None:
+        key = (id(runtime), gun_exit_observation, electron(state)[1],
+               z.tobytes(), cp.tobytes(), save.tobytes())
+        previous = session.plans.get(key)
+        if previous is not None and previous.unified_runtime is runtime:
+            return previous
     numerical = json_digest({"runtime": runtime.digest, "z_mm": z.tolist(), "checkpoints": cp.tolist(),
         "required_history_nodes": save.tolist(),
         "integrator": "gun-exit-observation" if gun_exit_observation else "Lorentz-RK4"})
@@ -113,11 +124,16 @@ def build_unified_plan(state, z0, z1, events=(), *, save_z_mm=(), checkpoint_z_m
         "cs_kick_m3", "thin_power_m1", "thin_rotation_rad", "kick_x_rad", "kick_y_rad")}
     mid = {"midpoint_"+name:_frozen_array(np.zeros(len(z)-1)) for name in (
         "magnetic_t", "sx_m2", "sy_m2", "sxy_m2", "hex_normal_m3", "hex_skew_m3")}
-    return AxialPropagationPlan(z_mm=_frozen_array(z), step_m=_frozen_array(np.diff(z)*.001),
+    plan = AxialPropagationPlan(z_mm=_frozen_array(z), step_m=_frozen_array(np.diff(z)*.001),
         **nodes, **mid, save_index=_frozen_array(np.arange(len(z)),np.int64), checkpoint_index=_frozen_array(cp,np.int64),
         solver_signature="unified-potential-rk4-v1:"+runtime.digest, signature=numerical,
         dipole_bx_t=_frozen_array(np.zeros(3*(len(z)-1))), dipole_by_t=_frozen_array(np.zeros(3*(len(z)-1))),
         reference_momentum_kg_m_s=electron(state)[1], physics_contract=contract, unified_runtime=runtime)
+    if key is not None:
+        if len(session.plans) >= 2:
+            session.plans.pop(next(iter(session.plans)))
+        session.plans[key] = plan
+    return plan
 
 
 def _contact(pieces, before, after):
@@ -305,12 +321,6 @@ def execute_unified_plan(state, plan, x, tx, y, ty, energy_offset_ev=None, *, st
     field_sampler = _sampler(runtime.snapshot, state)
     raw_sample = field_sampler.sample_fields
     scalar = None
-    if len(current) == 1 and getattr(state, "round_lens_field_model", None) == "copper_coil":
-        from temsim.physics.single_coil_fields import single_coil_fields, scalar_derivative
-        fast = single_coil_fields(field_sampler)
-        raw_sample = fast or raw_sample
-        if fast is not None and dynamic and active[0]:
-            scalar, smooth_end = scalar_derivative(fast, runtime.snapshot, epoch+times[0])
     contacts = compile_contact_geometry(runtime.geometry)
     swept_bounds = np.array(((0., 0., z[0]*.001), (0., 0., z[0]*.001))) if retained is None else retained["swept_bounds_m"]
     def include_points(points):
@@ -334,9 +344,6 @@ def execute_unified_plan(state, plan, x, tx, y, ty, energy_offset_ev=None, *, st
         lost = entrance_ids[np.isfinite(contact)]
         active[lost],blocked[lost],labels[lost] = False,z[0],names[np.isfinite(contact)]
         initial_phi = np.full(len(current),np.nan)
-        if active.any():
-            initial_phi[active] = sample(np.c_[current[active,:2],np.full(active.sum(),z[0]*.001)],
-                times[active], bounds_already_included=True)["phi_v"]
     else:
         induction_work_ev = retained["induction_work_ev"]
         blocked, labels = retained["blocked_z_mm"], np.asarray(retained["blocked_key"],dtype=object)
@@ -352,7 +359,32 @@ def execute_unified_plan(state, plan, x, tx, y, ty, energy_offset_ev=None, *, st
     cp_active = np.empty(cp_work.shape,dtype=bool)
     cp_bounds = np.empty((len(cp_index),2,3))
     evaluations = 0
-    for index, plane in enumerate(z):
+    advanced = False
+    from temsim.physics.compiled_copper_instrument import njit
+    if dynamic and njit is not None and getattr(state, "round_lens_field_model", None) == "copper_coil":
+        from temsim.physics.single_coil_transport import advance
+        from temsim.physics.compute_backend import BACKEND_AUTO
+        import os
+        allow_cuda = (os.environ.get("TEMSIM_COIL_BATCH_CUDA") in ("1", "required")
+                      and getattr(state, "acceleration_enabled", True)
+                      and normalise_backend(getattr(state,"acceleration_backend","Auto")) == BACKEND_AUTO
+                      and retained is None)
+        advanced = advance(field_sampler, z, contacts, epoch, current, times, active, energy,
+            initial_phi, retained is None, induction_work_ev, blocked, labels, swept_bounds, history_rows, cp_index,
+            histories, clocks, energies, cp_work, cp_active, cp_bounds,
+            lambda: check_tuning_cancelled(state),
+            lambda i: report_transport_progress(
+                f"Unified column | RK4 | {len(current):,} electrons | Z {z[i]:.6g} mm",
+                completed=i, total=len(z)-1), allow_cuda=allow_cuda)
+    # Preparing every dynamic winding for scalar fallback can itself be
+    # expensive. The exact-stage path above already owns its field tables.
+    if not advanced and len(current) == 1 and getattr(state, "round_lens_field_model", None) == "copper_coil":
+        from temsim.physics.single_coil_fields import single_coil_fields, scalar_derivative
+        fast = single_coil_fields(field_sampler)
+        raw_sample = fast or raw_sample
+        if fast is not None and dynamic and active[0]:
+            scalar, smooth_end = scalar_derivative(fast, runtime.snapshot, epoch+times[0])
+    for index, plane in enumerate(() if advanced else z):
         check_tuning_cancelled(state)
         history_row = int(history_rows[index])
         if history_row >= 0:
@@ -363,6 +395,8 @@ def execute_unified_plan(state, plan, x, tx, y, ty, energy_offset_ev=None, *, st
             # points, already included before any new mechanical stops.
             phi = sample(np.c_[current[active,:2],np.full(active.sum(),plane*.001)],
                 times[active], bounds_already_included=index > 0)["phi_v"]
+            if index == 0 and retained is None:
+                initial_phi[active] = phi
             if history_row >= 0:
                 energies[history_row,active] = energy[active]+phi-initial_phi[active]+induction_work_ev[active]
         if index in cp_rows:
@@ -472,7 +506,8 @@ def execute_unified_plan(state, plan, x, tx, y, ty, energy_offset_ev=None, *, st
                            blocked.copy(),labels.copy(),runtime.digest)
     # Descending boxes allow the dependency proof to reuse an exact-zero
     # certificate only for smaller, contained upstream regions.
-    spatial_ids = tuple(reversed([spatial_runtime_identity(runtime, bounds) for bounds in cp_bounds[::-1]]))
+    from temsim.physics.unified_spatial_dependencies import spatial_runtime_identities
+    spatial_ids = spatial_runtime_identities(runtime, cp_bounds)
     internal_state = UnifiedParticleCheckpointState(energy,initial_phi,cp_work,cp_active,blocked,
         tuple(str(value) for value in labels),runtime.digest,implementation_digest,epoch,cp_bounds,
         spatial_ids)
@@ -481,11 +516,14 @@ def execute_unified_plan(state, plan, x, tx, y, ty, energy_offset_ev=None, *, st
         histories[cp_history,:,1],histories[cp_history,:,3],clocks[cp_history],energies[cp_history],unified_state=internal_state)
     if energy_output is not None:
         energy_output.append(_frozen_array(energies))
-    _record_active_backend(state,"CPU")
+    actual_backend = advanced or "CPU"
+    _record_active_backend(state,actual_backend)
     from temsim.physics.backend_execution import record_backend
-    record_backend("column",getattr(state,"acceleration_backend","Auto"),"CPU",
+    record_backend("column",getattr(state,"acceleration_backend","Auto"),actual_backend,
                    reason="Shared-potential Lorentz RK4 with captured mechanical boundaries",retried=False,
-                   field_execution=field_sampler.execution_receipt(),
+                   field_execution=(dict(field_sampler.execution_receipt(), backend=actual_backend,
+                                         execution=actual_backend+" exact-Z copper RK4")
+                                    if advanced else field_sampler.execution_receipt()),
                    requested_field_products="B, E, phi and retained dynamic time derivatives; full A remains available for canonical handoffs",
                    history_policy=history_policy, requested_history_policy=requested_history_policy,
                    integration_nodes=len(z), retained_history_nodes=len(history_index),

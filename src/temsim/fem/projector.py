@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from scipy.special import betainc
 
-from temsim.fem import objective_coil
+from temsim.fem import objective_coil, projection_state
 from temsim.fem.illumination import packs
 from temsim.fem.profiles import input_file, load_profile
 from temsim.fem.projector_calibration import calibrate
@@ -20,9 +20,10 @@ from temsim.fem.projector_transport import ProjectorTransport
 from temsim.fem.relay import reference
 
 
-def imaging_default(report):
-    """The larger Microprobe field clips at the 100,000× Nanoprobe setting."""
-    return 10000. if report.get("illumination", {}).get("mode") == "micro_probe" else 100000.
+def imaging_default(report, projection_family=None):
+    """Initial target for a fresh relay, never an instruction to reset an active one."""
+    family = projection_family or projection_state.initial_family(report.get("illumination", {}).get("mode"))
+    return 10000. if family == "wide" else 100000.
 
 
 def objective_current(profile, report):
@@ -105,21 +106,35 @@ def verify_projector(tracer, solution):
     diff = solution.mode == "diffraction"
     residual = a if diff else b
     scale_error = abs((b if diff else a)/solution.target-1.)
-    if not residual <= solution.validation["tolerance"] or not scale_error <= .001:
+    measured = solution.validation.get("status") == "MEASURED"
+    if not np.isfinite((a, b, scale_error)).all():
+        raise ValueError("Non-finite paraxial pencil response")
+    if not measured and (not residual <= solution.validation["tolerance"] or not scale_error <= .001):
         raise ValueError(f"Nonlinear pencil verification failed at {solution.detector}: "
                          f"residual {residual:.6g}, relative scale error {scale_error:.6g}")
-    return dict(a_norm=a, b_norm_mm=b, relative_scale_error=scale_error, status="PASS",
+    return dict(a_norm=a, b_norm_mm=b, relative_scale_error=scale_error, status="MEASURED" if measured else "PASS",
                 canonical_step=size, xy_blocks=blocks.tolist())
 
 
-def _normal_settings(profile, report, mode, detector, target, ol, energy, *, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False, prior_chromatic=False):
+def _normal_settings(profile, report, mode, detector, target, ol, energy, *, projection_family=None, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False, prior_chromatic=False):
     """Use the dedicated settings only on the matching installed Normal B column."""
     from temsim.fem.normal_default import matches_b_projector
     from temsim.paths import project_root
 
-    if (detector not in ("camera", "flu_screen")
-            or not matches_b_projector(report, profile)):
+    plan = report.get("illumination") or {}
+    family = projection_family or projection_state.initial_family(plan.get("mode"))
+    current = not any((previous, equivalent, original_insert, prior_joint, prior_band, prior_chromatic))
+    if detector not in ("camera", "flu_screen"):
         return None
+    installed = (current and plan.get("mode") in ("nano_probe", "micro_probe")
+                 and plan.get("geometry") in ("split_return", "split"))
+    if installed and plan["geometry"] == "split_return":
+        from .normal_default import check_dual_gap
+        check_dual_gap(plan)
+    elif not (installed and projection_state.on_b_column(report, profile)) and not matches_b_projector(report, profile):
+        return None
+    screen = installed and mode == "imaging" and detector == "flu_screen"
+    paired = installed and family == "standard" and mode == "diffraction" and target in (None, 50.)
     name, schema = (("normal_projector.json", "normal-b-projection-v1") if previous else
                     ("normal_projector_cs.json", "normal-b-projection-v2") if equivalent else
                     ("normal_projector_3d.json" if original_insert else
@@ -131,19 +146,28 @@ def _normal_settings(profile, report, mode, detector, target, ol, energy, *, pre
     if config["schema"] != schema:
         raise ValueError("Unknown Normal B projector settings")
     if config["voltage_V"] != energy or config["objective_A"] != ol:
+        if installed:
+            raise ValueError("Projection calibration requires the reference high tension and objective current")
         return None
     if target is None:
-        target = 50. if mode == "diffraction" else 100000.
+        from .projector_zoom import SCREEN_MAGNIFICATION
+        target = SCREEN_MAGNIFICATION if screen else (50. if mode == "diffraction" else 100000.)
     if name == "normal_projector_cartridge.json":
         from . import diffraction_zoom, projector_zoom
-        beam = report["illumination"].get("mode", "nano_probe")
+        beam = projection_state.table_for(family)
         image = (mode, detector) == ("imaging", "camera") and target in projector_zoom.TARGETS
         diff = (mode == "diffraction" and beam == "micro_probe"
                 and (detector == "camera" and target in diffraction_zoom.LENGTHS
                      or detector == "flu_screen" and target == 50.))
-        if image or diff:
+        if screen and target != projector_zoom.SCREEN_MAGNIFICATION:
+            raise ValueError("Normal B vacuum screen imaging requires the calibrated 50,000x setting")
+        if image or diff or screen or paired:
             reference_entry, = (row for row in config["branches"]
                                 if (row["mode"], row["detector"], row["target"]) == ("imaging", "camera", 100000))
+            if paired:
+                return config, projector_zoom.probe_diffraction_setting(reference_entry, detector)
+            if screen:
+                return config, projector_zoom.probe_screen_setting(reference_entry, illumination_mode=beam)
             if diff:
                 return config, diffraction_zoom.setting(reference_entry, target, detector)
             return config, projector_zoom.setting(reference_entry, target, illumination_mode=beam)
@@ -153,17 +177,19 @@ def _normal_settings(profile, report, mode, detector, target, ol, energy, *, pre
     return None
 
 
-def normal_projection_drives(profile, report, mode, detector, target, ol, energy, *, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False, prior_chromatic=False):
+def normal_projection_drives(profile, report, mode, detector, target, ol, energy, *, projection_family=None, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False, prior_chromatic=False):
     """Select by the gun high tension in volts, independent of the imaging reference energy."""
     settings = _normal_settings(profile, report, mode, detector, target, ol, energy,
-                                previous=previous, equivalent=equivalent, original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band, prior_chromatic=prior_chromatic)
+                                projection_family=projection_family, previous=previous, equivalent=equivalent, original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band, prior_chromatic=prior_chromatic)
     return settings[1]["drives_A"] if settings else None
 
 
 def solve_projector(profile, report, mode, detector, *, target=None, objective_um=None,
+                    projection_family=None, held_projection=None,
                     selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False,
                     experimental_mesh=False,
-                    include_profiles=False, baseline=False, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False, prior_chromatic=False):
+                    include_profiles=False, baseline=False, previous=False, equivalent=False, original_insert=False,
+                    prior_joint=False, prior_band=False, prior_chromatic=False, probe_diffraction=False):
     """Calibrate at one reference energy and hold every winding fixed during transport."""
     if pitch_mm != .5 and not (experimental_mesh or compact or nonlinear):
         raise ValueError("The installed projector mesh is fixed. Use experimental_mesh=True for a resolution study.")
@@ -171,6 +197,15 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         raise ValueError("Select only one historical Normal B calibration")
     ol = objective_current(profile, report)
     plan = report.get("illumination") or {}
+    if held_projection is not None:
+        projection_family = projection_family or held_projection["family"]
+        if target is None:
+            target = held_projection["target"]
+    family = projection_family or projection_state.initial_family(plan.get("mode"))
+    if family not in projection_state.FAMILIES:
+        raise ValueError("Unknown projection relay")
+    if probe_diffraction:
+        family = "wide"
     spec = plan.get("objective_field")
     use_coils = isinstance(spec, dict) and spec.get("schema") == objective_coil.SCHEMA
     if use_coils:
@@ -184,13 +219,31 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         if .025 < step_mm <= .25:
             step_mm = .025
     if mode == "imaging" and target is None:
-        target = imaging_default(report)
+        from .projector_zoom import SCREEN_MAGNIFICATION
+        target = SCREEN_MAGNIFICATION if detector == "flu_screen" else imaging_default(report, family)
     energy = load_profile(input_file(profile, "electrodes"))["request"]["high_tension_v"]
     drives = corrector = insert = settings = mount = None
     check_sa = False
-    if not (baseline or compact or use_coils or nonlinear):
+    if probe_diffraction:
+        # Keep the actual convergent probe and fixed OL. Only borrow diffraction
+        # winding settings, never an illumination mode or specimen population.
+        from . import diffraction_zoom, normal_default
+        if ((mode, detector) != ("diffraction", "camera") or plan.get("mode") != "nano_probe"
+                or any((baseline, compact, use_coils, nonlinear, previous, equivalent, original_insert,
+                        prior_joint, prior_band, prior_chromatic, experimental_mesh)) or pitch_mm != .5):
+            raise ValueError("The Ronchigram requires the installed Normal B diffraction camera")
+        normal_default.check_dual_gap(plan)
+        from temsim.paths import project_root
+        config = load_profile(project_root() / "configs/physics/normal_projector_cartridge.json")
+        if (config["schema"] != "normal-b-projection-v3" or config["voltage_V"] != energy
+                or config["objective_A"] != ol):
+            raise ValueError("Match the installed objective and voltage for probe diffraction")
+        ref, = (row for row in config["branches"] if (row["mode"], row["detector"], row["target"])
+                == ("imaging", "camera", 100000))
+        settings = config, diffraction_zoom.setting(ref, target)
+    elif not (baseline or compact or use_coils or nonlinear):
         settings = _normal_settings(profile, report, mode, detector, target, ol, energy,
-                                    previous=previous, equivalent=equivalent, original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band, prior_chromatic=prior_chromatic)
+                                    projection_family=family, previous=previous, equivalent=equivalent, original_insert=original_insert, prior_joint=prior_joint, prior_band=prior_band, prior_chromatic=prior_chromatic)
     if settings:
         config, entry = settings
         drives = entry["drives_A"]
@@ -230,10 +283,18 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
                                 compact=compact and not nonlinear)
         if use_coils:
             field = _coil_post_field(field, spec, spectrum)
+    held = None
+    manual = held_projection is not None and held_projection.get("manual_projector") is True
+    if manual and (not mount or compact or nonlinear or experimental_mesh or not projection_state.on_b_column(report, profile)
+                   or not settings or detector not in ("camera", "flu_screen")):
+        raise ValueError("Manual currents require an installed linear B relay with fixed meshes")
+    if held_projection is not None:
+        held = projection_state.held_currents(held_projection, mode=mode, detector=detector,
+                                             target=target, family=family, energy=energy, ol=ol)
     if nonlinear:
         from temsim.fem.projector_nonlinear import calibrate_nonlinear
         field, solution = calibrate_nonlinear(profile,field,geometry,mode,objective_a=ol,
-            energy_ev=energy,target=target,pitch_mm=pitch_mm,compact=compact)
+            energy_ev=energy,target=target,pitch_mm=pitch_mm,compact=compact,held=held)
     else:
         if equivalent:
             from temsim.fem.post_objective import apply_trim
@@ -249,23 +310,31 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         # Nanoprobe Mh is the high-angle reference. Its four projector currents were
         # fitted on the standard grid. Refining the OL integration for the SA check
         # must not refit them and undo that branch's finite-angle correction.
-        reference_fit = check_sa and entry.get("zoom_band") == "Mh" and not entry["wide_exit"]
-        solution = calibrate(field, geometry, mode, target=target, objective_a=ol, energy_ev=energy,
-                             drives=drives, rotation_deg=rotation_deg,
-                             sa_plane=check_sa and not reference_fit)
-        if reference_fit:
+        reference_fit = check_sa and mode == "imaging" and entry.get("zoom_band") == "Mh" and not entry["wide_exit"]
+        if held is None:
+            solution = calibrate(field, geometry, mode, target=target, objective_a=ol, energy_ev=energy,
+                                 drives=drives, rotation_deg=rotation_deg,
+                                 sa_plane=check_sa and not reference_fit)
+        if held is not None or reference_fit:
             from .projector_calibration import validate_setting
-            amps = np.array([solution.currents_a[key] for key in field.names])
+            amps = np.array(held if held is not None else [solution.currents_a[key] for key in field.names])
             solution = validate_setting(field, geometry, mode, target, energy, amps,
-                                        rotation_deg=rotation_deg, sa_plane=True)
+                                        rotation_deg=None if manual else rotation_deg, sa_plane=check_sa,
+                                        measure_only=manual)
     tracer = ProjectorTransport(field, geometry, solution.currents_a,
-                                subdivide=2 if mode == "imaging" or settings and entry.get("diffraction_zoom") else 1,
+                                subdivide=2 if mode == "imaging" or settings and (
+                                    entry.get("diffraction_zoom") or entry.get("fixed_image_insert")) else 1,
                                 corrector=corrector)
     receipt = dict(reference=reference(profile), incident_sha256=report["field_sha256"],
+                   projection_family=family, held_projector=held is not None,
                    field=field.meta, geometry=geometry.summary(), calibration=solution.report(),
                    validation=verify_projector(tracer, solution))
+    if manual:
+        receipt["manual_projector"] = True
     if plan.get("mode"):
         receipt["illumination_mode"] = plan["mode"]
+        if plan["mode"] == "micro_probe" and mode == "diffraction" and "incident_cone" in report:
+            receipt["incident_cone"] = report["incident_cone"]
         if "alpha95_mrad" in (report.get("geometric_probe") or {}):
             receipt["illumination_alpha95_mrad"] = report["geometric_probe"]["alpha95_mrad"]
         if "d95_nm" in (report.get("geometric_probe") or {}):
@@ -277,7 +346,7 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
             receipt["camera_adapter"] = adapter_manifest(wide=entry["wide_exit"])
         if mount:
             receipt["sa_mount"] = mount
-        if check_sa:
+        if check_sa and not manual:
             from .sa_plane import sa_check
             cal["sa_plane"] = sa_check(tracer, cal)
         cal["branch"] = config["schema"]
@@ -290,13 +359,24 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
                     cal['physical_objective'] = True
                 if "post_axis_T" in entry:
                     cal["chromatic_trim"] = True
-            if mode == "imaging" and len(cal["intermediate_planes"]["images"]) != 4:
+            if not manual and mode == "imaging" and len(cal["intermediate_planes"]["images"]) != 4:
                 raise ValueError("Expected four intermediate real images in Normal B imaging")
-            if "zoom_band" in entry:
+            if manual:
+                # The real field and all intermediate planes are retained. No
+                # preset orientation, SA conjugacy or zoom claims survive an edit.
+                pass
+            elif entry.get("fixed_image_insert"):
+                from .projector_zoom import probe_diffraction_readout
+                cal["fixed_image_insert"] = True
+                probe_diffraction_readout(cal, receipt["validation"])
+            elif entry.get("probe_screen"):
+                from .projector_zoom import probe_screen_readout
+                cal["probe_screen"] = probe_screen_readout(cal, receipt["validation"])
+            elif "zoom_band" in entry:
                 from .projector_zoom import readout
                 cal["zoom"] = readout(cal, receipt["validation"],
-                                      illumination_mode=plan.get("mode", "nano_probe"))
-            if entry.get("diffraction_zoom"):
+                                      illumination_mode=projection_state.table_for(family))
+            if not manual and entry.get("diffraction_zoom"):
                 from .diffraction_zoom import readout
                 cal["diffraction_zoom"] = readout(cal, receipt["validation"])
         if corrector is not None:
@@ -312,6 +392,8 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         gain = field.meta["coil_a_per_input_a"]
         receipt["calibration"]["coil_currents_a"] = {
             name: gain[name]*amps for name, amps in solution.currents_a.items()}
+    if held is not None and projection_state.freeze_projection(receipt) != held_projection:
+        raise ValueError("Projection hardware or excitation changed. Check the relay before recalibrating.")
     if include_profiles and not compact and not nonlinear:
         from temsim.fem.projector_profiles import installed_lens_profiles
         receipt["lens_profiles"] = installed_lens_profiles(profile, field, solution.currents_a)
@@ -333,6 +415,9 @@ def trial_trace(directory, profile):
     if (len(rays["end"]) != report["sample"]
             or not np.isclose(rays["current_uA"].sum()*1000, report["sample_nA"], rtol=1.e-10, atol=0.)):
         raise ValueError("Illumination arrivals differ from the measured beam")
+    if plan.get("mode") == "micro_probe":
+        from .probe_screen import incident_cone
+        report["incident_cone"] = incident_cone(rays["end"], rays["current_uA"])
     report.update(variant="illumination", beam_selection=dict(
         description=f"{plan['geometry']} geometry · {plan['mode']} · {plan['foil_diameter_um']:g} µm C2"))
     return report, rays
@@ -360,11 +445,12 @@ def _specimen(profile, directory):
         return report, d["source_ids"], end, d["current_nA"]*.001, None
 
 
-def project_bundle(profile, directory, mode, detector, *, target=None, objective_um=None,
+def project_bundle(profile, directory, mode, detector, *, target=None, objective_um=None, record_receiver=False,
+                   projection_family=None, held_projection=None,
                    selected_area_um=None, step_mm=.05, pitch_mm=.5, nonlinear=False, compact=False,
                    experimental_mesh=False,
                    baseline=False, previous=False, equivalent=False, original_insert=False, prior_joint=False, prior_band=False, prior_chromatic=False):
-    """Continue the open-beam diagram. Si scattering is evaluated separately for each dwell."""
+    """Keep a geometric reference. Optionally retain this exact relay for specimen-wave readout."""
     report, ids, end, current, energy = _specimen(profile, directory)
     if (len(ids) != report["sample"] or len(np.unique(ids)) != len(ids) or len(ids) == 0
             or ids.ndim != 1 or end.shape != (len(ids), 4) or current.shape != ids.shape
@@ -372,6 +458,7 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
             or not np.isclose(current.sum()*1.e3, report["sample_nA"], rtol=1.e-8, atol=0)):
         raise ValueError("No matched specimen arrivals for projector continuation")
     tracer, receipt = solve_projector(profile, report, mode, detector, target=target,
+                                      projection_family=projection_family, held_projection=held_projection,
                                       objective_um=objective_um, selected_area_um=selected_area_um,
                                       step_mm=step_mm, pitch_mm=pitch_mm, nonlinear=nonlinear, compact=compact,
                                       experimental_mesh=experimental_mesh,
@@ -391,6 +478,12 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
         receipt["energy_source"] = "Design energy (legacy landing file has no energy column)"
     else:
         receipt["energy_source"] = "Individual specimen arrival energies"
+    from .probe_screen import assessment
+    task = assessment(report, mode, detector)
+    receipt["measurement"] = task
+    if task["task"] == "hrtem" and detector == "camera" and not receipt.get("manual_projector"):
+        from .tem_evidence import hrtem_transfer
+        receipt["hrtem_transfer"] = hrtem_transfer(tracer, receipt, energy_eV=energy, current_uA=current)
     # Use the exact display representatives of the upstream beam while scoring all arrivals.
     from temsim.fem.ray_paths import representative_indices
     selected = representative_indices(np.arange(len(ids)), 48 if directory is None or "illumination" not in report else 64)
@@ -405,6 +498,14 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
             tracer, states, energies, current[order], receipt["calibration"], keep=len(selected))
     else:
         result = tracer.trace(states, energies, keep=len(selected), check_turns=True)
+    if task["task"] == "diffraction_spots":
+        from .probe_observation import direct_spot
+        receipt["direct_spot"] = direct_spot(result.final_mm, result.hit, current[order])
+    if task["task"] == "vacuum_probe" and not receipt.get("manual_projector"):
+        from .probe_observation import vacuum_probe
+        measurement = vacuum_probe(states, result.final_mm, result.hit, current[order], receipt["validation"])
+        receipt["vacuum_probe"] = measurement
+        task["status"] = measurement["status"]
     n = len(selected)
     turned = result.stop_index == TURNED
     blocked = result.stop_index >= 0
@@ -420,11 +521,22 @@ def project_bundle(profile, directory, mode, detector, *, target=None, objective
                    missed_pA=float(current[order][missed].sum()*1.e6),
                    sample_pA=float(current.sum()*1.e6),
                    detector_pA=float(current[order][result.hit].sum()*1.e6))
+    transfer = {}
+    if record_receiver and receipt.get("manual_projector") and not projection_state.receiver_transfer_supported(receipt):
+        receipt["receiver_error"] = ("Manual projection is off-conjugate. Open-beam counts remain available. "
+                                     "Calibrate the relay before using the specimen wave transfer.")
+    elif record_receiver:
+        from .column_readout import capture_all
+        try:
+            transfer = capture_all(tracer, receipt, profile)
+        except (ValueError, ArithmeticError) as exc:
+            # An unusable angular transfer must not discard the reference ray diagram.
+            receipt["receiver_error"] = str(exc)
     return receipt, dict(z_mm=result.z_mm, xy_mm=result.xy_mm, source_ids=ids[selected],
                          hit=result.hit[:n], stop_index=result.stop_index[:n],
                          all_ids=ids[order], final_mm=result.final_mm, all_hit=result.hit,
                          all_stop_index=result.stop_index, all_stop_z_mm=result.stop_z_mm,
-                         current_uA=current[order])
+                         current_uA=current[order], **transfer)
 
 
 def save_projection(directory, receipt, arrays):

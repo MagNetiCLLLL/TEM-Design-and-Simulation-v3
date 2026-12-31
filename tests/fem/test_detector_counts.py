@@ -108,6 +108,12 @@ class EventArchiveTests(unittest.TestCase):
         np.savez(self.folder/"si110.npz", x_nm=self.axis, y_nm=self.axis, **self.arrays, metadata_json=text)
         (self.folder/"si110.json").write_text(text, encoding="utf-8")
 
+    def test_detector_only_records_transport_and_counts(self):
+        for key in ("doublet_evidence", "nominal_columns_both_local_maxima",
+                    "midpoint_dip_relative_to_weaker_column", "beam", "column_separation_nm"):
+            self.assertNotIn(key, self.meta)
+        self.assertEqual(audit_channels(self.folder)["counts"], self.meta["counts"])
+
     def test_independent_recount_of_mixed_energy_archive(self):
         with patch("temsim.fem.detector_counts.tally", side_effect=AssertionError):
             report = audit_channels(self.folder)

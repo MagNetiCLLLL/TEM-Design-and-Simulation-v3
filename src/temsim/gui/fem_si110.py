@@ -15,6 +15,7 @@ from temsim.fem.profiles import load_profile
 from temsim.fem.projector_options import check_projector_model
 from temsim.fem.relay import reference
 from temsim.fem.detector_counts import load_scan
+from temsim.fem.si110 import doublet_evidence
 from temsim.gui.input_policy import WheelSafeComboBox, WheelSafeDoubleSpinBox, WheelSafeSpinBox
 from temsim.gui.projector_controls import ProjectorModelBox
 from temsim.paths import bundled_root
@@ -98,7 +99,7 @@ class Si110Dialog(QDialog):
         self.pixels.setAccessibleName("Si [110] wave grid")
         self.pixels.setToolTip("Square multislice grid at 4 pm pitch. The scan still has 17 × 17 positions.")
         self.pixels.addItem("Auto", None)
-        for size in sorted({512, normal_default.DUAL_GAP_HAADF_PIXELS, 1024, 1536}):
+        for size in sorted({512, normal_default.DUAL_GAP_HAADF_PIXELS, 1024, normal_default.MG_HAADF_PIXELS, 1536}):
             self.pixels.addItem(f"{size} × {size}", size)
         self.pixels.currentIndexChanged.connect(self._reset)
         model.addWidget(QLabel("Wave grid"))
@@ -160,7 +161,7 @@ class Si110Dialog(QDialog):
     def _show(self, archive, png, label):
         self._clear_image()
         try:
-            _, _, _, meta = load_scan(archive)
+            _, _, arrays, meta = load_scan(archive)
             selected = self.variant.currentData()
             projection = meta["projection"]
             check_projector_model(projection, self.material.currentData())
@@ -190,10 +191,15 @@ class Si110Dialog(QDialog):
             plots = (QPixmap(str(png)), QPixmap(str(paths)))
             if any(pixmap.isNull() for pixmap in plots):
                 raise ValueError("Cannot read scan plot")
-            dip = meta["midpoint_dip_relative_to_weaker_column"]
+            evidence = doublet_evidence(arrays["detected"])
+            dip = evidence.get("midpoint_dip_relative_to_weaker_column")
             contrast = f"midpoint dip {dip:.1%}" if dip is not None else "dip unavailable"
-            outcome = ("two local maxima at nominal columns" if meta["nominal_columns_both_local_maxima"]
-                       else "peak test at nominal columns failed")
+            outcome = f"Si [110] doublet {evidence['status']}"
+            if "left" in evidence:
+                outcome += (" · two local maxima" if evidence["nominal_columns_both_local_maxima"]
+                            else " · no distinct pair at registered sites")
+                outcome += (f" · L / valley / R {evidence['left']:,} / {evidence['midpoint']:,} / {evidence['right']:,}"
+                            f" · p bound {evidence['p_bound']:.2g}")
             registration = meta.get("scan_registration")
             correction = ""
             if registration and registration["method"] == "vacuum-peak-v1":

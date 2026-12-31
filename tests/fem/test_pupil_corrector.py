@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from temsim.fem.probe_screen import screen
+from temsim.fem.probe_screen import legacy_screen
 from temsim.fem.profiles import default_fem_profile, load_profile
 from temsim.fem.pupil_corrector import PlateColumn, REST_EV, kick, powers, response, slit_mask
 from temsim.physics.fem_source_sampling import landing_metrics
@@ -103,7 +103,7 @@ class PupilTests(unittest.TestCase):
             self.assertGreater(meta["wave"]["d95_nm"], metrics["d95_nm"])
         seen = set()
         for name, row in review["runs"].items():
-            self.assertEqual(screen(row), row["screen"])
+            self.assertEqual(legacy_screen(row), row["screen"])
             self.assertEqual(row["screen"]["topology_status"], "PASS")
             self.assertEqual(row["screen"]["status"], "PASS" if name.startswith("run") else "FAIL")
             self.assertEqual(

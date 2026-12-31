@@ -149,7 +149,7 @@ def add_source_support_probes(bundle, emitter):
     return replace(bundle, **arrays)
 
 
-def tuning_metrics(state, incident):
+def tuning_metrics(state, incident, *, diffraction_current_pa=None):
     from temsim.physics.beam_statistics import branch_sample_statistics
     # Stored arrays retain source lineage after physical absorption. Those
     # post-stop placeholders no longer represent a propagated electron.
@@ -165,7 +165,7 @@ def tuning_metrics(state, incident):
         selected = selected/selected.max()
     effective = float(selected.sum()**2/np.sum(selected*selected)) if selected.size else 0.
     resolved = beam is not None and effective >= 16*(1-32*np.finfo(float).eps)
-    return {
+    metrics = {
         "mode": state.projector_mode,
         "optical_tuning": True,
         "tuning_quality": getattr(state, "_tuning_quality", "requested_resolution"),
@@ -187,6 +187,15 @@ def tuning_metrics(state, incident):
         "branch_weights_are_absolute": True,
         "support_probe_count": int(np.count_nonzero(incident.ray_weight == 0)),
     }
+    if diffraction_current_pa is not None:
+        from temsim.optics.mode_checks import diffraction_angle_metrics
+
+        metrics.update(diffraction_angle_metrics(
+            state, metrics["sample_convergence_95_mrad"], incident=incident,
+            transmitted=metrics["sample_beam_surviving_rays"], current=diffraction_current_pa,
+            sampled_maximum_rad=beam.convergence_edge_rad if resolved else None,
+        ))
+    return metrics
 
 
 def projected_support(branch, angle_deg=0.):

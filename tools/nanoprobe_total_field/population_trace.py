@@ -298,7 +298,7 @@ def main(argv=None):
     with args.output.open("x", encoding="utf-8") as stream:
         stream.write(payload + "\n")
     print(data["geometric_probe"])
-    print("Si [110] geometric screen", screens["nano_probe"]["status"])
+    print("Illumination measurement", screens["nano_probe"]["status"])
     print("Column crossover counts", {k: v["column_status"] for k, v in screens.items()})
 
 

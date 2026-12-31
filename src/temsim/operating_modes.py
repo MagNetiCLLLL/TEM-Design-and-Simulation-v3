@@ -174,13 +174,27 @@ def _editor_defaults(method):
 
 def initialize_editor_settings(state):
     """Apply only on a fresh editor, before selecting its operating point."""
-    settings = _editor_defaults(operating_catalog_key(state))
+    method = operating_catalog_key(state)
+    settings = _editor_defaults(method)
     if settings:
         illumination = settings["illumination"]
         state.illumination_mode = {"micro_probe": "TEM", "nano_probe": "STEM",
                                    "nano_probe_large_angle": "STEM"}[illumination]
         state.nanoprobe_range = "large_angle" if illumination == "nano_probe_large_angle" else "normal"
         state.projector_mode = {"imaging": "image", "diffraction": "diffraction"}[settings["projection"]]
+        # The initial hardware configuration belongs to the fresh editor.
+        # Optical preset changes must not operate the holder or receivers.
+        if getattr(state, "recording_planes", ()):
+            for detector in state.stem_detectors:
+                detector.inserted = detector.readout_enabled = state.illumination_mode == "STEM"
+            state.fluorescent_screen.inserted = False
+            state.camera.inserted = state.illumination_mode == "TEM"
+        if method == "ideal_thin" and hasattr(state, "descan_deflector"):
+            from temsim.thin_projector import supports_thin_projector
+            if supports_thin_projector(state):
+                # The default descan ramp predates this relay. An explicit
+                # descan calibration or later user edits remain in effect.
+                state.descan_deflector.scan_enabled = False
     step = float(settings.get("step_mm", .05))
     if not math.isfinite(step) or step <= 0:
         raise ValueError("The initial editor step must be finite and positive")
@@ -628,6 +642,25 @@ def compatible_modes(
     )
 
 
+def validate_illumination_devices(keys) -> None:
+    """An illumination preset owns the incident column, including the objective pre-field."""
+    from temsim.thin_projector import POSTFIELD, PROJECTOR_KEYS
+    downstream = {key for key in keys if key in PROJECTOR_KEYS or key == POSTFIELD or key.startswith("image_")}
+    if downstream:
+        raise ValueError("Illumination cannot set projection devices: " + ", ".join(sorted(downstream)))
+
+
+def _validate_preset_scope(mode: OperatingModeDefinition) -> None:
+    from temsim.thin_projector import PROJECTOR_KEYS
+    if mode.family == "projector":
+        if set(mode.devices) - set(PROJECTOR_KEYS) or mode.apertures:
+            raise ValueError("A projector-only preset may change only D/I/P1/P2")
+    else:
+        validate_illumination_devices(mode.devices)
+        if any(not key.startswith("condenser_aperture_") for key in mode.apertures):
+            raise ValueError("An illumination preset may change only condenser apertures")
+
+
 def _apply_values(state, mode: OperatingModeDefinition) -> tuple[str, ...]:
     # Imported lazily to keep catalog parsing independent of the runtime GUI.
     from temsim.runtime_parameters import (
@@ -708,29 +741,6 @@ def _apply_operating_mode_pair(
             "imaging": "image",
             "diffraction": "diffraction",
         }[projector.key]
-    # A physical TEM screen/camera path and the inserted STEM detector stack
-    # are mutually exclusive presets.  In TEM, retract annular/disk STEM
-    # detectors before wave propagation; in STEM, retract the fluorescent
-    # screen and Camera so they cannot stop rays between detector channels.
-    if state.illumination_mode == "TEM":
-        for detector in getattr(state, "stem_detectors", ()):
-            detector.inserted = False
-            detector.readout_enabled = False
-        if not (
-            bool(getattr(state.fluorescent_screen, "inserted", False))
-            or bool(getattr(state.camera, "inserted", False))
-        ):
-            # The Camera branch owns the complete configured camera-length
-            # range.  Keep a real recording target after a STEM -> TEM switch;
-            # users can insert the FluScreen instead and re-run alignment for
-            # that upstream plane.
-            state.camera.inserted = True
-    else:
-        for detector in getattr(state, "stem_detectors", ()):
-            detector.inserted = True
-            detector.readout_enabled = True
-        state.fluorescent_screen.inserted = False
-        state.camera.inserted = False
     changed = _apply_values(state, condenser)
     if projector is not None:
         changed += _apply_values(state, projector)
@@ -751,11 +761,11 @@ def _apply_operating_mode_pair(
             POSTFIELD, PROJECTOR_KEYS, apply_thin_projector, supports_thin_projector,
         )
         if projector is not None and supports_thin_projector(state):
-            preset = "camera_imaging" if projector.key == "imaging" else "stem_diffraction"
-            changed += apply_thin_projector(state, preset)
+            preset = _thin_preset(state, projector.key)
+            changed += apply_thin_projector(state, preset, initialize_objective=True)
             projector = _thin_projection_description(projector, preset)
-        elif POSTFIELD in state.thin_lens_planes and not supports_thin_projector(state):
-            # Do not carry Normal's coupled post-field and relay into an
+        elif projector is not None and POSTFIELD in state.thin_lens_planes and not supports_thin_projector(state):
+            # Do not carry the calibrated post-field and relay into an
             # uncalibrated column. Restore the independent thin defaults.
             from temsim.editable_optics import _initial_thin_fields, _reset_caches
             defaults = _initial_thin_fields()
@@ -777,7 +787,11 @@ def apply_operating_mode_pair(
     recording_name: str | None = None,
     catalog: OperatingModeCatalog | None = None,
 ) -> AppliedOperatingModes:
-    """Apply the declared preset values transactionally."""
+    """Apply the requested illumination and, if explicit, the entire projector preset.
+
+    This is the combined operation for fresh instruments and intentional pair
+    resets. Use apply_projector_mode to switch projections on a tuned column.
+    """
     catalog = _selected_catalog(state, catalog)
     column_name = _operating_column_name(state, column_name)
     if column_name is None and catalog.method == "ideal_thin":
@@ -794,6 +808,7 @@ def apply_operating_mode_pair(
         if key is None:
             continue
         definition = mode_by_key(key, catalog, column_name=column_name)
+        _validate_preset_scope(definition)
         for group in (definition.devices, definition.apertures):
             for device_key, values in group.items():
                 obj = targets[device_key].obj
@@ -806,13 +821,6 @@ def apply_operating_mode_pair(
         (state, "projector_mode", state.projector_mode),
         (state.condenser_aperture_3, "radius_mm", state.condenser_aperture_3.radius_mm),
     ))
-    if getattr(state, "descan_deflector", None) is not None:
-        saved.append((state.descan_deflector, "scan_enabled", state.descan_deflector.scan_enabled))
-    for device in (*getattr(state, "stem_detectors", ()),
-                   state.fluorescent_screen, state.camera):
-        for field in ("inserted", "readout_enabled"):
-            if hasattr(device, field):
-                saved.append((device, field, getattr(device, field)))
     from copy import deepcopy
     saved_thin_planes = deepcopy(getattr(state, "thin_lens_planes", {}))
     try:
@@ -843,11 +851,21 @@ def apply_condenser_mode(
     )
 
 
+def _thin_preset(state, projector_key):
+    """Focus the current plane without inserting a device or changing readout."""
+    from temsim.thin_projector import applied_receiver
+    receiver = applied_receiver(state)
+    if projector_key == "imaging" and receiver == "stem":
+        # With both planar receivers retracted the camera remains an optical reference.
+        receiver = "camera"
+    return receiver + "_" + projector_key
+
+
 def _thin_projection_description(projector, preset):
     receiver = preset.split("_")[0]
     target = "100,000× image, 4 intermediate real images" if projector.key == "imaging" else "50 mm camera length"
     return replace(projector, calibration_status="thin_normal_" + preset,
-                   calibration_reference=f"Thin Normal · {receiver} · {target} · illumination retained")
+                   calibration_reference=f"Thin lens · {receiver} · {target} · illumination retained")
 
 
 def apply_projector_mode(
@@ -869,15 +887,10 @@ def apply_projector_mode(
     ):
         if selected is not None and "*" not in supported and selected not in supported:
             raise ValueError(f"{projector.name} is not compatible with {label} {selected}")
-    allowed = {"diffraction_lens", "intermediate_lens", "projector_lens_1", "projector_lens_2"}
-    if set(projector.devices) - allowed or projector.apertures:
-        raise ValueError("A projector-only preset may change only D/I/P1/P2")
-    from temsim.thin_projector import applied_receiver, apply_thin_projector, supports_thin_projector
+    _validate_preset_scope(projector)
+    from temsim.thin_projector import apply_thin_projector, supports_thin_projector
     if supports_thin_projector(state):
-        receiver = applied_receiver(state) if focus_at_receiver else "stem"
-        if projector_key == "imaging" and receiver == "stem":
-            receiver = "camera"
-        preset = receiver + "_" + projector_key
+        preset = _thin_preset(state, projector_key)
         changed = apply_thin_projector(state, preset)
         return AppliedProjectorMode(_thin_projection_description(projector, preset), changed)
     from temsim.runtime_parameters import runtime_targets

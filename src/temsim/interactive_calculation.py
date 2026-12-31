@@ -8,6 +8,7 @@ No bank result is published into the main-window high-accuracy result cache.
 """
 from __future__ import annotations
 
+from copy import copy
 from dataclasses import dataclass, replace
 from itertools import product
 import math
@@ -23,7 +24,8 @@ from temsim.simulation_pipeline import calculate
 
 
 MAX_OPTICAL_POINTS = 256
-LIVE_CONTROL_GROUPS = frozenset({"lens", "aperture", "source", "stigmator", "deflector", "corrector"})
+DIRECT_LENS_GROUPS = frozenset({"thin_lens", "coil_lens"})
+LIVE_CONTROL_GROUPS = DIRECT_LENS_GROUPS | {"lens", "aperture", "source", "stigmator", "deflector", "corrector"}
 LEGACY_MAGNETIC_CONTROL_GROUPS = frozenset({"lens", "stigmator", "corrector"})
 _STIGMATOR_FIELDS = (("strength_x_percent", "X strength", "%"),
                      ("strength_y_percent", "Y strength", "%"))
@@ -109,6 +111,62 @@ class InteractivePlan:
         return math.prod(r.points for r in self.optical_ranges) if self.precompute else 1
 
 
+def _direct_lens_control(state, lens):
+    """Read the active physical drive without sampling all 13 fields on a slider event."""
+    from temsim.editable_optics import lens_controls
+
+    if state.simulation_mode == "ideal_thin":
+        field = lens_controls(state, lens.key)["field_t"]
+        return RangeControl("thin_lens", lens.key, "field_t", f"{lens.name} / Axial field",
+                            "T", field, "optical")
+    from temsim.coil_winding import OWNER_CURRENT_FIELD
+    edits = state.ideal_coil_inputs.get(lens.key, {})
+    assembly = getattr(state, "_resolved_assembly", None)
+    if assembly is None or edits.get("pack_currents_a"):
+        # A per-pack prescription has no single series drive. Never collapse it.
+        return None
+    try:
+        owner = assembly.part(lens.key)
+    except KeyError:
+        return None
+    current = edits.get("current_a", owner.data.get(OWNER_CURRENT_FIELD))
+    if current is None:
+        # Older assemblies may only specify ampere-turns. Resolve the actual
+        # winding definition instead of inventing a Gaussian scaling factor.
+        current = lens_controls(state, lens.key)["current_a"]
+    return RangeControl("coil_lens", lens.key, "current_a", f"{lens.name} / Series current",
+                        "A", float(current), "optical")
+
+
+def _lens_trial(state):
+    """Only the active method's drive rows can be replaced by a scalar lens setter."""
+    trial = copy(state)
+    if state.simulation_mode == "ideal_thin":
+        trial.thin_lens_planes = state.thin_lens_planes.copy()
+    else:
+        trial.ideal_coil_inputs = state.ideal_coil_inputs.copy()
+    return trial
+
+
+def _assign_drive(state, control, value):
+    from temsim.editable_optics import set_thin_lens, set_coil_current
+    if control.group == "thin_lens" and control.field == "field_t":
+        set_thin_lens(state, control.key, field_t=value)
+    elif control.group == "coil_lens" and control.field == "current_a":
+        set_coil_current(state, control.key, value)
+    else:
+        raise ValueError("Unsupported physical lens drive")
+
+
+def _control_value(state, control):
+    if control.group in DIRECT_LENS_GROUPS:
+        current = _direct_lens_control(state, _target(state, control))
+        if current is None or current.identity != control.identity:
+            raise ValueError("The calculation changed the selected optical method or drive")
+        return current.current
+    return float(getattr(_target(state, control), control.field))
+
+
 def available_controls(state):
     controls = []
     mode = getattr(state, "simulation_mode", None)
@@ -117,8 +175,14 @@ def available_controls(state):
     def add(group, obj, field, label, unit, stage):
         controls.append(RangeControl(group, obj.key, field, f"{obj.name} / {label}",
                                      unit, float(getattr(obj, field)), stage))
-    for lens in (() if direct_optics else state.lenses):
-        if bool(getattr(lens, "installed", True)) and bool(lens.enabled):
+    for lens in state.lenses:
+        if not bool(getattr(lens, "installed", True)) or not bool(lens.enabled):
+            continue
+        if direct_optics:
+            drive = _direct_lens_control(state, lens)
+            if drive is not None:
+                controls.append(drive)
+        else:
             add("lens", lens, "percent", "Excitation", "%", "optical")
     emitter = getattr(state.electron_gun, "emitter", None)
     if (hasattr(emitter, "curvature_nm_inv") and emitter.surface_model is None
@@ -173,7 +237,7 @@ def available_controls(state):
 def _target(state, control):
     if control.group == "source":
         candidates = [state.electron_gun.emitter]
-    elif control.group == "lens":
+    elif control.group == "lens" or control.group in DIRECT_LENS_GROUPS:
         candidates = state.lenses
     elif control.group == "detector":
         candidates = state.recording_planes
@@ -204,7 +268,6 @@ def _validated_assignment(state, control, value):
         raise ValueError("Detector width must be positive")
     obj = _target(state, control)
     if control.group == "source":
-        from copy import copy
         if control.field != "curvature_nm_inv" or obj.surface_model is not None or obj.coherence is not None:
             raise ValueError("Continuous curvature requires classical analytic-field tip emission")
         candidate = copy(obj)
@@ -220,7 +283,6 @@ def _validated_assignment(state, control, value):
         if value <= state.sample.z_mm:
             raise ValueError("Recording planes must remain downstream of the sample")
     if control.group in {"stigmator", "deflector", "corrector"}:
-        from copy import copy
         fields = {"stigmator": _STIGMATOR_FIELDS, "deflector": _DEFLECTOR_FIELDS,
                   "corrector": _CORRECTOR_FIELDS}[control.group]
         if control.field not in {item[0] for item in fields}:
@@ -242,6 +304,9 @@ def _validate_optical_scalar_component(component, group):
 
 
 def _assign(state, control, value):
+    if control.group in DIRECT_LENS_GROUPS:
+        _assign_drive(state, control, value)
+        return
     obj, value = _validated_assignment(state, control, value)
     if control.group == "detector" and control.field == "z_mm":
         obj.set_optical_reference_z_mm(state.selected_area_aperture.z_mm, value)
@@ -256,8 +321,8 @@ def apply_live_tuning_values(state, axes_and_values):
     component setter validation finish before writing any live scalar. Worker
     submission still creates its own complete, detached physical snapshot.
     """
-    from copy import copy
     allowed = {control.identity: control for control in available_controls(state)}
+    trial = None
     pending = []
     candidates = {}
     seen = set()
@@ -271,7 +336,14 @@ def apply_live_tuning_values(state, axes_and_values):
         if control.identity in seen:
             raise ValueError("A live control can be changed only once per update")
         seen.add(control.identity)
-        target, value = _validated_assignment(state, control, axis.validate_value(value))
+        value = axis.validate_value(value)
+        if control.group in DIRECT_LENS_GROUPS:
+            if value != active.current:
+                if trial is None:
+                    trial = _lens_trial(state)
+                _assign_drive(trial, control, value)
+            continue
+        target, value = _validated_assignment(state, control, value)
         # These supported setters change scalar excitation/radius/offset only.
         # Validate against a shallow component copy, not the whole microscope.
         draft, _group = candidates.setdefault(id(target), (copy(target), control.group))
@@ -291,6 +363,13 @@ def apply_live_tuning_values(state, axes_and_values):
         for target, field, old in reversed(applied):
             setattr(target, field, old)
         raise
+    if trial is not None:
+        from temsim.editable_optics import _reset_caches
+        if state.simulation_mode == "ideal_thin":
+            state.thin_lens_planes = trial.thin_lens_planes
+        else:
+            state.ideal_coil_inputs = trial.ideal_coil_inputs
+        _reset_caches(state)
 
 
 def detached_state(state):
@@ -306,7 +385,15 @@ def validate_plan(state, plan):
         if c.identity not in allowed or c.stage != allowed[c.identity].stage:
             raise ValueError("The range contains an unavailable or misclassified control")
         for endpoint in (axis.minimum, axis.maximum):
-            _assign(detached_state(state), c, endpoint)
+            # Exercise the exact edit path on a private drive table or component.
+            # Constructing an archived microscope twice per slider would block Qt.
+            if c.group in DIRECT_LENS_GROUPS:
+                _assign_drive(_lens_trial(state), c, endpoint)
+            elif c.group in LIVE_CONTROL_GROUPS:
+                target, value = _validated_assignment(state, c, endpoint)
+                setattr(copy(target), c.field, value)
+            else:
+                _assign(detached_state(state), c, endpoint)
         if c.group == "detector" and c.field == "z_mm" and axis.maximum > determine_tem_stop_z(state):
             raise ValueError(f"Detector Z must not exceed the retained column limit ({determine_tem_stop_z(state):.6g} mm)")
     # Every combination must have a physical annulus, not just its endpoints in isolation.
@@ -447,7 +534,7 @@ def build_bank(state, plan, *, seeds=(), retained_roots=(), progress=None, cance
                     remaining, calculation_signatures(point_state)["fourdstem_cube"], cancelled)
             result = calculator(point_state, existing_result=existing, progress_callback=report, **extra)
         for axis, requested in zip(plan.optical_ranges, coordinates):
-            actual = float(getattr(_target(result.state_snapshot, axis.control), axis.control.field))
+            actual = _control_value(result.state_snapshot, axis.control)
             if not math.isclose(actual, requested, rel_tol=1e-12, abs_tol=1e-12):
                 raise ValueError(f"Assembly resolution changed {axis.control.label}; requested point was not calculated")
         if cancelled():
@@ -503,8 +590,8 @@ def read_bank(bank, coordinates, *, cancelled=lambda: False):
     for axis in bank.plan.ranges:
         if axis.control.stage == "readout":
             _assign(state, axis.control, values[axis.control.identity])
-    changed = any(r.control.stage == "readout" and values[r.control.identity] != float(
-        getattr(_target(point.result.state_snapshot, r.control), r.control.field)) for r in bank.plan.ranges)
+    changed = any(r.control.stage == "readout" and values[r.control.identity] !=
+                  _control_value(point.result.state_snapshot, r.control) for r in bank.plan.ranges)
     if point.result.wave_imaging is not None and changed:
         from temsim.physics.wave_imaging import estimate_tem_wave_memory_bytes
         from temsim.gui.calculation_controller import HIGH_ACCURACY_MEMORY_BUDGET_BYTES

@@ -86,7 +86,8 @@ def save_scan(out, axis, arrays, meta, report, tracer):
         from .plot_detector_hits import plot_hits
     else:
         from plot_detector_hits import plot_hits
-    meta.update(variant=report["variant"], reference=meta["projection"]["reference"],
+    meta.update(beam="[110]", scan_x="[001]", scan_y="[1,-1,0]", column_separation_nm=float(axis[-1]),
+                variant=report["variant"], reference=meta["projection"]["reference"],
                 beam_selection=report["beam_selection"], emitted=report["emitted"],
                 arrivals=report["sample"], field_sha256=report["field_sha256"],
                 source_sampling=report["source_sampling"], sample_z_mm=report["sample_z_mm"],
@@ -109,8 +110,8 @@ def main(argv=None):
     parser.add_argument("--count", type=int)
     parser.add_argument("--samples", type=int, default=17)
     parser.add_argument("--pixels", type=int,
-                        help=f"Even grid size. Defaults to {normal_default.DUAL_GAP_HAADF_PIXELS} for the "
-                             "dual-gap condenser and 512 for other columns.")
+                        help=f"Even grid size. Dual-gap defaults to {normal_default.MG_HAADF_PIXELS} for MG or "
+                             f"{normal_default.DUAL_GAP_HAADF_PIXELS} otherwise. Other columns use 512.")
     parser.add_argument("--bins", type=int, default=3)
     parser.add_argument("--multislice", choices=("cpu-fp32", "cpu-fp64", "cuda-fp64"),
                         help="Dual-gap scans default to cpu-fp64. Other columns keep cpu-fp32. "
@@ -166,6 +167,8 @@ def main(argv=None):
             launch = run_normal if args.tecnai else run_dual_gap
             launch(args.illumination, args.profile, count=args.count, seed=args.seed, gun_cache=args.gun_cache)
         report, rays = trial_trace(args.illumination, profile)
+        if report["illumination"]["mode"] not in ("nano_probe", "nano_probe_large_angle"):
+            parser.error("The Si [110] DF scan requires Nanoprobe diffraction")
     elif args.trace or args.archived:
         if args.archived:
             data = bundled_root() / "docs/nanoprobe/data"
@@ -229,8 +232,10 @@ def main(argv=None):
     hybrid.write_json(out / "audit.json", audit)
     print("Recount", audit["status"], audit["pixels"], "scan positions")
     print("Electrons", meta["counts"])
-    print("Nominal column maxima", meta["nominal_columns_both_local_maxima"],
-          "Dip", meta["midpoint_dip_relative_to_weaker_column"])
+    from temsim.fem.si110 import doublet_evidence
+    evidence = doublet_evidence(arrays["detected"])
+    hybrid.write_json(out / "measurement.json", evidence)
+    print("Si [110] doublet from detected counts", evidence)
 
 
 if __name__ == "__main__":

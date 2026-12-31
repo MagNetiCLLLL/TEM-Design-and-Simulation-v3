@@ -196,7 +196,7 @@ def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5):
             raise ValueError("Unexpected imaging trim winding")
         centres = BAND_CENTRES
         rotations.update(entry["trim_rad"])
-    powered = entry["mode"] == "imaging"
+    powered = entry["mode"] == "imaging" or entry.get("fixed_image_insert", False)
     if "zoom_band" in entry:
         if not (powered and cartridge and auxiliary and type(entry["multipoles_enabled"]) is bool):
             raise ValueError("Invalid zoom corrector configuration")

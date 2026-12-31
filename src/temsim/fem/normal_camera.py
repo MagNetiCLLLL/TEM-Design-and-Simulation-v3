@@ -43,7 +43,9 @@ def source_nodes(offsets, weights, count):
     centre = w @ xy
     target = ((xy-centre).T*w) @ (xy-centre)
     model = ((nodes-centre).T*masses) @ (nodes-centre)
-    if np.linalg.eigvalsh(model).min() > 1.e-20:
+    # Round-off can give collinear sources a spurious second eigenvalue.
+    spectra = np.linalg.eigvalsh(np.stack((model, target)))
+    if np.all(spectra[:, 0] > np.maximum(1.e-20, spectra[:, 1]*1.e-12)):
         transform = np.linalg.solve(np.linalg.cholesky(model).T, np.linalg.cholesky(target).T)
         nodes = (nodes-centre) @ transform+centre
     return nodes, masses

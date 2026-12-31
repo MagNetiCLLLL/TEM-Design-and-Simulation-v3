@@ -308,10 +308,15 @@ class WaveImagingView(QWidget):
                     "No imaging result in this calculation. Use Calculate imaging on this page. "
                     "Coherent imaging is paused."
                 )
+            elif requested and illumination == "STEM" and getattr(state, "projector_mode", None) == "image":
+                message = (
+                    "For Nanoprobe Image, retract the specimen and observe the probe on the fluorescent screen. "
+                    "Use Ray Diagram to inspect the beam and check the projector before tuning the probe corrector."
+                )
             elif requested and illumination != "TEM":
                 message = (
-                    "TEM wave imaging is inactive in Nanoprobe (STEM) mode; "
-                    "use STEM detector imaging or switch to Microprobe (TEM)."
+                    "For Nanoprobe Diffraction, use STEM detectors to assess the scan. "
+                    "Select Microprobe for TEM wave imaging."
                 )
             elif requested and not specimen_structure_available(state.sample):
                 message = (

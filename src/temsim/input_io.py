@@ -262,11 +262,14 @@ def capture_input_archive(state):
     existing = archive_payload(state)
     if existing is not None:
         return archive_for(existing).payload
-    # The joint-FEM workpoint owns its meshes and solved fields through its
-    # own manifest. Switching gun hardware only captures editable model inputs.
-    # An explicitly selected field from this package is added by identity below.
-    joint_fem = Path(CONFIG_ROOT) / "operating_modes" / "nanoprobe_total_field"
-    paths = {path for path in Path(CONFIG_ROOT).rglob("*") if not path.is_relative_to(joint_fem)}
+    # FEM workpoints and field profiles own their result bundles. A specimen
+    # edit must not pull those meshes and trajectories into an editor archive.
+    # Keep the editable TOMLs and add any explicitly referenced input below.
+    modes = Path(CONFIG_ROOT) / "operating_modes"
+    bundles = {p.parent for marker in ("working-point.json", "profile.json")
+               for p in modes.rglob(marker) if p.parent != modes}
+    paths = {path for path in Path(CONFIG_ROOT).rglob("*")
+             if path.suffix.lower() == ".toml" or bundles.isdisjoint(path.parents)}
     assembly = getattr(state, "_resolved_assembly", None)
     if assembly is not None:
         paths.update(Path(assembly.root).rglob("*.toml"))

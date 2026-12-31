@@ -1,5 +1,5 @@
 """Small synthetic gun callbacks exercise cache validation without FEM solutions."""
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,6 +9,7 @@ from unittest.mock import patch
 import numpy as np
 
 from tools.nanoprobe_total_field import population_trace as trace
+from tools.nanoprobe_total_field.gun_exit_cache import GunSession
 
 
 class GunCacheTests(unittest.TestCase):
@@ -56,6 +57,49 @@ class GunCacheTests(unittest.TestCase):
         with np.load(self.path, allow_pickle=False) as data:
             np.testing.assert_array_equal(data["survivors"], self.states[self.events == -1])
             np.testing.assert_array_equal(data["events"], self.events)
+
+    def test_private_session_partitions_launches_and_recovers_a_damaged_result(self):
+        directory = self.path.parent / "session"
+        self.path = GunSession(directory)
+        fresh = self.run_gun()
+        cached = self.run_gun()
+        self.assertEqual(self.engine.call_count, 1)
+        survived = self.events == -1
+        np.testing.assert_array_equal(fresh[1][survived], cached[1][survived])
+        self.assertTrue(np.isnan(cached[1][~survived]).all())
+        first, = directory.glob("*.npz")
+        original = first.read_bytes()
+        self.run_gun(seed=131)
+        self.run_gun(phase=self.inputs["phase"][::-1])
+        self.profile["assets"]["column_table"]["sha256"] = "different-column"
+        self.run_gun()
+        self.assertEqual(self.engine.call_count, 3)
+        self.assertEqual(len(list(directory.glob("*.npz"))), 3)
+        self.assertEqual(first.read_bytes(), original)
+        for damage in (b"interrupted", next(p for p in directory.glob("*.npz") if p != first).read_bytes()):
+            first.write_bytes(damage)
+            repaired = self.run_gun()
+            self.run_gun()
+            np.testing.assert_array_equal(fresh[1], repaired[1])
+        self.assertEqual(self.engine.call_count, 5)
+
+    def test_session_write_failure_retains_fresh_results_and_never_masks_solver_failures(self):
+        self.path = GunSession(self.path.parent)
+        with patch("tools.nanoprobe_total_field.gun_exit_cache.os.replace", side_effect=OSError("no space")):
+            np.testing.assert_array_equal(self.run_gun()[0], self.events)
+        with patch.object(trace, "transport", side_effect=ValueError("physical failure")) as solver:
+            with self.assertRaisesRegex(ValueError, "physical failure"):
+                self.run_gun()
+            solver.assert_called_once()
+
+    def test_session_flag_is_exclusive_and_requires_the_b_column(self):
+        from tools.nanoprobe_total_field.illumination import parse_args
+        args = parse_args(["trial", "--split-return", "--gun-cache-dir", "session"])
+        self.assertEqual(args.gun_cache_dir, Path("session"))
+        self.assertIsNone(args.gun_cache)
+        for options in (["--tecnai"], ["--split-return", "--gun-cache", "manual.npz"]):
+            with self.subTest(options=options), redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                parse_args(["trial", "--gun-cache-dir", "session", *options])
 
     def test_input_changes_never_replace_an_existing_cache(self):
         self.run_gun()

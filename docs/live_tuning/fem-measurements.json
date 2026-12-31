@@ -1,0 +1,461 @@
+{
+  "scope": "Windows MainWindow with hidden native widgets, Plan B, 1024 launches per illumination trial, seed 1249, 100 um C2, diffraction, fluorescent screen. Electron counts are open-beam transport. Multiple workloads shared this host. No specimen resolution inferred.",
+  "timing": "elapsed is cumulative seconds since window creation. The accepted message gives seconds from last edit until the updated diagram. Duplicate observations omitted.",
+  "gui_nano_first": [
+    {
+      "label": "initial",
+      "elapsed": 229.672,
+      "emitted": 1024,
+      "arrivals": 782,
+      "illumination": {
+        "C1": -7.274313999360218,
+        "C2": -1.013,
+        "C3": -3.913463882653614,
+        "Mini": 137.25974967920087,
+        "ADL": -8.126222806550839,
+        "TL22": -149.0326446363306,
+        "TL21": 144.62940098220818,
+        "TL12": -95.13692400600036,
+        "HP1": 6.5761361961261535,
+        "HP2": 12.402837273793885,
+        "HPC X": -37.69805651555692,
+        "HPC Y": 15.45214340859378,
+        "HPOL X": -10.834216805076686,
+        "HPOL Y": 32.87716196538215,
+        "QPOL X": 0.01902675846555633,
+        "QPOL Y": -0.007427142920872723
+      },
+      "projection": {
+        "OL": -11.961822103187144,
+        "DL": -6.755151703202923,
+        "IL": 0.6126036456132057,
+        "P1": -2.5541562185319013,
+        "P2": 4.913919159493307
+      },
+      "status": "PASS",
+      "mesh": {
+        "mesh_id": "normal-b-illumination-v1",
+        "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+      },
+      "screen_hits": 782,
+      "screen_pA": 751.3375428876677,
+      "trace_count": 64,
+      "from_z": 0.0,
+      "to_z": 3314.15,
+      "accepted": "Capture the completed Plan B settings to tune a winding.",
+      "landings": "90bbfd3e6da35cb9c5400e4ee99fb9c56ccb5df0ef28351a08302377e19a9030",
+      "receiver": "flu_screen"
+    },
+    {
+      "label": "p2",
+      "elapsed": 239.422,
+      "emitted": 1024,
+      "arrivals": 782,
+      "illumination": {
+        "C1": -7.274313999360218,
+        "C2": -1.013,
+        "C3": -3.913463882653614,
+        "Mini": 137.25974967920087,
+        "ADL": -8.126222806550839,
+        "TL22": -149.0326446363306,
+        "TL21": 144.62940098220818,
+        "TL12": -95.13692400600036,
+        "HP1": 6.5761361961261535,
+        "HP2": 12.402837273793885,
+        "HPC X": -37.69805651555692,
+        "HPC Y": 15.45214340859378,
+        "HPOL X": -10.834216805076686,
+        "HPOL Y": 32.87716196538215,
+        "QPOL X": 0.01902675846555633,
+        "QPOL Y": -0.007427142920872723
+      },
+      "projection": {
+        "OL": -11.961822103187144,
+        "DL": -6.755151703202923,
+        "IL": 0.6126036456132057,
+        "P1": -2.5541562185319013,
+        "P2": 4.91441055140925
+      },
+      "status": "MEASURED",
+      "mesh": {
+        "mesh_id": "normal-b-illumination-v1",
+        "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+      },
+      "screen_hits": 782,
+      "screen_pA": 751.3375428876677,
+      "trace_count": 64,
+      "from_z": 0.0,
+      "to_z": 3314.15,
+      "accepted": "Ray diagram updated in 8.91 s. Manual projection is off-conjugate. Open-beam counts remain available. Calibrate the relay before using the specimen wave transfer.",
+      "landings": "90bbfd3e6da35cb9c5400e4ee99fb9c56ccb5df0ef28351a08302377e19a9030",
+      "receiver": "flu_screen"
+    },
+    {
+      "label": "c2",
+      "elapsed": 267.453,
+      "emitted": 1024,
+      "arrivals": 782,
+      "illumination": {
+        "C1": -7.274313999360218,
+        "C2": -1.01283792,
+        "C3": -3.913463882653614,
+        "Mini": 137.25974967920087,
+        "ADL": -8.126222806550839,
+        "TL22": -149.0326446363306,
+        "TL21": 144.62940098220818,
+        "TL12": -95.13692400600036,
+        "HP1": 6.5761361961261535,
+        "HP2": 12.402837273793885,
+        "HPC X": -37.69805651555692,
+        "HPC Y": 15.45214340859378,
+        "HPOL X": -10.834216805076686,
+        "HPOL Y": 32.87716196538215,
+        "QPOL X": 0.01902675846555633,
+        "QPOL Y": -0.007427142920872723
+      },
+      "projection": {
+        "OL": -11.961822103187144,
+        "DL": -6.755151703202923,
+        "IL": 0.6126036456132057,
+        "P1": -2.5541562185319013,
+        "P2": 4.91441055140925
+      },
+      "status": "MEASURED",
+      "mesh": {
+        "mesh_id": "normal-b-illumination-v1",
+        "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+      },
+      "screen_hits": 782,
+      "screen_pA": 751.3375428876677,
+      "trace_count": 64,
+      "from_z": 0.0,
+      "to_z": 3314.15,
+      "accepted": "Ray diagram updated in 27.55 s. Manual projection is off-conjugate. Open-beam counts remain available. Calibrate the relay before using the specimen wave transfer.",
+      "landings": "dda1e3c148ba20f499caebfd9d7e2ad2cac932a1ad9d305bc3bb5a8a4dc42b3d",
+      "receiver": "flu_screen"
+    }
+  ],
+  "gui_nano_repeat": [
+    {
+      "label": "initial",
+      "elapsed": 162.406,
+      "emitted": 1024,
+      "arrivals": 782,
+      "illumination": {
+        "C1": -7.274313999360218,
+        "C2": -1.013,
+        "C3": -3.913463882653614,
+        "Mini": 137.25974967920087,
+        "ADL": -8.126222806550839,
+        "TL22": -149.0326446363306,
+        "TL21": 144.62940098220818,
+        "TL12": -95.13692400600036,
+        "HP1": 6.5761361961261535,
+        "HP2": 12.402837273793885,
+        "HPC X": -37.69805651555692,
+        "HPC Y": 15.45214340859378,
+        "HPOL X": -10.834216805076686,
+        "HPOL Y": 32.87716196538215,
+        "QPOL X": 0.01902675846555633,
+        "QPOL Y": -0.007427142920872723
+      },
+      "projection": {
+        "OL": -11.961822103187144,
+        "DL": -6.755151703202923,
+        "IL": 0.6126036456132057,
+        "P1": -2.5541562185319013,
+        "P2": 4.913919159493307
+      },
+      "status": "PASS",
+      "mesh": {
+        "mesh_id": "normal-b-illumination-v1",
+        "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+      },
+      "screen_hits": 782,
+      "screen_pA": 751.3375428876677,
+      "trace_count": 64,
+      "from_z": 0.0,
+      "to_z": 3314.15,
+      "accepted": "Capture the completed Plan B settings to tune a winding.",
+      "landings": "90bbfd3e6da35cb9c5400e4ee99fb9c56ccb5df0ef28351a08302377e19a9030",
+      "receiver": "flu_screen"
+    },
+    {
+      "label": "p2",
+      "elapsed": 171.86,
+      "emitted": 1024,
+      "arrivals": 782,
+      "illumination": {
+        "C1": -7.274313999360218,
+        "C2": -1.013,
+        "C3": -3.913463882653614,
+        "Mini": 137.25974967920087,
+        "ADL": -8.126222806550839,
+        "TL22": -149.0326446363306,
+        "TL21": 144.62940098220818,
+        "TL12": -95.13692400600036,
+        "HP1": 6.5761361961261535,
+        "HP2": 12.402837273793885,
+        "HPC X": -37.69805651555692,
+        "HPC Y": 15.45214340859378,
+        "HPOL X": -10.834216805076686,
+        "HPOL Y": 32.87716196538215,
+        "QPOL X": 0.01902675846555633,
+        "QPOL Y": -0.007427142920872723
+      },
+      "projection": {
+        "OL": -11.961822103187144,
+        "DL": -6.755151703202923,
+        "IL": 0.6126036456132057,
+        "P1": -2.5541562185319013,
+        "P2": 4.91441055140925
+      },
+      "status": "MEASURED",
+      "mesh": {
+        "mesh_id": "normal-b-illumination-v1",
+        "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+      },
+      "screen_hits": 782,
+      "screen_pA": 751.3375428876677,
+      "trace_count": 64,
+      "from_z": 0.0,
+      "to_z": 3314.15,
+      "accepted": "Ray diagram updated in 8.56 s. Manual projection is off-conjugate. Open-beam counts remain available. Calibrate the relay before using the specimen wave transfer.",
+      "landings": "90bbfd3e6da35cb9c5400e4ee99fb9c56ccb5df0ef28351a08302377e19a9030",
+      "receiver": "flu_screen"
+    },
+    {
+      "label": "c2",
+      "elapsed": 198.875,
+      "emitted": 1024,
+      "arrivals": 782,
+      "illumination": {
+        "C1": -7.274313999360218,
+        "C2": -1.01283792,
+        "C3": -3.913463882653614,
+        "Mini": 137.25974967920087,
+        "ADL": -8.126222806550839,
+        "TL22": -149.0326446363306,
+        "TL21": 144.62940098220818,
+        "TL12": -95.13692400600036,
+        "HP1": 6.5761361961261535,
+        "HP2": 12.402837273793885,
+        "HPC X": -37.69805651555692,
+        "HPC Y": 15.45214340859378,
+        "HPOL X": -10.834216805076686,
+        "HPOL Y": 32.87716196538215,
+        "QPOL X": 0.01902675846555633,
+        "QPOL Y": -0.007427142920872723
+      },
+      "projection": {
+        "OL": -11.961822103187144,
+        "DL": -6.755151703202923,
+        "IL": 0.6126036456132057,
+        "P1": -2.5541562185319013,
+        "P2": 4.91441055140925
+      },
+      "status": "MEASURED",
+      "mesh": {
+        "mesh_id": "normal-b-illumination-v1",
+        "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+      },
+      "screen_hits": 782,
+      "screen_pA": 751.3375428876677,
+      "trace_count": 64,
+      "from_z": 0.0,
+      "to_z": 3314.15,
+      "accepted": "Ray diagram updated in 26.42 s. Manual projection is off-conjugate. Open-beam counts remain available. Calibrate the relay before using the specimen wave transfer.",
+      "landings": "dda1e3c148ba20f499caebfd9d7e2ad2cac932a1ad9d305bc3bb5a8a4dc42b3d",
+      "receiver": "flu_screen"
+    }
+  ],
+  "gui_micro": [
+    {
+      "label": "micro",
+      "elapsed": 210.406,
+      "emitted": 1024,
+      "arrivals": 896,
+      "illumination": {
+        "C1": -7.622765213247118,
+        "C2": -7.184928205135603,
+        "C3": -3.3,
+        "Mini": 829.7490935892305
+      },
+      "projection": {
+        "OL": -11.961822103187144,
+        "DL": 0.9324724632415156,
+        "IL": 3.410187276736853,
+        "P1": 11.484539494839852,
+        "P2": 2.720979778790466
+      },
+      "status": "PASS",
+      "mesh": {
+        "mesh_id": "normal-b-illumination-v1",
+        "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+      },
+      "screen_hits": 896,
+      "screen_pA": 1865.7376988047827,
+      "trace_count": 64,
+      "from_z": 0.0,
+      "to_z": 3314.15,
+      "accepted": "Capture the completed Plan B settings to tune a winding.",
+      "landings": "5a8fbedc6d5da564df12f3ef3fcfe393722f4f7864e5b4938edfb5ba6f73ee93",
+      "receiver": "flu_screen"
+    },
+    {
+      "label": "c2",
+      "elapsed": 283.438,
+      "emitted": 1024,
+      "arrivals": 896,
+      "illumination": {
+        "C1": -7.622765213247118,
+        "C2": -7.18377861662278,
+        "C3": -3.3,
+        "Mini": 829.7490935892305
+      },
+      "projection": {
+        "OL": -11.961822103187144,
+        "DL": 0.9324724632415156,
+        "IL": 3.410187276736853,
+        "P1": 11.484539494839852,
+        "P2": 2.720979778790466
+      },
+      "status": "PASS",
+      "mesh": {
+        "mesh_id": "normal-b-illumination-v1",
+        "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+      },
+      "screen_hits": 896,
+      "screen_pA": 1865.7376988047827,
+      "trace_count": 64,
+      "from_z": 0.0,
+      "to_z": 3314.15,
+      "accepted": "Ray diagram updated in 71.80 s. Specimen readout is separate.",
+      "landings": "084a0a7934477d731689149435ccc107f27f93bd97e909329fe76a2668711364",
+      "receiver": "flu_screen"
+    },
+    {
+      "label": "micro-c1",
+      "elapsed": 366.5,
+      "emitted": 1024,
+      "arrivals": 896,
+      "illumination": {
+        "C1": -7.62261275794285,
+        "C2": -7.18377861662278,
+        "C3": -3.3,
+        "Mini": 829.7490935892305
+      },
+      "projection": {
+        "OL": -11.961822103187144,
+        "DL": 0.9324724632415156,
+        "IL": 3.410187276736853,
+        "P1": 11.484539494839852,
+        "P2": 2.720979778790466
+      },
+      "status": "PASS",
+      "mesh": {
+        "mesh_id": "normal-b-illumination-v1",
+        "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+      },
+      "screen_hits": 896,
+      "screen_pA": 1865.7376988047827,
+      "trace_count": 64,
+      "from_z": 0.0,
+      "to_z": 3314.15,
+      "accepted": "Ray diagram updated in 82.00 s. Specimen readout is separate.",
+      "landings": "cdd925cc79800b4c44816c2bfb185407c93b3a4414dc1b06066253dc82d7f274",
+      "receiver": "flu_screen"
+    }
+  ],
+  "independent_projector_check": {
+    "scope": "Plan B, standard diffraction, fluorescent screen. Worker timings for the projection side only. No specimen scattering. Different concurrent loads.",
+    "runs": [
+      {
+        "job": "calibrated",
+        "source": "nano",
+        "worker_s": 103.75828529987484,
+        "reuse": false,
+        "emitted": 1024,
+        "specimen": 782,
+        "screen": 782,
+        "screen_pA": 751.3375428876677,
+        "mesh_id": "normal-b-projector-v1",
+        "mesh_sha256": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "bore_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+        "currents": {
+          "OL": -11.961822103187144,
+          "DL": -6.755151703202923,
+          "IL": 0.6126036456132057,
+          "P1": -2.5541562185319013,
+          "P2": 4.913919159493307
+        },
+        "status": "PASS",
+        "a_norm": 6.534318487456546e-07,
+        "b_norm_mm": 50.00000001586279,
+        "incident_sha256": "90bbfd3e6da35cb9c5400e4ee99fb9c56ccb5df0ef28351a08302377e19a9030",
+        "path_sha256": "aae74e7d92595ef71328cd3d953eea1abbc8f9f28cac77662f49aeb2a1fb3dc4",
+        "check_against_fresh": {
+          "array_count": 11,
+          "all_bitwise": true,
+          "receipt_equal": true
+        }
+      },
+      {
+        "job": "edited",
+        "source": "nano",
+        "worker_s": 18.65005990001373,
+        "reuse": true,
+        "emitted": 1024,
+        "specimen": 782,
+        "screen": 782,
+        "screen_pA": 751.3375428876677,
+        "mesh_id": "normal-b-projector-v1",
+        "mesh_sha256": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "bore_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+        "currents": {
+          "OL": -11.961822103187144,
+          "DL": -6.755151703202923,
+          "IL": 0.6126036456132057,
+          "P1": -2.5541562185319013,
+          "P2": 4.9188330786528
+        },
+        "status": "MEASURED",
+        "a_norm": 0.12435665398001534,
+        "b_norm_mm": 50.10614744847731,
+        "incident_sha256": "90bbfd3e6da35cb9c5400e4ee99fb9c56ccb5df0ef28351a08302377e19a9030",
+        "path_sha256": "52696e95a1ebaa69f6e1dcf47bde59cba3c163f61d3660fd4dc791b421e255e9",
+        "check_against_fresh": {
+          "array_count": 11,
+          "all_bitwise": true,
+          "receipt_equal": true
+        }
+      },
+      {
+        "job": "rebound",
+        "source": "micro",
+        "worker_s": 13.56283579999581,
+        "reuse": true,
+        "emitted": 1024,
+        "specimen": 896,
+        "screen": 896,
+        "screen_pA": 1865.7376988047827,
+        "mesh_id": "normal-b-projector-v1",
+        "mesh_sha256": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "bore_sha256": "aa813feed4533b730355c71860f9e884740093d06aa3f08c6822870cb976106e",
+        "currents": {
+          "OL": -11.961822103187144,
+          "DL": -6.755151703202923,
+          "IL": 0.6126036456132057,
+          "P1": -2.5541562185319013,
+          "P2": 4.9188330786528
+        },
+        "status": "MEASURED",
+        "a_norm": 0.12435665398001534,
+        "b_norm_mm": 50.10614744847731,
+        "incident_sha256": "5a8fbedc6d5da564df12f3ef3fcfe393722f4f7864e5b4938edfb5ba6f73ee93",
+        "path_sha256": "1c49ae2911c869621d6144cb2fa381fff4bfd2a5e2d5e644f4c6da57896b4d95",
+        "check_against_fresh": null
+      }
+    ]
+  }
+}

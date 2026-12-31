@@ -25,8 +25,10 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         <ol>
           <li>In <b>Instrument configuration</b>, choose <b>Configure instrument…</b>,
           select the required units and click <b>Assemble</b>.</li>
-          <li>Under <b>Optical operating preset</b>, choose illumination and projection,
-          then click <b>Apply stored lens preset</b>.</li>
+          <li>Under <b>Optical operating preset</b>, choose the group to change.
+          Click <b>Apply illumination only</b> for the incident beam or
+          <b>Apply projection only</b> for the optics below the specimen.
+          Use both buttons in sequence to change both groups.</li>
           <li>Click <b>Update rays</b> for a fast preview. Inspect <b>Ray Diagram</b>
           and select an axial Z position.</li>
           <li>Set <b>High-accuracy rays</b>, <b>Step (mm)</b> and <b>Compute</b>,
@@ -88,10 +90,14 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         <p><b>Where:</b> <b>Optical operating preset</b>, the top calculation toolbar,
         <b>Simulation</b>, and <b>Live tuning → Calculation</b>.</p>
         <ol>
-          <li>Select <b>Probe / illumination</b>: Microprobe or Nanoprobe.
-          For Nanoprobe, choose the available <b>Nanoprobe range</b>.</li>
-          <li>Select <b>Projection</b>: Image or Diffraction. Click
-          <b>Apply stored lens preset</b> to change the optical controls.</li>
+          <li>In <b>Probe / illumination</b>, select Microprobe or Nanoprobe.
+          For Nanoprobe, choose the available <b>Nanoprobe range</b>.
+          Click <b>Apply illumination only</b> to load the available illumination
+          settings and C2 aperture while keeping the projector settings.</li>
+          <li>In <b>Projection</b>, select Image or Diffraction.
+          Click <b>Apply projection only</b> to switch projection while preserving
+          the incident beam, including hand-tuned condenser settings.
+          A pending choice in the other group remains pending.</li>
           <li>Use <b>Calculate setup</b> to review calculation settings.
           Use <b>Update rays</b> for a preview. For a captured particle calculation,
           click <b>Run high-accuracy once</b> on the calculation toolbar.</li>
@@ -101,6 +107,20 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         <p>Normal and Large angle select different optical branches; their labels alone
         do not specify the achieved convergence angle. Read the preset status and
         measured beam result. Illumination and downstream projection have separate roles.</p>
+        <h3>Checks for each mode</h3>
+        <ul>
+          <li><b>Nanoprobe Diffraction</b> uses electrons collected by DF or HAADF detectors
+          during a specimen scan to test Si [110] dumbbell resolution.</li>
+          <li>For a vacuum probe check in <b>Nanoprobe Image</b>, retract the specimen explicitly.
+          Compare the probe at the object plane with the projected spot. Check projector aberrations
+          separately before adjusting the upstream probe corrector.</li>
+          <li><b>Microprobe Diffraction</b> reports the largest positive-current ray angle
+          relative to the current-weighted chief direction. Use 0.5 mrad as a reference only.
+          The alpha95 value measures the cone containing 95% of the current. Inspect the
+          recorded spots independently for separation and sharpness.</li>
+          <li><b>Microprobe Image</b> requires evidence of high-resolution TEM image transfer.
+          Neither Microprobe check requires a Si [110] probe diameter target.</li>
+        </ul>
         <h3>Illumination control roles</h3>
         <p><b>Gun Lens</b> controls the current admitted to the column through
         physical gun-aperture interception. <b>C1</b> controls microscope
@@ -115,8 +135,12 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         <p>The bundled finite-element working point launches 50,000 diametrically
         opposite particle pairs. Both particles in each pair carry the same current.
         Use the executed trajectories and current at the selected plane to evaluate a change.</p>
-        <p>Applying a preset loads its saved controls. To focus downstream projection,
-        select <b>Focus Image at receiver</b>.</p>
+        <p>Both buttons leave the specimen, scan drives and receivers in place.
+        When a preset has no calibrated lens settings, the existing excitations remain in use.
+        Check the measured beam after switching. With Image applied, use
+        <b>Focus Image at receiver</b> where available to refocus downstream while
+        holding illumination fixed. For Ideal Coil, adjust projector currents manually
+        in <b>Model Inspector</b>.</p>
         <h3>Optical tuning</h3>
         <p>The standing tuning criterion is the number and order of two-dimensional
         beam waists between the installed components. Intervals follow the actual
@@ -166,10 +190,22 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         <p><b>Compute</b> applies across pages. Auto tries supported GPU work and can
         fall back to CPU; Require GPU reports a failure when the required backend is
         unavailable. Read the completed result's actual backend.</p>
-        <p>Live tuning can capture settings, vary selected ranges and reuse compatible
-        upstream calculations. Finish a comparison with appropriate ray counts and
+        <p>In <b>Live tuning → Calculation</b>, click <b>Capture current settings</b>.
+        Choose a thin lens field (T), an ideal coil current (A) or another physical control.
+        Use <b>Add range</b>, enter bounds containing the current value and click <b>Start live tuning</b>.
+        During a drag the current solve finishes before the latest settings are traced.
+        Compatible upstream calculations are reused. Finish a comparison with appropriate ray counts and
         step-size checks. <b>Cancel calculations</b> requests cancellation while keeping
         previous complete results. See <a href="help:working_points">saved results</a>.</p>
+        <p>In <b>Hard-Edge Lens FEM</b>, finish a Plan B Nanoprobe Normal or Microprobe trace first.
+        Open <b>Live tuning</b> above the ray diagram and use the same steps. Currents are signed amperes.
+        <b>Apply mode → Emitted rays</b> sets the launch count. The slider keeps that count, the source,
+        seed, objective and aperture. Illumination edits retrace the beam with the current projection.
+        An installed linear B projection also offers DL, IL, P1 and P2 using the current specimen arrivals.</p>
+        <p>A manual projection is marked uncalibrated. Check the measured transfer and open-beam hits.
+        An off-conjugate relay cannot supply the calibrated specimen wave transfer.
+        Use <b>Calibrate</b> to return to the selected target. A new reference or method clears
+        queued edits. <b>Cancel live tuning</b> drops pending edits and stops a running live job.</p>
         """,
     ),
     HelpTopic(
@@ -500,6 +536,29 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         distortions. It does not generate coherent Ronchigram interference.
         A physical Ronchigram requires the aberrated electron wave, an explicit
         specimen interaction and propagation to a diffraction plane.</p>
+        <p>In Normal B, Microprobe and Nanoprobe each keep their C1, C2, C3 and Mini settings.
+        Changing illumination retraces the new beam at the active projector currents.
+        <b>Lens currents held</b> confirms that the new image uses the previous calibration.
+        The accepted current and the pattern can change as rays encounter the liner or apertures.
+        Use the projector selector to change between <b>Standard relay</b> and <b>Wide-field relay</b>,
+        then click <b>Calibrate</b>. The illumination and main objective stay fixed.</p>
+        <p>With Hard-Edge Lens FEM, select Nanoprobe, <b>Diffraction</b>, <b>Focus at screen</b> and <b>Readout → Flu screen</b>.
+        On <b>Sample</b>, choose <b>Amorphous carbon</b>. Inserting the film updates the
+        <b>Flu screen</b> view in Column Rays and the same exposure in
+        <b>Illuminating Image → Camera / screen</b>. The Ronchigram forms as the
+        incident wave passes through the film and the active diffraction optics.
+        Use the <b>Sample</b> tab to change the material, thickness or film seed.
+        Clear <b>Inserted</b> there to see the vacuum beam at the same lens settings.
+        The ray overlay and Position X-Y remain geometric references.</p>
+        <p>Switch <b>Projector</b> to <b>Imaging</b> to relay the objective image with the same
+        incident beam and film. <b>Diffraction</b> relays the objective back focal plane.
+        <b>Focus at</b> sets the reference for lens calibration. <b>Readout</b> selects one
+        physical surface without refocusing. A receiver away from the reference plane can see
+        a different scale or zero counts. Use <b>AC scan</b> with either projection to record
+        the selected detector signal or camera frames at successive probe positions.</p>
+        <p>The display starts with landing counts. <b>Contrast</b> changes the display limits.
+        <b>Phosphor PSF</b> applies the configured screen blur to those counts.
+        <b>Probe aberrations</b> measures the incident probe before the specimen.</p>
         <p>Expected counts and seeded Poisson counts describe different quantities.
         Changing their display selection does not acquire a new frame. The 4D-STEM
         area can inspect available diffraction cubes and integrate virtual annuli;

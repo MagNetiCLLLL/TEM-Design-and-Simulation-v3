@@ -235,10 +235,10 @@ class NormalOperatingPointTests(unittest.TestCase):
         self.assertEqual(report["source_sampling"]["runs"], [
             dict(emitted=size, seed=1249+i) for i, size in enumerate((65536, 32768, 1024, 512, 128, 32))
         ])
-        criteria = report["geometric_screen"]["criteria"]
-        self.assertEqual(criteria["emitted"]["status"], "PASS")
-        self.assertEqual(criteria["d95_nm"]["maximum"], .136)
-        self.assertEqual(criteria["rms_radius_nm"]["maximum"], .068)
+        measurement = report["geometric_screen"]
+        self.assertEqual(measurement["status"], "MEASURED")
+        self.assertNotIn("criteria", measurement)
+        self.assertEqual(measurement["statistics"]["d95_nm"], report["geometric_probe"]["d95_nm"])
         with np.load(folder / "landings.npz") as arrivals:
             self.assertGreater(np.ptp(arrivals["current_uA"]), 0)
             self.assertAlmostEqual(arrivals["current_uA"].sum() * 1e6, report["geometric_probe"]["sample_pA"])

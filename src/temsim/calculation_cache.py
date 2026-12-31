@@ -108,6 +108,9 @@ def _stem_digest(payload):
     })
 
 
+# Payloads are private to a signature calculation. Build each scoped view
+# by copying the root and only branches we edit. Untouched assembly and
+# geometry records are read-only and may be shared by all product hashes.
 def _drop_sample_fields(
     payload: dict[str, object],
     *,
@@ -115,7 +118,7 @@ def _drop_sample_fields(
     names: Iterable[str] = (),
     keep: Iterable[str] = (),
 ) -> dict[str, object]:
-    result = deepcopy(payload)
+    result = dict(payload)
     sample = dict(result.get("sample", {}))
     exact = set(names)
     retained = set(keep)
@@ -129,11 +132,12 @@ def _drop_sample_fields(
 
 
 def _drop_runtime_solver_state(payload: dict[str, object]) -> dict[str, object]:
-    result = deepcopy(payload)
+    result = dict(payload)
     result.pop("active_backend", None)
     # The service drawing has no pressure/conductance solver and is never an
     # electron-transport input. Retain actual pressures and the opt-in switch.
     if isinstance(result.get("vacuum_map"), dict):
+        result["vacuum_map"] = dict(result["vacuum_map"])
         result["vacuum_map"].pop("pumping", None)
     # Inactive fidelity shelves do not change the active calculation. Keep
     # simulation_mode itself in every affected product identity.
@@ -186,7 +190,7 @@ def _drop_physical_current_scale(
 ) -> dict[str, object]:
     """Remove dose-only controls from geometry/trajectory identities."""
 
-    result = deepcopy(payload)
+    result = dict(payload)
     result.pop("column_current_limit_percent", None)
     return result
 
@@ -198,13 +202,16 @@ def _drop_inactive_scan_period(payload):
     Pixel dimensions remain in all identities; this does not change raster
     sampling, field of view, wobble timing, or the current simulation time.
     """
-    result = deepcopy(payload)
+    result = dict(payload)
     rows = result.get("corrector_elements", ())
     if not any(str(row.get("key", "")) in {"ac_deflector", "descan_deflector"}
                and bool(row.get("scan_enabled", False)) for row in rows):
-        for row in rows:
-            if str(row.get("key", "")) == "ac_deflector":
-                row.pop("scan_frame_period_s", None)
+        if "corrector_elements" in result:
+            result["corrector_elements"] = [
+                {k: v for k, v in row.items() if k != "scan_frame_period_s"}
+                if str(row.get("key", "")) == "ac_deflector" else row
+                for row in rows
+            ]
     return result
 
 
@@ -218,7 +225,7 @@ def _drop_emitter_ray_count(
     ``history_step_mm`` because those controls set the response-path grid.
     """
 
-    result = deepcopy(payload)
+    result = dict(payload)
     gun = dict(result.get("electron_gun", {}))
     components = {
         str(key): dict(value)
@@ -236,7 +243,7 @@ def _drop_energy_filter_controls(
 ) -> dict[str, object]:
     """Remove spectrometer-internal settings from non-filter products."""
 
-    result = deepcopy(payload)
+    result = dict(payload)
     result.pop("energy_filter", None)
     return result
 
@@ -251,7 +258,7 @@ def _drop_post_column_specimen_content(
     wave/specimen/EDS stages after the electron column has been traced.
     """
 
-    result = deepcopy(payload)
+    result = dict(payload)
     result.pop("_cif_content_identity", None)
     result.pop("_virtual_region_map_identities", None)
     result.pop("_loaded_solver_input_identities", None)
@@ -273,7 +280,7 @@ def _select_geometry_scope(
 ) -> dict[str, object]:
     """Replace full assembly data with one stage-bounded geometry identity."""
 
-    result = deepcopy(payload)
+    result = dict(payload)
     scopes = result.pop("_resolved_assembly_geometry_fingerprints", {})
     if isinstance(scopes, Mapping) and scope in scopes:
         result.pop("_resolved_assembly", None)
@@ -327,7 +334,7 @@ def _drop_post_sample_projection_controls(
     downstream electron branches.
     """
 
-    result = deepcopy(payload)
+    result = dict(payload)
     result.pop("projector_mode", None)
     result.pop("recording_planes", None)
     result["lenses"] = [
@@ -953,7 +960,7 @@ def _calculation_signatures_from_payload(
         prefixes=_SAMPLE_REGION_PREFIXES,
     )
     non_filter = _drop_energy_filter_controls(no_region)
-    non_filter_geometric = deepcopy(non_filter)
+    non_filter_geometric = dict(non_filter)
     non_filter_geometric.pop("image_aberrations", None)
     column = _drop_inactive_scan_period(_drop_post_column_specimen_content(
         _drop_physical_current_scale(_drop_sample_fields(
@@ -995,6 +1002,7 @@ def _calculation_signatures_from_payload(
         keep={"stem_wave_enabled"},
     ))
     wave_source = _drop_post_sample_projection_controls(wave)
+    wave_source["sample"] = dict(wave_source["sample"])
     wave_source["sample"].pop("wave_objective_aperture_strategy", None)
     # Mechanical aperture edits conservatively invalidate this source key:
     # the sample module's resolved geometry also controls local lens fields.
@@ -1042,7 +1050,7 @@ def _calculation_signatures_from_payload(
             )
         )
     )
-    scan_geometry = deepcopy(scan_ray_paths)
+    scan_geometry = dict(scan_ray_paths)
     # Geometry evaluates the complete raster response and never samples the
     # dynamic command at the currently displayed playback time.
     scan_geometry.pop("simulation_time_s", None)
@@ -1095,7 +1103,7 @@ def _calculation_signatures_from_payload(
         if isinstance(raw_energy_filter, Mapping)
         else "eels"
     ).strip().lower()
-    energy_filter_base = deepcopy(no_region)
+    energy_filter_base = dict(no_region)
     if energy_filter_mode == "eftem":
         # EFTEM carries the TEM camera-plane wave intensity into the filter;
         # wave and image-aberration inputs are therefore real dependencies.

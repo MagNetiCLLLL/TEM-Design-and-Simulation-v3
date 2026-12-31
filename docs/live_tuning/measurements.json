@@ -1,0 +1,496 @@
+{
+  "scope": "Thin lens Preview, real Qt window offscreen, 1024 rays, CPU, timings in seconds. Host load varied.",
+  "frame_digest": "SHA256 of concatenated incident x, y, z and alive array bytes and repr(particle_signals) encoded as UTF-8. Same Python environment.",
+  "gui": {
+    "final-live": {
+      "first_s": 194.1158,
+      "new_setting_s": [
+        5.4853,
+        5.4191,
+        5.7517,
+        5.5452
+      ],
+      "new_median_s": 5.5152,
+      "repeated_s": [
+        1.9755,
+        1.837
+      ],
+      "repeated_median_s": 1.9062,
+      "burst_input_count": 21,
+      "burst_completed_frames": 2,
+      "burst_final_s_after_release": 9.3155,
+      "auto_files": 1,
+      "auto_bytes": 239423342,
+      "frames": [
+        {
+          "value": 0.11197052688414391,
+          "gun_reused": false,
+          "worker_s": 191.209,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.11220633681376,
+          "gun_reused": true,
+          "worker_s": 3.6127,
+          "digest": "3d4c673e61acafe1a6c057ba9578304379a9472880e7ef2d2cc78514c92ebb0e"
+        },
+        {
+          "value": 0.11252881193119,
+          "gun_reused": true,
+          "worker_s": 3.3424,
+          "digest": "aac360d1ef0d3e7122395ba79081169d930ca23d2a9249d08729444cb881ec8a"
+        },
+        {
+          "value": 0.11287547268242,
+          "gun_reused": true,
+          "worker_s": 3.7532,
+          "digest": "86ae286515b6e8727a229da369d6b301e516a51626404625c300e9972b31c55d"
+        },
+        {
+          "value": 0.11344114778424,
+          "gun_reused": true,
+          "worker_s": 3.4203,
+          "digest": "18f7f4ab1dcf08c80eabcb94a84d7e321845ea9845298ec4218a62ec0a7fae4e"
+        },
+        {
+          "value": 0.11220633681376,
+          "gun_reused": true,
+          "worker_s": 0.0,
+          "digest": "3d4c673e61acafe1a6c057ba9578304379a9472880e7ef2d2cc78514c92ebb0e"
+        },
+        {
+          "value": 0.11252881193119,
+          "gun_reused": true,
+          "worker_s": 0.0,
+          "digest": "aac360d1ef0d3e7122395ba79081169d930ca23d2a9249d08729444cb881ec8a"
+        },
+        {
+          "value": 0.11249790806577,
+          "gun_reused": true,
+          "worker_s": 3.9798,
+          "digest": "26a3082f244459441cba034521e24f9b21b5172321119a7b76d4a873026bf009"
+        },
+        {
+          "value": 0.11327386381708,
+          "gun_reused": true,
+          "worker_s": 3.7969,
+          "digest": "7bddd254570dcad50b342bff48d4ad8a85d662a7acc571698c25f3bd62d3741c"
+        }
+      ]
+    },
+    "live-repeat": {
+      "first_s": 8.14,
+      "new_setting_s": [
+        6.3969,
+        6.3292,
+        6.8923,
+        8.3584
+      ],
+      "new_median_s": 6.6446,
+      "repeated_s": [
+        2.9392,
+        2.5805
+      ],
+      "repeated_median_s": 2.7599,
+      "burst_input_count": 21,
+      "burst_completed_frames": 2,
+      "burst_final_s_after_release": 10.5883,
+      "auto_files": 0,
+      "auto_bytes": 0,
+      "frames": [
+        {
+          "value": 0.11197052688414391,
+          "gun_reused": true,
+          "worker_s": 3.5916,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.11220633681376,
+          "gun_reused": true,
+          "worker_s": 3.642,
+          "digest": "3d4c673e61acafe1a6c057ba9578304379a9472880e7ef2d2cc78514c92ebb0e"
+        },
+        {
+          "value": 0.11252881193119,
+          "gun_reused": true,
+          "worker_s": 3.5418,
+          "digest": "aac360d1ef0d3e7122395ba79081169d930ca23d2a9249d08729444cb881ec8a"
+        },
+        {
+          "value": 0.11287547268242,
+          "gun_reused": true,
+          "worker_s": 4.3539,
+          "digest": "86ae286515b6e8727a229da369d6b301e516a51626404625c300e9972b31c55d"
+        },
+        {
+          "value": 0.11344114778424,
+          "gun_reused": true,
+          "worker_s": 5.1464,
+          "digest": "18f7f4ab1dcf08c80eabcb94a84d7e321845ea9845298ec4218a62ec0a7fae4e"
+        },
+        {
+          "value": 0.11220633681376,
+          "gun_reused": true,
+          "worker_s": 0.0,
+          "digest": "3d4c673e61acafe1a6c057ba9578304379a9472880e7ef2d2cc78514c92ebb0e"
+        },
+        {
+          "value": 0.11252881193119,
+          "gun_reused": true,
+          "worker_s": 0.0,
+          "digest": "aac360d1ef0d3e7122395ba79081169d930ca23d2a9249d08729444cb881ec8a"
+        },
+        {
+          "value": 0.11249790806577,
+          "gun_reused": true,
+          "worker_s": 5.5106,
+          "digest": "26a3082f244459441cba034521e24f9b21b5172321119a7b76d4a873026bf009"
+        },
+        {
+          "value": 0.11327386381708,
+          "gun_reused": true,
+          "worker_s": 5.0274,
+          "digest": "7bddd254570dcad50b342bff48d4ad8a85d662a7acc571698c25f3bd62d3741c"
+        }
+      ]
+    },
+    "immediate": {
+      "first_s": 9.2975,
+      "new_setting_s": [
+        8.9329,
+        8.3541,
+        10.2964,
+        10.5099
+      ],
+      "new_median_s": 9.6147,
+      "repeated_s": [
+        4.7827,
+        2.6124
+      ],
+      "repeated_median_s": 3.6976,
+      "burst_input_count": 21,
+      "burst_completed_frames": 2,
+      "burst_final_s_after_release": 13.4392,
+      "auto_files": 5,
+      "auto_bytes": 1197117044,
+      "frames": [
+        {
+          "value": 0.1,
+          "gun_reused": true,
+          "worker_s": 4.9805,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.1002106,
+          "gun_reused": true,
+          "worker_s": 4.9589,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.1004986,
+          "gun_reused": true,
+          "worker_s": 5.0962,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.1008082,
+          "gun_reused": true,
+          "worker_s": 5.1095,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.1013134,
+          "gun_reused": true,
+          "worker_s": 5.3122,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.1002106,
+          "gun_reused": true,
+          "worker_s": 0.0,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.1004986,
+          "gun_reused": true,
+          "worker_s": 0.0,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.100471,
+          "gun_reused": true,
+          "worker_s": 6.0662,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.101164,
+          "gun_reused": true,
+          "worker_s": 5.7917,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        }
+      ]
+    },
+    "debounced": {
+      "first_s": 10.3995,
+      "new_setting_s": [
+        8.3656,
+        8.3009,
+        8.4795,
+        8.0467
+      ],
+      "new_median_s": 8.3332,
+      "repeated_s": [
+        2.6386,
+        2.2902
+      ],
+      "repeated_median_s": 2.4644,
+      "burst_input_count": 21,
+      "burst_completed_frames": 2,
+      "burst_final_s_after_release": 11.9332,
+      "auto_files": 1,
+      "auto_bytes": 239423410,
+      "frames": [
+        {
+          "value": 0.1,
+          "gun_reused": true,
+          "worker_s": 5.6466,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.1002106,
+          "gun_reused": true,
+          "worker_s": 5.3745,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.1004986,
+          "gun_reused": true,
+          "worker_s": 5.4669,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.1008082,
+          "gun_reused": true,
+          "worker_s": 5.3472,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.1013134,
+          "gun_reused": true,
+          "worker_s": 4.9636,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.1002106,
+          "gun_reused": true,
+          "worker_s": 0.0,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.1004986,
+          "gun_reused": true,
+          "worker_s": 0.0,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.100471,
+          "gun_reused": true,
+          "worker_s": 5.5054,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        },
+        {
+          "value": 0.101164,
+          "gun_reused": true,
+          "worker_s": 5.0899,
+          "digest": "133e689eeae2fb1d4258440d182eb016d67a6ea55699a062519c161308e10de7"
+        }
+      ]
+    }
+  },
+  "signature_check": {
+    "states": 5,
+    "hashes": 18,
+    "scoping_ms": [
+      560.593,
+      80.663
+    ],
+    "json_ms": [
+      26.881,
+      18.116
+    ]
+  },
+  "coil_progress": [
+    {
+      "label": "progress",
+      "t": 33.76365,
+      "local": 0.0,
+      "shown": "Live tuning | Calibrating shared-potential scan response 0.00%"
+    },
+    {
+      "label": "progress",
+      "t": 37.86657,
+      "local": 0.0011631,
+      "shown": "Live tuning | Calibrating shared-potential scan response 0.12%"
+    },
+    {
+      "label": "progress",
+      "t": 41.0243,
+      "local": 0.0023262,
+      "shown": "Live tuning | Calibrating shared-potential scan response 0.23%"
+    },
+    {
+      "label": "progress",
+      "t": 44.12076,
+      "local": 0.0046524,
+      "shown": "Live tuning | Calibrating shared-potential scan response 0.47%"
+    },
+    {
+      "label": "progress",
+      "t": 47.30943,
+      "local": 0.0058155,
+      "shown": "Live tuning | Calibrating shared-potential scan response 0.58%"
+    },
+    {
+      "label": "progress",
+      "t": 50.49999,
+      "local": 0.0081418,
+      "shown": "Live tuning | Calibrating shared-potential scan response 0.81%"
+    },
+    {
+      "label": "progress",
+      "t": 54.02528,
+      "local": 0.0110495,
+      "shown": "Live tuning | Calibrating shared-potential scan response 1.10%"
+    },
+    {
+      "label": "cancel",
+      "t": 54.02788,
+      "note": "Live tuning | Calibrating shared-potential scan response 1.10%"
+    },
+    {
+      "label": "stopped",
+      "t": 54.03468,
+      "frames": 0
+    }
+  ],
+  "fem": {
+    "scope": "Fixed B FEM illumination through the specimen, no projection. Two-thread limit, new process for each run. Host load varied.",
+    "mesh_lock": {
+      "mesh_id": "normal-b-illumination-v1",
+      "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+    },
+    "pairs": [
+      {
+        "mode": "nano_probe",
+        "no_reuse": {
+          "name": "new",
+          "cache_hit": false,
+          "process_start_to_gun_exit_s": 19.779108699876815,
+          "gun_phase_s": 16.902648699876814,
+          "total_worker_s": 48.48025119979866
+        },
+        "reuse": {
+          "name": "repeat",
+          "cache_hit": true,
+          "process_start_to_gun_exit_s": 3.3809408000670373,
+          "gun_phase_s": 0.06073080006703746,
+          "total_worker_s": 54.49933960009366
+        },
+        "seed": 1249,
+        "lenses_A": {
+          "C1": -7.274313999360218,
+          "C2": -1.013,
+          "C3": -3.913463882653614,
+          "ADL": -8.126222806550839,
+          "TL22": -149.0326446363306,
+          "TL21": 144.62940098220818,
+          "TL12": -95.13692400600036,
+          "Mini": 137.25974967920087,
+          "OL": -11.961822103187144
+        },
+        "emitted": 1024,
+        "gun_exit": 898,
+        "arrivals": 782,
+        "sample_pA": 751.3375428876677,
+        "arrays_bitwise_equal": true,
+        "report_equal": true,
+        "landings_sha256": "90bbfd3e6da35cb9c5400e4ee99fb9c56ccb5df0ef28351a08302377e19a9030",
+        "paths_sha256": "fe1c00b9b477bd5a2aa61576e4504556da59d2715d4add5a2b68038d5f0ec130"
+      },
+      {
+        "mode": "micro_probe",
+        "no_reuse": {
+          "name": "micro-base",
+          "cache_hit": false,
+          "process_start_to_gun_exit_s": 8.087427100166678,
+          "gun_phase_s": 5.1879071001666786,
+          "total_worker_s": 29.08861119998619
+        },
+        "reuse": {
+          "name": "micro",
+          "cache_hit": true,
+          "process_start_to_gun_exit_s": 2.905156100168824,
+          "gun_phase_s": 0.053726100168824065,
+          "total_worker_s": 26.69331290014088
+        },
+        "seed": 1249,
+        "lenses_A": {
+          "C1": -7.62,
+          "C2": -7.184928205135603,
+          "C3": -3.3,
+          "ADL": -37.27586102836912,
+          "TL22": 0.0,
+          "TL21": 152.3825033872775,
+          "TL12": -171.0,
+          "Mini": 829.7490935892305,
+          "OL": -11.961822103187144
+        },
+        "emitted": 1024,
+        "gun_exit": 898,
+        "arrivals": 896,
+        "sample_pA": 1865.737698804783,
+        "arrays_bitwise_equal": true,
+        "report_equal": true,
+        "landings_sha256": "4c9739532c1ba2bbc196253d403c10622bbb3d0395272c16dce44ee01732023c",
+        "paths_sha256": "f393df83292d5083a873b3abf552a327d506602d8175a47e3597ac363d08e3cb"
+      },
+      {
+        "mode": "nano_probe",
+        "no_reuse": {
+          "name": "warm-base",
+          "cache_hit": false,
+          "process_start_to_gun_exit_s": 9.141642600065097,
+          "gun_phase_s": 6.0370926000650975,
+          "total_worker_s": 32.24150920007378
+        },
+        "reuse": {
+          "name": "repeat2",
+          "cache_hit": true,
+          "process_start_to_gun_exit_s": 2.817914499901235,
+          "gun_phase_s": 0.04706449990123529,
+          "total_worker_s": 23.420738799963146
+        },
+        "seed": 1249,
+        "lenses_A": {
+          "C1": -7.274313999360218,
+          "C2": -1.013,
+          "C3": -3.913463882653614,
+          "ADL": -8.126222806550839,
+          "TL22": -149.0326446363306,
+          "TL21": 144.62940098220818,
+          "TL12": -95.13692400600036,
+          "Mini": 137.25974967920087,
+          "OL": -11.961822103187144
+        },
+        "emitted": 1024,
+        "gun_exit": 898,
+        "arrivals": 782,
+        "sample_pA": 751.3375428876677,
+        "arrays_bitwise_equal": true,
+        "report_equal": true,
+        "landings_sha256": "90bbfd3e6da35cb9c5400e4ee99fb9c56ccb5df0ef28351a08302377e19a9030",
+        "paths_sha256": "fe1c00b9b477bd5a2aa61576e4504556da59d2715d4add5a2b68038d5f0ec130"
+      }
+    ]
+  }
+}

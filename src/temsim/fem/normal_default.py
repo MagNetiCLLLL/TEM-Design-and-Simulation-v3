@@ -14,9 +14,17 @@ from .relay import NORMAL_GEOMETRY, SCHEMA, reference, trial_currents
 MODE = "nano_probe"
 DESIGN = "normal_halo"
 DUAL_GAP = "split_return"
+CONDENSER_LENSES = ("C1", "C2", "C3", "Mini")
 MG_RELAY = "normal-b-mg-relay-v1"
+PROBE_TRIMS = {
+    "probe_hp1_hexapole": "HP1", "probe_hp2_hexapole": "HP2",
+    "probe_hpc_hexapole_x": "HPC X", "probe_hpc_hexapole_y": "HPC Y",
+    "probe_hpol_hexapole_x": "HPOL X", "probe_hpol_hexapole_y": "HPOL Y",
+    "qpolx": "QPOL X", "qpoly": "QPOL Y",
+}
 DUAL_PITCH_MM = .5
 DUAL_GAP_HAADF_PIXELS = 768
+MG_HAADF_PIXELS = 1152
 COUNT = 100_000
 SEED = 1249
 APERTURE_UM = 100.
@@ -81,7 +89,13 @@ def haadf_pixels(report, requested=None):
     if requested is not None:
         return requested
     plan = report.get("illumination") or {}
-    return DUAL_GAP_HAADF_PIXELS if plan.get("geometry") == DUAL_GAP else 512
+    if plan.get("geometry") != DUAL_GAP:
+        return 512
+    from temsim.physics.mg_emission import METHOD
+    sampling = report.get("source_sampling")
+    if isinstance(sampling, dict) and sampling.get("method") == METHOD:
+        return MG_HAADF_PIXELS
+    return DUAL_GAP_HAADF_PIXELS
 
 
 def check_scan_source(illumination, folder, meta):
@@ -208,8 +222,8 @@ def matches_relay(report, profile):
         return False
 
 
-def matches_tem_b(report, profile):
-    """Accept a separately collimated Microprobe on the same dual-gap hardware and OL."""
+def _matches_tem_hardware(report, profile):
+    """Validate the Microprobe winding map separately from collimation."""
     from .illumination import LENSES, read_lenses
 
     plan = report.get("illumination") or {}
@@ -228,9 +242,33 @@ def matches_tem_b(report, profile):
                         for k, v in currents.items())
                 and read_lenses(currents) == plan["lenses_A"]
                 and plan["lenses_A"]["OL"] == read_lenses(normal)["OL"]
-                and 0. <= plan["pencil"]["edge_mrad"] < .001)
+                and math.isfinite(plan["pencil"]["edge_mrad"])
+                and 0. <= plan["pencil"]["edge_mrad"])
     except (KeyError, OSError, TypeError, ValueError):
         return False
+
+
+def matches_tem_b(report, profile):
+    """Only the original collimated Microprobe qualifies as the automatic preset."""
+    plan = report.get("illumination") or {}
+    return ("condenser_overrides_A" not in plan and _matches_tem_hardware(report, profile)
+            and plan["pencil"]["edge_mrad"] < .001)
+
+
+def matches_adjusted_tem_b(report, profile):
+    """Accept explicit trims while keeping the initial relay and both OL windings fixed."""
+    from .illumination import set_lenses
+
+    if not _matches_tem_hardware(report, profile):
+        return False
+    plan = report["illumination"]
+    overrides = plan.get("condenser_overrides_A")
+    base = plan.get("condenser_base_A")
+    return (isinstance(overrides, dict) and bool(overrides) and overrides.keys() <= set(CONDENSER_LENSES)
+            and isinstance(base, dict) and base.keys() == plan["lenses_A"].keys()
+            and all(type(v) in (int, float) and math.isfinite(v) for v in (*base.values(), *overrides.values()))
+            and base | overrides == plan["lenses_A"]
+            and set_lenses(plan["current_A"], plan["lenses_A"]) == plan["current_A"])
 
 
 def matches_b_projector(report, profile):
@@ -273,7 +311,7 @@ def verify(directory, profile, *, dual_gap=False, emitted=COUNT, seed=SEED, cold
     """Validate one trace against its own source, field, trajectories and measurements."""
     from temsim.physics.fem_source_sampling import angular_budgets, landing_metrics
     from .illumination import read_lenses
-    from .probe_screen import screen
+    from .probe_screen import verify_screen
     from .ray_paths import load_illumination_paths, representative_indices
 
     directory = Path(directory)
@@ -357,8 +395,8 @@ def verify(directory, profile, *, dual_gap=False, emitted=COUNT, seed=SEED, cold
             if not np.isclose(measured[key], report["geometric_probe"][key], rtol=1e-10, atol=1e-12):
                 raise ValueError(f"Normal geometric measurement differs at {key}")
     # A repeatable beam may still miss the independent Si resolution targets.
-    if report.get("geometric_screen") != screen(report, MODE):
-        raise ValueError("The Si [110] geometric screen does not match these arrivals")
+    if not verify_screen(report, MODE):
+        raise ValueError("The illumination measurement does not match these arrivals")
     paths = load_illumination_paths(directory, report)
     reached = paths.source_ids[paths.groups == 3]
     if (not len(reached) or paths.source_ids.max() >= emitted or not np.isin(reached, ids).all()):

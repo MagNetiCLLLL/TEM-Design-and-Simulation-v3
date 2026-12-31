@@ -1,0 +1,512 @@
+{
+  "emitted": 100000,
+  "specimen": 80582,
+  "source": "cold_feg_mg_v1",
+  "specimen_pA": 1803.8270940085145,
+  "alpha95_mrad": 30.3433998741572,
+  "landings_sha256": "c4f518e0a436b8288833209dedac0c8d391cd73ebbaf3c19076acc7637b8133b",
+  "field_sha256": "2855588ae4bd77e94d363351c4cf84f89625eac9eda059035d69f201d168118e",
+  "film": {
+    "material": "amorphous carbon",
+    "atomic_number": 6,
+    "seed": 731,
+    "atom_count": 34068,
+    "width_nm": 9.216,
+    "thickness_nm": 4.0,
+    "pixels": 1024,
+    "pitch_nm": 0.009,
+    "slice_count": 8,
+    "density_g_cm3": 2.0,
+    "actual_density_g_cm3": 1.999999926355411,
+    "positions_sha256": "2a3f79de509fafe2f40848e1c905e4455633ab878536accd13397d6bf0f610a4",
+    "exclusion_nm": 0.13,
+    "min_separation_nm": 0.1300002443491464,
+    "mean_nearest_nm": 0.1566484731502665,
+    "max_projected_fourier_fraction": 0.01735937007577053,
+    "order_limit_nm_inv": 9.258764748260347,
+    "antialias_start_nm_inv": 35.92592222222222,
+    "antialias_cutoff_nm_inv": 37.03703333333333,
+    "scope": "One disordered 3D volume, hard-core packing, no bond relaxation. Lobato independent atoms, elastic multislice, periodic transverse FFT. Static nuclei, no inelastic scattering. Vacuum uses unrestricted Fresnel propagation."
+  },
+  "energies": 7,
+  "nodes": 12,
+  "vacuum_l1_max": 9.81470628510714e-16,
+  "frames": [
+    {
+      "setting": {
+        "vacuum": true
+      },
+      "counts": {
+        "incident": 11258584522,
+        "unresolved": 0,
+        "blocked": 0,
+        "missed": 0,
+        "detected": 11258584522
+      },
+      "seed": 41471,
+      "camera_pA": 1803.8241053062457,
+      "exposure_ms": 1000.0,
+      "audit": "PASS",
+      "rms_fraction_25_mrad": null,
+      "raw_sixfold_25_30": 0.024448622993699546,
+      "ratio_sixfold_25_30": 7.339653237935374e-17,
+      "event_sha256": "4a9f1e5ca7b21ca5b15fe94d589950655f4885cac3652dd07890b69244effdb0",
+      "tif_sha256": "42a8bad14543e19cf349021f631e24c0a674d76bde0e497cfa38fd70e7770e88"
+    },
+    {
+      "setting": {
+        "defocus_nm": 0.0,
+        "astig_nm": 0.0,
+        "phi_deg": 0.0
+      },
+      "counts": {
+        "incident": 11258589749,
+        "unresolved": 1417475,
+        "blocked": 0,
+        "missed": 0,
+        "detected": 11257172274
+      },
+      "seed": 41472,
+      "camera_pA": 1803.5978382315445,
+      "exposure_ms": 1000.0,
+      "audit": "PASS",
+      "rms_fraction_25_mrad": 0.01822751484913913,
+      "raw_sixfold_25_30": 0.025382251192888554,
+      "ratio_sixfold_25_30": 0.001498264157468488,
+      "event_sha256": "7b7fcd432953e8220ec387756ab394750754cbcf957cfdca975aed5292c5c017",
+      "tif_sha256": "94106bdfa88fe2e93157e994d77fbfde6e4e523c90f837a607be92c477f0aa3e"
+    },
+    {
+      "setting": {
+        "defocus_nm": -60.0,
+        "astig_nm": 0.0,
+        "phi_deg": 0.0
+      },
+      "counts": {
+        "incident": 11258483557,
+        "unresolved": 1438820,
+        "blocked": 0,
+        "missed": 0,
+        "detected": 11257044737
+      },
+      "seed": 41473,
+      "camera_pA": 1803.5774045514074,
+      "exposure_ms": 1000.0,
+      "audit": "PASS",
+      "rms_fraction_25_mrad": 0.04032698786963351,
+      "raw_sixfold_25_30": 0.02445078457826899,
+      "ratio_sixfold_25_30": 0.0023632397321865692,
+      "event_sha256": "6001a184dd22d82e6d3bc26aaacf0a9d6e856b4c72d87202836d87b3df66f5ad",
+      "tif_sha256": "e0587dca9c80d8b39f6ca9dc546584a224b1c3899674e118fcda772adb7a71ab"
+    },
+    {
+      "setting": {
+        "defocus_nm": 60.0,
+        "astig_nm": 0.0,
+        "phi_deg": 0.0
+      },
+      "counts": {
+        "incident": 11258584127,
+        "unresolved": 1437015,
+        "blocked": 0,
+        "missed": 0,
+        "detected": 11257147112
+      },
+      "seed": 41474,
+      "camera_pA": 1803.593806834698,
+      "exposure_ms": 1000.0,
+      "audit": "PASS",
+      "rms_fraction_25_mrad": 0.04060022878885417,
+      "raw_sixfold_25_30": 0.02724949544630996,
+      "ratio_sixfold_25_30": 0.004010685227597088,
+      "event_sha256": "61e49e8e4f7c5b0e765bf5a5a0796f270c4a5a0de93f4ecb34ecead044ae477e",
+      "tif_sha256": "b193eaab8ad064dc5b2aaf1fecc8813268db4b51d0f55f119e8cc7affc071b0a"
+    },
+    {
+      "setting": {
+        "defocus_nm": 0.0,
+        "astig_nm": 35.0,
+        "phi_deg": 30.0
+      },
+      "counts": {
+        "incident": 11258660103,
+        "unresolved": 1441095,
+        "blocked": 0,
+        "missed": 0,
+        "detected": 11257219008
+      },
+      "seed": 41475,
+      "camera_pA": 1803.605325843826,
+      "exposure_ms": 1000.0,
+      "audit": "PASS",
+      "rms_fraction_25_mrad": 0.03407733310467769,
+      "raw_sixfold_25_30": 0.021982706338528123,
+      "ratio_sixfold_25_30": 0.003008216209003704,
+      "event_sha256": "fe78ac8b1fefec715d01ca2659f56ef0eb8e3674962e50395b280b078c0aea87",
+      "tif_sha256": "539c181a65c2a9a9e48796dc2a4bb152fe7eda0e8d118121a51b0184c85b0345"
+    }
+  ],
+  "nominal_camera_mm": 299.99999999997794,
+  "field_transfer": {
+    "schema": "ronchi-camera-v1",
+    "calibration_key": "99be2ebbfdb4534d9ebf5ce8be8bf0c26e5bfbc4ee3a19d32229440fe0fca389",
+    "energy_knots_eV": [
+      299996.0,
+      300000.0,
+      300004.0
+    ],
+    "max_u_mrad": 140.0,
+    "sha256": "bffac27525baccc310674bffe27f842afaaebab109ba47e342c80601ea8284db",
+    "scope": "On-axis exit momentum. Piecewise linear interpolation in energy and radius, at fixed excitation. The sampled non-folded band ends at 140 mrad."
+  },
+  "sampling_checks": [
+    {
+      "emitted": 100000,
+      "specimen": 80582,
+      "source": "cold_feg_mg_v1",
+      "specimen_pA": 1803.8270940085138,
+      "alpha95_mrad": 30.3433998741572,
+      "landings_sha256": "c4f518e0a436b8288833209dedac0c8d391cd73ebbaf3c19076acc7637b8133b",
+      "field_sha256": "2855588ae4bd77e94d363351c4cf84f89625eac9eda059035d69f201d168118e",
+      "film": {
+        "material": "amorphous carbon",
+        "atomic_number": 6,
+        "seed": 731,
+        "atom_count": 34068,
+        "width_nm": 9.216,
+        "thickness_nm": 4.0,
+        "pixels": 1024,
+        "pitch_nm": 0.009,
+        "slice_count": 8,
+        "density_g_cm3": 2.0,
+        "actual_density_g_cm3": 1.999999926355411,
+        "positions_sha256": "2a3f79de509fafe2f40848e1c905e4455633ab878536accd13397d6bf0f610a4",
+        "exclusion_nm": 0.13,
+        "min_separation_nm": 0.1300002443491464,
+        "mean_nearest_nm": 0.1566484731502665,
+        "max_projected_fourier_fraction": 0.01735937007577053,
+        "order_limit_nm_inv": 9.258764748260347,
+        "antialias_start_nm_inv": 35.92592222222222,
+        "antialias_cutoff_nm_inv": 37.03703333333333,
+        "scope": "One disordered 3D volume, hard-core packing, no bond relaxation. Lobato independent atoms, elastic multislice, periodic transverse FFT. Static nuclei, no inelastic scattering. Vacuum uses unrestricted Fresnel propagation."
+      },
+      "energies": 14,
+      "nodes": 16,
+      "vacuum_l1_max": 9.49461253433974e-16,
+      "frames": [
+        {
+          "setting": {
+            "vacuum": true
+          },
+          "counts": {
+            "incident": 11258584522,
+            "unresolved": 0,
+            "blocked": 0,
+            "missed": 0,
+            "detected": 11258584522
+          },
+          "seed": 41471,
+          "camera_pA": 1803.8241053062457,
+          "exposure_ms": 1000.0,
+          "audit": "PASS",
+          "rms_fraction_25_mrad": null,
+          "raw_sixfold_25_30": 0.02148066619788823,
+          "ratio_sixfold_25_30": 7.339653237935374e-17,
+          "event_sha256": "689d3d3be8beb496529f0c2f92db2e7289458b9356110edee3c79211acaa13d7",
+          "tif_sha256": "1046dbbff7b718ced9c69d3e9befc7fdc1f39192358fd646878c8247c90b39fc"
+        },
+        {
+          "setting": {
+            "defocus_nm": 0.0,
+            "astig_nm": 0.0,
+            "phi_deg": 0.0
+          },
+          "counts": {
+            "incident": 11258589749,
+            "unresolved": 1436084,
+            "blocked": 0,
+            "missed": 0,
+            "detected": 11257153665
+          },
+          "seed": 41472,
+          "camera_pA": 1803.5948567410462,
+          "exposure_ms": 1000.0,
+          "audit": "PASS",
+          "rms_fraction_25_mrad": 0.01997537301279072,
+          "raw_sixfold_25_30": 0.02358615048755537,
+          "ratio_sixfold_25_30": 0.002390869864376608,
+          "event_sha256": "3e1ed88379f0204bf29f7b736a2b5bebbddb7703d4a8f66844bedd437bbfee6b",
+          "tif_sha256": "2d6319c18c395bb32e4e7a5b232b27eecb79de9c1923813e1e46fac1f364979e"
+        }
+      ],
+      "nominal_camera_mm": 299.99999999997794,
+      "field_transfer": {
+        "schema": "ronchi-camera-v1",
+        "calibration_key": "99be2ebbfdb4534d9ebf5ce8be8bf0c26e5bfbc4ee3a19d32229440fe0fca389",
+        "energy_knots_eV": [
+          299996.0,
+          300000.0,
+          300004.0
+        ],
+        "max_u_mrad": 140.0,
+        "sha256": "bffac27525baccc310674bffe27f842afaaebab109ba47e342c80601ea8284db",
+        "scope": "On-axis exit momentum. Piecewise linear interpolation in energy and radius, at fixed excitation. The sampled non-folded band ends at 140 mrad."
+      }
+    },
+    {
+      "emitted": 100000,
+      "specimen": 80582,
+      "source": "cold_feg_mg_v1",
+      "specimen_pA": 1803.827094008514,
+      "alpha95_mrad": 30.3433998741572,
+      "landings_sha256": "c4f518e0a436b8288833209dedac0c8d391cd73ebbaf3c19076acc7637b8133b",
+      "field_sha256": "2855588ae4bd77e94d363351c4cf84f89625eac9eda059035d69f201d168118e",
+      "film": {
+        "material": "amorphous carbon",
+        "atomic_number": 6,
+        "seed": 731,
+        "atom_count": 34068,
+        "width_nm": 9.216,
+        "thickness_nm": 4.0,
+        "pixels": 1024,
+        "pitch_nm": 0.009,
+        "slice_count": 8,
+        "density_g_cm3": 2.0,
+        "actual_density_g_cm3": 1.999999926355411,
+        "positions_sha256": "2a3f79de509fafe2f40848e1c905e4455633ab878536accd13397d6bf0f610a4",
+        "exclusion_nm": 0.13,
+        "min_separation_nm": 0.1300002443491464,
+        "mean_nearest_nm": 0.1566484731502665,
+        "max_projected_fourier_fraction": 0.01735937007577053,
+        "order_limit_nm_inv": 9.258764748260347,
+        "antialias_start_nm_inv": 35.92592222222222,
+        "antialias_cutoff_nm_inv": 37.03703333333333,
+        "scope": "One disordered 3D volume, hard-core packing, no bond relaxation. Lobato independent atoms, elastic multislice, periodic transverse FFT. Static nuclei, no inelastic scattering. Vacuum uses unrestricted Fresnel propagation."
+      },
+      "energies": 28,
+      "nodes": 16,
+      "vacuum_l1_max": 1.0645357615161543e-15,
+      "frames": [
+        {
+          "setting": {
+            "vacuum": true
+          },
+          "counts": {
+            "incident": 11258584522,
+            "unresolved": 0,
+            "blocked": 0,
+            "missed": 0,
+            "detected": 11258584522
+          },
+          "seed": 41471,
+          "camera_pA": 1803.8241053062457,
+          "exposure_ms": 1000.0,
+          "audit": "PASS",
+          "rms_fraction_25_mrad": null,
+          "raw_sixfold_25_30": 0.01842230426916543,
+          "ratio_sixfold_25_30": 7.339653237935374e-17,
+          "event_sha256": "8738c038161692f2b81a62e116c46b8e084633f8415c061775853dca1d070900",
+          "tif_sha256": "59c886476425969950782e41ce539d229544263321832056802bc5c0361493b8"
+        },
+        {
+          "setting": {
+            "defocus_nm": 0.0,
+            "astig_nm": 0.0,
+            "phi_deg": 0.0
+          },
+          "counts": {
+            "incident": 11258589749,
+            "unresolved": 1427918,
+            "blocked": 0,
+            "missed": 0,
+            "detected": 11257161831
+          },
+          "seed": 41472,
+          "camera_pA": 1803.5961650784857,
+          "exposure_ms": 1000.0,
+          "audit": "PASS",
+          "rms_fraction_25_mrad": 0.020981988341314078,
+          "raw_sixfold_25_30": 0.019390828940945702,
+          "ratio_sixfold_25_30": 0.0016265067110929402,
+          "event_sha256": "00516f759706bdd1099d82b4b53b2867dfd44c18d9729d2f12c08008b75cedb1",
+          "tif_sha256": "a9e0314109a5537ed2a8fc9a79376886e0967dc790b5eaaee8002fd40cf3780a"
+        }
+      ],
+      "nominal_camera_mm": 299.99999999997794,
+      "field_transfer": {
+        "schema": "ronchi-camera-v1",
+        "calibration_key": "99be2ebbfdb4534d9ebf5ce8be8bf0c26e5bfbc4ee3a19d32229440fe0fca389",
+        "energy_knots_eV": [
+          299996.0,
+          300000.0,
+          300004.0
+        ],
+        "max_u_mrad": 140.0,
+        "sha256": "bffac27525baccc310674bffe27f842afaaebab109ba47e342c80601ea8284db",
+        "scope": "On-axis exit momentum. Piecewise linear interpolation in energy and radius, at fixed excitation. The sampled non-folded band ends at 140 mrad."
+      }
+    }
+  ],
+  "standard_comparison": {
+    "emitted": 100000,
+    "specimen": 76584,
+    "source": "angular_quadrature",
+    "specimen_pA": 770.2469719046793,
+    "alpha95_mrad": 29.558226877457127,
+    "landings_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+    "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+    "film": {
+      "material": "amorphous carbon",
+      "atomic_number": 6,
+      "seed": 731,
+      "atom_count": 34068,
+      "width_nm": 9.216,
+      "thickness_nm": 4.0,
+      "pixels": 1024,
+      "pitch_nm": 0.009,
+      "slice_count": 8,
+      "density_g_cm3": 2.0,
+      "actual_density_g_cm3": 1.999999926355411,
+      "positions_sha256": "2a3f79de509fafe2f40848e1c905e4455633ab878536accd13397d6bf0f610a4",
+      "exclusion_nm": 0.13,
+      "min_separation_nm": 0.1300002443491464,
+      "mean_nearest_nm": 0.1566484731502665,
+      "max_projected_fourier_fraction": 0.01735937007577053,
+      "order_limit_nm_inv": 9.258764748260347,
+      "antialias_start_nm_inv": 35.92592222222222,
+      "antialias_cutoff_nm_inv": 37.03703333333333,
+      "scope": "One disordered 3D volume, hard-core packing, no bond relaxation. Lobato independent atoms, elastic multislice, periodic transverse FFT. Static nuclei, no inelastic scattering. Vacuum uses unrestricted Fresnel propagation."
+    },
+    "energies": 7,
+    "nodes": 12,
+    "vacuum_l1_max": 9.468845792084265e-16,
+    "frames": [
+      {
+        "setting": {
+          "vacuum": true
+        },
+        "counts": {
+          "incident": 4807491275,
+          "unresolved": 0,
+          "blocked": 0,
+          "missed": 0,
+          "detected": 4807491275
+        },
+        "seed": 41471,
+        "camera_pA": 770.2450188963867,
+        "exposure_ms": 1000.0,
+        "audit": "PASS",
+        "rms_fraction_25_mrad": null,
+        "raw_sixfold_25_30": 0.026578445182775277,
+        "ratio_sixfold_25_30": null,
+        "event_sha256": "ec047c4a5baa863b0c453d4dd0131b018aac9819e7325900ad9fb96fb94c69fc",
+        "tif_sha256": "3cc9cb90bab1effd96ffcfc1532033994ba1a26f8fd2ccb32a5a31b87370fdb8"
+      },
+      {
+        "setting": {
+          "defocus_nm": 0.0,
+          "astig_nm": 0.0,
+          "phi_deg": 0.0
+        },
+        "counts": {
+          "incident": 4807494691,
+          "unresolved": 528275,
+          "blocked": 0,
+          "missed": 0,
+          "detected": 4806966416
+        },
+        "seed": 41472,
+        "camera_pA": 770.1609272137923,
+        "exposure_ms": 1000.0,
+        "audit": "PASS",
+        "rms_fraction_25_mrad": 0.04265771869630591,
+        "raw_sixfold_25_30": 0.03475153835641605,
+        "ratio_sixfold_25_30": null,
+        "event_sha256": "09515ec361d0096b5b65dba82f9739483f40f17a1e1f3ae08718244104044ed7",
+        "tif_sha256": "6736d7a012cfcf08b7c1b8793e6f5b4cd1bf35c252baeaa867d8a6cdf237b2b0"
+      },
+      {
+        "setting": {
+          "defocus_nm": -60.0,
+          "astig_nm": 0.0,
+          "phi_deg": 0.0
+        },
+        "counts": {
+          "incident": 4807425299,
+          "unresolved": 601539,
+          "blocked": 0,
+          "missed": 0,
+          "detected": 4806823760
+        },
+        "seed": 41473,
+        "camera_pA": 770.1380712028024,
+        "exposure_ms": 1000.0,
+        "audit": "PASS",
+        "rms_fraction_25_mrad": 0.0728869187726544,
+        "raw_sixfold_25_30": 0.03078191733808965,
+        "ratio_sixfold_25_30": null,
+        "event_sha256": "1d68f3bf72bd888b8e7cf7335c00301ea08ff32f4b4f78f2836ec020fad9c1a4",
+        "tif_sha256": "3e422c73c2c761706ec97e79a2a46c8b1afc3eb338f2ddaca0db79d338c26e2d"
+      },
+      {
+        "setting": {
+          "defocus_nm": 60.0,
+          "astig_nm": 0.0,
+          "phi_deg": 0.0
+        },
+        "counts": {
+          "incident": 4807491017,
+          "unresolved": 598520,
+          "blocked": 0,
+          "missed": 0,
+          "detected": 4806892497
+        },
+        "seed": 41474,
+        "camera_pA": 770.1490840843314,
+        "exposure_ms": 1000.0,
+        "audit": "PASS",
+        "rms_fraction_25_mrad": 0.07393656767162214,
+        "raw_sixfold_25_30": 0.022772066821212487,
+        "ratio_sixfold_25_30": null,
+        "event_sha256": "ef7e5fd3c93754da5009b922d320a33951758abc2c13428b812ffbc7e5132b8f",
+        "tif_sha256": "5280bb682e6b5b732ed15a3cc59ed6bb8ab2fa98353467806bc0da0a63144304"
+      },
+      {
+        "setting": {
+          "defocus_nm": 0.0,
+          "astig_nm": 35.0,
+          "phi_deg": 30.0
+        },
+        "counts": {
+          "incident": 4807540664,
+          "unresolved": 598035,
+          "blocked": 0,
+          "missed": 0,
+          "detected": 4806942629
+        },
+        "seed": 41475,
+        "camera_pA": 770.157116116233,
+        "exposure_ms": 1000.0,
+        "audit": "PASS",
+        "rms_fraction_25_mrad": 0.06731361156593962,
+        "raw_sixfold_25_30": 0.026757334512209772,
+        "ratio_sixfold_25_30": null,
+        "event_sha256": "d46a6ffe71926d2f69c902906d5a9a0ba3f846518d394488ec79d34bc8acaced",
+        "tif_sha256": "eaf984da1ffd17f7ec793a340f0e6cdd66dc17249c6c414ae779fee5b9b400c3"
+      }
+    ],
+    "nominal_camera_mm": 299.99999999997794,
+    "field_transfer": {
+      "schema": "ronchi-camera-v1",
+      "calibration_key": "99be2ebbfdb4534d9ebf5ce8be8bf0c26e5bfbc4ee3a19d32229440fe0fca389",
+      "energy_knots_eV": [
+        299996.0,
+        300000.0,
+        300004.0
+      ],
+      "max_u_mrad": 140.0,
+      "sha256": "bffac27525baccc310674bffe27f842afaaebab109ba47e342c80601ea8284db",
+      "scope": "On-axis exit momentum. Piecewise linear interpolation in energy and radius, at fixed excitation. The sampled non-folded band ends at 140 mrad."
+    }
+  }
+}

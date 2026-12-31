@@ -1,0 +1,438 @@
+{
+  "gui_preview": true,
+  "specimen_scattering": false,
+  "incident": {
+    "model": "ideal_thin",
+    "beam_voltage_kv": 300.0,
+    "surface_z_mm": 1599.1999975,
+    "centre_z_mm": 1599.2,
+    "emitted": 1024,
+    "gun_exit": 1024,
+    "c2_aperture_um": 100.0,
+    "c2_arrivals": 1024,
+    "c2_pass": 1014,
+    "c2_incident_r95_um": 40.69485512494412,
+    "incident_stops": {
+      "condenser_aperture_2": {
+        "rays": 10,
+        "first_z_mm": 765.0,
+        "last_z_mm": 765.0
+      }
+    },
+    "sample_count": 1014,
+    "sample_current_na": 14853.515625,
+    "sample_transmission": 0.990234375,
+    "surface": {
+      "d50_nm": 0.014865887951583981,
+      "d95_nm": 0.047726697067869674,
+      "alpha95_mrad": 30.00000000003643,
+      "rms_waist_offset_nm": -6.073609848460221e-10
+    },
+    "centre": {
+      "d50_nm": 0.07258597972487497,
+      "d95_nm": 0.15529925216110546,
+      "alpha95_mrad": 30.00000000003643,
+      "rms_waist_offset_nm": -2.499999937452049
+    },
+    "crossover_status": "PASS",
+    "crossover_z_mm": {
+      "c1_to_c2": [
+        529.944347826087
+      ],
+      "c2_to_c3": [],
+      "c3_to_adl": [
+        1067.5700869565217
+      ],
+      "adl_to_tl22": [],
+      "corrector_internal": [
+        1215.0
+      ],
+      "tl21_to_tl12": [],
+      "downstream_output": [
+        1420.0
+      ],
+      "mini_to_specimen": []
+    },
+    "lens_data": {
+      "condenser_lens_1": {
+        "z_mm": 500.0,
+        "f_mm": 28.460243685227674,
+        "field_t": 0.28322214043030913
+      },
+      "condenser_lens_2": {
+        "z_mm": 650.0,
+        "f_mm": 123.71445132454893,
+        "field_t": 0.11197052688414391
+      },
+      "condenser_lens_3": {
+        "z_mm": 915.0,
+        "f_mm": 148.22557617785031,
+        "field_t": 0.12055524685965469
+      },
+      "adapter_lens": {
+        "z_mm": 1088.2,
+        "f_mm": 4000.0,
+        "field_t": 0.026314185344749545
+      },
+      "probe_tl22_lens": {
+        "z_mm": 1166.35,
+        "f_mm": 32.56038865234454,
+        "field_t": -0.3150275457043419
+      },
+      "probe_tl21_lens": {
+        "z_mm": 1249.95,
+        "f_mm": 37.55326616588615,
+        "field_t": 0.29333876695962596
+      },
+      "probe_tl12_lens": {
+        "z_mm": 1366.3,
+        "f_mm": 49.42291927164837,
+        "field_t": 0.23673132441668837
+      },
+      "mini_condenser": {
+        "z_mm": 1522.5,
+        "f_mm": 102.49999999999999,
+        "field_t": -0.15376660255399785
+      },
+      "objective_lens": {
+        "z_mm": 1597.6999975,
+        "f_mm": 1.4999977626049623,
+        "field_t": 0.3676421917626391
+      }
+    },
+    "source_current_na": 15000.0,
+    "ac_scan_enabled": true,
+    "centroid_nm": [
+      -0.6400021134414959,
+      -0.6299975147076129
+    ]
+  },
+  "presets": {
+    "stem_diffraction": {
+      "incident_cache": "none",
+      "max_incident_delta": {
+        "x": 0.0,
+        "y": 0.0,
+        "tx": 0.0,
+        "ty": 0.0
+      },
+      "detectors": {
+        "haadf": {
+          "z_mm": 2594.15,
+          "inserted": true,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "AVAILABLE",
+          "electrons_per_second": 0.0
+        },
+        "flu_screen": {
+          "z_mm": 2714.15,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        },
+        "df": {
+          "z_mm": 2804.15,
+          "inserted": true,
+          "rays": 246,
+          "current_na": 3603.515625,
+          "status": "AVAILABLE",
+          "electrons_per_second": 22491375473398.65
+        },
+        "bf": {
+          "z_mm": 2874.15,
+          "inserted": true,
+          "rays": 572,
+          "current_na": 8378.90625,
+          "status": "AVAILABLE",
+          "electrons_per_second": 52297019393431.0
+        },
+        "camera": {
+          "z_mm": 2986.6499999999996,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        }
+      },
+      "losses": {
+        "column_wall": {
+          "rays": 0,
+          "current_na": 0.0
+        }
+      },
+      "free_exit": {
+        "rays": 196,
+        "current_na": 2871.09375
+      },
+      "end_z_mm": 2987.1499999999996,
+      "ray_error": 0,
+      "current_error_na": 0.0,
+      "gun_reused": false
+    },
+    "camera_diffraction": {
+      "incident_cache": "none",
+      "max_incident_delta": {
+        "x": 0.0,
+        "y": 0.0,
+        "tx": 0.0,
+        "ty": 0.0
+      },
+      "detectors": {
+        "haadf": {
+          "z_mm": 2594.15,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        },
+        "flu_screen": {
+          "z_mm": 2714.15,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        },
+        "df": {
+          "z_mm": 2804.15,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        },
+        "bf": {
+          "z_mm": 2874.15,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        },
+        "camera": {
+          "z_mm": 2986.6499999999996,
+          "inserted": true,
+          "rays": 1014,
+          "current_na": 14853.515625,
+          "status": "AVAILABLE",
+          "electrons_per_second": 92708352561082.23
+        }
+      },
+      "losses": {
+        "column_wall": {
+          "rays": 0,
+          "current_na": 0.0
+        }
+      },
+      "free_exit": {
+        "rays": 0,
+        "current_na": 0.0
+      },
+      "end_z_mm": 2987.1499999999996,
+      "ray_error": 0,
+      "current_error_na": 0.0,
+      "gun_reused": false
+    },
+    "camera_imaging": {
+      "incident_cache": "none",
+      "max_incident_delta": {
+        "x": 0.0,
+        "y": 0.0,
+        "tx": 0.0,
+        "ty": 0.0
+      },
+      "detectors": {
+        "haadf": {
+          "z_mm": 2594.15,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        },
+        "flu_screen": {
+          "z_mm": 2714.15,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        },
+        "df": {
+          "z_mm": 2804.15,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        },
+        "bf": {
+          "z_mm": 2874.15,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        },
+        "camera": {
+          "z_mm": 2986.6499999999996,
+          "inserted": true,
+          "rays": 1014,
+          "current_na": 14853.515625,
+          "status": "AVAILABLE",
+          "electrons_per_second": 92708352561082.23
+        }
+      },
+      "losses": {
+        "column_wall": {
+          "rays": 0,
+          "current_na": 0.0
+        }
+      },
+      "free_exit": {
+        "rays": 0,
+        "current_na": 0.0
+      },
+      "end_z_mm": 2987.1499999999996,
+      "ray_error": 0,
+      "current_error_na": 0.0,
+      "gun_reused": false
+    },
+    "screen_diffraction": {
+      "incident_cache": "none",
+      "max_incident_delta": {
+        "x": 0.0,
+        "y": 0.0,
+        "tx": 0.0,
+        "ty": 0.0
+      },
+      "detectors": {
+        "haadf": {
+          "z_mm": 2594.15,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        },
+        "flu_screen": {
+          "z_mm": 2714.15,
+          "inserted": true,
+          "rays": 1014,
+          "current_na": 14853.515625,
+          "status": "AVAILABLE",
+          "electrons_per_second": 92708352561082.23
+        },
+        "df": {
+          "z_mm": 2804.15,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        },
+        "bf": {
+          "z_mm": 2874.15,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        },
+        "camera": {
+          "z_mm": 2986.6499999999996,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        }
+      },
+      "losses": {
+        "column_wall": {
+          "rays": 0,
+          "current_na": 0.0
+        }
+      },
+      "free_exit": {
+        "rays": 0,
+        "current_na": 0.0
+      },
+      "end_z_mm": 2987.1499999999996,
+      "ray_error": 0,
+      "current_error_na": 0.0,
+      "gun_reused": false
+    },
+    "screen_imaging": {
+      "incident_cache": "none",
+      "max_incident_delta": {
+        "x": 0.0,
+        "y": 0.0,
+        "tx": 0.0,
+        "ty": 0.0
+      },
+      "detectors": {
+        "haadf": {
+          "z_mm": 2594.15,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        },
+        "flu_screen": {
+          "z_mm": 2714.15,
+          "inserted": true,
+          "rays": 1014,
+          "current_na": 14853.515625,
+          "status": "AVAILABLE",
+          "electrons_per_second": 92708352561082.23
+        },
+        "df": {
+          "z_mm": 2804.15,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        },
+        "bf": {
+          "z_mm": 2874.15,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        },
+        "camera": {
+          "z_mm": 2986.6499999999996,
+          "inserted": false,
+          "rays": 0,
+          "current_na": 0.0,
+          "status": "NOT_INSERTED",
+          "electrons_per_second": null
+        }
+      },
+      "losses": {
+        "column_wall": {
+          "rays": 0,
+          "current_na": 0.0
+        }
+      },
+      "free_exit": {
+        "rays": 0,
+        "current_na": 0.0
+      },
+      "end_z_mm": 2987.1499999999996,
+      "ray_error": 0,
+      "current_error_na": 0.0,
+      "gun_reused": false
+    }
+  },
+  "passed": true
+}

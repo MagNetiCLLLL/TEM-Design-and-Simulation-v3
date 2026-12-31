@@ -17,7 +17,8 @@ def thin_projection_labels(state):
     from temsim.physics.thin_optics import capture_thin_actions
     from temsim.optics.direct_alignment import diffraction_transfers
     receiver = applied_receiver(state)
-    z_end = float((state.camera if receiver == "camera" else state.fluorescent_screen).z_mm)
+    camera_plane = receiver == "camera" or (receiver == "stem" and state.projector_mode == "image")
+    z_end = float((state.camera if camera_plane else state.fluorescent_screen).z_mm)
     try:
         planes = sorted({a.z_mm for a in capture_thin_actions(state)
                          if state.sample.z_mm < a.z_mm < z_end} | {z_end})

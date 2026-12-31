@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from dataclasses import fields, is_dataclass
 from hashlib import sha256
 import json
+from math import isfinite
 from numbers import Integral, Real
 from pathlib import Path
 from types import MappingProxyType
@@ -20,13 +21,22 @@ from types import MappingProxyType
 def freeze_json(value: object) -> object:
     """Return a recursively immutable JSON-compatible representation."""
 
-    if value is None or isinstance(value, (str, bool)):
+    # Most entries in a captured scene are plain Python scalars. Keep
+    # subclass and NumPy conversions below, without ABC checks per scalar.
+    kind = type(value)
+    if value is None or kind is str or kind is bool or kind is int:
+        return value
+    if kind is float:
+        if not isfinite(value):
+            raise ValueError("Immutable JSON values must be finite")
+        return value
+    if isinstance(value, (str, bool)):
         return value
     if isinstance(value, Integral):
         return int(value)
     if isinstance(value, Real):
         converted = float(value)
-        if not (-float("inf") < converted < float("inf")):
+        if not isfinite(converted):
             raise ValueError("Immutable JSON values must be finite")
         return converted
     if isinstance(value, Path):
@@ -69,7 +79,10 @@ def freeze_json(value: object) -> object:
 def thaw_json(value: object) -> object:
     """Return a detached JSON-serializable copy of a frozen value."""
 
-    if isinstance(value, Mapping):
+    kind = type(value)
+    if value is None or kind is str or kind is bool or kind is int or kind is float:
+        return value
+    if kind is MappingProxyType or isinstance(value, Mapping):
         return {str(key): thaw_json(item) for key, item in value.items()}
     if isinstance(value, tuple):
         return [thaw_json(item) for item in value]

@@ -237,7 +237,7 @@ def _branch(compact, mode, detector, target):
     return [3.,7.35,6.27,10.43]
 
 
-def calibrate_nonlinear(profile, reference, geometry, mode, *, objective_a, energy_ev, target, pitch_mm, compact):
+def calibrate_nonlinear(profile, reference, geometry, mode, *, objective_a, energy_ev, target, pitch_mm, compact, held=None):
     """Recalibrate the selected physical branch without scaling any field."""
     from temsim.fem.projector_calibration import validate_setting
     if mode not in ('imaging','diffraction'):
@@ -250,9 +250,10 @@ def calibrate_nonlinear(profile, reference, geometry, mode, *, objective_a, ener
     history = []
     seed = _branch(compact,mode,geometry.detector,target)
     try:
-        state = op.correct(seed,mode,target,trace=history)
+        state = (op.correct(seed,mode,target,trace=history) if held is None else
+                 op.solver.solve(np.asarray(held[1:], float), tolerance=2.e-9))
     except ValueError as exc:
-        if not compact and mode == 'imaging' and target>10000.:
+        if held is None and not compact and mode == 'imaging' and target>10000.:
             raise ValueError(
                 f"Installed nonlinear projector could not verify {target:g}x on this branch. "
                 f"Try 10000x or select the separate compact pole design trial. {exc}") from exc

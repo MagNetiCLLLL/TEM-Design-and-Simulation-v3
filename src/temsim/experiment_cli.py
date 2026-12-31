@@ -155,7 +155,7 @@ def _calculate_classical(state, **kwargs):
 def _default_recipe(args):
     from temsim.assembly.catalog import AssemblyCatalog
     from temsim.editable_optics import select_optics_mode
-    from temsim.operating_modes import apply_operating_mode_pair
+    from temsim.operating_modes import apply_operating_mode_pair, initialize_editor_settings
     from temsim.optics.column import default_state
     from temsim.column.state_layout import apply_physical_layout_to_state
     from temsim.vacuum import bind_gun_environment
@@ -170,6 +170,7 @@ def _default_recipe(args):
     state = default_state()
     catalog.apply(state, selection)
     select_optics_mode(state, "coil")
+    initialize_editor_settings(state)
     apply_operating_mode_pair(state, "nano_probe", "diffraction",
                               column_name=selection.column, recording_name=selection.recording)
     apply_physical_layout_to_state(state)

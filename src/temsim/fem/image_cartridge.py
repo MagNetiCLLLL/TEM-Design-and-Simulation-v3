@@ -138,6 +138,11 @@ def coupled(angle=.12678343, scale=.65, pitch=PITCH, refined=False, *, dense_tai
     empty = geometry(angle,scale,pitch,refined,False,dense_tail=dense_tail,axes=axes)
     if fixed:
         identity = projector_mesh.verify_insert(lock,mesh,empty)
+        from . import projector_session
+        session_path = projector_session.session_file(identity)
+        cached = projector_session.read_basis(session_path, lock)
+        if cached is not None:
+            return cached
     witness = dict(radius=RING)
     even,axis,mb = joint.sector_solve(mesh,False,witness=witness)
     odd,_,ma = joint.sector_solve(mesh,True)
@@ -166,6 +171,7 @@ def coupled(angle=.12678343, scale=.65, pitch=PITCH, refined=False, *, dense_tai
     if fixed:
         info["mesh"] = identity
         projector_mesh.verify_transfer(info,lock["insert"])
+        projector_session.write_basis(session_path, fields, info, local)
     return fields,info,local
 
 

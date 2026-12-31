@@ -1,6 +1,7 @@
 """Cache verified gun exit ray states only, with no column paths or wave data."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from hashlib import sha256
 from inspect import getsource
 import json
@@ -8,6 +9,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import BadZipFile
+from zlib import error as ZlibError
 
 import numba
 import numpy as np
@@ -15,6 +17,12 @@ import scipy
 
 from temsim.optics import relative_crossovers as crossings
 from temsim.physics import discrete_gradient, fei_tip_transport
+
+
+@dataclass(frozen=True)
+class GunSession:
+    """Private job directory. Only this kind of cache permits automatic recovery."""
+    directory: Path
 
 
 def _json(data):
@@ -62,46 +70,67 @@ def _validate(events, survivors, report, count, stop_count, exit_m, record):
         raise ValueError("Invalid gun exit states or crossover report")
 
 
+def _restore(path, key, count, stop_count, exit_m, record):
+    try:
+        with np.load(path, allow_pickle=False) as data:
+            if sorted(data.files) != ["checksum", "events", "identity", "report", "survivors"]:
+                raise ValueError("Unexpected gun cache fields")
+            if data["identity"].item() != key:
+                raise ValueError("Gun cache identity mismatch, use a new .npz path")
+            events, survivors, report = data["events"], data["survivors"], data["report"].item()
+            if data["checksum"].item() != _digest(key, events, survivors, report):
+                raise ValueError("Gun cache checksum mismatch")
+            report = json.loads(report)
+    except (BadZipFile, EOFError, TypeError, KeyError, AttributeError, ZlibError) as exc:
+        raise ValueError(f"Corrupt gun cache {path}") from exc
+    _validate(events, survivors, report, count, stop_count, exit_m, record)
+    exits = np.full((count, 10), np.nan)
+    exits[events == -1] = survivors
+    print(f"Loaded verified gun exits from {path}", flush=True)
+    return events, exits, report
+
+
 def cached_gun(path, profile, solve, phase, weights, electric, magnetic, stops, exit_m, *, step, record, seed):
-    """Fail on an incompatible cache and publish new files without replacement."""
-    path = Path(path)
-    if path.suffix.lower() != ".npz":
-        raise ValueError("Use a .npz file for the gun exit cache")
+    """Reuse verified exits. Explicit .npz files are strict and never replaced."""
+    managed = isinstance(path, GunSession)
     inputs = phase, weights, electric, magnetic, stops, exit_m
     key = _identity(profile, solve, *inputs, step, record, seed)
-    if path.exists():
-        try:
-            with np.load(path, allow_pickle=False) as data:
-                if sorted(data.files) != ["checksum", "events", "identity", "report", "survivors"]:
-                    raise ValueError("Unexpected gun cache fields")
-                if data["identity"].item() != key:
-                    raise ValueError("Gun cache identity mismatch, use a new .npz path")
-                events, survivors, report = data["events"], data["survivors"], data["report"].item()
-                if data["checksum"].item() != _digest(key, events, survivors, report):
-                    raise ValueError("Gun cache checksum mismatch")
-                report = json.loads(report)
-        except (BadZipFile, EOFError, TypeError, KeyError, AttributeError) as exc:
-            raise ValueError(f"Corrupt gun cache {path}") from exc
-        _validate(events, survivors, report, len(phase), len(stops), exit_m, record)
-        exits = np.full((len(phase), 10), np.nan)
-        exits[events == -1] = survivors
-        print(f"Loaded verified gun exits from {path}", flush=True)
-        return events, exits, report
+    if managed:
+        path = path.directory / ("gun-" + sha256(key.encode()).hexdigest() + ".npz")
+    else:
+        path = Path(path)
+        if path.suffix.lower() != ".npz":
+            raise ValueError("Use a .npz file for the gun exit cache")
+    try:
+        if path.exists():
+            return _restore(path, key, len(phase), len(stops), exit_m, record)
+    except (OSError, ValueError) as exc:
+        if not managed:
+            raise
+        print(f"Recomputing gun after invalid session cache: {exc}", flush=True)
 
     events, exits, report = solve(*inputs, record=record)
     survivors = exits[events == -1]
     _validate(events, survivors, report, len(phase), len(stops), exit_m, record)
     # Preserve the report's field order so cached and fresh JSON exports agree.
     encoded = json.dumps(report, separators=(",", ":"), allow_nan=False)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=path.parent) as temp:
-        staged = Path(temp) / "gun.npz"
-        np.savez_compressed(staged, identity=key, events=events, survivors=survivors,
-                            report=encoded, checksum=_digest(key, events, survivors, encoded))
-        # On Windows rename fails if the target exists. POSIX rename replaces it.
-        if os.name == "nt":
-            os.rename(staged, path)
-        else:
-            os.link(staged, path)
-    print(f"Saved gun exits to {path}", flush=True)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=path.parent) as temp:
+            staged = Path(temp) / "gun.npz"
+            np.savez_compressed(staged, identity=key, events=events, survivors=survivors,
+                                report=encoded, checksum=_digest(key, events, survivors, encoded))
+            if managed:
+                os.replace(staged, path)
+            elif os.name == "nt":
+                # On Windows rename fails if the target exists. POSIX rename replaces it.
+                os.rename(staged, path)
+            else:
+                os.link(staged, path)
+    except OSError as exc:
+        if not managed:
+            raise
+        print(f"Unable to save session gun exits: {exc}", flush=True)
+    else:
+        print(f"Saved gun exits to {path}", flush=True)
     return events, exits, report

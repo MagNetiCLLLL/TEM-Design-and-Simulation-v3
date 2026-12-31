@@ -19,7 +19,8 @@ class ProjectorWorkerOptionTests(unittest.TestCase):
             return {"illumination": {"mode": "micro_probe"}}, {"end": [[0.] * 4] * 16, "current_uA": [1.e-9] * 16}
 
         self.enterContext(patch.object(projector, "trial_trace", parallel_beam))
-        self.enterContext(patch.object(si110_image, "trial_trace", parallel_beam))
+        self.enterContext(patch.object(si110_image, "trial_trace",
+                                       return_value=({"illumination": {"mode": "nano_probe"}}, {})))
         workers = (
             (projector_trace, projector_trace, "project_bundle", ["--reference"]),
             (si110_image, si110_image, "solve_projector", ["--illumination", "trial"]),

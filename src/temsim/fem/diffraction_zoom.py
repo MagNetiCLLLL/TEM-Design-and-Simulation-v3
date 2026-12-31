@@ -98,7 +98,8 @@ def readout(cal, validation):
 def validate_diffraction(receipt):
     """Check an archived calibrated projection against the live TEM tables and stops."""
     cal = receipt["calibration"]
-    if (receipt.get("illumination_mode") != "micro_probe" or cal["detector"] != receipt["geometry"]["detector"]
+    from .projection_state import family_of
+    if (family_of(receipt) != "wide" or cal["detector"] != receipt["geometry"]["detector"]
             or cal.get("diffraction_zoom") != readout(cal, receipt["validation"])):
         raise ValueError("Recalibrate diffraction with the shared TEM column")
     validate_adapter(receipt)

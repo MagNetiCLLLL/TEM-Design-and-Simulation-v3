@@ -4,7 +4,7 @@ from copy import deepcopy
 import json
 import unittest
 
-from temsim.fem.probe_screen import screen
+from temsim.fem.probe_screen import legacy_screen as screen
 
 
 def population():
@@ -19,7 +19,8 @@ def population():
     )
 
 
-class ProbeScreenTests(unittest.TestCase):
+class ArchivedV1ScreenTests(unittest.TestCase):
+    """Only historical v1 replay should reproduce the former size/count thresholds."""
     def test_limits_are_inclusive_and_effective_counts_are_descriptive(self):
         for angle in (27., 33.):
             report = population()

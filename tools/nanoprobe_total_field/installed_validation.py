@@ -86,9 +86,12 @@ def main():
     compare_arrays(scan/"si110.npz", base/"si110_hits_relay/si110.npz", ("x_nm", "y_nm", "detected"))
     print("Recalibrating HAADF", flush=True)
     summary["haadf"] = optical_check(profile, relay, meta)
+    from temsim.fem.si110 import contrast
+    with np.load(scan / "si110.npz", allow_pickle=False) as raw:
+        shape = contrast(raw["detected"])
     summary["haadf"].update(landings_and_channels_equal=True, detector_mrad=meta["detector_mrad"],
-                            arrivals=relay["sample"], dip=meta["midpoint_dip_relative_to_weaker_column"],
-                            two_local_maxima=meta["nominal_columns_both_local_maxima"])
+                            arrivals=relay["sample"], dip=shape["midpoint_dip_relative_to_weaker_column"],
+                            two_local_maxima=shape["nominal_columns_both_local_maxima"])
     bundle = load_profile(args.open_beam/"projection.json")
     if (bundle["path_sha256"] != digest(args.open_beam/"paths.npz")
             or bundle["incident_sha256"] != tem["field_sha256"]

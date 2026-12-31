@@ -99,6 +99,16 @@ def detector_budget(state, result):
                 end_z_mm=float(branch.z[-1]), ray_error=ray_error, current_error_na=current_error)
 
 
+def insert_test_receiver(state, receiver):
+    """Configure a dedicated interception test separately from the optical preset."""
+    if receiver not in ("stem", "screen", "camera"):
+        raise ValueError("Unknown interception test receiver")
+    for plane in state.stem_detectors:
+        plane.inserted = plane.readout_enabled = receiver == "stem"
+    state.fluorescent_screen.inserted = receiver == "screen"
+    state.camera.inserted = receiver == "camera"
+
+
 def validate(make_state, npz=None, *, tuning=False):
     first_section = None
     reference = None
@@ -106,6 +116,7 @@ def validate(make_state, npz=None, *, tuning=False):
     for preset in SETTINGS:
         state = make_state()
         apply_thin_projector(state, preset)
+        insert_test_receiver(state, preset.split("_")[0])
         if tuning:
             result = run(state, optical_only=True, existing_simulation=reference)
         else:

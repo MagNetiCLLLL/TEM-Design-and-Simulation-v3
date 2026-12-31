@@ -31,7 +31,7 @@ def _geometry(rays, report):
     slope = end[:, 2:]
     de = rays["energy_eV"] - np.average(rays["energy_eV"], weights=w)
     sigma = float(np.sqrt(w @ de**2))
-    r = .5*report["geometric_screen"]["criteria"]["d95_nm"]["maximum"]
+    r = .068  # Si [110] half-spacing, descriptive tail statistic for this dedicated scan.
 
     def share(mask):
         return dict(current_fraction=float(w[mask].sum()),
@@ -183,7 +183,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     result = measure(args.illumination, args.folder)
     (args.folder/"analysis.json").write_text(json.dumps(result, indent=2, allow_nan=False)+"\n", encoding="utf-8")
-    print("Geometric screen", result["geometric_screen"]["status"])
+    print("Illumination record", result["geometric_screen"]["status"])
     print("HAADF channel recount", result["haadf"]["audit"])
     print("HAADF central line", result["haadf"]["line"])
 

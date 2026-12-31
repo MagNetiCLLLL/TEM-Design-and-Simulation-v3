@@ -8,7 +8,7 @@ from temsim.immutable_json import freeze_json
 from temsim.physics.beam_statistics import transverse_beam_statistics
 
 
-def sampling_summary(arrays, *, plane_z_mm, source_current_a=None):
+def sampling_summary(arrays, *, plane_z_mm, source_current_a=None, include_maximum=False):
     """Weights retain their emitted-population normalization after clipping.
 
     N_eff describes concentration only. No IID errors or convergence claims
@@ -54,6 +54,8 @@ def sampling_summary(arrays, *, plane_z_mm, source_current_a=None):
         return freeze_json(result)
     normalized = weights[selected] / surviving
     stats = transverse_beam_statistics(*values, alive=selected, weights=weights)
+    if include_maximum and result["transmitted_samples"] >= 2:
+        result["alpha_max_rad"] = stats.convergence_edge_rad
     from temsim.physics.phase_space_statistics import weighted_phase_space_statistics
     phase_space = weighted_phase_space_statistics(arrays)
     result.update(status="AVAILABLE", reason="N_eff is weight concentration, not convergence or an error bar",

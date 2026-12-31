@@ -1,7 +1,6 @@
-"""Receiver-specific post-specimen settings for the thin Normal instrument."""
+"""Receiver-specific post-specimen settings for the thin-lens instrument."""
 from __future__ import annotations
 
-from copy import deepcopy
 import math
 import tomllib
 
@@ -11,14 +10,15 @@ from temsim.paths import OPERATING_MODE_CONFIG_ROOT
 
 PROJECTOR_KEYS = ("diffraction_lens", "intermediate_lens", "projector_lens_1", "projector_lens_2")
 POSTFIELD = "objective_postfield"
+# This optical calibration references the centre of the original 5 nm foil.
+# Thickness edits move its lower face without moving the entrance or the lenses.
+_REFERENCE_DEPTH_MM = 2.5e-6
 SETTINGS = ("stem_diffraction", "camera_diffraction", "camera_imaging", "screen_diffraction", "screen_imaging")
 
 
 def supports_thin_projector(state):
-    """Scope these calibrations to their installed column, energy and illumination."""
+    """The post-specimen calibration depends only on hardware and beam energy."""
     if (getattr(state, "simulation_mode", None) != "ideal_thin"
-            or getattr(state, "illumination_mode", None) != "STEM"
-            or getattr(state, "nanoprobe_range", None) != "normal"
             or float(state.beam_voltage_kv) != 300.):
         return False
     paths = dict(getattr(getattr(state, "_resolved_assembly", None), "selected_module_paths", ()))
@@ -38,11 +38,12 @@ def applied_receiver(state):
 
 def _settings(state, preset):
     if not supports_thin_projector(state) or preset not in SETTINGS:
-        raise ValueError("This thin projector requires 300 kV Normal, C3 + Probe Corrector and no energy filter")
+        raise ValueError("This thin projector requires 300 kV, C3 + Probe Corrector and no energy filter")
     with input_io.open_input(OPERATING_MODE_CONFIG_ROOT / "thin_projector.toml") as stream:
         row = tomllib.load(stream)[preset]
     target = state.camera if preset.startswith("camera") else state.fluorescent_screen
-    z = [state.sample.z_mm, *(state.thin_lens_planes[k]["z_mm"] for k in PROJECTOR_KEYS), target.z_mm]
+    object_z = float(state.sample.upper_surface_z_mm) + _REFERENCE_DEPTH_MM
+    z = [object_z, *(state.thin_lens_planes[k]["z_mm"] for k in PROJECTOR_KEYS), target.z_mm]
     reference = [1599.2, 1896.9, 2066.9, 2246.9, 2449.4, row["receiver_z_mm"]]
     if any(not math.isclose(a, b, rel_tol=0., abs_tol=1.e-7) for a, b in zip(z, reference)):
         raise ValueError("Thin projection plane positions changed. Recalibrate this column first.")
@@ -52,38 +53,44 @@ def _settings(state, preset):
         raise ValueError("Thin focal lengths must be finite and positive")
     if not 0. < row["post_offset_mm"][0] < 10.:
         raise ValueError("Objective post-field must lie in the downstream objective region")
-    return row
+    return row, object_z
 
 
-def apply_thin_projector(state, preset):
-    """Set only the exit field, projector, downstream scan compensation and receiver."""
+def apply_thin_projector(state, preset, *, initialize_objective=False):
+    """Change projection only. A preset names an optical target, never an insertion command."""
     from temsim.editable_optics import _reset_caches
     from temsim.physics.core import electron
 
-    settings = _settings(state, preset)
+    settings, object_z = _settings(state, preset)
     charge, momentum, _ = electron(state)
-    planes = deepcopy(state.thin_lens_planes)
-    post = dict(planes["objective_lens"])
-    post["z_mm"] = float(state.sample.z_mm) + settings["post_offset_mm"][0]
-    planes[POSTFIELD] = post
-    # Use the existing lens's unit profile. Capture B and both moments, so
-    # energy changes in the traced beam retain their physical magnetic scaling.
-    for key, f_mm in zip((POSTFIELD, *PROJECTOR_KEYS),
-                         (*settings["post_f_mm"], *settings["lens_f_mm"]), strict=True):
-        row = planes[key]
-        row["field_t"] = abs(2 * momentum / charge) * 1000 / math.sqrt(f_mm * row["second_moment_mm"])
-    receiver, mode = preset.split("_")
+    planes = dict(state.thin_lens_planes)
+
+    def excitation(row, focal_mm):
+        return abs(2 * momentum / charge) * 1000 / math.sqrt(focal_mm * row["second_moment_mm"])
+
+    # Establish the fixed exit sheet once for a new instrument. Never
+    # derive a new exit field from a later edit of the objective pre-field.
+    post_z = object_z + settings["post_offset_mm"][0]
+    post_f = settings["post_f_mm"][0]
+    changed = PROJECTOR_KEYS
+    if initialize_objective:
+        post = dict(planes["objective_lens"])
+        post["z_mm"] = post_z
+        post["field_t"] = excitation(post, post_f)
+        planes[POSTFIELD] = post
+        changed = (POSTFIELD, *PROJECTOR_KEYS)
+    else:
+        post = planes.get(POSTFIELD)
+        if (post is None or not math.isclose(post["z_mm"], post_z, rel_tol=0., abs_tol=1.e-7)
+                or not math.isclose(post["field_t"], excitation(post, post_f), rel_tol=1.e-10)):
+            raise ValueError("The objective exit field differs from this calibration. "
+                             "Restore the calibrated objective exit field before switching projection.")
+    for key, f_mm in zip(PROJECTOR_KEYS, settings["lens_f_mm"], strict=True):
+        planes[key] = dict(planes[key], field_t=excitation(planes[key], f_mm))
     state.thin_lens_planes = planes
-    state.projector_mode = "image" if mode == "imaging" else "diffraction"
-    for detector in state.stem_detectors:
-        detector.inserted = detector.readout_enabled = receiver == "stem"
-    state.fluorescent_screen.inserted = receiver == "screen"
-    state.camera.inserted = receiver == "camera"
-    # The legacy descan ramp was calibrated for a different relay. Hold its
-    # DC alignment and preserve all incident AC scan settings.
-    state.descan_deflector.scan_enabled = False
+    state.projector_mode = "image" if preset.endswith("_imaging") else "diffraction"
     _reset_caches(state)
-    return (POSTFIELD, *PROJECTOR_KEYS)
+    return changed
 
 
 def objective_exit_action(state, owner, charge, momentum):

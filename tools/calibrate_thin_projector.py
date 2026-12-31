@@ -66,6 +66,13 @@ def advance(rows, power, gap):
     return a + c*gap, b + d*gap, c, d
 
 
+def objective_focal_length(geometry):
+    """Hold the same objective image at the descan midpoint in both modes."""
+    s = geometry.gaps[0]
+    t = round(geometry.descan - geometry.post, 9)
+    return s*t/(s+t)
+
+
 def imaging(geometry, final_gap):
     """Five real conjugates with the first at the descan pair midpoint.
 
@@ -85,12 +92,13 @@ def diffraction(geometry, final_gap):
     """Fourier relay with A=D=0 and B=-50 mm at the receiver.
 
     D=0 keeps angular scale constant through the drift over the detector
-    stack. The first sheet collimates the cone. For each trial DL, the
+    stack. Keep the objective at the imaging excitation. For each trial DL, the
     remaining three powers are determined by the desired P2 row, followed
     by its slope. Balance the two shortest relay focal lengths (IL and P1).
     """
     s, first, dl_il, il_p1, p1_p2 = geometry.gaps
-    initial = advance((1., s, 0., 1.), 1/s, first)
+    post = objective_focal_length(geometry)
+    initial = advance((1., s, 0., 1.), 1/post, first)
     a4, b4 = -final_gap/CAMERA_LENGTH_MM, -CAMERA_LENGTH_MM
 
     def relay(f_dl):
@@ -110,11 +118,13 @@ def diffraction(geometry, final_gap):
 
     # Fit the converging branch before the first singular conjugacy.
     f_dl = brentq(difference, .56*dl_il, .59*dl_il, xtol=1e-13)
-    return [s, f_dl, *relay(f_dl)]
+    return [post, f_dl, *relay(f_dl)]
 
 
 def verify(geometry, receiver, focal, imaging_mode):
     """Check real-image roots and the full transfer, without counting endpoints."""
+    if not math.isclose(focal[0], objective_focal_length(geometry), rel_tol=1.e-12):
+        raise ValueError("The objective excitation must stay fixed across projector settings")
     if any(f <= 0 or not math.isfinite(f) for f in focal):
         raise ValueError("The projector requires positive finite focal lengths")
     planes = [geometry.post, *geometry.lenses, receiver]

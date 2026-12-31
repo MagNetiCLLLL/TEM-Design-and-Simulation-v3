@@ -2,24 +2,25 @@
 # Rebuild with tools/calibrate_thin_projector.py. All distances are in mm.
 # Post-field offsets use the specimen centre. Lens order is DL, IL, P1, P2.
 # STEM uses the main-screen reference even when the screen is retracted.
+# A common objective exit field holds the first image at the descan midpoint.
 # The rotation-free B is -50 mm for diffraction and A is -100000 for imaging.
 
 [stem_diffraction]
 post_offset_mm = [1.5]
-post_f_mm = [1.5]
-lens_f_mm = [98.4217272639689, 19.536528970469888, 19.53652897046987, 180.1064633314]
+post_f_mm = [1.474344355758267]
+lens_f_mm = [98.48818976271629, 19.426882893194254, 19.426882893194122, 180.58954201861673]
 receiver_z_mm = 2714.15
 
 [screen_diffraction]
 post_offset_mm = [1.5]
-post_f_mm = [1.5]
-lens_f_mm = [98.4217272639689, 19.536528970469888, 19.53652897046987, 180.1064633314]
+post_f_mm = [1.474344355758267]
+lens_f_mm = [98.48818976271629, 19.426882893194254, 19.426882893194122, 180.58954201861673]
 receiver_z_mm = 2714.15
 
 [camera_diffraction]
 post_offset_mm = [1.5]
-post_f_mm = [1.5]
-lens_f_mm = [98.45270597767724, 19.530272444937715, 19.530272444937726, 180.11484279460325]
+post_f_mm = [1.474344355758267]
+lens_f_mm = [98.50600680379601, 19.441873657807093, 19.441873657806916, 180.5701029607654]
 receiver_z_mm = 2986.65
 
 [screen_imaging]

@@ -51,7 +51,8 @@ def adapter_manifest(*, wide=False):
 def validate_adapter(receipt):
     """Do not report the expanded field for a trace with a different liner."""
     geometry = receipt["geometry"]
-    wide = receipt.get("illumination_mode") == "micro_probe"
+    from .projection_state import family_of
+    wide = family_of(receipt) == "wide"
     screen = wide and geometry["detector"] == "flu_screen"
     end = SCREEN if screen else END
     expected = _exit_stops(end) if wide else (STOP,)

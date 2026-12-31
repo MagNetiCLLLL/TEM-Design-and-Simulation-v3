@@ -191,7 +191,7 @@ def _stationary_positions(phase, qmap, uv):
 
 def reconstruct(rays, *, pixels=1024, pitch_nm=.006, energy_bins=7, map_order=9,
                 phase_order=12, chromatic_order=3, smoothing_scale=1., include_residuals=True,
-                phase_spread=False):
+                phase_spread=False, mode_callback=None):
     """Return JSON-ready metrics and [y, x] intensity in absolute µA per cell.
 
     Required arrays are end, entrance (each x, y in m and two slopes),
@@ -203,6 +203,8 @@ def reconstruct(rays, *, pixels=1024, pitch_nm=.006, energy_bins=7, map_order=9,
     full 3-D FEM trace must use the same physical specimen plane. For a
     sensitivity check, phase_spread uses the residual about the fitted
     scalar phase gradient, treating non-integrable shifts as incoherent.
+    mode_callback(pupil, diagnostics, offsets, weights) receives the complex
+    pupil in sqrt(uA) and conditional translations in nm for specimen transport.
     """
     if phase_spread and not include_residuals:
         raise ValueError("Phase spread requires the residual translation kernel")
@@ -289,6 +291,8 @@ def reconstruct(rays, *, pixels=1024, pitch_nm=.006, energy_bins=7, map_order=9,
                           phase_residual_rms_nm=phase_rms, max_phase_step_rad=max_step,
                           translation_rms_nm=float(np.sqrt(wi @ np.sum(offsets**2, axis=1))),
                           **diagnostics))
+        if mode_callback is not None:
+            mode_callback(pupil, modes[-1], offsets, wi)
     if not np.isclose(intensity.sum(), current.sum(), rtol=1.e-10, atol=0.):
         raise ArithmeticError("Propagation changed the accepted current")
     spot = _spot(x, intensity)

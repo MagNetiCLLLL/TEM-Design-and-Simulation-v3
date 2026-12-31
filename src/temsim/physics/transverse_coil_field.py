@@ -9,6 +9,7 @@ No native Gaussian or top-hat envelope is imposed on the full axial tails.
 """
 from __future__ import annotations
 
+from collections import OrderedDict
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 from functools import lru_cache
@@ -16,6 +17,7 @@ from hashlib import sha256
 import json
 import math
 from pathlib import Path
+from threading import RLock
 
 import numpy as np
 from scipy.constants import mu_0
@@ -169,6 +171,34 @@ def complete_current_layer_axis_symmetry(potential):
         layers=closed_layers(potential)
     return all(complete_radial_multipole_axis_symmetry(
         layer.coils,layer.provenance.get('multipole_order')) for layer in layers)
+
+
+# Cache only immutable quadrature inputs owned by one frozen excitation.
+# A replacement source (including a diagnostic current perturbation) starts
+# with its own entry. No sampled field, spatial cutoff or beam is cached.
+_BASES = OrderedDict()
+_BASIS_LOCK = RLock()
+_MAX_BASES = 24
+_MAX_BASIS_NODES = 2_000_000  # 96 MB across all retained xyz and weight triples
+
+
+def _active_basis(potential):
+    key=id(potential)
+    with _BASIS_LOCK:
+        existing=_BASES.get(key)
+        if existing is not None and existing[0] is potential:
+            _BASES.move_to_end(key)
+            return existing[1]
+    axis_zero=complete_current_layer_axis_symmetry(potential)
+    nodes,weighted=potential_weighted_nodes(potential)
+    active=np.any(weighted!=0.,axis=1)
+    basis=(_readonly(nodes[active]),_readonly(weighted[active]),axis_zero)
+    with _BASIS_LOCK:
+        _BASES[key]=(potential,basis)
+        _BASES.move_to_end(key)
+        while len(_BASES)>_MAX_BASES or sum(len(row[1][0]) for row in _BASES.values())>_MAX_BASIS_NODES:
+            _BASES.popitem(last=False)
+    return basis
 
 
 def _inside_pack(points,coils):
@@ -354,8 +384,13 @@ class TransverseCoilPotential:
     def _sample(self,positions_m,*,derivatives):
         points=_positions(positions_m)
         local=self.registration.positions_global_to_local_m(points)
-        axis_zero=complete_current_layer_axis_symmetry(self)
-        if np.any(_inside_pack(local,self.coils)):
+        # Each winding requires either radius (saddle) or a rotated radial
+        # coordinate (rectangle) >= the minimum local inner radius. If both
+        # local coordinates are strictly below one quarter of that radius in
+        # magnitude then even |x|+|y| is below half. All other queries, including
+        # every boundary and zero-current winding, retain the exact pack test.
+        in_bore=np.max(np.abs(local[...,:2]),initial=0.) < .25*self.radial_support_m
+        if not in_bore and np.any(_inside_pack(local,self.coils)):
             raise ValueError('Transverse ideal-current source excludes its occupied winding pack from vacuum queries')
         flat=local.reshape(-1,3)
         arrays=[np.zeros((len(flat),3))]
@@ -363,10 +398,9 @@ class TransverseCoilPotential:
             arrays.extend((np.zeros((len(flat),3,3)),np.zeros((len(flat),3,3,3))))
         else:
             arrays.append(np.zeros((len(flat),3)))
+        axis_zero=False
         if any(self.currents_a) and len(flat):
-            nodes,weighted=potential_weighted_nodes(self)
-            active=np.any(weighted!=0.,axis=1)
-            nodes,weighted=nodes[active],weighted[active]
+            nodes,weighted,axis_zero=_active_basis(self)
             block=max(1,_MAXIMUM_PAIR_VALUES//max(1,len(nodes)))
             for start in range(0,len(flat),block):
                 stop=min(len(flat),start+block)
@@ -637,9 +671,9 @@ def quadrupole_gradient_t_per_m(potential,points_m):
 
 
 _POTENTIAL_METHODS={name:getattr(TransverseCoilPotential,name) for name in
-    ('sample','sample_jet','field_at_global_positions_t','_sample','to_dict','to_metadata')}
+    ('sample','sample_jet','field_at_global_positions_t','_sample','to_dict','to_metadata','radial_support_m')}
 _TRANSVERSE_PRIMITIVES={name:globals()[name] for name in
-    ('_unit_nodes','_positions','_inside_pack','_rotation','_straight','_saddle','_rectangle','_quadrature','potential_weighted_nodes','complete_current_layer_axis_symmetry')}
+    ('_unit_nodes','_positions','_active_basis','_inside_pack','_rotation','_straight','_saddle','_rectangle','_quadrature','potential_weighted_nodes','complete_current_layer_axis_symmetry')}
 _FROZEN_FIELD_METHODS={name:getattr(FrozenTransverseCoilField,name) for name in
     ('field_at_global_positions_t','implementation_is_supported')}
 _REGISTRATION_METHODS={name:getattr(CoordinateRegistration,name) for name in

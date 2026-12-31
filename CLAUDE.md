@@ -78,6 +78,16 @@ Physical geometry is shared: coils, pole pieces, yokes and other parts live in t
 - Present every ray diagram from the emitting tip through the gun, specimen plane and projection lenses to the final screen. Use the same electron IDs across segments. Show any magnified sections alongside the full diagram. For a different selected receiver, label its actual plane. If part of a path is missing, regenerate it before presenting the diagram.
 - Smoke tests cover `test_ideal_coil_defaults`, `test_steering_isolation`, `test_simulation_method_guards`, `test_fem_default` and `test_normal_default`. Run full discovery for changes to mode transitions or serialized state.
 
+### Independent column controls
+
+Within each method, the illumination, specimen holder, projection optics, physical apertures, scan coils and readout have separate state. Keep this contract in the GUI, backend, presets, archives and tests.
+
+- In both Microprobe and Nanoprobe, a condenser edit or a change of illumination must retain the active projection relay, lens currents, magnification, camera length, aperture and receiver. Trace the new incident population at those currents. Do not apply pending projector edits or recalibrate to recover lost transmission. Keep the main objective fixed in both directions.
+- A projection switch changes the downstream projection settings and their conjugate target. Preserve the gun, illumination, probe corrector, main objective, incident population, specimen realization and pose, aperture insertion, scan commands and readout. Imaging relays the objective image and diffraction relays the objective back focal plane.
+- The Sample tab owns the live specimen. No camera, detector, scan or projection action may replace it, change its seed, insert it or retract it. A diagnostic with a reference specimen must be explicit and isolated.
+- Choosing a readout observes that installed surface with the existing fields, including any defocus and physical acceptance. Focusing at a different plane is a separate lens command. A scan uses the current beam, specimen, projection and receiver.
+- Recompute dependent signals and invalidate stale ones. Preserve unrelated controls and report an unsupported combination in place. Check both directions of a switch with a non-default sample, scan, aperture and receiver. Compare physical input identities in addition to visible controls.
+
 ## Probe evaluation criteria
 
 Probe-mode evaluation criteria are not defined yet and will be redefined later. Do not assume a metric definition (alpha95, D95 or others) or a target value; ask the user when one is needed.

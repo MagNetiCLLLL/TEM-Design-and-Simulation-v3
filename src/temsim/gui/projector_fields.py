@@ -56,7 +56,24 @@ def post_field_caption(data):
     cal = data.get("calibration", {})
     field = data.get("field", {})
     physical = cal.get("branch") == "normal-b-projection-v3"
+    from temsim.fem.projection_state import family_of
     multipoles = cal.get("mode") == "imaging"
+    if data.get("manual_projector"):
+        # The motor currents have moved away from a calibrated relay. The
+        # installed insert is still the same physical, independently held one.
+        from temsim.fem.projection_state import freeze_projection
+        freeze_projection(data)
+        multipoles = bool(cal["image_corrector"]["currents_a"]["HP1"])
+    if cal.get("probe_screen"):
+        if not physical or not multipoles or cal.get("detector") != "flu_screen":
+            raise ValueError("Invalid imaging screen relay")
+        multipoles = family_of(data) == "standard"
+    if cal.get("fixed_image_insert"):
+        from temsim.fem.projector_zoom import probe_diffraction_readout
+        if not physical or not cal.get("physical_objective") or family_of(data) != "standard":
+            raise ValueError("Frozen image insert requires the standard projection relay")
+        probe_diffraction_readout(cal, data["validation"])
+        multipoles = True
     zoom = cal.get("zoom")
     if zoom is not None:
         from temsim.fem.projector_zoom import BANDS

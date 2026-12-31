@@ -1,3 +1,4 @@
+from temsim.optics.mode_checks import diffraction_angle_metrics
 from temsim.physics.crossovers import first_crossover_after_lens
 
 from temsim.physics.column_wall import clip_column_wall
@@ -960,7 +961,7 @@ def run(s, *, resolved_layout=None, existing_simulation=None, optical_only=False
 
     if optical_only:
         from temsim.physics.optical_tuning import tuning_metrics
-        metrics = tuning_metrics(s, incident)
+        metrics = tuning_metrics(s, incident, diffraction_current_pa=effective_source_current_pa(s))
         metrics['column_segment_cache'] = segment_cache_metrics
         metrics['vacuum_transport'] = {"gun": gun_trace.vacuum_report, "incident": incident.vacuum_report}
         if optical_completed_z_mm is not None:
@@ -1182,6 +1183,13 @@ def run(s, *, resolved_layout=None, existing_simulation=None, optical_only=False
             if sample_beam is not None else 0.0
         ),
     })
+
+    metrics.update(diffraction_angle_metrics(
+        s, metrics["sample_convergence_95_mrad"], incident=incident,
+        transmitted=int(np.count_nonzero(incident.alive & (incident.ray_weight > 0))),
+        current=metrics["sample_surviving_current_pa"],
+        sampled_maximum_rad=sample_beam.convergence_edge_rad if sample_beam is not None else None,
+    ))
 
     crossovers=detect_corrector_crossovers(incident,getattr(s,"corrector_crossover_targets_mm",[810.0,853.0,963.0]))
 

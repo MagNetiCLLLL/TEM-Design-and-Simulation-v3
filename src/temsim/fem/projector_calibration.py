@@ -399,8 +399,8 @@ def calibrate(field, geometry, mode, *, objective_a=None, energy_ev=300000., tar
 
 
 def validate_setting(field, geometry, mode, target, energy_ev, amps, nodes=None, *, rotation_deg=None,
-                     sa_plane=False):
-    """Reintegrate a proposed setting at double axial resolution."""
+                     sa_plane=False, measure_only=False):
+    """Reintegrate a setting. Manual measurements never claim preset calibration."""
     from temsim.physics.scan_geometry import (
         DIFFRACTION_CONJUGACY_TOLERANCE, IMAGE_CONJUGACY_TOLERANCE_M_PER_RAD,
     )
@@ -415,10 +415,12 @@ def validate_setting(field, geometry, mode, target, energy_ev, amps, nodes=None,
     tolerance = DIFFRACTION_CONJUGACY_TOLERANCE if diff else 1000.*IMAGE_CONJUGACY_TOLERANCE_M_PER_RAD
     error = abs(a if diff else b)
     relative = abs(abs(b if diff else a)/target-1.)
-    if not (error <= tolerance and relative <= 1.e-3):
+    if not np.isfinite((a, b, error, relative)).all():
+        raise ValueError("Non-finite projector response")
+    if not measure_only and not (error <= tolerance and relative <= 1.e-3):
         raise ValueError(f"Refined {mode} conjugacy or scale failed. Refine the axial grid.")
     validation = dict(a=a, b_mm=b, relative_scale_error=float(relative),
-                      conjugacy_error=error, tolerance=tolerance, status="PASS",
+                      conjugacy_error=error, tolerance=tolerance, status="MEASURED" if measure_only else "PASS",
                       maximum_step_mm=float(np.max(fine[1])))
     if rotation_deg is not None:
         from .projector_zoom import TOLERANCE_DEG

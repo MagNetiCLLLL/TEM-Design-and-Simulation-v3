@@ -139,26 +139,17 @@ class DirectAlignmentResult:
 
 
 def diffraction_reference_plane(state):
-    """Return the detector-independent camera-length calibration plane.
+    """Use the physical planar receiver, or the main screen for the detector stack.
 
-    Camera length belongs to the coupled projector system and is calibrated at
-    the TOML-owned main fluorescent-screen plane.  Axially ordered HAADF, DF
-    and BF detectors keep their own physical Z and full transfer; their
-    insertion/readout state must never choose or alter the projector setting.
+    The reference follows the receiving plane regardless of illumination.
+    Annular detector insertion and readout never select the projection optics.
     """
-
-    # A dedicated camera exposure with nanoprobe illumination uses the
-    # physical camera, independently of the STEM stack's screen reference.
-    from temsim.thin_projector import POSTFIELD
-    thin_camera = (getattr(state, "simulation_mode", None) == "ideal_thin"
-                   and POSTFIELD in getattr(state, "thin_lens_planes", {})
-                   and getattr(state.camera, "inserted", False)
-                   and not any(d.inserted for d in state.stem_detectors))
-    if thin_camera or str(getattr(state, "illumination_mode", "")).upper() != "STEM":
+    screen = getattr(state, "fluorescent_screen", None)
+    if screen is None or (getattr(getattr(state, "camera", None), "inserted", False)
+                          and not getattr(screen, "inserted", False)):
         recording_plane = tem_projection_reference_plane(state)
         return str(recording_plane.key), float(recording_plane.z_mm)
-    screen = getattr(state, "fluorescent_screen", None)
-    if screen is None or not math.isfinite(float(screen.z_mm)):
+    if not math.isfinite(float(screen.z_mm)):
         raise ValueError("The main-screen camera-length reference is absent")
     reference_z_mm = float(screen.z_mm)
     return STEM_DIFFRACTION_REFERENCE_PLANE, reference_z_mm

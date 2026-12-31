@@ -22,8 +22,10 @@ from temsim.fem.window_study import WindowStudy
 from temsim.paths import bundled_root
 from temsim.physics.fem_column_geometry import foil_intervals
 if __package__:
+    from .gun_exit_cache import GunSession
     from .population_trace import GUN_STEP_SCALE, _column, evaluate_population, prepare_population
 else:
+    from gun_exit_cache import GunSession
     from population_trace import GUN_STEP_SCALE, _column, evaluate_population, prepare_population
 
 
@@ -102,6 +104,7 @@ def _fixed_plan(args):
 
 def run(args, *, flat_output=False, cold_feg=False, mg_feg=False):
     profile = load_profile(args.profile)
+    mg_feg = mg_feg or args.mg_feg
     folder, _, _ = _fixed_plan(args)
     if folder:
         if __package__:
@@ -134,8 +137,9 @@ def run(args, *, flat_output=False, cold_feg=False, mg_feg=False):
     args.output.mkdir(parents=True, exist_ok=flat_output)
     if flat_output and any(args.output.iterdir()):
         raise ValueError("A fresh destination is required for a full tip replay")
+    gun_cache = GunSession(args.gun_cache_dir) if args.gun_cache_dir is not None else args.gun_cache
     mesh, table, *rays = prepare_population(
-        profile, angular=True, count=args.count, seed=args.seed, gun_cache=args.gun_cache, record_gun=True,
+        profile, angular=True, count=args.count, seed=args.seed, gun_cache=gun_cache, record_gun=True,
         capture_display=not args.propose_only, cold_feg=cold_feg, mg_feg=mg_feg)
     source = effective_source_mm(rays[0])
     if mesh_lock and not args.propose_only:
@@ -174,6 +178,7 @@ def run(args, *, flat_output=False, cold_feg=False, mg_feg=False):
         if args.split_return:
             # Manual trims below start from the complete B operating point.
             settings.update(dual_drives)
+            settings.update(args.probe_current)
         elif args.split or args.coupled:
             model = Condenser(study, table, split, source, energy_ev=request["high_tension_v"],
                               foil_mm=500*(foil["start_m"]+foil["stop_m"]), radius_mm=diameter*.0005,
@@ -205,6 +210,10 @@ def run(args, *, flat_output=False, cold_feg=False, mg_feg=False):
                 for key in settings:
                     if "hexapole" in key or key in ("qpolx", "qpoly"):
                         settings[key] = 0.
+        # Solve collimation before applying any manual currents. A trim is
+        # allowed to change the measured cone without retuning another lens.
+        if args.tem_b and args.current:
+            condenser_base = read_lenses(settings)
         settings = set_lenses(settings, dict(args.current))
         trial = compose_field(study, settings, split, round_only=round_only)
         focus = None
@@ -230,12 +239,18 @@ def run(args, *, flat_output=False, cold_feg=False, mg_feg=False):
                     pencil=model.predict(excitation) if model else None)
         if mesh_lock is not None:
             plan["mesh_lock"] = mesh_lock
-        if mg_feg and settings == dual_drives:
-            plan["relay_id"] = normal_default.MG_RELAY
+        if mg_feg:
+            if settings == dual_drives:
+                plan["relay_id"] = normal_default.MG_RELAY
+            else:
+                plan["trimmed_from"] = normal_default.MG_RELAY
         if coupled is not None:
             plan["coupled"] = coupled
         if args.tem_b:
             plan["tem_b"] = True
+            if args.current:
+                plan["condenser_base_A"] = condenser_base
+                plan["condenser_overrides_A"] = dict(args.current)
         if correction is not None:
             plan["large_angle_correction"] = correction
         print(mode, excitation, plan["pencil"], flush=True)
@@ -247,11 +262,13 @@ def run(args, *, flat_output=False, cold_feg=False, mg_feg=False):
         mesh["capture_normal_entrance"] = mode == normal_default.MODE and (
             args.split_return or (recipe is not None and recipe.get("normal_geometry") == NORMAL_GEOMETRY))
         report = trace(profile, mesh, trial, rays, foil, dest)
-        if mode == normal_default.MODE:
-            from temsim.fem.probe_screen import screen
-            report["geometric_screen"] = screen(report, mode)
-            print("Si [110] geometric screen", report["geometric_screen"]["status"], flush=True)
+        from temsim.fem.probe_screen import incident_cone, screen
+        if mode == "micro_probe":
+            with np.load(dest / "landings.npz", allow_pickle=False) as landings:
+                report["incident_cone"] = incident_cone(landings["end"], landings["current_uA"])
         report["illumination"] = plan
+        report["geometric_screen"] = screen(report, mode)
+        print("Illumination measurement", report["geometric_screen"]["status"], flush=True)
         report["landings_sha256"] = hashlib.sha256((dest / "landings.npz").read_bytes()).hexdigest()
         selected = report[MODE_REPORT[mode]]
         print(mode, selected["status"], report["geometric_probe"], flush=True)
@@ -259,7 +276,7 @@ def run(args, *, flat_output=False, cold_feg=False, mg_feg=False):
         (dest / "result.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
         if (mode == normal_default.MODE and normal_default.is_reference_profile(args.profile)
                 and relay and relay.resolve() == normal_default.relay_path().resolve()
-                and not (args.current or args.split or args.coupled or focus_lens)
+                and not (args.current or args.probe_current or args.split or args.coupled or focus_lens)
                 and (not args.split_return or args.pitch_mm == normal_default.DUAL_PITCH_MM)
                 and (args.count, args.seed, diameter) ==
                 (normal_default.COUNT, normal_default.SEED, normal_default.APERTURE_UM)):
@@ -278,6 +295,13 @@ def excitation(value):
     return lens, float(ampere)
 
 
+def corrector_current(value):
+    name, _, ampere = value.partition("=")
+    if name not in normal_default.PROBE_TRIMS or not np.isfinite(float(ampere)):
+        raise argparse.ArgumentTypeError("Specify a signed Normal B probe winding current")
+    return name, float(ampere)
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
@@ -289,7 +313,10 @@ def parse_args(argv=None):
                         help="Parallel dual-gap Microprobe with the shared B imaging objective")
     parser.add_argument("--count", type=int)
     parser.add_argument("--seed", type=int)
-    parser.add_argument("--gun-cache", type=Path)
+    cache = parser.add_mutually_exclusive_group()
+    cache.add_argument("--gun-cache", type=Path, help="Explicit gun-exit .npz, never replaced")
+    cache.add_argument("--gun-cache-dir", type=Path,
+                       help="Private B session directory for validated, replaceable gun exits")
     section = parser.add_mutually_exclusive_group()
     section.add_argument("--split-return", action="store_true",
                          help="Normal with dual-gap C1/C2, the central return and B relay and corrector currents")
@@ -333,12 +360,17 @@ def parse_args(argv=None):
     parser.add_argument("--focus-nm", type=float, default=0., help="Tangent RMS offset, positive downstream")
     parser.add_argument("--current", type=excitation, action="append", default=[], metavar="LENS=A")
     parser.add_argument("--relay", type=Path, help="Validated downstream trial for installed geometry")
+    parser.add_argument("--mg-feg", action="store_true", help="Use the regulated Cold FEG and its matched B relay")
+    parser.add_argument("--probe-current", type=corrector_current, action="append", default=[], metavar="WINDING=A")
     parser.add_argument("--propose-only", action="store_true")
     args = parser.parse_args(argv)
     if args.tem_b:
+        if (len(dict(args.current)) != len(args.current)
+                or not dict(args.current).keys() <= set(normal_default.CONDENSER_LENSES)):
+            parser.error("Use at most one signed --current for each of C1, C2, C3 and Mini with --tem-b")
         if (args.mode != ["micro_probe"] or not normal_default.is_reference_profile(args.profile)
                 or args.reference or args.coupled or args.split_return
-                or args.tecnai or args.manual or args.current or args.relay or args.angle_mrad is not None
+                or args.tecnai or args.manual or args.relay or args.angle_mrad is not None
                 or args.focus_lens or args.spot_mm is not None
                 or args.pitch_mm not in (None, normal_default.DUAL_PITCH_MM)
                 or args.aperture_um not in (None, normal_default.APERTURE_UM)):
@@ -367,6 +399,12 @@ def parse_args(argv=None):
         args.relay = normal_default.relay_path()
         if args.aperture_um is None:
             args.aperture_um = normal_default.APERTURE_UM
+    if args.gun_cache_dir is not None and not (args.split_return or args.tem_b):
+        parser.error("Gun session reuse requires the Normal B or Microprobe B relay")
+    if args.mg_feg and not args.split_return:
+        parser.error("Use --mg-feg with the dual-gap Normal B relay")
+    if args.probe_current and (not args.split_return or len(dict(args.probe_current)) != len(args.probe_current)):
+        parser.error("Use unique --probe-current windings with --split-return")
     if args.pitch_mm is None:
         args.pitch_mm = normal_default.DUAL_PITCH_MM if args.split_return else 1.
     if args.split_return and args.pitch_mm != .5:
@@ -428,7 +466,10 @@ def _run_flat(output, profile, options, gun_cache, *, cold_feg=False, mg_feg=Fal
 
 def main(argv=None):
     args = parse_args(argv)
-    limit_worker()
+    if args.gun_cache_dir is not None:
+        limit_worker(wait_for_capacity=True)
+    else:
+        limit_worker()
     run(args)
 
 

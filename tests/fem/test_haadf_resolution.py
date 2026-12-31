@@ -93,7 +93,7 @@ class HaadfMultisliceTests(unittest.TestCase):
                 (normal_default.DUAL_GAP, [], normal_default.DUAL_GAP_HAADF_PIXELS, "cpu-fp64"),
                 (normal_default.DUAL_GAP, ["--pixels", "896", "--multislice", "cpu-fp32"], 896, "cpu-fp32"),
                 ("installed", [], 512, "cpu-fp32")):
-            trial = dict(illumination=dict(geometry=geometry)), dict(axial_field_T=1.)
+            trial = dict(illumination=dict(mode="nano_probe", geometry=geometry)), dict(axial_field_T=1.)
             with (self.subTest(geometry=geometry, args=args), TemporaryDirectory() as root,
                   patch.object(si110_image, "limit_worker"),
                   patch.object(si110_image, "validate_active_fem_profile"),
@@ -104,6 +104,13 @@ class HaadfMultisliceTests(unittest.TestCase):
                     si110_image.main([str(Path(root)/"scan"), "--illumination", "beam", "--register-peak", *args])
                 self.assertEqual(modes.call_args.kwargs["pixels"], pixels)
                 self.assertEqual(modes.call_args.kwargs["multislice"], backend)
+
+    def test_regulated_source_uses_the_wider_wave_cell(self):
+        from temsim.physics.mg_emission import METHOD
+        report = dict(illumination=dict(mode="nano_probe", geometry=normal_default.DUAL_GAP),
+                      source_sampling=dict(method=METHOD))
+        self.assertEqual(normal_default.haadf_pixels(report), 1152)
+        self.assertEqual(normal_default.haadf_pixels(report, 1536), 1536)
 
     def test_preflight_checks_last_mode_before_scattering_first_mode(self):
         modes = [(None, {}, np.array([[dx, .0]]), None) for dx in (0., .69)]

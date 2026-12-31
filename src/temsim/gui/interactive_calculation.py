@@ -5,7 +5,7 @@ import json
 import math
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QSettings, QSignalBlocker, QTimer, Signal
+from PySide6.QtCore import Qt, QElapsedTimer, QSettings, QSignalBlocker, QTimer, Signal
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QTableWidget,
     QTableWidgetItem, QLineEdit, QHeaderView, QSplitter, QFormLayout,
@@ -62,6 +62,8 @@ class InteractiveCalculationPage(QWidget):
         self.live_widgets = {}
         self.live_plan = None
         self._live_mode = False
+        self._dirty_controls = set()
+        self._live_elapsed = QElapsedTimer()
         self._readout = None
         self._failed = False
         self._section_result = None
@@ -454,15 +456,57 @@ class InteractiveCalculationPage(QWidget):
         self.section_status.setText(" ".join(details))
         return True
 
+    def cancel_live_preview(self, message="Live tuning | preview cancelled"):
+        """Discard queued slider changes without cancelling an independent bank."""
+        if not self._live_mode:
+            return
+        if self._dirty_controls:
+            # Restore unsubmitted inputs from the instrument. The normal
+            # valueChanged slot also moves the matching slider back.
+            current = {c.identity: c.current for c in available_controls(self.current_state())}
+            for key in tuple(self._dirty_controls):
+                if key in current and key in self.live_widgets:
+                    self.live_widgets[key].setValue(current[key])
+        self.timer.stop()
+        self._dirty_controls.clear()
+        self._live_elapsed.invalidate()
+        self.live_status.setText(message)
+
     def pause_live_tuning(self):
         """Disarm delayed edits before an explicit result-file operation."""
         self.timer.stop()
         self.controller.cancel()
+        self._live_elapsed.invalidate()
+        self._dirty_controls.clear()
         self._live_mode = False
         self.live_plan = None
         self.live_widgets = {}
         self.live_table.clear_controls()
         self.live_heading.setText("Excitation / live controls")
+
+    def detach_method(self):
+        """Never submit a delayed edit, cutoff or detached bank against another solver."""
+        self.pause_live_tuning()
+        self.source_state = self._readout = self.controller.bank = None
+        self.seeds = self.controls = ()
+        self.ranges.setRowCount(0)
+        self.choice.clear()
+        with QSignalBlocker(self.section_group), QSignalBlocker(self.section_components):
+            self.section_group.setChecked(False)
+            self.section_components.clear()
+        self.section_body.hide()
+        self.section_group.setEnabled(False)
+        self.build.setEnabled(False)
+        self.signal_table.setRowCount(0)
+        self.notes.clear()
+        self.range_summary.clear()
+        self.live_status.clear()
+        self.capture_info.setText("Capture settings for this calculation method.")
+        self.status.clear()
+        self.invalidate_section_result()
+        self.set_particle_signals(())
+        self.readout_updated.emit(None)
+        self._mark_readout_previous("Calculation method changed")
 
     def set_optics_access(self, direct):
         self.optical_parameters.setVisible(direct)
@@ -697,6 +741,8 @@ class InteractiveCalculationPage(QWidget):
             raise RuntimeError("Cancel the current operation before capturing settings")
         self.timer.stop()
         if self._live_mode:
+            self._live_elapsed.invalidate()
+            self._dirty_controls.clear()
             self.live_status.clear()
             self._live_mode = False
             self.live_plan = None
@@ -742,9 +788,12 @@ class InteractiveCalculationPage(QWidget):
             plan = self.plan(precompute=False, live_only=True)
             if not self.operation_allowed():
                 raise ValueError("Finish the active calculation before starting live tuning")
-            previous_values = ({key: widget.value() for key, widget in self.live_widgets.items()}
-                               if self._live_mode and self.section_group.isChecked() else {})
+            # Settings can change between adding a range and pressing Start.
+            current = {c.identity: c.current for c in available_controls(self.current_state())}
+            if any(axis.control.identity not in current for axis in plan.ranges):
+                raise ValueError("The instrument changed. Capture the current settings again.")
             self.timer.stop()
+            self._dirty_controls.clear()
             self._failed = False
             self.live_plan = plan
             self._live_mode = True
@@ -763,16 +812,21 @@ class InteractiveCalculationPage(QWidget):
                 slider.setTracking(True)
                 slider.sliderReleased.connect(self._flush_live_tuning)
                 value = QDoubleSpinBox()
-                value.setDecimals(14 if axis.control.group == "source" else 9)
+                value.setDecimals(14 if axis.control.group in ("source", "thin_lens", "coil_lens") else 9)
                 value.setRange(axis.minimum, axis.maximum)
                 value.setSuffix(f" {axis.control.unit}")
                 value.setSingleStep((axis.maximum-axis.minimum)/1000)
-                initial = previous_values.get(axis.control.identity, axis.control.current)
+                initial = current[axis.control.identity]
                 value.setValue(min(max(initial, axis.minimum), axis.maximum))
+                if not axis.minimum <= initial <= axis.maximum:
+                    self._dirty_controls.add(axis.control.identity)
                 slider.setValue(round(10000*(value.value()-axis.minimum)/(axis.maximum-axis.minimum)))
                 slider.valueChanged.connect(lambda i, w=value, a=axis: w.setValue(
                     a.minimum + i*(a.maximum-a.minimum)/10000))
-                def changed(v, s=slider, a=axis):
+                def changed(v, s=slider, a=axis, w=value):
+                    if self.live_widgets.get(a.control.identity) is not w:
+                        return
+                    self._dirty_controls.add(a.control.identity)
                     s.blockSignals(True)
                     s.setValue(round(10000*(v-a.minimum)/(a.maximum-a.minimum)))
                     s.blockSignals(False)
@@ -787,7 +841,9 @@ class InteractiveCalculationPage(QWidget):
             self.status.setText("Live tuning: selected particle controls update current settings and detector readout."
                                 + (" Detector rows: Advanced bank only."
                                    if len(plan.ranges) < self.ranges.rowCount() else ""))
-            self.timer.start(_LIVE_REFRESH_MS)
+            # Submit the first frame immediately. No rounded spin-box value
+            # should write back to an untouched instrument control.
+            self._read(initial=True)
         except (ValueError, RuntimeError) as exc:
             self.show_error(str(exc), affects_readout=False)
 
@@ -802,6 +858,15 @@ class InteractiveCalculationPage(QWidget):
         self._flush_live_tuning()
         self.high_accuracy_requested.emit()
 
+    def show_live_progress(self, update):
+        """Local progress includes partially executed parallel calibration traces."""
+        if not self._live_mode or not self._live_elapsed.isValid() or not update.active:
+            return
+        label = update.step.partition(" | ")[0]
+        if update.total and update.completed is not None:
+            label += f" {100 * update.completed / update.total:.2f}%"
+        self.live_status.setText(f"Live tuning | {label}")
+
     def display_tuning_status(self, result):
         """Report the shared ray frame without drawing or changing cached signals."""
         if self._live_mode:
@@ -809,6 +874,13 @@ class InteractiveCalculationPage(QWidget):
             detail = ("Particle transport and detector signals updated"
                       if metrics.get("particle_tuning", False)
                       else "rays updated; sample signals not calculated")
+            if getattr(result, "cache_hit", False):
+                detail += " | exact frame reused"
+            elif metrics.get("section_gun_reused"):
+                detail += " | gun reused"
+            if self._live_elapsed.isValid():
+                detail += f" | last input to display {self._live_elapsed.elapsed()/1000:.2f} s"
+                self._live_elapsed.invalidate()
             self.live_status.setText(f"{metrics.get('tuning_quality', 'Preview')} | {detail}")
 
     def _add_range(self):
@@ -888,14 +960,15 @@ class InteractiveCalculationPage(QWidget):
         plan = InteractivePlan(tuple(axes), int(self.budget.value() * 1024**3), precompute)
         if self.source_state is None:
             raise ValueError("Capture the current settings first")
-        validate_plan(self.source_state, plan)
+        validate_plan(self.current_state() if live_only else self.source_state, plan)
         return plan
 
     def start_build(self):
         try:
             self.timer.stop()
-            self._live_mode = False
             plan = self.plan()
+            if self._live_mode:
+                self.pause_live_tuning()
             self._failed = False
             self.progress.setValue(0)
             self.progress.setFormat("Preparing range cache")
@@ -979,15 +1052,27 @@ class InteractiveCalculationPage(QWidget):
         return {key: widget.currentData() if isinstance(widget, QComboBox) else widget.value()
                 for key, widget in self.live_widgets.items()}
 
-    def _read(self):
+    def _read(self, *, initial=False):
         if not self.live_widgets:
             return
         if self._live_mode:
             section = self.segment_request()
-            values = tuple((axis, self.live_widgets[axis.control.identity].value())
-                           for axis in self.live_plan.ranges
-                           if section is None or axis.control.key in section["component_keys"])
-            if values:
+            def selected_value(axis):
+                # QDoubleSpinBox rounds its endpoints. Send the actual plan
+                # boundary even when rounding went outside the declared range.
+                box = self.live_widgets[axis.control.identity]
+                if box.value() == box.minimum():
+                    return axis.minimum
+                if box.value() == box.maximum():
+                    return axis.maximum
+                return box.value()
+
+            values = tuple((axis, selected_value(axis)) for axis in self.live_plan.ranges
+                           if axis.control.identity in self._dirty_controls
+                           and (section is None or axis.control.key in section["component_keys"]))
+            self._dirty_controls.clear()
+            if values or initial:
+                self._live_elapsed.start()
                 self.tuning_changed.emit(values)
             return
         if not self.operation_allowed():

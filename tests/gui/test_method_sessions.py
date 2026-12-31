@@ -19,7 +19,7 @@ class MethodSessionTests(unittest.TestCase):
         with patch.dict("os.environ", {"QT_QPA_PLATFORM": "offscreen"}):
             cls.app = QApplication.instance() or QApplication([])
 
-    def test_method_settings_and_receiver_are_independent(self):
+    def _window(self):
         tmp = Path(self.enterContext(TemporaryDirectory()))
         settings = QSettings(str(tmp / "main.ini"), QSettings.IniFormat)
         self.enterContext(patch("temsim.gui.main_window.QSettings", return_value=settings))
@@ -32,18 +32,219 @@ class MethodSessionTests(unittest.TestCase):
         self.addCleanup(w.close)
         w.show()
         self.app.processEvents()
+        return w, error
+
+    def test_live_lens_sliders_edit_only_the_selected_drives_and_detach(self):
+        from types import SimpleNamespace
+        from PySide6.QtWidgets import QSlider
+        from temsim.calculation_progress import CalculationProgress
+        from temsim.editable_optics import set_coil_current, set_thin_lens
+        from temsim.interactive_calculation import available_controls
+
+        w, error = self._window()
+        page = w.workspace.interactive_calculation
+        events = []
+        page.tuning_changed.connect(events.append)
+        c2, p2 = "condenser_lens_2", "projector_lens_2"
+        for method, next_method in (("thin", "coil"), ("coil", "hard_edge_lens_fem")):
+            with self.subTest(method=method):
+                w.set_simulation_mode(method)
+                page.capture.click()
+                group = method + "_lens"
+
+                def drives(state):
+                    return {c.key: c.current for c in available_controls(state) if c.group == group}
+
+                initial = drives(w.state)
+                ids = []
+                for row, key in enumerate((c2, p2)):
+                    control = next(c for c in page.controls if c.key == key and c.group == group)
+                    page.choice.setCurrentIndex(page.controls.index(control))
+                    page._add_range()
+                    ids.append(control.identity)
+                    for column, delta in ((1, -.001), (2, .001)):
+                        page.ranges.cellWidget(row, column).setText(str(initial[key] + delta))
+                page.live_start.click()
+                self.assertTrue(page._live_mode, page.status.text())
+                self.assertEqual(events[-1], ())
+                self.assertEqual(drives(w.state), initial)
+                page.show_live_progress(CalculationProgress("id", "Preview",
+                    "Calibrating shared-potential scan response | 0/17 traces complete", 3, 100))
+                self.assertIn("3.00%", page.live_status.text())
+                page.display_tuning_status(SimpleNamespace(
+                    simulation=SimpleNamespace(metrics={"particle_tuning": True, "section_gun_reused": True})))
+                self.assertIn("gun reused", page.live_status.text())
+                self.assertIn("last input to display", page.live_status.text())
+                # An independent projection editor changes P2 after capture.
+                p2_value = initial[p2] + .0003
+                if method == "thin":
+                    set_thin_lens(w.state, p2, field_t=p2_value)
+                else:
+                    set_coil_current(w.state, p2, p2_value)
+                sliders = [page.live_widgets[i].parent().findChild(QSlider) for i in ids]
+                sliders[0].setValue(9900)
+                sliders[0].setValue(10000)
+                sliders[0].sliderReleased.emit()
+                self.assertEqual(len(events[-1]), 1)
+                self.assertEqual(drives(w.state), {**initial, c2: initial[c2] + .001, p2: p2_value})
+                sliders[1].setValue(0)
+                sliders[1].sliderReleased.emit()
+                saved = drives(w.state)
+                self.assertEqual(saved, {**initial, c2: initial[c2] + .001, p2: initial[p2] - .001})
+                sliders[0].setValue(200)
+                self.assertTrue(page.timer.isActive())
+                w._cancel_calculations()
+                self.assertFalse(page.timer.isActive())
+                self.assertEqual(drives(w.state), saved)
+                self.assertEqual(sliders[0].value(), 10000)
+                self.assertTrue(page._live_mode)
+                sliders[0].setValue(100)
+                self.assertTrue(page.timer.isActive())
+                old_state = w.state
+                w.set_simulation_mode(next_method)
+                self.assertFalse(page.timer.isActive())
+                self.assertFalse(page._live_mode)
+                self.assertFalse(page.live_widgets)
+                self.assertIsNone(page.source_state)
+                self.assertEqual(page.ranges.rowCount(), 0)
+                self.assertEqual(drives(old_state), saved)
+        error.assert_not_called()
+
+    def test_live_archive_coalesces_and_excludes_superseded_frames(self):
+        w, _ = self._window()
+        old, new = object(), object()
+        with patch.object(w, "_archive_matching_particle_result") as save, patch.object(
+                w.workspace, "_last_result", new):
+            w._queue_live_archive(old)
+            w._flush_live_archive()
+            save.assert_not_called()
+            w._queue_live_archive(old)
+            w._queue_live_archive(new)
+            self.assertTrue(w._live_archive_timer.isActive())
+            w._flush_live_archive()
+            w._flush_live_archive()
+            save.assert_called_once_with(new)
+            w._queue_live_archive(new)
+            w._cancel_calculations()
+            w._flush_live_archive()
+            save.assert_called_once_with(new)
+
+    def test_background_preset_does_not_reassemble_the_other_side(self):
+        from temsim.assembly.catalog import AssemblyCatalog
+        from temsim.editable_optics import set_thin_lens
+        from temsim.gui.operating_preset_controller import OperatingPresetController
+        from tools.validate_thin_normal import thin_normal_state
+        state = thin_normal_state(1024)
+        controller = OperatingPresetController()
+        catalog = AssemblyCatalog()
+        selection = catalog.default_selection()
+        outputs, errors = [], []
+        controller.result_ready.connect(lambda candidate, *_: outputs.append(candidate))
+        controller.failed.connect(errors.append)
+        with patch.object(controller.pool, "start", side_effect=lambda worker: worker.run()), patch(
+            "temsim.gui.operating_preset_controller.apply_physical_layout_to_state"
+        ) as reassemble:
+            set_thin_lens(state, "projector_lens_1", field_t=.031)
+            controller.submit(state, catalog, selection, "micro_probe", None)
+            self.assertFalse(errors, errors)
+            candidate = outputs.pop()
+            self.assertEqual(candidate.illumination_mode, "TEM")
+            self.assertEqual(candidate.thin_lens_planes["projector_lens_1"]["field_t"], .031)
+            set_thin_lens(candidate, "condenser_lens_2", field_t=.027)
+            controller.submit(candidate, catalog, selection, None, "imaging", focus_at_receiver=True)
+            self.assertFalse(errors, errors)
+            focused = outputs.pop()
+            self.assertEqual(focused.projector_mode, "image")
+            self.assertEqual(focused.thin_lens_planes["condenser_lens_2"]["field_t"], .027)
+            self.assertEqual((state.illumination_mode, state.projector_mode), ("STEM", "diffraction"))
+            reassemble.assert_not_called()
+
+    def test_illumination_and_projection_are_separate_panel_actions(self):
+        from temsim.editable_optics import lens_controls, set_coil_current, set_thin_lens
+        w, error = self._window()
+        panel = w.assembly_panel
+        c2, p2 = "condenser_lens_2", "projector_lens_2"
+        for method in ("thin", "coil"):
+            with self.subTest(method=method):
+                w.set_simulation_mode(method)
+                state = w.state
+                state.camera.inserted = True
+                state.descan_deflector.scan_enabled = True
+                state.stem_detectors[0].readout_enabled = False
+
+                def edit(key):
+                    if method == "thin":
+                        set_thin_lens(state, key, field_t=.034)
+                    else:
+                        set_coil_current(state, key, -.32)
+                    return lens_controls(state, key)
+
+                # Stage two choices. Applying illumination leaves the projection
+                # pending and preserves the hand-adjusted outgoing drive.
+                projection = edit(p2)
+                panel.probe_mode.setCurrentIndex(panel.probe_mode.findData("micro_probe"))
+                panel.projector_mode.setCurrentIndex(panel.projector_mode.findData("imaging"))
+                panel.apply_condenser_button.click()
+                self.assertEqual((state.illumination_mode, state.projector_mode), ("TEM", "diffraction"))
+                self.assertEqual(lens_controls(state, p2), projection)
+                self.assertEqual(panel.projector_mode.currentData(), "imaging")
+                self.assertTrue(panel.direct_alignment_panel.beam_alignment_editor.isEnabled())
+                # Reapplying Image cannot reload a stored illumination point.
+                illumination = edit(c2)
+                state.condenser_aperture_2.radius_mm = .037
+                for _ in range(2):
+                    panel.apply_projector_button.click()
+                    self.assertEqual((state.illumination_mode, state.projector_mode), ("TEM", "image"))
+                    self.assertEqual(lens_controls(state, c2), illumination)
+                    self.assertEqual(state.condenser_aperture_2.radius_mm, .037)
+                # A legacy paired callback with unchanged selections is a no-op.
+                w.apply_operating_modes("micro_probe", "imaging")
+                self.assertEqual(lens_controls(state, c2), illumination)
+                self.assertEqual(state.condenser_aperture_2.radius_mm, .037)
+                panel.probe_mode.setCurrentIndex(panel.probe_mode.findData("nano_probe"))
+                self.assertEqual(panel.focus_image_button.isEnabled(), method == "thin")
+                panel.projector_mode.setCurrentIndex(panel.projector_mode.findData("diffraction"))
+                panel.apply_projector_button.click()
+                self.assertEqual((state.illumination_mode, state.projector_mode), ("TEM", "diffraction"))
+                self.assertEqual(panel.selected_condenser_mode_key(), "nano_probe")
+                self.assertEqual(lens_controls(state, c2), illumination)
+                projection = edit(p2)
+                panel.apply_condenser_button.click()
+                self.assertEqual((state.illumination_mode, state.projector_mode), ("STEM", "diffraction"))
+                self.assertEqual(lens_controls(state, p2), projection)
+                self.assertTrue(state.camera.inserted)
+                self.assertTrue(state.descan_deflector.scan_enabled)
+                self.assertFalse(state.stem_detectors[0].readout_enabled)
+                error.assert_not_called()
+
+    def test_method_settings_and_receiver_are_independent(self):
+        w, error = self._window()
         assembly, thin = w.assembly, w.state
         thin.condenser_aperture_2.radius_mm = .037
         menu = w.assembly_panel.thin_receiver
         self.assertFalse(menu.isHidden())
         actions = {a.data(): a for a in menu.menu().actions()}
         self.assertEqual(len(actions), 5)
-        actions["camera_imaging"].trigger()
-        self.assertTrue(thin.camera.inserted)
-        self.assertEqual(w.assembly_panel.projector_mode.currentData(), "imaging")
-        actions["stem_diffraction"].trigger()
         self.assertFalse(thin.camera.inserted)
         self.assertTrue(all(d.inserted for d in thin.stem_detectors))
+        self.assertFalse(thin.descan_deflector.scan_enabled)
+        thin.descan_deflector.scan_enabled = True
+        thin.stem_detectors[0].readout_enabled = False
+        selector = w.assembly_panel.projector_mode
+        selector.setCurrentIndex(selector.findData("imaging"))
+        self.assertTrue(w.assembly_panel.apply_projector_button.isEnabled())
+        actions["camera_imaging"].trigger()
+        self.assertTrue(w.assembly_panel.apply_condenser_button.isEnabled())
+        self.assertFalse(thin.camera.inserted)
+        self.assertTrue(thin.descan_deflector.scan_enabled)
+        self.assertFalse(thin.stem_detectors[0].readout_enabled)
+        self.assertEqual(w.assembly_panel.projector_mode.currentData(), "imaging")
+        thin.camera.inserted = True
+        actions["stem_diffraction"].trigger()
+        self.assertTrue(thin.camera.inserted)
+        self.assertTrue(all(d.inserted for d in thin.stem_detectors))
+        self.assertTrue(thin.descan_deflector.scan_enabled)
+        self.assertFalse(thin.stem_detectors[0].readout_enabled)
         self.assertEqual(thin.condenser_aperture_2.radius_mm, .037)
         thin.electron_gun.emitter.ray_count = 3200
         thin.electron_gun.electrostatic_lens.voltage_kv = .16
@@ -79,10 +280,16 @@ class MethodSessionTests(unittest.TestCase):
         self.assertTrue(w.assembly_panel.component_pages.isTabVisible(w.assembly_panel.assembly_tree_index))
         self.assertFalse(w.assembly_panel.component_pages.isTabVisible(0))
         self.assertEqual(w.fem_page.projector.mode.currentData(), ("diffraction", "flu_screen"))
+        self.assertIs(w.live_tuning_pages.currentWidget(), w.fem_live_tuning)
+        self.assertFalse(w.workspace.interactive_calculation.isEnabled())
+        self.assertTrue(w.fem_page.live_tuning_toggle.isEnabled())
+        self.assertIs(w.fem_page.live_tuning_toggle.defaultAction(), w.live_tuning_dock.toggleViewAction())
         w.fem_page.projector.scale.setValue(85.)
         w.set_simulation_mode("thin")
         error.assert_not_called()
         self.assertIs(w.state, thin)
+        self.assertIs(w.live_tuning_pages.currentWidget(), w.workspace.interactive_calculation)
+        self.assertTrue(w.workspace.interactive_calculation.isEnabled())
         self.assertTrue(w.state.camera.inserted)
         self.assertEqual(w.state.step_mm, .09)
         self.assertEqual(w.state.projector_mode, "image")

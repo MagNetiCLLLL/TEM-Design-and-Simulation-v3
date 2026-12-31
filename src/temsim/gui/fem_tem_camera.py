@@ -1,4 +1,4 @@
-"""Si [110] TEM camera exposures from the selected FEM reference."""
+"""Specimen-free phase transfer and optional TEM test exposures."""
 from __future__ import annotations
 
 import hashlib
@@ -89,6 +89,41 @@ def _field(row, label, bounds, default, step, suffix="", decimals=0):
     row.addWidget(QLabel(label))
     row.addWidget(widget, 1)
     return widget
+
+
+class HRTEMTransferDialog(QDialog):
+    """Show the sampled response of the current relay and sensor, without a test crystal."""
+
+    def __init__(self, receipt, parent=None):
+        import pyqtgraph as pg
+        from temsim.fem.tem_evidence import transfer_summary
+
+        super().__init__(parent)
+        record = receipt["hrtem_transfer"]
+        self.setWindowTitle("HRTEM · Phase contrast transfer")
+        self.resize(860, 490)
+        layout = QVBoxLayout(self)
+        title = QLabel(transfer_summary(record))
+        title.setWordWrap(True)
+        layout.addWidget(title)
+        plot = pg.PlotWidget()
+        plot.setLabel("bottom", "Object spatial frequency (nm⁻¹)")
+        plot.setLabel("left", "Weak-phase response |CTF|")
+        for axis in ("left", "bottom"):
+            plot.getAxis(axis).enableAutoSIPrefix(False)
+        plot.showGrid(x=True, y=True, alpha=.2)
+        plot.addLegend()
+        q = record["frequency_nm_inv"]
+        for key, name, colour in (("ctf_min", "Minimum", "#b691df"),
+                                  ("ctf_max", "Maximum", "#eab454"),
+                                  ("ctf_mean", "Mean", "#38cbea")):
+            plot.plot(q, record[key], pen=pg.mkPen(colour, width=2), name=name)
+        plot.setYRange(0., min(1., max(.1, max(record["ctf_max"])*1.1)), padding=.03)
+        layout.addWidget(plot, 1)
+        info = QLabel(f'{len(record["energies_eV"])} energy groups · {record["hits"]:,} / '
+                      f'{record["rays"]:,} pupil rays reached the camera · {record["scope"]}')
+        info.setWordWrap(True)
+        layout.addWidget(info)
 
 
 class TEMCameraDialog(QDialog):
@@ -421,13 +456,18 @@ class TEMCameraDialog(QDialog):
             if not plot.loadFromData((directory / "camera.png").read_bytes()):
                 raise ValueError("Cannot read camera plot")
             counts = meta["counts"]
+            evidence = ""
+            if not meta.get("convergent"):
+                from temsim.fem.tem_evidence import camera_evidence, evidence_summary
+                evaluation = camera_evidence(image, meta, directory=directory)
+                evidence = "\n" + evidence_summary(evaluation)
             self.status.setText(
                 f"{label} · {image.shape[1]:,} × {image.shape[0]:,} pixels · "
                 f"{meta['thickness_nm']:.3f} nm Si · {meta['current_pa']:.5g} pA on the illuminated area"
                 f"{' · ' + caption if caption else ''}\n"
                 f"{counts['detected']:,} camera hits from {counts['incident']:,} incident electrons · "
                 f"{counts['blocked']:,} blocked · {counts['missed']:,} missed · "
-                f"{counts['unresolved']:,} unresolved")
+                f"{counts['unresolved']:,} unresolved{evidence}")
             self._plot = plot
             self._fit_plot()
             self.output = directory

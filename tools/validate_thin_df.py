@@ -320,6 +320,10 @@ def summary(images, step, dwell_us):
 def count(directory, destination):
     from collections import defaultdict
     from temsim.thin_projector import apply_thin_projector
+    if __package__:
+        from .validate_thin_projection import insert_test_receiver
+    else:
+        from validate_thin_projection import insert_test_receiver
     meta = json.loads((directory/"scan.json").read_text(encoding="utf8"))
     state = _preview()
     planes = {p.key: p for p in state.recording_planes}
@@ -339,6 +343,7 @@ def count(directory, destination):
         for preset in ("camera_diffraction", "screen_diffraction"):
             alternate = _preview()
             apply_thin_projector(alternate, preset)
+            insert_test_receiver(alternate, preset.split("_")[0])
             receivers[preset] = alternate, defaultdict(int)
     for mode in meta["modes"]:
         path = directory/mode["file"]

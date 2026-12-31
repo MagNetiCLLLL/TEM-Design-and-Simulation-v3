@@ -104,6 +104,13 @@ class NormalCameraTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "quadrature"):
             source_nodes(offsets, .3*weights, 8)
 
+    def test_two_collinear_nodes_need_no_covariance_transform(self):
+        xy = np.array([[.01, -.02], [.1, .03]])
+        w = np.array([.2, .8])
+        nodes, mass = source_nodes(xy, w, 4)
+        np.testing.assert_allclose(nodes.T @ mass, xy.T @ w, atol=1.e-15)
+        np.testing.assert_allclose((nodes.T*mass) @ nodes, (xy.T*w) @ xy, atol=1.e-15)
+
     def test_wide_image_has_correct_origin_and_enclosed_flux(self):
         # Compare with a direct unitary transform on a smaller, tractable grid.
         u = np.linspace(0., .022, 61)

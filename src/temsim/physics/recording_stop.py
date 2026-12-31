@@ -5,13 +5,8 @@ MINIMUM_TEM_STOP_Z_MM = 2800.0
 RECORDING_STOP_MARGIN_MM = 0.5
 
 
-def active_tem_recording_plane(state):
-    """Return the first inserted TEM screen/Camera reached by the beam.
-
-    Recording stops are physical interceptors.  An inserted fluorescent screen
-    upstream of the Camera therefore owns the observable; the Camera becomes
-    active only after that screen is retracted.
-    """
+def _first_planar_receiver(state):
+    """Return the upstream inserted planar receiver, independent of annular stops."""
 
     candidates = []
     for attribute in ("fluorescent_screen", "camera"):
@@ -28,7 +23,12 @@ def active_tem_recording_plane(state):
         raise ValueError(
             "Insert the Fluorescent Screen or Camera to record a TEM result."
         )
-    target = min(candidates, key=lambda component: float(component.z_mm))
+    return min(candidates, key=lambda component: float(component.z_mm))
+
+
+def active_tem_recording_plane(state):
+    """A coherent TEM exposure still needs a clear path to the receiver."""
+    target = _first_planar_receiver(state)
     upstream_detectors = tuple(
         detector
         for detector in getattr(state, "stem_detectors", ())
@@ -49,11 +49,11 @@ def tem_projection_reference_plane(state):
     An inserted upstream screen is the physical target.  When every TEM
     recording device is retracted, keep the TOML Camera plane as the optical
     reference so projector alignment remains available without pretending an
-    exposure was recorded.
+    exposure was recorded. Upstream stops affect transmission, not conjugacy.
     """
 
     try:
-        return active_tem_recording_plane(state)
+        return _first_planar_receiver(state)
     except ValueError:
         if any(
             bool(getattr(component, "inserted", False))

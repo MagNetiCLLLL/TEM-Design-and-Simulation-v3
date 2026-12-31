@@ -13,6 +13,7 @@ from .zoom_survey import _axis
 BANDS = {"LM": (100, 200, 500), "Mi": (1000, 2000, 5000),
          "SA": (10000, 20000, 50000), "Mh": (100000,)}
 TARGETS = {m: band for band, values in BANDS.items() for m in values}
+SCREEN_MAGNIFICATION = 50000
 ANGLE_DEG = -105.3373595
 TOLERANCE_DEG = .01
 ROUND = ("TL11", "TL12", "TL21", "TL22", "ADL")
@@ -74,6 +75,63 @@ def setting(reference, target, *, illumination_mode="nano_probe"):
                 camera_adapter=True, wide_exit=illumination_mode == "micro_probe",
                 multipoles_enabled=row["multipoles_enabled"],
                 drives_A={k: currents[k] for k in PROJECTORS})
+
+
+def probe_screen_setting(reference, *, illumination_mode="nano_probe"):
+    """Seed the screen at Mh excitation. Refit four round lenses to the physical receiver."""
+    entry = setting(reference, 100000, illumination_mode=illumination_mode)
+    # The narrow camera adapter begins downstream of the inserted screen.
+    return dict(entry, detector="flu_screen", target=SCREEN_MAGNIFICATION,
+                camera_adapter=entry["wide_exit"], probe_screen=True)
+
+
+def probe_diffraction_setting(reference, detector):
+    """Reimage the objective diffraction plane with the same installed image corrector."""
+    config = load_profile(project_root()/"configs/physics/normal_projector_zoom.json")
+    drives = config["nanoprobe_diffraction_50mm_A"][detector]
+    if set(drives) != set(PROJECTORS) or not np.isfinite(list(drives.values())).all():
+        raise ValueError("Invalid four-lens Nanoprobe projection")
+    entry = probe_screen_setting(reference) if detector == "flu_screen" else setting(reference, 100000)
+    return dict(entry, mode="diffraction", target=50., drives_A=drives, probe_screen=False,
+                fixed_image_insert=True)
+
+
+def probe_diffraction_readout(cal, validation):
+    """Check the frozen image relay and both columns of the angular transport map."""
+    from .diffraction_zoom import _reference
+
+    entry = probe_diffraction_setting(_reference(), cal["detector"])
+    stage = cal["image_corrector"]
+    rotations = dict(HP1=0., HP2=entry["hp2_rad"], DP=entry["dp_rad"], **entry["trim_rad"])
+    if (cal.get("fixed_image_insert") is not True or cal["mode"] != "diffraction"
+            or cal["target"] != entry["target"] or validation["status"] != "PASS"
+            or stage["currents_a"] != entry["insert_A"] or stage["cartridge_A"] != entry["cartridge_A"]
+            or stage["rotation_rad"] != rotations or cal["energy_ev"] != entry["reference_energy_eV"]
+            or any(not abs(cal["currents_a"][k]-entry["drives_A"][k]) <= .01 for k in PROJECTORS)):
+        raise ValueError("The Nanoprobe relay differs from its fixed image corrector")
+    blocks = np.asarray(validation["xy_blocks"], float)
+    if (blocks.shape != (4, 2) or not np.isfinite(blocks).all()
+            or np.linalg.norm(blocks[:2], ord=2) > cal["validation"]["tolerance"]):
+        raise ValueError("Invalid Nanoprobe diffraction conjugacy")
+    axis = _axis(dict(xy_blocks=blocks[2:]), ANGLE_DEG)
+    if (abs(axis["angle_error_deg"]) > TOLERANCE_DEG
+            or max(abs(axis[k]/cal["target"]-1.) for k in ("magnification", "min_magnification")) > .001):
+        raise ValueError("Nanoprobe camera length or rotation outside calibration")
+    return axis
+
+
+def probe_screen_readout(cal, validation):
+    """Check screen scale and signed orientation independently of the camera presets."""
+    if (cal.get("mode") != "imaging" or cal.get("detector") != "flu_screen"
+            or cal.get("target") != SCREEN_MAGNIFICATION or validation.get("status") != "PASS"
+            or len(cal["intermediate_planes"]["images"]) != 4):
+        raise ValueError("Expected the calibrated Nanoprobe fluorescent screen")
+    axis = _axis(validation, ANGLE_DEG)
+    if (abs(axis["angle_error_deg"]) > TOLERANCE_DEG
+            or max(abs(axis[k]/SCREEN_MAGNIFICATION-1.) for k in ("magnification", "min_magnification")) > .001):
+        raise ValueError("Fluorescent screen scale or rotation outside calibration")
+    return dict(target_rotation_deg=ANGLE_DEG, rotation_deg=axis["rotation_deg"],
+                angle_error_deg=axis["angle_error_deg"])
 
 
 def readout(calibration, validation, *, illumination_mode="nano_probe"):

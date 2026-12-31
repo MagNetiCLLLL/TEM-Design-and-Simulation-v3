@@ -8,6 +8,7 @@ from temsim.gui.input_policy import WheelSafeComboBox as QComboBox
 
 from temsim.immutable_json import freeze_json, thaw_json
 from temsim.sampling_diagnostics import sampling_summary
+from temsim.optics.mode_checks import diffraction_angle_metrics
 
 
 def _request_identity(result):
@@ -33,6 +34,7 @@ def result_readout(result, quality):
         numerical_preset=quality, numerical_validation="NOT_ESTABLISHED", model_qualification="NOT_ESTABLISHED",
         model=str(getattr(state, "simulation_mode", "Unrecorded")),
         illumination_mode=str(getattr(state, "illumination_mode", "Unrecorded")),
+        projector_mode=str(getattr(state, "projector_mode", "Unrecorded")),
         ray_backend=str(getattr(state, "active_backend", "Unrecorded")),
         wave_backend="NOT_COMPUTED", observations=None,
         precision="UNAVAILABLE: no exact incident checkpoint retained at the captured sample centre")
@@ -42,6 +44,7 @@ def result_readout(result, quality):
     plane = getattr(getattr(state, "sample", None), "z_mm", None)
     checkpoints = getattr(simulation, "incident_checkpoints", None)
     incident = getattr(simulation, "incident", None)
+    arrays = None
     if plane is not None and checkpoints is not None and incident is not None:
         matches = np.flatnonzero(np.asarray(checkpoints.z_mm) == float(plane))
         if len(matches) == 1:
@@ -49,8 +52,17 @@ def result_readout(result, quality):
             arrays = {key: getattr(checkpoints, key)[matches[0]] for key in ("x_m", "y_m", "tx_rad", "ty_rad")}
             arrays.update(weight=incident.ray_weight, alive=incident.alive)
             summary["observations"] = sampling_summary(arrays, plane_z_mm=plane,
-                source_current_a=effective_source_current_a(state))
+                source_current_a=effective_source_current_a(state), include_maximum=True)
             summary["precision"] = "Exact incident integration checkpoint at captured sample centre"
+    observed = summary["observations"] or {}
+    alpha = observed.get("alpha95_rad")
+    metrics = getattr(simulation, "metrics", {}) or {}
+    if metrics.get("sample_statistics_status") == "INSUFFICIENT_EFFECTIVE_RAYS":
+        alpha = None
+    summary.update(diffraction_angle_metrics(
+        state, None if alpha is None else alpha * 1e3, sampled_maximum_rad=observed.get("alpha_max_rad"),
+        transmitted=observed.get("transmitted_samples") or 0, current=observed.get("plane_current_a"),
+    ))
     return freeze_json(summary)
 
 
@@ -120,7 +132,12 @@ class ResultReadout(QWidget):
                 f"D95 {shown('diameter95_m', 1e6)} um | alpha95 {shown('alpha95_rad', 1e3)} mrad | "
                 f"Centre ({shown('centroid_x_m', 1e6)}, {shown('centroid_y_m', 1e6)}) um | "
                 f"Transmission {shown('transmission', 100)}%")
-            status = (f"\nModel {row['model']} / {row['illumination_mode']} | Preset {row['numerical_preset']} | "
+            if "diffraction_alpha95_status" in row:
+                maximum = row["diffraction_alpha_max_mrad"]
+                measured = "Unavailable" if maximum is None else f"{maximum:.6g} mrad"
+                metrics += (f" | TEM diffraction angle · sampled maximum {measured}"
+                            f" · reference {row['diffraction_angle_reference_mrad']:g} mrad | Check spots separately")
+            status = (f"\nModel {row['model']} / {row['illumination_mode']} / {row['projector_mode']} | Preset {row['numerical_preset']} | "
                 f"Ray backend {row['ray_backend']} | Numerical validation NOT_ESTABLISHED | Model qualification NOT_ESTABLISHED")
             self.label.setText(prefix+metrics+status)
         self.label.setToolTip(json.dumps(thaw_json(row), indent=2))

@@ -1,5 +1,6 @@
 """Calibrate a projector mode and continue the open FEM beam to a physical receiver."""
 import argparse
+import json
 from pathlib import Path
 
 from temsim.fem import normal_default
@@ -29,6 +30,13 @@ def main(argv=None):
     version.add_argument('--prior-chromatic', action='store_true', help='Use the prescribed harmonic OL trim')
     version.add_argument("--prior-band", action="store_true", help="Use the earlier field-optimised B relay")
     version.add_argument("--prior-joint", action="store_true", help="Use the first shielded joint calibration")
+    parser.add_argument("--projection-family", choices=("standard", "wide"),
+                        help="Select the downstream relay independently of the incident illumination")
+    parser.add_argument("--held-projection", type=json.loads,
+                        help="Validated operating settings to transport a new beam without refitting")
+    parser.add_argument("--session-basis", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--record-receiver", action="store_true",
+                        help="Record the calibrated imaging or diffraction transfer at each installed readout")
     add_projector_options(parser)
     beam = parser.add_mutually_exclusive_group()
     beam.add_argument("--tecnai", action="store_true", help="Trace the previous single-gap Normal insert")
@@ -44,7 +52,10 @@ def main(argv=None):
     optics = projector_options(parser, args)
     if args.output.exists():
         parser.error("Choose a new output directory")
-    limit_worker()
+    if args.session_basis is not None:
+        limit_worker(wait_for_capacity=True)
+    else:
+        limit_worker()
     profile = load_profile(args.profile)
     validate_active_fem_profile(profile)
     incident = args.incident
@@ -58,12 +69,17 @@ def main(argv=None):
             parser.error(f"Choose a new illumination destination or reuse it with --incident {incident}")
         launch = run_normal if args.tecnai else run_dual_gap
         launch(incident, args.profile)
-    print(f"Calibrating {args.mode} for {args.detector} and tracing specimen arrivals...", flush=True)
-    receipt, arrays = project_bundle(
-        profile, incident, args.mode, args.detector, target=args.target,
-        objective_um=args.objective_um, selected_area_um=args.selected_area_um,
-        baseline=args.baseline, previous=args.previous, equivalent=args.equivalent,
-        original_insert=args.original_insert, prior_joint=args.prior_joint, prior_band=args.prior_band, prior_chromatic=args.prior_chromatic, **optics)
+    action = "Holding" if args.held_projection is not None else "Calibrating"
+    print(f"{action} {args.mode} for {args.detector} and tracing specimen arrivals...", flush=True)
+    from temsim.fem.projector_session import local_basis
+    with local_basis(args.session_basis):
+        receipt, arrays = project_bundle(
+            profile, incident, args.mode, args.detector, target=args.target,
+            projection_family=args.projection_family, held_projection=args.held_projection,
+            objective_um=args.objective_um, selected_area_um=args.selected_area_um, record_receiver=args.record_receiver,
+            baseline=args.baseline, previous=args.previous, equivalent=args.equivalent,
+            original_insert=args.original_insert, prior_joint=args.prior_joint, prior_band=args.prior_band,
+            prior_chromatic=args.prior_chromatic, **optics)
     save_projection(args.output, receipt, arrays)
     result = receipt["validation"]
     scale = (f"{result['a_norm']:,.6g}x magnification" if args.mode == "imaging"

@@ -1,4 +1,4 @@
-"""Track integer electron populations from Si exit momenta to the annular front surface."""
+"""Track integer electron populations from exit momenta to the annular front surface."""
 from __future__ import annotations
 
 import hashlib
@@ -8,8 +8,6 @@ from zipfile import BadZipFile
 
 import numpy as np
 from scipy.constants import elementary_charge
-
-from temsim.fem.si110 import contrast
 
 SCHEMA = "temsim-fem-si110-detector-v2"
 _CATEGORIES = ("incident", "unresolved", "blocked", "missed", "detected")
@@ -71,7 +69,7 @@ def _check(arrays):
 def scan_detector(tracer, projection, modes, *, dwell_us=1000., seed=4721, event_folder=None):
     """Run fixed-current tracking on every occupied momentum radius for each energy."""
     if tracer.geometry.detector != "haadf" or projection["calibration"]["mode"] != "diffraction":
-        raise ValueError("The Si STEM scan requires diffraction calibration at the HAADF plane")
+        raise ValueError("The annular scan requires diffraction calibration at the HAADF plane")
     if event_folder is not None:
         event_folder = Path(event_folder)
         event_folder.mkdir(exist_ok=False, parents=True)
@@ -135,14 +133,13 @@ def scan_detector(tracer, projection, modes, *, dwell_us=1000., seed=4721, event
         raise ValueError("Missing source modes or inconsistent absolute currents")
     _check(arrays)
     total = {k:int(v.sum()) for k,v in arrays.items()}
-    meta = dict(schema=SCHEMA, projection=projection, beam="[110]", scan_x="[001]", scan_y="[1,-1,0]",
+    meta = dict(schema=SCHEMA, projection=projection,
                 abtem=source["abtem"], thickness_nm=source["thickness_nm"], sample_pA=source["sample_pA"],
-                column_separation_nm=float(axis[-1]), pitch_nm=source["pitch_nm"], pixels=source["pixels"],
+                pitch_nm=source["pitch_nm"], pixels=source["pixels"],
                 detector_mrad=[min(angles),max(angles)] if angles else [], wave=source["wave"],
                 dwell_us=dwell_us, shot_seed=seed, modes=records, counts=total,
                 detected_pA=total["detected"]*elementary_charge*1.e18/(len(axis)**2*dwell_us),
-                **contrast(arrays["detected"]),
-                scope="Simulated integer HAADF front-surface hits at unit efficiency. Static elastic Si, "
+                scope="Simulated integer HAADF front-surface hits at unit efficiency. "
                       "Poisson dose, axial point source after scattering, rotationally symmetric bores. "
                       "Unresolved is multislice bandwidth loss. No readout noise, MTF or phonons.")
     if "scan_registration" in source["wave"]:
@@ -168,6 +165,10 @@ def load_scan(path):
             or meta["projection"]["validation"]["status"] != "PASS"
             or meta["projection"]["incident_sha256"] != meta["field_sha256"]):
         raise ValueError("Invalid detector count image or calibration")
+    if "doublet_evidence" in meta:
+        from .si110 import doublet_evidence
+        if meta["doublet_evidence"] != doublet_evidence(arrays["detected"]):
+            raise ValueError("Invalid legacy doublet measurement")
     return x,y,arrays,meta
 
 
@@ -293,9 +294,12 @@ def _audit_folder(folder):
     if (meta["detector_mrad"] != ([min(angles), max(angles)] if angles else [])
             or not np.isclose(current, meta["detected_pA"], rtol=1.e-12, atol=0.)
             or not np.isclose(sum(r["current_uA"] for r in records)*1.e6, meta["sample_pA"],
-                              rtol=1.e-9, atol=0.)
-            or any(meta[k] != v for k,v in contrast(arrays["detected"]).items())):
-        raise ValueError("Detector angles, currents or contrast do not match the raw channels")
+                              rtol=1.e-9, atol=0.)):
+        raise ValueError("Detector angles or currents do not match the raw channels")
+    if "nominal_columns_both_local_maxima" in meta:
+        from .si110 import contrast
+        if any(meta.get(k) != v for k, v in contrast(arrays["detected"]).items()):
+            raise ValueError("Legacy contrast does not match the raw channels")
     return dict(status="PASS", modes=len(paths), pixels=len(x)*len(y), counts=totals, detected_pA=current)
 
 

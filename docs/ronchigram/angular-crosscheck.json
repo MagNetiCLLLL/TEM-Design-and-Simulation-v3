@@ -1,0 +1,26 @@
+{
+  "camera_length_mm": 299.99999999997794,
+  "probe_area_radius_nm": 4.608,
+  "radial_basis_sha256": "09c81758f81be856138af34aa4c269b62e913eb911290b3ee64738f07a827f67",
+  "azimuths": 12,
+  "nr": 81,
+  "max_mrad": 75.0,
+  "records": [
+    {
+      "energy_eV": 299998.0,
+      "rays": 4860,
+      "all_hit": true,
+      "max_error_px": 0.06252703126909565,
+      "rms_error_px": 0.01781194478608506,
+      "max_inside_30mrad_px": 0.0019216031598183092
+    },
+    {
+      "energy_eV": 300002.0,
+      "rays": 4860,
+      "all_hit": true,
+      "max_error_px": 0.06206737546643904,
+      "rms_error_px": 0.0176036240992208,
+      "max_inside_30mrad_px": 0.002315131479545621
+    }
+  ]
+}

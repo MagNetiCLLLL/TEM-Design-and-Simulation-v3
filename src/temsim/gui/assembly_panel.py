@@ -39,7 +39,7 @@ class _NavigationTabs(QTabWidget):
 
 class AssemblyPanel(QWidget):
     configuration_requested = Signal()
-    operating_mode_requested = Signal(str, str)
+    projector_mode_requested = Signal(str)
     image_projection_requested = Signal()
     thin_projection_requested = Signal(str)
     condenser_mode_requested = Signal(str)
@@ -95,29 +95,36 @@ class AssemblyPanel(QWidget):
             "Optics below the sample: Image or Diffraction, independent of "
             "Microprobe / Nanoprobe illumination. Apply the preset to change optics."
         )
-        self.apply_operating_mode_button = QPushButton(
-            "Apply stored lens preset"
+        self.apply_condenser_button = QPushButton("Apply illumination only")
+        self.apply_condenser_button.setObjectName("applyCondenserButton")
+        self.apply_condenser_button.setToolTip(
+            "Apply the selected illumination preset and C2 aperture. Preserve all projection settings."
         )
-        self.apply_operating_mode_button.setObjectName(
-            "applyOperatingModeButton"
+        self.apply_projector_button = QPushButton("Apply projection only")
+        self.apply_projector_button.setObjectName("applyProjectorButton")
+        self.apply_projector_button.setToolTip(
+            "Apply the selected projection. Preserve illumination, specimen, scan and receiver settings."
         )
-        mode_form.addRow(self.apply_operating_mode_button)
+        actions = QHBoxLayout()
+        actions.addWidget(self.apply_condenser_button, 1)
+        actions.addWidget(self.apply_projector_button, 1)
+        mode_form.addRow(actions)
         self.focus_image_button = QPushButton("Focus Image at receiver")
         self.focus_image_button.setObjectName("focusImageReceiverButton")
-        self.focus_image_button.setToolTip(
+        self._focus_image_help = (
             "Focus at the screen or camera while keeping illumination fixed. "
-            "Thin Normal loads the matching objective exit field and relay, "
-            "and selects the camera if no image receiver is inserted."
+            "Thin projection uses the camera plane as a reference when both planar receivers "
+            "are retracted. Focusing leaves detector positions and readout unchanged."
         )
         self.focus_image_button.setEnabled(False)
         self.focus_image_button.clicked.connect(self.image_projection_requested)
         receiver_row = QHBoxLayout()
         receiver_row.addWidget(self.focus_image_button, 1)
-        self.thin_receiver = QPushButton("Receiver…")
+        self.thin_receiver = QPushButton("Projection plane…")
         self.thin_receiver.setObjectName("thinNormalReceiver")
         self.thin_receiver.setToolTip(
-            "Apply a calibrated Thin Normal projection and move the detectors. "
-            "Keep the incident beam and all mechanical dimensions."
+            "Set DL, IL, P1 and P2 for the selected reference plane. "
+            "Change detector insertion and readout separately in the instrument controls."
         )
         receiver_menu = QMenu(self.thin_receiver)
         for key, label in (
@@ -249,9 +256,8 @@ class AssemblyPanel(QWidget):
         self.projector_mode.currentIndexChanged.connect(
             self._update_operating_mode_description
         )
-        self.apply_operating_mode_button.clicked.connect(
-            self._request_operating_mode
-        )
+        self.apply_condenser_button.clicked.connect(self._request_illumination)
+        self.apply_projector_button.clicked.connect(self._request_projection)
         self.tree.component_selected.connect(
             lambda selection: self._forward_selection(0, selection)
         )
@@ -390,9 +396,6 @@ class AssemblyPanel(QWidget):
             index = combo.findData(preferred)
             combo.setCurrentIndex(index if index >= 0 else 0)
             combo.blockSignals(blocked)
-        self.apply_operating_mode_button.setEnabled(
-            self.probe_mode.count() > 0
-        )
         self.projector_mode.setPlaceholderText("Current projection retained")
         self.projector_mode.setToolTip(
             "No calibrated projection preset is available for this assembly. "
@@ -403,7 +406,7 @@ class AssemblyPanel(QWidget):
         self._update_operating_mode_description()
 
     def set_operating_mode_keys(
-        self, condenser_key: str, projector_key: str
+        self, condenser_key: str | None, projector_key: str | None
     ) -> None:
         nano = condenser_key in {"nano_probe", "nano_probe_large_angle"}
         for combo, key in (
@@ -412,6 +415,8 @@ class AssemblyPanel(QWidget):
              condenser_key if nano else self.nanoprobe_range_combo.currentData()),
             (self.projector_mode, projector_key),
         ):
+            if key is None:
+                continue
             index = combo.findData(key)
             if index >= 0:
                 blocked = combo.blockSignals(True)
@@ -431,13 +436,21 @@ class AssemblyPanel(QWidget):
 
     def set_direct_alignment_state(self, state) -> None:
         from temsim.thin_projector import supports_thin_projector
-        self._thin_normal_available = supports_thin_projector(state)
-        self.thin_receiver.setVisible(self._thin_normal_available)
-        if self._thin_normal_available:
+        self._thin_projection_available = supports_thin_projector(state)
+        self.focus_image_button.setToolTip(
+            "Ideal Coil has no calibrated image focus solver. Set projector currents in Model Inspector."
+            if self._catalog_key == "ideal_coil" else self._focus_image_help
+        )
+        self.thin_receiver.setVisible(self._thin_projection_available)
+        if self._thin_projection_available:
             self.projector_mode.setToolTip(self.thin_receiver.toolTip())
         condenser = condenser_mode_key(state)
-        self._image_focus_modes = (condenser, "imaging" if state.projector_mode == "image" else "diffraction")
-        self._update_image_focus_button()
+        current_modes = (condenser, "imaging" if state.projector_mode == "image" else "diffraction")
+        if current_modes != getattr(self, "_image_focus_modes", None):
+            self._image_focus_modes = current_modes
+            self._update_operating_mode_description()
+        else:
+            self._update_preset_buttons()
         available_modes = {
             str(combo.itemData(index))
             for combo in (self.probe_mode, self.nanoprobe_range_combo, self.projector_mode)
@@ -456,14 +469,16 @@ class AssemblyPanel(QWidget):
         self.direct_alignment_panel.set_busy(key)
         self._image_focus_busy = key is not None
         self.thin_receiver.setEnabled(key is None)
-        self._update_image_focus_button()
+        self._update_preset_buttons()
 
-    def _update_image_focus_button(self) -> None:
-        selected = (self.selected_condenser_mode_key(), self.projector_mode.currentData())
+    def _update_preset_buttons(self) -> None:
+        idle = not getattr(self, "_image_focus_busy", False)
+        projector = self.projector_mode.currentData()
+        self.apply_condenser_button.setEnabled(idle and self.selected_condenser_mode_key() is not None)
+        self.apply_projector_button.setEnabled(idle and projector is not None)
         self.focus_image_button.setEnabled(
-            selected[1] == "imaging"
-            and selected == getattr(self, "_image_focus_modes", None)
-            and not getattr(self, "_image_focus_busy", False)
+            idle and projector == "imaging" and getattr(self, "_image_focus_modes", (None, None))[1] == "imaging"
+            and self._catalog_key != "ideal_coil"
         )
 
     def set_direct_alignment_message(
@@ -474,7 +489,7 @@ class AssemblyPanel(QWidget):
         )
 
     def _update_operating_mode_description(self, _index: int = -1) -> None:
-        self._update_image_focus_button()
+        self._update_preset_buttons()
         nano_selected = self.probe_mode.currentData() == "nano_probe"
         show_range = nano_selected and getattr(self, "_has_c3_hardware", True)
         self.nanoprobe_range_combo.setVisible(show_range)
@@ -496,10 +511,6 @@ class AssemblyPanel(QWidget):
         projector = (mode_by_key(projector_key, self.operating_mode_catalog, column_name=self._operating_column_name)
                      if projector_key is not None else None)
         retained = condenser.calibration_status.startswith("retained_not_recomputed_")
-        self.apply_operating_mode_button.setText(
-            "Apply illumination preset" if projector is None else
-            "Apply stored lens preset"
-        )
         angle = condenser.targets.get(
             "achieved_convergence_sem_angle_mrad"
         )
@@ -517,9 +528,7 @@ class AssemblyPanel(QWidget):
             label = "Thin lens" if self._catalog_key == "ideal_thin" else "Ideal coil"
             action = "Keep lens settings" if retained else "Apply thin working point"
             aperture_um = 1000 * float(condenser.apertures["condenser_aperture_2"]["diameter_mm"])
-            self.apply_operating_mode_button.setText("Apply mode and aperture" if retained else action)
-            calibrated = (self._catalog_key == "ideal_thin" and condenser_key == "nano_probe"
-                          and getattr(self, "_thin_normal_available", False))
+            calibrated = self._catalog_key == "ideal_thin" and getattr(self, "_thin_projection_available", False)
             projection_tip = (self.thin_receiver.toolTip() if calibrated else
                               "Projection mode changes retain the current lens settings.")
             self.projector_mode.setToolTip(projection_tip)
@@ -556,15 +565,15 @@ class AssemblyPanel(QWidget):
             + ("\n\nProjection reference: " + projector.calibration_reference if projector else "")
         )
 
-    def _request_operating_mode(self) -> None:
-        condenser_key = self.selected_condenser_mode_key()
-        projector_key = self.projector_mode.currentData()
-        if condenser_key is not None and projector_key is not None:
-            self.operating_mode_requested.emit(
-                str(condenser_key), str(projector_key)
-            )
-        elif condenser_key is not None:
-            self.condenser_mode_requested.emit(str(condenser_key))
+    def _request_illumination(self) -> None:
+        key = self.selected_condenser_mode_key()
+        if key is not None:
+            self.condenser_mode_requested.emit(str(key))
+
+    def _request_projection(self) -> None:
+        key = self.projector_mode.currentData()
+        if key is not None:
+            self.projector_mode_requested.emit(str(key))
 
     def load_assembly(self, assembly, runtime_targets=None) -> None:
         self._assembly = assembly

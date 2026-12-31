@@ -1,0 +1,395 @@
+{
+  "illumination_mode": "nano_probe",
+  "illumination_alpha95_mrad": 29.558226877457127,
+  "sample_pA": 770.2469719046791,
+  "specimen_rays": 76584,
+  "incident_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+  "incident_landings_sha256": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+  "path_sha256": "dcc22c6863f7ea5be52c5466f2fa665caef35a2347216fba8ab392ae8fcf2fc4",
+  "geometry": {
+    "detector": "flu_screen",
+    "detector_z_mm": 3314.15,
+    "sample_z_mm": 1599.1999974999999,
+    "active_shape": "disk",
+    "inner_mm": 0.0,
+    "outer_mm": 40.0,
+    "pixels": 2048,
+    "pitch_um": 9.765625,
+    "retracted_upstream": [
+      "haadf"
+    ],
+    "lens_z_mm": {
+      "DL": 2496.9,
+      "IL": 2666.9,
+      "P1": 2846.9,
+      "P2": 3049.4
+    },
+    "planes_mm": {
+      "sample": 1599.2,
+      "objective_lens": 1599.2,
+      "objective_aperture": 1600.7,
+      "descan_deflector": 1686.9,
+      "image_diffraction_deflector": 1686.9,
+      "objective_stigmator": 1746.9,
+      "selected_area_aperture": 1715.120346,
+      "diffraction_stigmator": 2439.4,
+      "diffraction_lens": 2496.9,
+      "intermediate_lens": 2666.9,
+      "projector_lens_1": 2846.9,
+      "projector_lens_2": 3049.4,
+      "projection_chamber_dpa_aperture": 3186.9,
+      "haadf": 3194.15,
+      "flu_screen": 3314.15,
+      "df": 3404.15,
+      "bf": 3474.15,
+      "camera": 3586.65,
+      "TL11": 1830.0,
+      "HX1": 1900.0,
+      "TL12": 2000.0,
+      "HX2": 2045.0,
+      "HP1": 2090.0,
+      "TL21": 2130.0,
+      "TL22": 2210.0,
+      "HP2": 2250.0,
+      "ADL": 2290.0,
+      "DP": 2332.0
+    },
+    "stops": [
+      {
+        "start_mm": 1599.1999974999999,
+        "end_mm": 1601.9,
+        "radius_mm": 2.5,
+        "key": "grounded_liner"
+      },
+      {
+        "start_mm": 1599.46,
+        "end_mm": 1610.76,
+        "radius_mm": 0.35,
+        "key": "ol_cartridge"
+      },
+      {
+        "start_mm": 1601.9,
+        "end_mm": 2414.4,
+        "radius_mm": 2.88,
+        "key": "grounded_liner"
+      },
+      {
+        "start_mm": 2414.4,
+        "end_mm": 3314.15,
+        "radius_mm": 10.0,
+        "key": "grounded_liner"
+      },
+      {
+        "start_mm": 3186.8,
+        "end_mm": 3187.0,
+        "radius_mm": 6.0,
+        "key": "projection_chamber_dpa_aperture"
+      }
+    ]
+  },
+  "transfer": {
+    "schema": "fem-live-diffraction-transfer-v1",
+    "max_u_mrad": 140.0,
+    "half_width_mm": 10.0,
+    "energy_knots_eV": [
+      299996.0,
+      300000.0,
+      300004.0
+    ],
+    "sha256": "3dd15de96e1c1175b68caf19dd1cefc41fe420fb207cd77a0eabcb36a478fa2c",
+    "numerical_bins": true,
+    "scope": "Native angular intensities mapped through the active projector. On-axis exit source, radial interpolation with energy and azimuthal rotation. Non-injective and unsampled angular bands count as unresolved. Ideal front-surface landing counts before phosphor or camera response."
+  },
+  "length_mm": 49.99999950240043,
+  "vacuum": {
+    "film": null,
+    "emitted": 100000,
+    "psf_yx_mm": [
+      0.6,
+      0.6
+    ],
+    "pitch_um": 9.765625,
+    "file": "vacuum.tif",
+    "index": 0,
+    "stats": {
+      "schema": "temsim-fem-camera-counts-v1",
+      "shape": [
+        2048,
+        2048
+      ],
+      "current_pa": 770.2469719046794,
+      "exposure_ms": 1000.0,
+      "seed": 41471,
+      "probability": {
+        "incident": 1.0,
+        "unresolved": 8.880504476695783e-17,
+        "blocked": 0.0,
+        "missed": 1.3943470834089924e-14,
+        "detected": 0.999999999999986
+      },
+      "expected": {
+        "incident": 4807503464.718981,
+        "unresolved": 4.26930560401674e-07,
+        "blocked": 0.0,
+        "missed": 6.703328434509537e-05,
+        "detected": 4807503464.718913
+      },
+      "counts": {
+        "incident": 4807491275,
+        "unresolved": 0,
+        "blocked": 0,
+        "missed": 0,
+        "detected": 4807491275
+      },
+      "encoding": "Row-major pixel_id = y * width + x, one multiplicity per occupied pixel. Losses in order of unresolved, blocked, missed.",
+      "audit": {
+        "status": "PASS",
+        "pixels": 4194304,
+        "occupied_pixels": 75971,
+        "counts": {
+          "incident": 4807491275,
+          "unresolved": 0,
+          "blocked": 0,
+          "missed": 0,
+          "detected": 4807491275
+        }
+      },
+      "channels": [
+        {
+          "energy_eV": 300000.24057036603,
+          "fraction": 0.20011526695781712,
+          "pupil_mrad": 140.0,
+          "detected": 1.0,
+          "blocked": 0.0,
+          "missed": 1.3957027574304987e-14,
+          "unresolved": 0.0,
+          "beyond_calibrated_band": 0.0,
+          "frequency_bin_mrad": 0.3204342335851402
+        },
+        {
+          "energy_eV": 300000.32881684264,
+          "fraction": 0.19987961072180385,
+          "pupil_mrad": 140.0,
+          "detected": 1.0,
+          "blocked": 0.0,
+          "missed": 1.393605732741963e-14,
+          "unresolved": 1.1102230246251565e-16,
+          "beyond_calibrated_band": 0.0,
+          "frequency_bin_mrad": 0.32043417576166877
+        },
+        {
+          "energy_eV": 300000.452164403,
+          "fraction": 0.2000546998593256,
+          "pupil_mrad": 140.0,
+          "detected": 1.0,
+          "blocked": 0.0,
+          "missed": 1.3940879104750394e-14,
+          "unresolved": 1.1102230246251565e-16,
+          "beyond_calibrated_band": 0.0,
+          "frequency_bin_mrad": 0.3204340949382668
+        },
+        {
+          "energy_eV": 300000.6352465788,
+          "fraction": 0.20000172002640862,
+          "pupil_mrad": 140.0,
+          "detected": 0.9999999999999998,
+          "blocked": 0.0,
+          "missed": 1.4074181106830633e-14,
+          "unresolved": 1.1102230246251565e-16,
+          "beyond_calibrated_band": 0.0,
+          "frequency_bin_mrad": 0.32043397497389037
+        },
+        {
+          "energy_eV": 300001.09881549963,
+          "fraction": 0.19994870243464496,
+          "pupil_mrad": 140.0,
+          "detected": 0.9999999999999998,
+          "blocked": 0.0,
+          "missed": 1.3809161917497778e-14,
+          "unresolved": 1.1102230246251565e-16,
+          "beyond_calibrated_band": 0.0,
+          "frequency_bin_mrad": 0.3204336712213916
+        }
+      ],
+      "detected_pA": 770.2450188963867,
+      "subdivisions": 1,
+      "receiver": "flu_screen"
+    },
+    "recount": {
+      "status": "PASS",
+      "pixels": 4194304,
+      "occupied_pixels": 75971,
+      "counts": {
+        "incident": 4807491275,
+        "unresolved": 0,
+        "blocked": 0,
+        "missed": 0,
+        "detected": 4807491275
+      }
+    },
+    "event_sha256": "35d2c70f7dd8ecd837bbbab7c43fc5f61dc28527a05c2afb513c190820da7f09",
+    "tif_sha256": "0ac2a7c090c0bb4205eec1038886d63479eed66df35c4c802040f9db82374f46"
+  },
+  "amorphous_carbon": {
+    "film": {
+      "material": "amorphous carbon",
+      "atomic_number": 6,
+      "seed": 731,
+      "atom_count": 15141,
+      "width_nm": 6.144,
+      "thickness_nm": 4.0,
+      "pixels": 512,
+      "pitch_nm": 0.012,
+      "slice_count": 8,
+      "density_g_cm3": 2.0,
+      "actual_density_g_cm3": 1.9999558967691489,
+      "positions_sha256": "5df5e54c31e12a0bf539a28e7d9a413053c153b8b469236a20814f68bdaa531d",
+      "exclusion_nm": 0.13,
+      "min_separation_nm": 0.13000213278506956,
+      "mean_nearest_nm": 0.1568713541713733,
+      "max_projected_fourier_fraction": 0.025989651691816187,
+      "order_limit_nm_inv": 11.992472018091567,
+      "antialias_start_nm_inv": 26.944441666666666,
+      "antialias_cutoff_nm_inv": 27.777775,
+      "scope": "One disordered 3D volume, hard-core packing, no bond relaxation. Lobato independent atoms, elastic multislice, periodic transverse FFT. Static nuclei, no inelastic scattering. Vacuum uses unrestricted Fresnel propagation."
+    },
+    "emitted": 100000,
+    "psf_yx_mm": [
+      0.6,
+      0.6
+    ],
+    "pitch_um": 9.765625,
+    "file": "amorphous_carbon.tif",
+    "index": 0,
+    "stats": {
+      "schema": "temsim-fem-camera-counts-v1",
+      "shape": [
+        2048,
+        2048
+      ],
+      "current_pa": 770.2469719046794,
+      "exposure_ms": 1000.0,
+      "seed": 41471,
+      "probability": {
+        "incident": 1.0,
+        "unresolved": 0.0002459762140640269,
+        "blocked": 0.0,
+        "missed": 1.3971789815264618e-14,
+        "detected": 0.9997540237859219
+      },
+      "expected": {
+        "incident": 4807503464.718981,
+        "unresolved": 1182531.5013512669,
+        "blocked": 0.0,
+        "missed": 6.716942794521002e-05,
+        "detected": 4806320933.217562
+      },
+      "counts": {
+        "incident": 4807491275,
+        "unresolved": 1182852,
+        "blocked": 0,
+        "missed": 0,
+        "detected": 4806308423
+      },
+      "encoding": "Row-major pixel_id = y * width + x, one multiplicity per occupied pixel. Losses in order of unresolved, blocked, missed.",
+      "audit": {
+        "status": "PASS",
+        "pixels": 4194304,
+        "occupied_pixels": 238566,
+        "counts": {
+          "incident": 4807491275,
+          "unresolved": 1182852,
+          "blocked": 0,
+          "missed": 0,
+          "detected": 4806308423
+        }
+      },
+      "channels": [
+        {
+          "energy_eV": 300000.24057036603,
+          "fraction": 0.20011526695781712,
+          "pupil_mrad": 140.0,
+          "detected": 0.9997051098826,
+          "blocked": 0.0,
+          "missed": 1.4014193697497098e-14,
+          "unresolved": 0.00029489011740002624,
+          "beyond_calibrated_band": 0.0,
+          "frequency_bin_mrad": 0.3204342335851402
+        },
+        {
+          "energy_eV": 300000.32881684264,
+          "fraction": 0.19987961072180385,
+          "pupil_mrad": 140.0,
+          "detected": 0.9997368564167335,
+          "blocked": 0.0,
+          "missed": 1.3972859784590751e-14,
+          "unresolved": 0.0002631435832665119,
+          "beyond_calibrated_band": 0.0,
+          "frequency_bin_mrad": 0.32043417576166877
+        },
+        {
+          "energy_eV": 300000.452164403,
+          "fraction": 0.2000546998593256,
+          "pupil_mrad": 140.0,
+          "detected": 0.9998186550813808,
+          "blocked": 0.0,
+          "missed": 1.3966774043887049e-14,
+          "unresolved": 0.00018134491861920843,
+          "beyond_calibrated_band": 0.0,
+          "frequency_bin_mrad": 0.3204340949382668
+        },
+        {
+          "energy_eV": 300000.6352465788,
+          "fraction": 0.20000172002640862,
+          "pupil_mrad": 140.0,
+          "detected": 0.999787852257832,
+          "blocked": 0.0,
+          "missed": 1.4091894752084298e-14,
+          "unresolved": 0.00021214774216793408,
+          "beyond_calibrated_band": 0.0,
+          "frequency_bin_mrad": 0.32043397497389037
+        },
+        {
+          "energy_eV": 300001.09881549963,
+          "fraction": 0.19994870243464496,
+          "pupil_mrad": 140.0,
+          "detected": 0.9997216368736899,
+          "blocked": 0.0,
+          "missed": 1.381316265645193e-14,
+          "unresolved": 0.0002783631263101327,
+          "beyond_calibrated_band": 0.0,
+          "frequency_bin_mrad": 0.3204336712213916
+        }
+      ],
+      "detected_pA": 770.0555051127988,
+      "subdivisions": 1,
+      "receiver": "flu_screen"
+    },
+    "recount": {
+      "status": "PASS",
+      "pixels": 4194304,
+      "occupied_pixels": 238566,
+      "counts": {
+        "incident": 4807491275,
+        "unresolved": 1182852,
+        "blocked": 0,
+        "missed": 0,
+        "detected": 4806308423
+      }
+    },
+    "event_sha256": "81f5442878a2e04bbdda7a7eb05b40fe43bf2ffa5d036dc929fa5b9b5296c3ad",
+    "tif_sha256": "f4472b2c72254c39d52e970313954b216db6ba7eb3785f30590bacfbce3b0e77"
+  },
+  "comparison_within_nominal_25_mrad": {
+    "landing_counts": {
+      "rms_difference_over_vacuum_mean": 0.04412535714350065,
+      "correlation": 0.6652551015910709,
+      "bins": 51468
+    },
+    "phosphor": {
+      "rms_difference_over_vacuum_mean": 0.012190159100941103,
+      "correlation": 0.9971286796039404,
+      "bins": 51468
+    }
+  }
+}

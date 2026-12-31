@@ -2,9 +2,17 @@
 
 The GUI preview lost 504 of 1,014 specimen arrivals to the wall with the previous projection. Replaying those same exits through the new relay reduced that loss to zero. At 300 kV the physical gun, 100 µm C2 aperture, incident objective sheet and all mechanical dimensions stayed fixed. The GUI and the command-line particle calculation used the same scan calibration.
 
-## Selecting a receiver
+## Selecting the projection plane
 
-Use **Thin-lens approximation → Nanoprobe Normal → Receiver…** on the default C3 + Probe Corrector column without an energy filter. Select one receiver configuration per exposure. The active STEM stack contains HAADF, DF and BF in axial order. A camera or fluorescent-screen selection retracts the competing receivers. Illumination stays in Nanoprobe Normal even for camera imaging.
+Use **Thin-lens approximation → Nanoprobe Normal → Projection plane…** on the default C3 + Probe Corrector column without an energy filter. The optical target fixes the four projection lens powers. It leaves the specimen, AC and descan commands, detector insertion, readout, camera and fluorescent screen untouched. Use the individual device controls to select which planes collect electrons. A physical stop upstream can intercept rays before they reach a downstream plane.
+
+The current calibration holds the objective exit focal length at 1.474344355758267 mm. The first real image remains at Z = 1686.9 mm in both modes. Imaging projects this conjugate to the target, with four intermediate real images and 100,000× magnification. Diffraction projects the objective back focal plane at 50 mm camera length. Only the initial Thin Normal editor starts with the descan ramp disabled. Later optical changes retain the live descan command.
+
+The [calibration check](common-objective-reference.json) reports first-order transfer matrices at all five target settings. A fresh [1,024-ray preview](common-objective-preview.json) without specimen scattering sent 1,014 rays to the specimen. The incident positions and slopes matched exactly across settings, with no downstream wall losses. The validation tool explicitly selects each detector layout in a separate exposure. A projection switch alone keeps the current layout.
+
+## Earlier reference captures
+
+The captures and exposure reports below document the earlier commissioning run with separate objective exit settings and explicit receiver layouts. For the current optics rerun the validation commands below.
 
 The captures below come from the Qt Ray Diagram widget at full axial range. Each includes Position X-Y at the selected plane. The GUI draws a representative subset. The [first-hit report](optical.json) uses all particles.
 
@@ -18,7 +26,7 @@ The captures below come from the Qt Ray Diagram widget at full axial range. Each
 
 ## Calibration
 
-In the old model a ray at 30 mrad could drift almost 298 mm before DL, an uncorrected displacement of about 8.9 mm. The original bore intercepted trajectories between Z = 1676.64 and 1814.06 mm. The new exit sheet represents the objective post-field inside the original objective at Z = 1600.7 mm, 1.5 mm after the specimen centre. The existing entrance sheet at Z = 1597.6999975 mm is unchanged. The relay sets separate equivalent powers for DL, IL, P1 and P2 and disables the previous downstream descan ramp. Mechanical surfaces, stops and the incident scan remain active.
+In the old model a ray at 30 mrad could drift almost 298 mm before DL, an uncorrected displacement of about 8.9 mm. The original bore intercepted trajectories between Z = 1676.64 and 1814.06 mm. The new exit sheet represents the objective post-field inside the original objective at Z = 1600.7 mm, 1.5 mm after the specimen centre. The existing entrance sheet at Z = 1597.6999975 mm is unchanged. The commissioning run used separate equivalent powers for DL, IL, P1 and P2 with the downstream descan ramp off. Mechanical surfaces, stops and the incident scan remain active.
 
 All Z values are measured from the emitting tip. The [input table](../../configs/operating_modes/thin_projector.toml) stores the focal lengths and the [independent calculation](../../tools/calibrate_thin_projector.py) solves them from the geometry. These are ideal thin lenses at the reference energy. The particle solver applies magnetic energy scaling per ray. No higher-order image correction or finite-element field fit is implied.
 

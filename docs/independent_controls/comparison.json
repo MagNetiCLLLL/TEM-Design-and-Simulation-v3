@@ -1,0 +1,282 @@
+[
+  {
+    "name": "diffraction",
+    "mode": "diffraction",
+    "receiver": "flu_screen",
+    "z_mm": 3314.15,
+    "specimen": {
+      "specimen": "amorphous_carbon",
+      "thickness_nm": 4.0,
+      "seed": 731
+    },
+    "emitted": 100000,
+    "arrivals": 76584,
+    "current_pA": 770.2469719046794,
+    "sample_points": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+    "film": "77aec699af89579f67619047dc0b4c42c2b1c7e2dedcb2728b71e1a768e7748a",
+    "spectrum": [
+      "7675734fc72502defea6df9357521f60d467550b715f3cd8fcd55e73d1ceeb89",
+      "70b41c2f845824f2f95bc4548b475c85e6cf76bf3548d2c4ba15072173dbadce",
+      "7909dcdcd784469309284b832649f66a6a483e280b816420469465181755aa91",
+      "040741fa9c3962aa0082a319d1918c8717105bd53e4a94c142722b4adeb80c4d",
+      "7bf5ebdf7262fbaffc885a59891989fc2c19f95e88178747de53fd0cdf7a0884"
+    ],
+    "OL_A": -11.961822103187144,
+    "currents_A": {
+      "OL": -11.961822103187144,
+      "DL": -6.755151703202923,
+      "IL": 0.6126036456132057,
+      "P1": -2.5541562185319013,
+      "P2": 4.913919159493307
+    },
+    "insert_A": {
+      "TL11": 3.092746138898326,
+      "TL12": -2.1937364339579473,
+      "TL21": 6.2379076949513115,
+      "TL22": -4.8851393757948705,
+      "ADL": 2.2828775157513572,
+      "HP1": 5.4756539057107325,
+      "HP2": 1.4198451580700038,
+      "DP": 45.96545651093394,
+      "HX1": 0.10709678463230525,
+      "HX2": 0.76107058780394
+    },
+    "counts": {
+      "incident": 4807491275,
+      "unresolved": 1182852,
+      "blocked": 0,
+      "missed": 0,
+      "detected": 4806308423
+    },
+    "dose_ms": 1000.0,
+    "field": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+    "projection": "ca48e34a6aadc50c62c75e840865c3b1a53f3dca028f5ff1f9621683e3c023c3",
+    "magnitude_A": 6.534318487456546e-07,
+    "magnitude_B_mm": 50.00000001586279,
+    "local_image_scale": null
+  },
+  {
+    "name": "imaging",
+    "mode": "imaging",
+    "receiver": "flu_screen",
+    "z_mm": 3314.15,
+    "specimen": {
+      "specimen": "amorphous_carbon",
+      "thickness_nm": 4.0,
+      "seed": 731
+    },
+    "emitted": 100000,
+    "arrivals": 76584,
+    "current_pA": 770.2469719046794,
+    "sample_points": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+    "film": "77aec699af89579f67619047dc0b4c42c2b1c7e2dedcb2728b71e1a768e7748a",
+    "spectrum": [
+      "7675734fc72502defea6df9357521f60d467550b715f3cd8fcd55e73d1ceeb89",
+      "70b41c2f845824f2f95bc4548b475c85e6cf76bf3548d2c4ba15072173dbadce",
+      "7909dcdcd784469309284b832649f66a6a483e280b816420469465181755aa91",
+      "040741fa9c3962aa0082a319d1918c8717105bd53e4a94c142722b4adeb80c4d",
+      "7bf5ebdf7262fbaffc885a59891989fc2c19f95e88178747de53fd0cdf7a0884"
+    ],
+    "OL_A": -11.961822103187144,
+    "currents_A": {
+      "OL": -11.961822103187144,
+      "DL": 0.6219342514133118,
+      "IL": 8.222040103760369,
+      "P1": 1.0357609432888348,
+      "P2": 7.233673685050501
+    },
+    "insert_A": {
+      "TL11": 3.092746138898326,
+      "TL12": -2.1937364339579473,
+      "TL21": 6.2379076949513115,
+      "TL22": -4.8851393757948705,
+      "ADL": 2.2828775157513572,
+      "HP1": 5.4756539057107325,
+      "HP2": 1.4198451580700038,
+      "DP": 45.96545651093394,
+      "HX1": 0.10709678463230525,
+      "HX2": 0.76107058780394
+    },
+    "counts": {
+      "incident": 4807491275,
+      "unresolved": 1792097,
+      "blocked": 0,
+      "missed": 0,
+      "detected": 4805699178
+    },
+    "dose_ms": 1000.0,
+    "field": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+    "projection": "ce0a285af73c4f60b3bbccb7d1095c472aac05febd08dd47948826ead5c14e4b",
+    "magnitude_A": 49999.999136780076,
+    "magnitude_B_mm": 0.0018743786322402002,
+    "local_image_scale": -49999.99876173565
+  },
+  {
+    "name": "camera",
+    "mode": "imaging",
+    "receiver": "camera",
+    "z_mm": 3586.65,
+    "specimen": {
+      "specimen": "amorphous_carbon",
+      "thickness_nm": 4.0,
+      "seed": 731
+    },
+    "emitted": 100000,
+    "arrivals": 76584,
+    "current_pA": 770.2469719046794,
+    "sample_points": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+    "film": "77aec699af89579f67619047dc0b4c42c2b1c7e2dedcb2728b71e1a768e7748a",
+    "spectrum": [
+      "7675734fc72502defea6df9357521f60d467550b715f3cd8fcd55e73d1ceeb89",
+      "70b41c2f845824f2f95bc4548b475c85e6cf76bf3548d2c4ba15072173dbadce",
+      "7909dcdcd784469309284b832649f66a6a483e280b816420469465181755aa91",
+      "040741fa9c3962aa0082a319d1918c8717105bd53e4a94c142722b4adeb80c4d",
+      "7bf5ebdf7262fbaffc885a59891989fc2c19f95e88178747de53fd0cdf7a0884"
+    ],
+    "OL_A": -11.961822103187144,
+    "currents_A": {
+      "OL": -11.961822103187144,
+      "DL": 0.6219342514133118,
+      "IL": 8.222040103760369,
+      "P1": 1.0357609432888348,
+      "P2": 7.233673685050501
+    },
+    "insert_A": {
+      "TL11": 3.092746138898326,
+      "TL12": -2.1937364339579473,
+      "TL21": 6.2379076949513115,
+      "TL22": -4.8851393757948705,
+      "ADL": 2.2828775157513572,
+      "HP1": 5.4756539057107325,
+      "HP2": 1.4198451580700038,
+      "DP": 45.96545651093394,
+      "HX1": 0.10709678463230525,
+      "HX2": 0.76107058780394
+    },
+    "counts": {
+      "incident": 4807491275,
+      "unresolved": 1792097,
+      "blocked": 0,
+      "missed": 0,
+      "detected": 4805699178
+    },
+    "dose_ms": 1000.0,
+    "field": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+    "projection": "ce0a285af73c4f60b3bbccb7d1095c472aac05febd08dd47948826ead5c14e4b",
+    "magnitude_A": 49999.999136780076,
+    "magnitude_B_mm": 0.0018743786322402002,
+    "local_image_scale": 92634.36558530445
+  },
+  {
+    "name": "return",
+    "mode": "diffraction",
+    "receiver": "camera",
+    "z_mm": 3586.65,
+    "specimen": {
+      "specimen": "amorphous_carbon",
+      "thickness_nm": 4.0,
+      "seed": 731
+    },
+    "emitted": 100000,
+    "arrivals": 76584,
+    "current_pA": 770.2469719046794,
+    "sample_points": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+    "film": "77aec699af89579f67619047dc0b4c42c2b1c7e2dedcb2728b71e1a768e7748a",
+    "spectrum": [
+      "7675734fc72502defea6df9357521f60d467550b715f3cd8fcd55e73d1ceeb89",
+      "70b41c2f845824f2f95bc4548b475c85e6cf76bf3548d2c4ba15072173dbadce",
+      "7909dcdcd784469309284b832649f66a6a483e280b816420469465181755aa91",
+      "040741fa9c3962aa0082a319d1918c8717105bd53e4a94c142722b4adeb80c4d",
+      "7bf5ebdf7262fbaffc885a59891989fc2c19f95e88178747de53fd0cdf7a0884"
+    ],
+    "OL_A": -11.961822103187144,
+    "currents_A": {
+      "OL": -11.961822103187144,
+      "DL": -6.755151703202923,
+      "IL": 0.6126036456132057,
+      "P1": -2.5541562185319013,
+      "P2": 4.913919159493307
+    },
+    "insert_A": {
+      "TL11": 3.092746138898326,
+      "TL12": -2.1937364339579473,
+      "TL21": 6.2379076949513115,
+      "TL22": -4.8851393757948705,
+      "ADL": 2.2828775157513572,
+      "HP1": 5.4756539057107325,
+      "HP2": 1.4198451580700038,
+      "DP": 45.96545651093394,
+      "HX1": 0.10709678463230525,
+      "HX2": 0.76107058780394
+    },
+    "counts": {
+      "incident": 4807491275,
+      "unresolved": 1182852,
+      "blocked": 0,
+      "missed": 0,
+      "detected": 4806308423
+    },
+    "dose_ms": 1000.0,
+    "field": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+    "projection": "ca48e34a6aadc50c62c75e840865c3b1a53f3dca028f5ff1f9621683e3c023c3",
+    "magnitude_A": 6.534318487456546e-07,
+    "magnitude_B_mm": 50.00000001586279,
+    "local_image_scale": null
+  },
+  {
+    "name": "detector",
+    "mode": "diffraction",
+    "receiver": "df",
+    "z_mm": 3404.15,
+    "specimen": {
+      "specimen": "amorphous_carbon",
+      "thickness_nm": 4.0,
+      "seed": 731
+    },
+    "emitted": 100000,
+    "arrivals": 76584,
+    "current_pA": 770.2469719046794,
+    "sample_points": "2f69449224552f79b159fe7ad953d2c172947455f8aa0f38bd5047de83fc91c8",
+    "film": "77aec699af89579f67619047dc0b4c42c2b1c7e2dedcb2728b71e1a768e7748a",
+    "spectrum": [
+      "7675734fc72502defea6df9357521f60d467550b715f3cd8fcd55e73d1ceeb89",
+      "70b41c2f845824f2f95bc4548b475c85e6cf76bf3548d2c4ba15072173dbadce",
+      "7909dcdcd784469309284b832649f66a6a483e280b816420469465181755aa91",
+      "040741fa9c3962aa0082a319d1918c8717105bd53e4a94c142722b4adeb80c4d",
+      "7bf5ebdf7262fbaffc885a59891989fc2c19f95e88178747de53fd0cdf7a0884"
+    ],
+    "OL_A": -11.961822103187144,
+    "currents_A": {
+      "OL": -11.961822103187144,
+      "DL": -6.755151703202923,
+      "IL": 0.6126036456132057,
+      "P1": -2.5541562185319013,
+      "P2": 4.913919159493307
+    },
+    "insert_A": {
+      "TL11": 3.092746138898326,
+      "TL12": -2.1937364339579473,
+      "TL21": 6.2379076949513115,
+      "TL22": -4.8851393757948705,
+      "ADL": 2.2828775157513572,
+      "HP1": 5.4756539057107325,
+      "HP2": 1.4198451580700038,
+      "DP": 45.96545651093394,
+      "HX1": 0.10709678463230525,
+      "HX2": 0.76107058780394
+    },
+    "counts": {
+      "incident": 4807491275,
+      "unresolved": 1182852,
+      "blocked": 0,
+      "missed": 1242053251,
+      "detected": 3564255172
+    },
+    "dose_ms": 1000.0,
+    "field": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+    "projection": "ca48e34a6aadc50c62c75e840865c3b1a53f3dca028f5ff1f9621683e3c023c3",
+    "magnitude_A": 6.534318487456546e-07,
+    "magnitude_B_mm": 50.00000001586279,
+    "local_image_scale": null
+  }
+]

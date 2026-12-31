@@ -39,6 +39,27 @@ class NormalProjectorTests(unittest.TestCase):
     def test_other_illumination_keeps_generic_fit(self, _):
         self.assertIsNone(self.select())
 
+    @patch("temsim.fem.normal_default.check_dual_gap")
+    def test_nanoprobe_pair_changes_four_drives_only(self, check):
+        from temsim.fem.projector import _normal_settings
+        from temsim.fem.projector_zoom import PROJECTORS
+
+        report = {"illumination": {"mode": "nano_probe", "geometry": "split_return"}}
+        for surface, mag in (("flu_screen", 50000), ("camera", 100000)):
+            def select_entry(mode, target):
+                return _normal_settings({}, report, mode, surface, target, -11.961822103187144, 300000.)[1]
+            image = select_entry("imaging", mag)
+            diff = select_entry("diffraction", 50.)
+            self.assertTrue(diff["fixed_image_insert"])
+            self.assertEqual(set(diff["drives_A"]), set(PROJECTORS))
+            for key in PROJECTORS:
+                self.assertNotEqual(image["drives_A"][key], diff["drives_A"][key])
+            for key in ("detector", "insert_A", "cartridge_A", "trim_rad", "dp_rad", "hp2_rad",
+                        "camera_adapter", "wide_exit", "multipoles_enabled", "reference_energy_eV"):
+                self.assertEqual(image[key], diff[key], key)
+            self.assertEqual(select_entry("imaging", mag), image)
+        self.assertEqual(check.call_count, 6)
+
     def test_invalid_drives(self):
         for drives in (dict(OL=1, IL=1, P1=2, P2=1), dict(DL=1, IL=np.nan, P1=1, P2=1)):
             with self.assertRaisesRegex(ValueError, "four finite"):

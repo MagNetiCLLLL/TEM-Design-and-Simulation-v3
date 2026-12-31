@@ -416,10 +416,8 @@ class DirectAlignmentPanel(QWidget):
         from temsim.simulation_modes import is_thin
 
         active_modes = self._applied_mode_keys(self._state)
-        pending_mode_change = (
-            self._selected_mode_keys is not None
-            and not self._selected_mode_keys.issubset(active_modes)
-        )
+        pending = (self._selected_mode_keys or set()) - active_modes
+        pending_probe = bool(pending - {"imaging", "diffraction"})
         active_probe = next(
             (key for key in ("micro_probe", "nano_probe", "nano_probe_large_angle")
              if key in active_modes),
@@ -439,14 +437,11 @@ class DirectAlignmentPanel(QWidget):
             )
         else:
             mode_text = "Apply an optical preset to show its alignment controls."
-        if pending_mode_change:
-            mode_text += (
-                " Selection changed: apply the selected optical preset "
-                "before adjusting Direct Alignment."
-            )
+        if pending:
+            mode_text += " Apply pending selections before adjusting their corresponding lenses."
         self.mode_status.setText(mode_text)
         for editor in (self.beam_alignment_editor, self.stigmator_alignment_editor):
-            editor.setEnabled(not pending_mode_change)
+            editor.setEnabled(not pending_probe)
             editor.set_busy(self._busy_key is not None)
         self.projector_calibration_group.setVisible("diffraction" in active_modes)
         lenses = {
@@ -455,6 +450,8 @@ class DirectAlignmentPanel(QWidget):
         }
         for control in self._controls.values():
             required_modes = set(control.definition.active_mode_keys)
+            pending_mode_change = (bool(pending & {"imaging", "diffraction"})
+                                   if required_modes & {"imaging", "diffraction"} else pending_probe)
             mode_active = bool(required_modes & active_modes)
             if two_condenser and "condenser_lens_3" in control.definition.devices:
                 # A C2/C3 live solve is not a two-condenser calibration.

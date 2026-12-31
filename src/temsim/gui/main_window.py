@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QSplitter,
+    QStackedWidget,
     QToolBar,
     QWidget,
     QVBoxLayout,
@@ -71,6 +72,7 @@ from temsim.gui.workspace_layouts import WorkspaceLayouts
 from temsim.manifest_editor import ManifestEditor, ManifestTarget
 from temsim.optics.column import default_state
 from temsim.operating_modes import (
+    AppliedProjectorMode,
     apply_condenser_mode,
     apply_operating_mode_pair,
     apply_projector_mode,
@@ -281,12 +283,6 @@ class MainWindow(QMainWindow):
         self.assembly_panel = AssemblyPanel(
             self.catalog, self.selection, self
         )
-        self.assembly_panel.apply_operating_mode_button.setToolTip(
-            "Changing only Image / Diffraction applies stored D/I/P1/P2 strengths "
-            "and preserves the incident optics, source, scan drives and receivers. "
-            "Their conjugacy at the current recording plane requires validation. "
-            "Applying the same selection again reapplies both complete presets."
-        )
         self.parameter_panel = ParameterPanel(self)
         self.parameter_panel.tabs.setObjectName("instrumentParameterTabs")
         self.instrument_editor = QSplitter(Qt.Orientation.Vertical, self)
@@ -314,8 +310,10 @@ class MainWindow(QMainWindow):
             Qt.DockWidgetArea.LeftDockWidgetArea,
         )
         self.instrument_dock.setMinimumWidth(420)
+        self.live_tuning_pages = QStackedWidget()
+        self.live_tuning_pages.addWidget(self.workspace.interactive_calculation)
         self.live_tuning_dock = self._create_dock(
-            "Live tuning", "liveTuningDock", self.workspace.interactive_calculation,
+            "Live tuning", "liveTuningDock", self.live_tuning_pages,
             Qt.DockWidgetArea.LeftDockWidgetArea,
         )
         self.tabifyDockWidget(self.instrument_dock, self.live_tuning_dock)
@@ -424,6 +422,11 @@ class MainWindow(QMainWindow):
         self.preview_timer.setInterval(self.PREVIEW_DEBOUNCE_MS)
         self._interactive_preview_generation: int | None = None
         self._interactive_preview_pending = False
+        self._live_archive_timer = QTimer(self)
+        self._live_archive_timer.setSingleShot(True)
+        self._live_archive_timer.setInterval(1500)
+        self._live_archive_timer.timeout.connect(self._flush_live_archive)
+        self._live_archive_result = None
         self.live_beam_refresh = LiveBeamRefresh(
             coherent_page, self, allowed=lambda: (
                 not self.result_files.loading
@@ -442,8 +445,8 @@ class MainWindow(QMainWindow):
         self._preview_deferred_for_sweep = False
 
         self.assembly_panel.configuration_requested.connect(self.open_instrument_configuration)
-        self.assembly_panel.operating_mode_requested.connect(
-            self.apply_operating_modes
+        self.assembly_panel.projector_mode_requested.connect(
+            lambda key: self.apply_operating_modes(None, key)
         )
         self.assembly_panel.image_projection_requested.connect(self.refocus_image_projection)
         self.assembly_panel.thin_projection_requested.connect(self.apply_thin_projection)
@@ -632,11 +635,19 @@ class MainWindow(QMainWindow):
         from temsim.gui.joint_fem_page import JointFEMPage
 
         if self.fem_page is None:
+            from temsim.gui.fem_column_tabs import FEMColumnTabs
+            from temsim.gui.fem_live_tuning import FEMLiveTuning
             self.fem_page = JointFEMPage(self.workspace.ray_models)
+            self.fem_live_tuning = FEMLiveTuning(self.fem_page)
+            self.live_tuning_pages.addWidget(self.fem_live_tuning)
+            self.fem_page.live_tuning_toggle.setDefaultAction(self.live_tuning_dock.toggleViewAction())
+            self.fem_page.live_tuning_toggle.show()
+            self._fem_column_tabs = FEMColumnTabs(self.workspace, self.fem_page.column_observation)
             self.fem_page.status_changed.connect(self._fem_status_changed)
             self.fem_page.profile_changed.connect(self.workspace.set_fem_profile)
             self.fem_page.illumination_changed.connect(lambda: self._sync_illumination(reset_mode=True))
         self._cancel_calculations()
+        self.workspace.interactive_calculation.detach_method()
         if self._direct_alignment_state_token is not None or self._preset_state_token is not None:
             self._invalidate_direct_alignment()
         self._material_fields_active = True
@@ -682,11 +693,14 @@ class MainWindow(QMainWindow):
         tabs = self.workspace.tabs
         magnetic_field = self.workspace.magnetic_field
         magnetic_field.set_material_fields_active(not enabled)
+        self.live_tuning_pages.setCurrentWidget(
+            self.workspace.interactive_calculation if enabled else self.fem_live_tuning)
         self.assembly_panel.set_structure_only(not enabled)
         self.parameter_panel.setVisible(enabled)
         self.calculation_progress.setVisible(enabled and self.calculation_progress.displayed is not None)
         self.progress.setVisible(enabled and bool(self._progress_owners - {"calculation"}))
         if enabled:
+            self._fem_column_tabs.set_active(False)
             for control in self._fem_disabled_controls:
                 control.setEnabled(True)
             for page in self._fem_disabled_tabs:
@@ -699,11 +713,11 @@ class MainWindow(QMainWindow):
             if page not in (self.workspace.ray_page, self.workspace.physical_layout, magnetic_field) and tabs.isTabEnabled(i):
                 self._fem_disabled_tabs.append(page)
                 tabs.setTabEnabled(i, False)
+        self._fem_column_tabs.set_active(True)
         for control in (
-            self.parameter_panel, self.live_tuning_dock.widget(), self.probe_corrector_dock.widget(),
+            self.parameter_panel, self.workspace.interactive_calculation, self.probe_corrector_dock.widget(),
             self.virtual_electrons_dock.widget(), self.open_profile_action, self.save_profile_action,
             self.probe_corrector_dock.toggleViewAction(), self.virtual_electrons_dock.toggleViewAction(),
-            self.live_tuning_dock.toggleViewAction(),
             self.reload_toml_action, self.high_rays, self.high_step, self.compute_backend, self.tuning_quality,
             self.findChild(QPushButton, "coherentNumericalSettingsButton"),
         ):
@@ -1062,6 +1076,7 @@ class MainWindow(QMainWindow):
         if original != key:
             if not leaving_fem:
                 self._cancel_calculations()
+            self.workspace.interactive_calculation.detach_method()
             self._remember_editor()
             self.workspace.clear_result()
             self.state = incoming.state
@@ -1258,9 +1273,11 @@ class MainWindow(QMainWindow):
             self._cancel_calculations()
 
     def _cancel_calculations(self):
+        self._discard_live_archive()
         if self._material_fields_active:
             self.fem_page.cancel_run()
             return
+        self.workspace.interactive_calculation.cancel_live_preview()
         self.live_beam_refresh.cancel()
         self.workspace.coherent_beam.cancel()
         self.mixed_stem.cancel()
@@ -1324,11 +1341,16 @@ class MainWindow(QMainWindow):
         self.calculation_progress = CalculationProgressWidget(self)
         self.statusBar().addPermanentWidget(self.calculation_progress)
         self.calculations.progress_detail.connect(self._editable_calculation_progress)
+        self.calculations.progress_detail.connect(self._live_tuning_progress)
         self.mixed_stem.progress_detail.connect(self._editable_calculation_progress)
         self.workspace.coherent_beam.progress_detail.connect(self._editable_calculation_progress)
         self.workspace.coherent_beam.progress_detail.connect(self.paired_beams.accept_wave_progress)
         self.paired_beams.progress_detail.connect(self._editable_calculation_progress)
         self._refresh_simulation_mode()
+
+    def _live_tuning_progress(self, update):
+        if self._interactive_preview_in_flight() and not self._interactive_preview_pending:
+            self.workspace.interactive_calculation.show_live_progress(update)
 
     def _editable_calculation_progress(self, update):
         self.calculation_progress.set_progress(update)
@@ -1498,7 +1520,7 @@ class MainWindow(QMainWindow):
         if visible:
             self.workspace.show_ray_diagram()
             self.live_tuning_dock.raise_()
-            if not self._live_tuning_layout_initialized:
+            if not self._live_tuning_layout_initialized and not self._material_fields_active:
                 # Give both control columns room on first use only. Later
                 # toggles keep the user's dock size, including after restart.
                 if not self.live_tuning_dock.isFloating():
@@ -1561,11 +1583,18 @@ class MainWindow(QMainWindow):
         from temsim.interactive_calculation import apply_live_tuning_values
         axes_and_values = tuple(axes_and_values)
         page = self.workspace.interactive_calculation
+        if (self._material_fields_active or not page._live_mode or page.source_state is None
+                or editor_optics_mode(page.source_state) != editor_optics_mode(self.state)):
+            return
         if (page.busy or self.design_sweeps.running
                 or self._direct_alignment_state_token is not None
                 or self._preset_state_token is not None
                 or self.calculations._running_high_generation is not None):
             page.show_error("Finish or cancel the active calculation before live tuning")
+            return
+        if not axes_and_values:
+            # Starting Live tuning at the current values is not an instrument edit.
+            self.schedule_preview("interactive_tuning")
             return
         try:
             apply_live_tuning_values(self.state, axes_and_values)
@@ -1623,6 +1652,24 @@ class MainWindow(QMainWindow):
                 self.log_output.appendPlainText("Automatic startup result is ready for the next launch.")
         elif info.get("status") == "failed":
             self.log_output.appendPlainText(f"Particle section archive failed: {info.get('error', 'Unknown error')}")
+
+    def _discard_live_archive(self) -> None:
+        self._live_archive_timer.stop()
+        self._live_archive_result = None
+
+    def _queue_live_archive(self, result) -> None:
+        # Retain just the displayed frame. Dragging can otherwise queue hundreds
+        # of MB of checkpoint I/O per preview alongside the next calculation.
+        self._live_archive_result = result
+        self._live_archive_timer.start()
+
+    def _flush_live_archive(self) -> None:
+        result = self._live_archive_result
+        self._discard_live_archive()
+        if (result is not None and self.workspace._last_result is result
+                and not self._material_fields_active and not self.result_files.loading
+                and not self.result_files.hold_automatic_preview):
+            self._archive_matching_particle_result(result)
 
     def _archive_matching_particle_result(self, result) -> None:
         """Only current, completed section state is eligible for automatic storage."""
@@ -1815,9 +1862,11 @@ class MainWindow(QMainWindow):
             )
 
     def _reveal_tree_item(self, selection, source: str) -> None:
-        if self._material_fields_active:
-            return
         """Navigate a double-clicked tree component to its visual view."""
+        if self._material_fields_active:
+            if not selection.is_module:
+                self._open_fem_plane(selection.key)
+            return
 
         self._select_tree_item(selection)
         if selection.is_module:
@@ -2153,6 +2202,18 @@ class MainWindow(QMainWindow):
             self.preview_timer.stop()
             self.apply_direct_alignment("column_transport", .01)
 
+    def _open_fem_plane(self, key: str) -> bool:
+        if key == "sample":
+            self._fem_column_tabs.show_sample()
+        elif key in ("flu_screen", "camera", "haadf", "df", "bf"):
+            if self.fem_page.column_observation.receiver == key:
+                self._fem_column_tabs.show_receiver()
+            else:
+                self.status_label.setText("Select this device under Readout in Column Rays. Lens settings stay fixed.")
+        else:
+            return False
+        return True
+
     def _select_component_from_workspace(self, key: str) -> None:
         """Open the left editor for a component clicked in a plot."""
 
@@ -2160,6 +2221,8 @@ class MainWindow(QMainWindow):
         if self.workspace.tabs.currentWidget() in (
                 self.workspace.physical_layout, self.workspace.magnetic_field):
             self._select_physical_component(key)
+            return
+        if self._material_fields_active and self._open_fem_plane(key):
             return
         if key == "sample":
             self.workspace.show_sample_page()
@@ -2281,42 +2344,47 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             self._show_error(f"Unable to load assembly: {exc}")
 
+    def _refresh_preset_views(self, *, keep_illumination=False, keep_projection=False):
+        """Refresh live optics without dropping a pending choice in the other selector."""
+        panel = self.assembly_panel
+        illumination = panel.selected_condenser_mode_key() if keep_illumination else None
+        projection = panel.projector_mode.currentData() if keep_projection else None
+        self._refresh_assembly_views()
+        panel.set_operating_mode_keys(illumination, projection)
+
+    @input_io.using_state_inputs
     def apply_operating_modes(
-        self, condenser_key: str, projector_key: str | None
+        self, condenser_key: str | None, projector_key: str | None
     ) -> None:
+        """Each panel action supplies only its own key. Ignore unchanged values in a pair."""
+        if self._material_fields_active or self.result_files.loading:
+            return
+        if condenser_key is not None and projector_key is not None:
+            current_condenser, current_projector = self._state_operating_mode_keys(self.state)
+            if condenser_key == current_condenser:
+                condenser_key = None
+            if projector_key == current_projector:
+                projector_key = None
+        if condenser_key is None and projector_key is None:
+            return
+        if self.workspace.interactive_calculation.busy:
+            self.status_label.setText("Finish or cancel the Live tuning bank operation first")
+            return
         self._invalidate_direct_alignment()
         try:
-            current_condenser, current_projector = self._state_operating_mode_keys(self.state)
-            projector_only = (projector_key is not None and condenser_key == current_condenser
-                              and projector_key != current_projector)
-            if projector_key == "imaging" or (self.state.nanopulser.installed and not projector_only):
-                self._start_operating_preset(
-                    self.selection, condenser_key, projector_key,
-                    projector_only=projector_only,
-                )
-                return
-            if projector_only:
-                result = apply_projector_mode(self.state, projector_key,
-                    column_name=self.selection.column, recording_name=self.selection.recording)
-                # No topology or Objective change: a geometry refresh is not
-                # needed and must not reinterpret the held incident state.
+            # Single-group switches never rebuild the column. Loading a layout
+            # here would reinterpret edits belonging to the other group.
+            arguments = dict(column_name=self.selection.column, recording_name=self.selection.recording)
+            if condenser_key is None:
+                result = apply_projector_mode(self.state, projector_key, **arguments)
             elif projector_key is None:
-                result = apply_condenser_mode(self.state, condenser_key,
-                    column_name=self.selection.column, recording_name=self.selection.recording)
-                apply_physical_layout_to_state(self.state)
+                result = apply_condenser_mode(self.state, condenser_key, **arguments)
             else:
-                result = apply_operating_mode_pair(self.state, condenser_key, projector_key,
-                    column_name=self.selection.column, recording_name=self.selection.recording)
-                # The complete preset can change Objective excitation.
+                result = apply_operating_mode_pair(self.state, condenser_key, projector_key, **arguments)
                 apply_physical_layout_to_state(self.state)
-            self._refresh_assembly_views()
-            self.assembly_panel.set_operating_mode_keys(
-                condenser_key, projector_key or current_projector
-            )
-            details = "" if projector_only else self.assembly_panel.operating_mode_status.text()
-            self.assembly_panel.set_operating_mode_status(
-                f"Applied: {result.summary}. {details}"
-            )
+            self._refresh_preset_views(keep_illumination=condenser_key is None,
+                                       keep_projection=projector_key is None)
+            self.assembly_panel.set_operating_mode_status(f"Applied: {result.summary}")
             self.log_output.appendPlainText(
                 f"Applied operating preset: {result.summary}. "
                 f"Updated {len(result.changed_devices)} optical devices."
@@ -2325,24 +2393,24 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             self._show_error(f"Unable to apply operating preset: {exc}")
 
+    @input_io.using_state_inputs
     def apply_thin_projection(self, preset: str) -> None:
-        """Change only the post-specimen projection and intercepting receivers."""
+        """Select the projection conjugate and its calibration plane without inserting a receiver."""
         from temsim.thin_projector import apply_thin_projector
         if self._material_fields_active or self.result_files.loading:
             return
         try:
             apply_thin_projector(self.state, preset)
         except (OSError, KeyError, ValueError) as exc:
-            self._show_error(f"Unable to apply Thin Normal projector: {exc}")
+            self._show_error(f"Unable to apply thin projector: {exc}")
             return
         self._invalidate_direct_alignment()
-        self._refresh_assembly_views()
-        self.assembly_panel.set_operating_mode_keys(*self._state_operating_mode_keys(self.state))
+        self._refresh_preset_views(keep_illumination=True)
         target = ("100,000× · 4 intermediate real images" if preset.endswith("imaging")
                   else "50 mm camera length")
         label = preset.split("_")[0]
         receiver = "HAADF / DF / BF" if label == "stem" else label.capitalize()
-        text = f"Thin Normal · {receiver} · {target} · incident optics retained"
+        text = f"Thin lens · Focus at {receiver} · {target} · Illumination, sample, scan and receivers retained"
         self.assembly_panel.set_operating_mode_status(text)
         self.log_output.appendPlainText(text)
         self.schedule_preview()
@@ -2395,7 +2463,10 @@ class MainWindow(QMainWindow):
             self.selection = selection
             self.assembly = state._resolved_assembly
             self.assembly_panel.set_selection(selection)
-            self._refresh_assembly_views()
+            self._refresh_preset_views(
+                keep_illumination=isinstance(result, AppliedProjectorMode),
+                keep_projection=result is not None and result.projector is None,
+            )
         except Exception as exc:
             self.state, self.selection, self.assembly = previous
             self.assembly_panel.set_selection(self.selection)
@@ -2775,6 +2846,7 @@ class MainWindow(QMainWindow):
                 and self._interactive_preview_generation == self.calculations.generation)
 
     def schedule_preview(self, _parameter: str = "", *, automatic: bool = True) -> None:
+        self._discard_live_archive()
         if self._material_fields_active:
             return
         if hasattr(self, "mixed_stem"):
@@ -3254,7 +3326,6 @@ class MainWindow(QMainWindow):
         if getattr(result, "particle_signals", None) is not None:
             self.workspace.interactive_calculation.set_particle_signals(result.particle_signals)
         if quality in ("Preview", "Medium"):
-            self.workspace.interactive_calculation.display_tuning_status(result)
             page = self.workspace.interactive_calculation
             page.set_section_result(result)
             newer_values_pending = (self._interactive_preview_pending
@@ -3273,6 +3344,7 @@ class MainWindow(QMainWindow):
                 self.status_label.setText(
                     "Live tuning: completed ray frame displayed; newer settings pending")
                 return
+            page.display_tuning_status(result)
             # A completed section's endpoint is a first-result default, not
             # the observation plane. display_result already preserves the
             # selected/dragged Z, even outside the new calculated extent.
@@ -3284,7 +3356,12 @@ class MainWindow(QMainWindow):
                 self.live_beam_refresh.particle_ready()
         else:
             self.workspace.interactive_calculation.set_section_result(result)
-        self._archive_matching_particle_result(result)
+        if (quality in ("Preview", "Medium") and page._live_mode
+                and self._interactive_preview_in_flight()):
+            self._queue_live_archive(result)
+        else:
+            self._discard_live_archive()
+            self._archive_matching_particle_result(result)
         self.workspace.model_inspector.display_result(result)
         self.workspace.physical_layout.model_editor.set_calculation_status(
             "current", f"{quality} result matches the accepted simulation state. CAD-only features remain excluded from physics."
@@ -3355,6 +3432,8 @@ class MainWindow(QMainWindow):
         self.live_beam_refresh.cancel()
         if self.result_files.loading or self.result_files.hold_automatic_preview:
             return
+        if self._interactive_preview_in_flight() and not self._interactive_preview_pending:
+            self.workspace.interactive_calculation.cancel_live_preview("Live tuning | preview failed")
         self.workspace.physical_layout.model_editor.set_calculation_status("failed", f"{quality}: {message}. Previous results have not been replaced.")
         self._show_error(f"{quality} calculation failed: {message}")
         self._schedule_design_explorer_refresh()
@@ -3892,6 +3971,7 @@ class MainWindow(QMainWindow):
         if self._configuration_dialog is not None:
             # Persist its layout even when the application closes first.
             self._configuration_dialog.reject()
+        self._flush_live_archive()
         self.workspace_layouts.close()
         interactive_done = self.workspace.interactive_calculation.shutdown()
         magnetic_done = self.workspace.model_inspector.validation_page.shutdown()

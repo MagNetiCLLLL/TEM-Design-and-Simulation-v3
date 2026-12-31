@@ -2,17 +2,18 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import sys
 from uuid import uuid4
 from zipfile import BadZipFile
 
 import numpy as np
-from PySide6.QtCore import QProcess, QSignalBlocker, Qt, QUrl, Signal
+from PySide6.QtCore import QProcess, QSignalBlocker, QTemporaryDir, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from temsim.branding import application_cache_root
-from temsim.fem import normal_default
+from temsim.fem import normal_default, projection_state
 from temsim.fem.profiles import load_profile
 from temsim.fem.projector_options import MODELS, MODEL_HELP, check_projector_model
 from temsim.fem.ray_paths import FEMRayPaths
@@ -23,12 +24,13 @@ from temsim.paths import bundled_root
 
 
 IMAGE = ("imaging", "camera")
+PROBE_SCREEN = ("imaging", "flu_screen")
 DIFFRACTION = ("diffraction", "camera")
 PROJECTION_ERRORS = (ValueError, TypeError, KeyError, IndexError, OSError, BadZipFile, EOFError, OverflowError)
 
 
 def _normal_b(profile, result):
-    return normal_default.matches_b_projector(result, profile)
+    return projection_state.on_b_column(result, profile) or normal_default.matches_b_projector(result, profile)
 
 
 def _orientation(cal):
@@ -188,8 +190,23 @@ def load_projection(folder, profile, result, upstream, mode, detector, target, *
     post_field_caption(data)
     cal = data["calibration"]
     source_mode = (result.get("illumination") or {}).get("mode", "nano_probe")
+    family = projection_state.family_of(data)
+    if "illumination_mode" in data and data["illumination_mode"] != source_mode:
+        raise ValueError("Projection belongs to a different incident illumination")
+    manual = data.get("manual_projector") is True
+    if manual:
+        from temsim.fem.projector_mesh import verify_receipt
+        from temsim.fem.sa_mount import validate_mount
+        if not _normal_b(profile, result) or not data.get("incident_landings_sha256"):
+            raise ValueError("Manual projection requires a current Normal B beam")
+        projection_state.freeze_projection(data)
+        verify_receipt(data)
+        validate_mount(data)
+        if detector == "camera" or family == "wide":
+            from temsim.fem.camera_adapter import validate_adapter
+            validate_adapter(data)
     tem_diff = False
-    if (mode == "diffraction" and model == "linear" and source_mode == "micro_probe"
+    if (not manual and mode == "diffraction" and model == "linear" and family == "wide"
             and _normal_b(profile, result)):
         from temsim.fem.diffraction_zoom import LENGTHS, validate_diffraction
         tem_diff = (detector == "camera" and target in LENGTHS) or (detector == "flu_screen" and target == 50.)
@@ -203,18 +220,38 @@ def load_projection(folder, profile, result, upstream, mode, detector, target, *
                 raise ValueError("Diffraction field survey differs from the active illumination")
     if not tem_diff and ("diffraction_zoom" in cal or "diffraction_survey" in data):
         raise ValueError("Diffraction calibration and selected beam or receiver disagree.")
-    imaging = (mode, detector) == IMAGE and model == "linear" and _normal_b(profile, result)
+    if cal.get("fixed_image_insert"):
+        from temsim.fem.projector_zoom import probe_diffraction_readout
+        from temsim.fem.projector_mesh import verify_receipt
+        if family != "standard" or model != "linear":
+            raise ValueError("The frozen Nanoprobe insert belongs to a different beam or material")
+        probe_diffraction_readout(cal, data["validation"])
+        verify_receipt(data)
+        if detector == "camera":
+            from temsim.fem.camera_adapter import validate_adapter
+            validate_adapter(data)
+    screen = (mode, detector) == PROBE_SCREEN
+    if not manual and screen and model == "linear" and _normal_b(profile, result):
+        from temsim.fem.projector_zoom import probe_screen_readout
+        from temsim.fem.projector_mesh import verify_receipt
+        if cal.get("probe_screen") != probe_screen_readout(cal, data["validation"]):
+            raise ValueError("Missing or stale fluorescent screen imaging calibration")
+        verify_receipt(data)
+        if family == "wide":
+            from temsim.fem.camera_adapter import validate_adapter
+            validate_adapter(data)
+    elif "probe_screen" in cal:
+        raise ValueError("Screen calibration does not match this receiver")
+    imaging = not manual and (mode, detector) == IMAGE and model == "linear" and _normal_b(profile, result)
     if imaging or "zoom" in cal:
         from temsim.fem.projector_zoom import TARGETS, readout
         preset = imaging and target in TARGETS
         if (preset != ("zoom" in cal)
                 or preset and (cal["target"] != target or cal["zoom"] != readout(
-                    cal, data["validation"], illumination_mode=source_mode))):
+                    cal, data["validation"], illumination_mode=projection_state.table_for(family)))):
             raise ValueError("Projection lacks a matching Normal B magnification calibration. Recalibrate.")
         if preset:
             from temsim.fem.camera_adapter import validate_adapter
-            if data.get("illumination_mode", "nano_probe") != source_mode:
-                raise ValueError("Camera outlet differs from the active illumination mode")
             validate_adapter(data)
         survey = data.get("zoom_survey")
         if survey is not None and (not preset or survey["target"] != target
@@ -223,18 +260,18 @@ def load_projection(folder, profile, result, upstream, mode, detector, target, *
                                        and survey["survey_cone_mrad"] != result["geometric_probe"]["alpha95_mrad"])
                                    or survey["target_rotation_deg"] != cal["zoom"]["target_rotation_deg"]):
             raise ValueError("The field survey differs from the selected imaging calibration")
-    if not tem_diff and (cal.get("physical_objective") or "zoom" in cal):
+    if not manual and not tem_diff and (cal.get("physical_objective") or "zoom" in cal):
         from temsim.fem.sa_mount import KEY, validate_mount
         from temsim.fem.sa_plane import validate_sa
         validate_mount(data)
-        if (mode == "diffraction" or "zoom" in cal
+        if (mode == "diffraction" or "zoom" in cal or "probe_screen" in cal
                 or any(s["key"] == KEY for s in data["geometry"]["stops"])):
             validate_sa(cal, data["geometry"]["planes_mm"])
     path = folder / "paths.npz"
     if (data["reference"] != reference(profile) or data["incident_sha256"] != result["field_sha256"]
             or ("illumination" in result and (not result.get("landings_sha256")
                 or data.get("incident_landings_sha256") != result["landings_sha256"]))
-            or data["validation"]["status"] != "PASS" or cal["mode"] != mode
+            or data["validation"]["status"] != ("MEASURED" if manual else "PASS") or cal["mode"] != mode
             or cal["target"] != target or data["geometry"]["detector"] != detector
             or data["specimen_rays"] != result["sample"]
             or hashlib.sha256(path.read_bytes()).hexdigest() != data["path_sha256"]):
@@ -283,10 +320,12 @@ class CameraMatch(QCheckBox):
         self.preview = QLabel()
         self.preview.setToolTip(self.toolTip())
         self._next_setting = None
+        self.restore = None
 
     def sync(self, option, value, *, restore=None):
         """Preview the next camera target, including the exact reverse of a many-to-one match."""
         self._next_setting = None
+        self.restore = restore
         self.preview.hide()
         if self.isHidden() or not self.isChecked():
             return
@@ -323,24 +362,44 @@ class CameraMatch(QCheckBox):
 
 class ProjectorBar(QWidget):
     changed = Signal(object)
+    job_finished = Signal(bool)
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.worker = None
         self.inputs = self.output = None
         self._camera_outputs = {}
+        self._basis_session = None
         self._field_data = self._field_dialog = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         row = QHBoxLayout()
         layout.addLayout(row)
         row.addWidget(QLabel("Projector"))
-        self.mode = WheelSafeComboBox()
+        # Keep the legacy (mode, focus plane) preset keys for file and session
+        # compatibility. Neither selector chooses the instrument readout.
+        self.mode = WheelSafeComboBox(self)
+        self.mode.hide()
+        self.projection = WheelSafeComboBox()
+        self.projection.setAccessibleName("Projection mode")
+        self.projection.setToolTip("Imaging relays the objective image. Diffraction relays its back focal plane.")
+        self.projection.addItem("Diffraction", "diffraction")
+        self.projection.addItem("Imaging", "imaging")
+        self.projection.addItem("Illumination only", None)
+        self.reference_plane = WheelSafeComboBox()
+        self.reference_plane.setAccessibleName("Projection focus plane")
+        self.reference_plane.setToolTip("Calibrate the lenses for this plane. Use Readout to change detector without refocusing.")
+        self.reference_plane.addItem("Focus at screen", "flu_screen")
+        self.reference_plane.addItem("Focus at camera", "camera")
+        self.reference_plane.addItem("Focus at HAADF", "haadf")
+        self.projection.currentIndexChanged.connect(self._choose_projection)
+        self.reference_plane.currentIndexChanged.connect(self._choose_projection)
         for name, option in (("Diffraction · fluorescent screen", ("diffraction", "flu_screen")),
                              ("Imaging · camera", IMAGE),
                              ("Diffraction · HAADF", ("diffraction", "haadf")),
                              ("Illumination only", None),
-                             ("Diffraction · camera", DIFFRACTION)):
+                             ("Diffraction · camera", DIFFRACTION),
+                             ("Imaging · fluorescent screen", PROBE_SCREEN)):
             self.mode.addItem(name, option)
         self.scale = WheelSafeDoubleSpinBox()
         self.scale.setKeyboardTracking(False)
@@ -367,16 +426,25 @@ class ProjectorBar(QWidget):
             self.sa.addItem(f"SA aperture · {diameter} µm", diameter)
         self.material = ProjectorModelBox()
         self.apply = QPushButton("Calibrate")
-        self.apply.setToolTip("Always recompute this projection. Returning to a previously run TEM camera "
+        self.apply.setToolTip("Always recompute this projection. Returning to a previously run projection "
                               "preset rechecks its files and reuses it for the same incident beam.")
         self.folder = QPushButton("Projection files")
         self.folder.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.output))))
-        for widget in (self.mode, self.zoom, self.length, self.scale, self.auto_match, self.match,
+        for widget in (self.projection, self.reference_plane, self.zoom, self.length, self.scale, self.auto_match, self.match,
                        self.sa, self.apply, self.folder):
             row.addWidget(widget)
+        self.readout_row = QHBoxLayout()
+        row.addLayout(self.readout_row)
         row.addStretch()
         model = QHBoxLayout()
         layout.addLayout(model)
+        self.relay = WheelSafeComboBox()
+        self.relay.setAccessibleName("Projection relay")
+        self.relay.setToolTip("Choose the projection calibration and physical outlet independently of illumination. "
+                              "Standard uses the high-angle insert. Wide-field provides the full TEM length series.")
+        for key, name in projection_state.FAMILIES.items():
+            self.relay.addItem(name, key)
+        model.addWidget(self.relay)
         model.addWidget(self.material)
         self.fields = QPushButton("Lens fields…")
         self.fields.setAccessibleName("Inspect installed projector fields and pole geometry")
@@ -393,7 +461,11 @@ class ProjectorBar(QWidget):
         layout.addWidget(self.crossovers)
         self.targets = self._defaults(100000.)
         self._illumination = "nano_probe"
-        self._targets_by_context = {(self._illumination, self._normal_b, self.material.currentData()): self.targets}
+        self._relay_initialized = False
+        self._held = None
+        self._live_projection_inputs = None
+        self._pending_edit = False
+        self._targets_by_context = {(self.relay.currentData(), self.material.currentData()): self.targets}
         self._switch()
         self.mode.currentIndexChanged.connect(self._mode_changed)
         self.zoom.currentIndexChanged.connect(self._select_preset)
@@ -402,6 +474,7 @@ class ProjectorBar(QWidget):
         self.sa.currentIndexChanged.connect(self.run)
         self.scale.valueChanged.connect(self._edit)
         self.material.currentIndexChanged.connect(self._model_changed)
+        self.relay.currentIndexChanged.connect(self._relay_changed)
         self.apply.clicked.connect(self.run)
         self.reset()
 
@@ -409,7 +482,8 @@ class ProjectorBar(QWidget):
         option = self.mode.currentData()
         installed = self._normal_b and self.material.currentData() == "linear"
         image = installed and option == IMAGE
-        tem = installed and self._illumination == "micro_probe" and option in (IMAGE, DIFFRACTION)
+        self.relay.setVisible(installed)
+        tem = installed and self.relay.currentData() == "wide" and option in (IMAGE, DIFFRACTION)
         self.zoom.setVisible(image)
         self.length.setVisible(tem and option == DIFFRACTION)
         self.auto_match.setVisible(tem)
@@ -443,7 +517,9 @@ class ProjectorBar(QWidget):
         image = option == IMAGE and self.zoom.currentData() in TARGETS
         diff = (self.length.currentData() is not None if not self.length.isHidden()
                 else option in (("diffraction", "flu_screen"), DIFFRACTION) and self.scale.value() == 50.)
-        self.sa.setVisible(self._normal_b and self.material.currentData() == "linear" and (image or diff))
+        self.sa.setVisible(self.sa.currentData() is not None or
+                           (self._normal_b and self.material.currentData() == "linear"
+                            and (image or diff or option == PROBE_SCREEN)))
 
     def _select_preset(self):
         combo = self.zoom if self.mode.currentData() == IMAGE else self.length
@@ -471,6 +547,27 @@ class ProjectorBar(QWidget):
                 target = None
         self.auto_match.sync(self.mode.currentData(), target, restore=restore)
 
+    def _choose_projection(self):
+        mode = self.projection.currentData()
+        plane = self.reference_plane.currentData()
+        key = (mode, plane) if mode else None
+        for i in range(self.mode.count()):
+            if self.mode.itemData(i) == key:
+                self.mode.setCurrentIndex(i)
+                return
+        self._sync_projection_selectors()
+
+    def _sync_projection_selectors(self):
+        key = self.mode.currentData()
+        with QSignalBlocker(self.projection), QSignalBlocker(self.reference_plane):
+            self.projection.setCurrentIndex(self.projection.findData(key[0]) if key else 2)
+            if key:
+                self.reference_plane.setCurrentIndex(self.reference_plane.findData(key[1]))
+        focus = self.reference_plane.currentData()
+        self.reference_plane.setEnabled(key is not None)
+        self.reference_plane.model().item(2).setEnabled(key not in (IMAGE, PROBE_SCREEN))
+        self.projection.model().item(1).setEnabled(focus in ("camera", "flu_screen"))
+
     def _mode_changed(self):
         option = self.mode.currentData()
         target, restore = self.auto_match.transition(option, self.scale.value())
@@ -478,9 +575,10 @@ class ProjectorBar(QWidget):
             self.targets[option] = target
         self._switch(restore=restore)
 
-    def _switch(self, *, retrace=True, restore=None):
+    def _switch(self, *, retrace=True, restore=None, rebind=False):
+        self._sync_projection_selectors()
         option = self.mode.currentData()
-        self.scale.setEnabled(bool(option))
+        self.scale.setEnabled(bool(option) and option != PROBE_SCREEN)
         self.material.setEnabled(bool(option))
         self.apply.setEnabled(bool(option))
         if option:
@@ -495,11 +593,17 @@ class ProjectorBar(QWidget):
             self.scale.blockSignals(False)
         self._sync_zoom(restore=restore)
         if self.inputs and retrace:
-            self.run(reuse=True)
+            self.run(reuse=True, rebind=rebind)
         else:
             self._set_fields(None)
 
+    def _relay_changed(self):
+        self._relay_initialized = True
+        self._camera_outputs.clear()
+        self._model_changed()
+
     def _model_changed(self):
+        self._pending_edit = bool(self.inputs)
         self.cancel()
         self.changed.emit(None)
         if self.inputs:
@@ -508,6 +612,7 @@ class ProjectorBar(QWidget):
         self.info.setText("Calibrate to retrace the open beam. " + self.material.notice())
 
     def _edit(self):
+        self._pending_edit = bool(self.inputs)
         self.targets[self.mode.currentData()] = self.scale.value()
         self._sync_zoom()
         self.cancel()
@@ -530,6 +635,8 @@ class ProjectorBar(QWidget):
         self.output = None
         self.info.setToolTip("")
         self.apply.setEnabled(bool(self.mode.currentData()))
+        if worker is not None:
+            self.job_finished.emit(False)
 
     def _set_fields(self, data):
         from temsim.gui.projector_fields import check_fields
@@ -572,23 +679,26 @@ class ProjectorBar(QWidget):
     def reset(self):
         self.cancel()
         self._camera_outputs.clear()
-        with QSignalBlocker(self.sa):
-            self.sa.setCurrentIndex(0)
         self.inputs = None
-        self._normal_b = False
-        self._sync_zoom()
+        self._live_projection_inputs = None
+        # Detach invalid rays without touching the relay, camera return path or lens settings.
         self.info.clear()
         self.setEnabled(False)
 
     @staticmethod
     def _defaults(image):
-        return {DIFFRACTION: 50., IMAGE: image, ("diffraction", "haadf"): 50., ("diffraction", "flu_screen"): 50.}
+        from temsim.fem.projector_zoom import SCREEN_MAGNIFICATION
+        return {DIFFRACTION: 50., IMAGE: image, PROBE_SCREEN: float(SCREEN_MAGNIFICATION), ("diffraction", "haadf"): 50., ("diffraction", "flu_screen"): 50.}
 
     def _select_context(self, result, *, supplied=False):
         from temsim.fem.projector import imaging_default
         self._illumination = result.get("illumination", {}).get("mode", "nano_probe")
-        key = self._illumination, self._normal_b, self.material.currentData()
-        self.targets = self._targets_by_context.setdefault(key, self._defaults(imaging_default(result)))
+        if not self._relay_initialized and self._normal_b:
+            with QSignalBlocker(self.relay):
+                self.relay.setCurrentIndex(self.relay.findData(projection_state.initial_family(self._illumination)))
+            self._relay_initialized = True
+        key = self.relay.currentData(), self.material.currentData()
+        self.targets = self._targets_by_context.setdefault(key, self._defaults(imaging_default(result, key[0])))
         if supplied and self.mode.currentData() is not None:
             self.targets[self.mode.currentData()] = self.scale.value()
 
@@ -598,35 +708,41 @@ class ProjectorBar(QWidget):
         self._select_context(result, supplied=projection is not None)
         self.inputs = manifest, profile, result, paths, incident
         self.setEnabled(True)
-        self._switch(retrace=projection is None)
+        self._switch(retrace=projection is None, restore=self.auto_match.restore, rebind=True)
         if projection is not None:
             self.cancel()
             self.changed.emit(None)
             self._display(projection)
 
+    def _controls(self):
+        return (self.material.currentData(), self.relay.currentData(), self.mode.currentData(),
+                self.scale.value(), self.sa.currentData())
+
     def _camera_key(self):
+        if self.inputs and self.inputs[4]:
+            result, option = self.inputs[2], self.mode.currentData()
+            if (result.get("landings_sha256") and option and option[1] in ("camera", "flu_screen")
+                    and (result.get("illumination") or {}).get("mode") in ("nano_probe", "nano_probe_large_angle")):
+                return ("nano", self.material.currentData(), option, self.scale.value(), self.sa.currentData())
         # Only the two calibrated TEM camera selectors expose Auto match.
         # Scope the file index to this bind, even for identical field hashes.
         if self.auto_match.isHidden() or not self.scale.isHidden():
             return None
         return self.mode.currentData(), self.scale.value(), self.sa.currentData()
 
-    def _display(self, out, *, reuse=False):
+    def _display(self, out, *, reuse=False, expected=None):
         _, profile, result, paths, _ = self.inputs
         mode, detector = self.mode.currentData()
         model = self.material.currentData()
         data, projected = load_projection(out, profile, result, paths, mode, detector, self.scale.value(), model=model)
-        if not self.sa.isHidden():
-            foil = next((s for s in data["geometry"]["stops"] if s["key"] == "selected_area_aperture"), None)
-            diameter = 2000.*foil["radius_mm"] if foil else None
-            if reuse and self.sa.currentData() != diameter:
-                raise ValueError("Stored TEM projection uses a different SA aperture")
-            with QSignalBlocker(self.sa):
-                index = self.sa.findData(diameter) if foil else 0
-                if index < 0:
-                    self.sa.addItem(f"SA aperture · {diameter:g} µm", diameter)
-                    index = self.sa.count()-1
-                self.sa.setCurrentIndex(index)
+        if expected is not None and projection_state.freeze_projection(data) != expected:
+            raise ValueError("The projector response differs from the requested drives or hardware")
+        if "projection_family" in data and projection_state.family_of(data) != self.relay.currentData():
+            raise ValueError("The projection belongs to a different relay")
+        foil = next((s for s in data["geometry"].get("stops", ()) if s["key"] == "selected_area_aperture"), None)
+        diameter = 2000.*foil["radius_mm"] if foil else None
+        if self.sa.currentData() != diameter:
+            raise ValueError("Stored projection uses a different SA aperture")
         measured = data["validation"]
         value = (f"|A| {measured['a_norm']:,.2f} × · |B| {measured['b_norm_mm']:.4g} mm"
                  if mode == "imaging" else
@@ -639,7 +755,7 @@ class ProjectorBar(QWidget):
             images = f" · {count} intermediate image{'s' if count != 1 else ''}"
         if sa := data["calibration"].get("sa_plane"):
             images += f" · SA at image 1 · {sa['aperture_z_mm']:.6f} mm"
-            if not self.sa.isHidden() and self.sa.currentData() is not None:
+            if self.sa.currentData() is not None:
                 images += f" · Selected Ø {self.sa.currentData()/sa['magnification']:.4g} µm at specimen"
         caption = post_field_caption(data)
         correction = f" · {caption}" if caption else ""
@@ -664,12 +780,21 @@ class ProjectorBar(QWidget):
                 clear = field.get("clear_diameter_um", field.get("clear_30mrad_diameter_um"))
                 if clear is not None:
                     value += f" · {_cone_label(field)} clear Ø {clear:.4g} µm"
+        elif cal.get("fixed_image_insert"):
+            from temsim.fem.projector_zoom import probe_diffraction_readout
+            axis = probe_diffraction_readout(cal, measured)
+            value += f" · Fixed corrector · Rotation {axis['rotation_deg']:+.5f}°"
+        elif "probe_screen" in cal:
+            value += f" · Screen rotation {cal['probe_screen']['rotation_deg']:+.5f}°"
         elif (mode == "imaging" or not self.length.isHidden()) and self._normal_b and model == "linear":
             value += " · Custom projection (orientation unconstrained)"
         if cal.get("band_optimized") and mode == "imaging":
             value += f" · Reference {cal['energy_ev']:,.3f} eV"
-            correction += f" · {data['geometry']['pitch_um']:g} µm camera"
-        status = "Rechecked session result" if reuse else "Paraxial check passed"
+            if detector == "camera":
+                correction += f" · {data['geometry']['pitch_um']:g} µm camera"
+        status = ("Manual currents · uncalibrated" if data.get("manual_projector") else
+                  "Rechecked session result" if reuse else
+                  "Lens currents held" if data.get("held_projector") else "Paraxial check passed")
         self.info.setText(f"{status} · {value}{images}{correction} · Open beam {data['detector_rays']:,} / "
                           f"{data['specimen_rays']:,} rays detected · {data['detector_pA']:.5g} pA · "
                           f"{data['blocked']:,} blocked · {data['missed']:,} missed{turned}")
@@ -691,14 +816,18 @@ class ProjectorBar(QWidget):
             self.crossovers.setText(f"Post-specimen crossovers unresolved · {survey['reason']}")
             self.crossovers.setToolTip("")
             self.crossovers.show()
+        self._held = ((self._controls(), projection_state.freeze_projection(data))
+                      if "projection_family" in data else None)
+        self._live_projection_inputs = (self.inputs if self._held and self.inputs[4] and cal.get("physical_objective") else None)
+        self._pending_edit = False
         self.output = out
         self.folder.setEnabled(True)
         self._set_fields(data)
-        if (key := self._camera_key()) is not None:
+        if not data.get("manual_projector") and (key := self._camera_key()) is not None:
             self._camera_outputs[key] = out
         self.changed.emit((data, projected))
 
-    def run(self, *, reuse=False):
+    def run(self, *, reuse=False, rebind=False, manual_setting=None):
         if not self.inputs:
             return
         if not self.scale.isHidden() and any(not c.isHidden() for c in (self.zoom, self.length)):
@@ -709,6 +838,10 @@ class ProjectorBar(QWidget):
         if option is None:
             self.info.clear()
             return
+        if rebind and self._pending_edit:
+            self.info.setText("Projection edit pending. Select Calibrate to apply it to the new beam.")
+            return
+        self._pending_edit = False
         mode, detector = option
         manifest, profile, result, paths, incident = self.inputs
         if not result["sample"]:
@@ -725,14 +858,33 @@ class ProjectorBar(QWidget):
                     self.cancel()
         self.apply.setEnabled(False)
         setting = next((combo.currentText() + " · " for combo in (self.zoom, self.length) if not combo.isHidden()), "")
-        self.info.setText(setting + "Calibrating DL, IL, P1 and P2 and tracing the open beam… " + self.material.notice())
+        held = self._held[1] if rebind and self._held and self._held[0] == self._controls() else None
+        if manual_setting is not None:
+            held = manual_setting
+        action = ("Tracing at manual projector currents… " if held and held.get("manual_projector") else
+                  "Tracing the new beam at the existing lens currents… " if held is not None else
+                  "Calibrating DL, IL, P1 and P2 and tracing the open beam… ")
+        self.info.setText(setting + action + self.material.notice())
         out = application_cache_root("fem_projector") / uuid4().hex
         script = bundled_root() / "tools/nanoprobe_total_field/projector_trace.py"
         target = self.scale.value()
         beam = ["--incident", str(incident)] if incident else ["--reference"]
-        args = ["-u", str(script), str(out), "--profile", str(manifest), "--mode", mode,
+        args = ["-u", str(script), str(out), "--profile", str(manifest),
+                "--projection-family", self.relay.currentData(), "--mode", mode,
                 "--detector", detector, "--target", str(target), *beam, *self.material.arguments()]
-        if not self.sa.isHidden() and self.sa.currentData() is not None:
+        if self._normal_b and self.material.currentData() == "linear":
+            if self._basis_session is None:
+                self._basis_session = QTemporaryDir()
+            if self._basis_session.isValid():
+                args.extend(["--session-basis", self._basis_session.path()])
+        if held is not None:
+            args.extend(["--held-projection", json.dumps(held, allow_nan=False, separators=(",", ":"))])
+        # Legacy geometric references have no verified Nanoprobe population.
+        # The selector's fallback mode alone cannot identify a specimen wave.
+        if (incident and (result.get("illumination") or {}).get("mode") in ("nano_probe", "nano_probe_large_angle")
+                and mode in ("imaging", "diffraction") and detector in ("flu_screen", "camera")):
+            args.append("--record-receiver")
+        if self.sa.currentData() is not None:
             args.extend(["--selected-area-um", str(self.sa.currentData())])
         self.worker = worker = QProcess(self)
         worker.setProcessChannelMode(QProcess.MergedChannels)
@@ -743,13 +895,17 @@ class ProjectorBar(QWidget):
             self.worker = None
             self.apply.setEnabled(True)
             worker.deleteLater()
+            accepted = False
             try:
                 if code or status != QProcess.NormalExit:
                     log = bytes(worker.readAllStandardOutput()).decode(errors="replace").strip()
                     raise ValueError(log.splitlines()[-1][-420:] if log else worker.errorString())
-                self._display(out)
+                self._display(out, expected=held)
+                accepted = True
             except PROJECTION_ERRORS as exc:
                 self.info.setText(f"Projection unavailable. {exc}")
+            finally:
+                self.job_finished.emit(accepted)
 
         worker.finished.connect(finished)
         worker.errorOccurred.connect(lambda e: finished(1, QProcess.CrashExit)

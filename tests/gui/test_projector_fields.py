@@ -350,7 +350,7 @@ class ProjectorFieldDialogTests(unittest.TestCase):
         report = make_trace(Path(folder.name), profile, dual_gap=True)
         return manifest, profile, report, None, Path(folder.name)
 
-    def test_sa_foil_follows_all_conjugate_presets_and_50mm_diffraction_only(self):
+    def test_inserted_sa_foil_is_never_retracted_by_a_projector_change(self):
         bar = self.bar
         with (patch("temsim.gui.projector_controls.QProcess.start") as launch,
               patch("temsim.gui.projector_controls.application_cache_root", return_value=Path("fake"))):
@@ -365,8 +365,8 @@ class ProjectorFieldDialogTests(unittest.TestCase):
             self.assertEqual(launch.call_args.args[1][-2:], ["--selected-area-um", "200"])
             bar.scale.setValue(60.)
             bar.run()
-            self.assertTrue(bar.sa.isHidden())
-            self.assertNotIn("--selected-area-um", launch.call_args.args[1])
+            self.assertFalse(bar.sa.isHidden())
+            self.assertEqual(launch.call_args.args[1][-2:], ["--selected-area-um", "200"])
             bar.mode.setCurrentIndex(bar.mode.findText("Imaging · camera"))
             bar.zoom.setCurrentIndex(bar.zoom.findData(200))
             self.assertFalse(bar.sa.isHidden())
@@ -374,10 +374,10 @@ class ProjectorFieldDialogTests(unittest.TestCase):
             bar.zoom.setCurrentIndex(bar.zoom.count()-1)
             bar.scale.setValue(750.)
             bar.run()
-            self.assertTrue(bar.sa.isHidden())
-            self.assertNotIn("--selected-area-um", launch.call_args.args[1])
+            self.assertFalse(bar.sa.isHidden())
+            self.assertEqual(launch.call_args.args[1][-2:], ["--selected-area-um", "200"])
             bar.reset()
-            self.assertEqual(bar.sa.currentIndex(), 0)
+            self.assertEqual(bar.sa.currentData(), 200)
 
     def bind_tem(self, *, projection=None, mode="micro_probe"):
         self.enterContext(patch("temsim.gui.projector_controls._normal_b", return_value=True))
@@ -386,6 +386,32 @@ class ProjectorFieldDialogTests(unittest.TestCase):
         self.bar.bind(Path("profile"), {}, dict(illumination=dict(mode=mode), sample=5), None,
                       Path("incident"), projection=projection)
         return launch
+
+    def test_illumination_rebind_holds_physical_currents_and_drops_old_rays(self):
+        import json
+        from temsim.fem.projection_state import freeze_projection
+
+        bar = self.bar
+        bar.mode.setCurrentIndex(bar.mode.findText("Imaging · camera"))
+        bar.scale.setValue(10000.)
+        self.data.update(projection_family="wide", illumination_mode="micro_probe")
+        self.data["validation"].update(status="PASS", a_norm=10000., b_norm_mm=0.)
+        self.data["calibration"].update(mode="imaging", detector="camera", target=10000., energy_ev=300000.)
+        self.data["calibration"]["currents_a"]["OL"] = -11.
+        with patch("temsim.gui.projector_controls.load_projection", return_value=(self.data, None)):
+            launch = self.bind_tem(projection=Path("initial"))
+        self.assertEqual(bar.output, Path("initial"))
+        bar.reset()
+        self.assertIsNone(bar.output)
+        bar.bind(Path("profile"), {}, dict(illumination=dict(mode="nano_probe"), sample=7),
+                 None, Path("newbeam"))
+        args = launch.call_args.args[1]
+        self.assertEqual(args[args.index("--incident")+1], "newbeam")
+        self.assertEqual(args[args.index("--projection-family")+1], "wide")
+        self.assertEqual(json.loads(args[args.index("--held-projection")+1]), freeze_projection(self.data))
+        self.assertIsNone(bar.output)
+        bar.run()
+        self.assertNotIn("--held-projection", launch.call_args.args[1])
 
     def test_camera_switch_restores_origin_after_many_to_one_and_reanchors_on_edit(self):
         from temsim.fem.diffraction_zoom import LENGTHS
@@ -406,6 +432,10 @@ class ProjectorFieldDialogTests(unittest.TestCase):
             self.assertEqual(bar.length.currentData(), 500)
             self.assertIn("Return 50,000×", bar.match.text())
             self.assertIn("1.25 A", bar.match.text())
+            bar.reset()
+            bar.bind(Path("profile"), {}, dict(illumination=dict(mode="nano_probe"), sample=5),
+                     None, Path("incident"))
+            self.assertIn("Return 50,000×", bar.match.text())
             args = launch.call_args.args[1]
             for flag, value in (("--incident", "incident"), ("--selected-area-um", "20"),
                                 ("--mode", "diffraction"), ("--detector", "camera"), ("--target", "500.0")):
@@ -420,7 +450,7 @@ class ProjectorFieldDialogTests(unittest.TestCase):
             bar.mode.setCurrentIndex(bar.mode.findText("Diffraction · camera"))
             self.assertEqual(bar.length.currentData(), 5000)
 
-    def test_manual_camera_targets_are_isolated_by_source_model_and_receiver(self):
+    def test_manual_targets_follow_the_relay_and_receiver_across_illumination_changes(self):
         bar = self.bar
         bar.mode.setCurrentIndex(bar.mode.findText("Diffraction · camera"))
         self.bind_tem()
@@ -442,9 +472,15 @@ class ProjectorFieldDialogTests(unittest.TestCase):
         bar.material.setCurrentIndex(bar.material.findData("linear"))
         self.assertEqual(bar.length.currentData(), 1500)
         self.bind_tem(mode="nano_probe")
+        self.assertFalse(bar.length.isHidden())
+        self.assertEqual(bar.scale.value(), 1500.)
+        self.assertEqual(bar.relay.currentData(), "wide")
+        self.bind_tem()
+        self.assertEqual(bar.length.currentData(), 1500)
+        bar.relay.setCurrentIndex(bar.relay.findData("standard"))
         self.assertTrue(bar.length.isHidden())
         self.assertEqual(bar.scale.value(), 50.)
-        self.bind_tem()
+        bar.relay.setCurrentIndex(bar.relay.findData("wide"))
         self.assertEqual(bar.length.currentData(), 1500)
         bar.auto_match.setChecked(True)
         bar.length.setCurrentIndex(bar.length.count()-1)
@@ -459,6 +495,24 @@ class ProjectorFieldDialogTests(unittest.TestCase):
         self.assertEqual(bar.scale.value(), 500.25)
         bar.length.setCurrentIndex(bar.length.findData(500))
         self.assertIn("Nearest", bar.match.text())
+
+    def test_new_beam_does_not_apply_a_pending_projector_edit(self):
+        bar = self.bar
+        bar.mode.setCurrentIndex(bar.mode.findText("Imaging · camera"))
+        launch = self.bind_tem()
+        bar.zoom.setCurrentIndex(bar.zoom.count()-1)
+        bar.scale.setValue(4321.)
+        bar.reset()
+        launch.reset_mock()
+        bar.bind(Path("profile"), {}, dict(illumination=dict(mode="nano_probe"), sample=6),
+                 None, Path("changed"))
+        launch.assert_not_called()
+        self.assertIn("pending", bar.info.text())
+        self.assertEqual(bar.scale.value(), 4321.)
+        bar.apply.click()
+        args = launch.call_args.args[1]
+        self.assertEqual(args[args.index("--target")+1], "4321.0")
+        self.assertEqual(args[args.index("--incident")+1], "changed")
 
     def test_custom_editor_does_not_remove_an_inserted_foil_before_an_edit(self):
         bar = self.bar
@@ -617,8 +671,24 @@ class ProjectorFieldDialogTests(unittest.TestCase):
             self.assertEqual(float(command[command.index("--target")+1]), 1250.)
             with patch.dict(args[2]["illumination"], foil_diameter_um=90.):
                 bar.bind(*args)
-                self.assertTrue(bar.zoom.isHidden())
-                self.assertEqual(bar.scale.value(), 100000.)
+                self.assertFalse(bar.zoom.isHidden())
+                self.assertIsNone(bar.zoom.currentData())
+                self.assertEqual(bar.scale.value(), 1250.)
+
+    def test_screen_multipoles_follow_the_relay_in_both_illuminations(self):
+        stage = self.cartridge_projection()
+        self.data["calibration"].update(target=50000., detector="flu_screen",
+                                        probe_screen={"rotation_deg": -105.})
+        self.data["geometry"]["detector"] = "flu_screen"
+        self.data.update(projection_family="standard", illumination_mode="micro_probe")
+        self.assertIn("HP + DP on", post_field_caption(self.data))
+        self.data["projection_family"] = "wide"
+        with self.assertRaisesRegex(ValueError, "Hexapole excitation"):
+            post_field_caption(self.data)
+        stage["currents_a"].update(HP1=0., HP2=0., HX1=0., HX2=0., DP=0.)
+        for mode in ("nano_probe", "micro_probe"):
+            self.data["illumination_mode"] = mode
+            self.assertIn("HP + DP off", post_field_caption(self.data))
 
     def test_zoom_projection_shows_measured_angle_and_chief_ray_field_with_multipoles_off(self):
         stage = self.cartridge_projection()

@@ -398,7 +398,10 @@ class IlluminationControlsTests(unittest.TestCase):
                                               "--seed", "1249"])
         self.assertIn("Parallel TEM", dialog.design.currentText())
         self.assertNotIn("30 mrad", dialog.note.text())
-        for widget in (dialog.c1, dialog.c2, dialog.spot, dialog.aperture, dialog.angle, dialog.focus):
+        for widget in (dialog.c1, dialog.c2, dialog.c3, dialog.mini):
+            self.assertTrue(dialog.layout().isRowVisible(widget))
+            self.assertFalse(widget.isEnabled())
+        for widget in (dialog.spot, dialog.aperture, dialog.angle, dialog.focus):
             self.assertFalse(dialog.layout().isRowVisible(widget))
         dialog.design.setCurrentIndex(dialog.design.findData("coupled"))
         self.assertIn("--coupled", dialog.arguments())
@@ -538,10 +541,10 @@ class IlluminationControlsTests(unittest.TestCase):
             self.assertFalse(bar.apply.isEnabled())
             bar.bind(self.path, self.profile, {"sample": 1, "illumination": {"mode": "micro_probe"}}, None)
             bar.mode.setCurrentIndex(1)
-            self.assertEqual(bar.scale.value(), 10000.)
+            self.assertEqual(bar.scale.value(), 100000.)
             bar.scale.setValue(8000.)
             bar.bind(self.path, self.profile, {"sample": 1}, None)
-            self.assertEqual(bar.scale.value(), 100000.)
+            self.assertEqual(bar.scale.value(), 8000.)
             bar.reset()
 
     def test_nonlinear_haadf_only_loads_its_own_geometry_and_settings(self):

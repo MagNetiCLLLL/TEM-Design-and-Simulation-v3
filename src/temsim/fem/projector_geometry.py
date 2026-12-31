@@ -19,7 +19,7 @@ _LENSES = {"DL": "diffraction_lens", "IL": "intermediate_lens",
            "P1": "projector_lens_1", "P2": "projector_lens_2"}
 _DPA = "projection_chamber_dpa_aperture"
 _RECEIVERS = ("haadf", "flu_screen", "df", "bf", "camera")
-_SHAPES = {"haadf": "annulus", "flu_screen": "disk", "camera": "square"}
+_SHAPES = {"haadf": "annulus", "df": "annulus", "bf": "disk", "flu_screen": "disk", "camera": "square"}
 _TOL_MM = 1.e-9
 
 
@@ -114,7 +114,7 @@ def projector_geometry(profile, detector="camera", *, objective_um=None, selecte
     response before any point-spread, readout or detector efficiency model.
     """
     if detector not in _SHAPES:
-        raise ValueError("Choose camera, flu_screen or haadf for the straight projector")
+        raise ValueError("Choose camera, flu_screen, haadf, df or bf for the straight projector")
     validate_active_fem_profile(profile)
     origin = validate_gun_handoff(profile)
     column, recording = (read_document(input_file(profile, name))

@@ -1,0 +1,971 @@
+{
+  "exit_spectra_sha256": [
+    "11d387d39c16b25bce68e14f5f0f51bd9b2b924a7027e16e59ff944c6fda40fe",
+    "099e2f0b5bc3bab6bdacd0e619595d249dc019b179b1695c20d1d8419af14a0d",
+    "dfa07ad856a61cd597670a38896c6c30562d8b03e5e2d50b83866081947281ea",
+    "c9ebfe0ffeb51ec1ebbdb27d29eb248ccc4aa4bd1726ed68fc3176c711b2128e",
+    "d45cc59019d52d8216afaac71c54f9346dbe6ac6798a56a35cfaa05ca0fb3798"
+  ],
+  "acquisitions": [
+    {
+      "schema": "fem-column-ac-raster-v1",
+      "grid": {
+        "nx": 1,
+        "ny": 1,
+        "step_nm": 0.05,
+        "x_nm": 0.05,
+        "y_nm": 0.0,
+        "dwell_us": 100.0,
+        "seed": 6079,
+        "x": [
+          0.05
+        ],
+        "y": [
+          0.0
+        ]
+      },
+      "calibration": {
+        "channels": [
+          "ac/0/x",
+          "ac/0/y",
+          "ac/1/x",
+          "ac/1/y"
+        ],
+        "energy_eV": 300000.5510803412,
+        "sample_z_mm": 1599.1999974999999,
+        "response": [
+          [
+            127765.0004046901,
+            -23141.48466385012,
+            98672.31311870251,
+            -19011.79644422098
+          ],
+          [
+            29155.181872260993,
+            103395.83029527107,
+            23164.756922205797,
+            79697.43182679861
+          ],
+          [
+            0.5714492078591491,
+            -0.09851247452886656,
+            0.7143555658167453,
+            -0.13250449441335782
+          ],
+          [
+            0.12457168704568368,
+            0.4613648431032176,
+            0.16314194507269425,
+            0.5763354320516605
+          ]
+        ],
+        "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+        "geometry_sha256": "3a939935c6bca5f2aa05a5459f5d6f14c576caaf9f69ac2adacfbb157bdbb755",
+        "scope": "Paraxial AC perturbation in the current axial FEM lens field. Closed saddle windings in vacuum, no magnetic material response to AC. Zero canonical tilt at mean energy. A rigid shift of the existing pupil is applied to all energies without retracing off-axis aberrations or changing any lens."
+      },
+      "detector": "flu_screen",
+      "specimen": {
+        "specimen": "amorphous_carbon",
+        "thickness_nm": 4.0,
+        "seed": 731
+      },
+      "projection_sha256": "ca48e34a6aadc50c62c75e840865c3b1a53f3dca028f5ff1f9621683e3c023c3",
+      "mode": "diffraction",
+      "points": [
+        {
+          "index": 0,
+          "folder": "point-0000",
+          "seed": 6079,
+          "current_A": [
+            9.724228849868944e-07,
+            -2.811388290782337e-07,
+            -7.732993043954036e-07,
+            2.3376797193618378e-07
+          ],
+          "shift_nm": [
+            0.049999999999999996,
+            -3.469446951953614e-18
+          ],
+          "tilt_rad": [
+            -8.271806125530277e-23,
+            -2.6469779601696886e-23
+          ],
+          "counts": {
+            "incident": 480626,
+            "unresolved": 113,
+            "blocked": 0,
+            "missed": 0,
+            "detected": 480513
+          },
+          "detected_pA": 769.8667009332419,
+          "observation_sha256": "0ee4aaad555f6fb245bca400eb56240dcc4241e8b535211729dafb9b5359217c",
+          "positions_sha256": "77aec699af89579f67619047dc0b4c42c2b1c7e2dedcb2728b71e1a768e7748a"
+        }
+      ]
+    },
+    {
+      "schema": "fem-column-ac-raster-v1",
+      "grid": {
+        "nx": 1,
+        "ny": 1,
+        "step_nm": 0.05,
+        "x_nm": 0.05,
+        "y_nm": 0.0,
+        "dwell_us": 100.0,
+        "seed": 6079,
+        "x": [
+          0.05
+        ],
+        "y": [
+          0.0
+        ]
+      },
+      "calibration": {
+        "channels": [
+          "ac/0/x",
+          "ac/0/y",
+          "ac/1/x",
+          "ac/1/y"
+        ],
+        "energy_eV": 300000.5510803412,
+        "sample_z_mm": 1599.1999974999999,
+        "response": [
+          [
+            127765.0004046901,
+            -23141.48466385012,
+            98672.31311870251,
+            -19011.79644422098
+          ],
+          [
+            29155.181872260993,
+            103395.83029527107,
+            23164.756922205797,
+            79697.43182679861
+          ],
+          [
+            0.5714492078591491,
+            -0.09851247452886656,
+            0.7143555658167453,
+            -0.13250449441335782
+          ],
+          [
+            0.12457168704568368,
+            0.4613648431032176,
+            0.16314194507269425,
+            0.5763354320516605
+          ]
+        ],
+        "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+        "geometry_sha256": "3a939935c6bca5f2aa05a5459f5d6f14c576caaf9f69ac2adacfbb157bdbb755",
+        "scope": "Paraxial AC perturbation in the current axial FEM lens field. Closed saddle windings in vacuum, no magnetic material response to AC. Zero canonical tilt at mean energy. A rigid shift of the existing pupil is applied to all energies without retracing off-axis aberrations or changing any lens."
+      },
+      "detector": "camera",
+      "specimen": {
+        "specimen": "amorphous_carbon",
+        "thickness_nm": 4.0,
+        "seed": 731
+      },
+      "projection_sha256": "ca48e34a6aadc50c62c75e840865c3b1a53f3dca028f5ff1f9621683e3c023c3",
+      "mode": "diffraction",
+      "points": [
+        {
+          "index": 0,
+          "folder": "point-0000",
+          "seed": 6079,
+          "current_A": [
+            9.724228849868944e-07,
+            -2.811388290782337e-07,
+            -7.732993043954036e-07,
+            2.3376797193618378e-07
+          ],
+          "shift_nm": [
+            0.049999999999999996,
+            -3.469446951953614e-18
+          ],
+          "tilt_rad": [
+            -8.271806125530277e-23,
+            -2.6469779601696886e-23
+          ],
+          "counts": {
+            "incident": 480626,
+            "unresolved": 113,
+            "blocked": 0,
+            "missed": 0,
+            "detected": 480513
+          },
+          "detected_pA": 769.8667009332419,
+          "observation_sha256": "04c2f714d6ebea6cbc93e634e0dbe1c9534c95f37ab1a6e08cd4cdf927ce52ff",
+          "positions_sha256": "77aec699af89579f67619047dc0b4c42c2b1c7e2dedcb2728b71e1a768e7748a"
+        }
+      ]
+    },
+    {
+      "schema": "fem-column-ac-raster-v1",
+      "grid": {
+        "nx": 1,
+        "ny": 1,
+        "step_nm": 0.05,
+        "x_nm": 0.05,
+        "y_nm": 0.0,
+        "dwell_us": 100.0,
+        "seed": 6079,
+        "x": [
+          0.05
+        ],
+        "y": [
+          0.0
+        ]
+      },
+      "calibration": {
+        "channels": [
+          "ac/0/x",
+          "ac/0/y",
+          "ac/1/x",
+          "ac/1/y"
+        ],
+        "energy_eV": 300000.5510803412,
+        "sample_z_mm": 1599.1999974999999,
+        "response": [
+          [
+            127765.0004046901,
+            -23141.48466385012,
+            98672.31311870251,
+            -19011.79644422098
+          ],
+          [
+            29155.181872260993,
+            103395.83029527107,
+            23164.756922205797,
+            79697.43182679861
+          ],
+          [
+            0.5714492078591491,
+            -0.09851247452886656,
+            0.7143555658167453,
+            -0.13250449441335782
+          ],
+          [
+            0.12457168704568368,
+            0.4613648431032176,
+            0.16314194507269425,
+            0.5763354320516605
+          ]
+        ],
+        "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+        "geometry_sha256": "3a939935c6bca5f2aa05a5459f5d6f14c576caaf9f69ac2adacfbb157bdbb755",
+        "scope": "Paraxial AC perturbation in the current axial FEM lens field. Closed saddle windings in vacuum, no magnetic material response to AC. Zero canonical tilt at mean energy. A rigid shift of the existing pupil is applied to all energies without retracing off-axis aberrations or changing any lens."
+      },
+      "detector": "haadf",
+      "specimen": {
+        "specimen": "amorphous_carbon",
+        "thickness_nm": 4.0,
+        "seed": 731
+      },
+      "projection_sha256": "ca48e34a6aadc50c62c75e840865c3b1a53f3dca028f5ff1f9621683e3c023c3",
+      "mode": "diffraction",
+      "points": [
+        {
+          "index": 0,
+          "folder": "point-0000",
+          "seed": 6079,
+          "current_A": [
+            9.724228849868944e-07,
+            -2.811388290782337e-07,
+            -7.732993043954036e-07,
+            2.3376797193618378e-07
+          ],
+          "shift_nm": [
+            0.049999999999999996,
+            -3.469446951953614e-18
+          ],
+          "tilt_rad": [
+            -8.271806125530277e-23,
+            -2.6469779601696886e-23
+          ],
+          "counts": {
+            "incident": 480626,
+            "unresolved": 113,
+            "blocked": 0,
+            "missed": 480513,
+            "detected": 0
+          },
+          "detected_pA": 0.0,
+          "observation_sha256": "d2e8128d7f351cb6f0b75690f68c553cf355416d46b548691bf2a1e921c53631",
+          "positions_sha256": "77aec699af89579f67619047dc0b4c42c2b1c7e2dedcb2728b71e1a768e7748a"
+        }
+      ]
+    },
+    {
+      "schema": "fem-column-ac-raster-v1",
+      "grid": {
+        "nx": 1,
+        "ny": 1,
+        "step_nm": 0.05,
+        "x_nm": 0.05,
+        "y_nm": 0.0,
+        "dwell_us": 100.0,
+        "seed": 6079,
+        "x": [
+          0.05
+        ],
+        "y": [
+          0.0
+        ]
+      },
+      "calibration": {
+        "channels": [
+          "ac/0/x",
+          "ac/0/y",
+          "ac/1/x",
+          "ac/1/y"
+        ],
+        "energy_eV": 300000.5510803412,
+        "sample_z_mm": 1599.1999974999999,
+        "response": [
+          [
+            127765.0004046901,
+            -23141.48466385012,
+            98672.31311870251,
+            -19011.79644422098
+          ],
+          [
+            29155.181872260993,
+            103395.83029527107,
+            23164.756922205797,
+            79697.43182679861
+          ],
+          [
+            0.5714492078591491,
+            -0.09851247452886656,
+            0.7143555658167453,
+            -0.13250449441335782
+          ],
+          [
+            0.12457168704568368,
+            0.4613648431032176,
+            0.16314194507269425,
+            0.5763354320516605
+          ]
+        ],
+        "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+        "geometry_sha256": "3a939935c6bca5f2aa05a5459f5d6f14c576caaf9f69ac2adacfbb157bdbb755",
+        "scope": "Paraxial AC perturbation in the current axial FEM lens field. Closed saddle windings in vacuum, no magnetic material response to AC. Zero canonical tilt at mean energy. A rigid shift of the existing pupil is applied to all energies without retracing off-axis aberrations or changing any lens."
+      },
+      "detector": "df",
+      "specimen": {
+        "specimen": "amorphous_carbon",
+        "thickness_nm": 4.0,
+        "seed": 731
+      },
+      "projection_sha256": "ca48e34a6aadc50c62c75e840865c3b1a53f3dca028f5ff1f9621683e3c023c3",
+      "mode": "diffraction",
+      "points": [
+        {
+          "index": 0,
+          "folder": "point-0000",
+          "seed": 6079,
+          "current_A": [
+            9.724228849868944e-07,
+            -2.811388290782337e-07,
+            -7.732993043954036e-07,
+            2.3376797193618378e-07
+          ],
+          "shift_nm": [
+            0.049999999999999996,
+            -3.469446951953614e-18
+          ],
+          "tilt_rad": [
+            -8.271806125530277e-23,
+            -2.6469779601696886e-23
+          ],
+          "counts": {
+            "incident": 480626,
+            "unresolved": 113,
+            "blocked": 0,
+            "missed": 125102,
+            "detected": 355411
+          },
+          "detected_pA": 569.431199666574,
+          "observation_sha256": "275a899d62e935608bd1c915c18a7134d80761f539234765130e06baa5787f7a",
+          "positions_sha256": "77aec699af89579f67619047dc0b4c42c2b1c7e2dedcb2728b71e1a768e7748a"
+        }
+      ]
+    },
+    {
+      "schema": "fem-column-ac-raster-v1",
+      "grid": {
+        "nx": 1,
+        "ny": 1,
+        "step_nm": 0.05,
+        "x_nm": 0.05,
+        "y_nm": 0.0,
+        "dwell_us": 100.0,
+        "seed": 6079,
+        "x": [
+          0.05
+        ],
+        "y": [
+          0.0
+        ]
+      },
+      "calibration": {
+        "channels": [
+          "ac/0/x",
+          "ac/0/y",
+          "ac/1/x",
+          "ac/1/y"
+        ],
+        "energy_eV": 300000.5510803412,
+        "sample_z_mm": 1599.1999974999999,
+        "response": [
+          [
+            127765.0004046901,
+            -23141.48466385012,
+            98672.31311870251,
+            -19011.79644422098
+          ],
+          [
+            29155.181872260993,
+            103395.83029527107,
+            23164.756922205797,
+            79697.43182679861
+          ],
+          [
+            0.5714492078591491,
+            -0.09851247452886656,
+            0.7143555658167453,
+            -0.13250449441335782
+          ],
+          [
+            0.12457168704568368,
+            0.4613648431032176,
+            0.16314194507269425,
+            0.5763354320516605
+          ]
+        ],
+        "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+        "geometry_sha256": "3a939935c6bca5f2aa05a5459f5d6f14c576caaf9f69ac2adacfbb157bdbb755",
+        "scope": "Paraxial AC perturbation in the current axial FEM lens field. Closed saddle windings in vacuum, no magnetic material response to AC. Zero canonical tilt at mean energy. A rigid shift of the existing pupil is applied to all energies without retracing off-axis aberrations or changing any lens."
+      },
+      "detector": "bf",
+      "specimen": {
+        "specimen": "amorphous_carbon",
+        "thickness_nm": 4.0,
+        "seed": 731
+      },
+      "projection_sha256": "ca48e34a6aadc50c62c75e840865c3b1a53f3dca028f5ff1f9621683e3c023c3",
+      "mode": "diffraction",
+      "points": [
+        {
+          "index": 0,
+          "folder": "point-0000",
+          "seed": 6079,
+          "current_A": [
+            9.724228849868944e-07,
+            -2.811388290782337e-07,
+            -7.732993043954036e-07,
+            2.3376797193618378e-07
+          ],
+          "shift_nm": [
+            0.049999999999999996,
+            -3.469446951953614e-18
+          ],
+          "tilt_rad": [
+            -8.271806125530277e-23,
+            -2.6469779601696886e-23
+          ],
+          "counts": {
+            "incident": 480626,
+            "unresolved": 113,
+            "blocked": 0,
+            "missed": 430941,
+            "detected": 49572
+          },
+          "detected_pA": 79.42310010064799,
+          "observation_sha256": "0943a832121d4c903c433f2b186fe21b331b48e389dfbdce20649308ea8dd82d",
+          "positions_sha256": "77aec699af89579f67619047dc0b4c42c2b1c7e2dedcb2728b71e1a768e7748a"
+        }
+      ]
+    },
+    {
+      "schema": "fem-column-ac-raster-v1",
+      "grid": {
+        "nx": 1,
+        "ny": 1,
+        "step_nm": 0.05,
+        "x_nm": 0.05,
+        "y_nm": 0.0,
+        "dwell_us": 100.0,
+        "seed": 6079,
+        "x": [
+          0.05
+        ],
+        "y": [
+          0.0
+        ]
+      },
+      "calibration": {
+        "channels": [
+          "ac/0/x",
+          "ac/0/y",
+          "ac/1/x",
+          "ac/1/y"
+        ],
+        "energy_eV": 300000.5510803412,
+        "sample_z_mm": 1599.1999974999999,
+        "response": [
+          [
+            127765.0004046901,
+            -23141.48466385012,
+            98672.31311870251,
+            -19011.79644422098
+          ],
+          [
+            29155.181872260993,
+            103395.83029527107,
+            23164.756922205797,
+            79697.43182679861
+          ],
+          [
+            0.5714492078591491,
+            -0.09851247452886656,
+            0.7143555658167453,
+            -0.13250449441335782
+          ],
+          [
+            0.12457168704568368,
+            0.4613648431032176,
+            0.16314194507269425,
+            0.5763354320516605
+          ]
+        ],
+        "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+        "geometry_sha256": "3a939935c6bca5f2aa05a5459f5d6f14c576caaf9f69ac2adacfbb157bdbb755",
+        "scope": "Paraxial AC perturbation in the current axial FEM lens field. Closed saddle windings in vacuum, no magnetic material response to AC. Zero canonical tilt at mean energy. A rigid shift of the existing pupil is applied to all energies without retracing off-axis aberrations or changing any lens."
+      },
+      "detector": "flu_screen",
+      "specimen": {
+        "specimen": "amorphous_carbon",
+        "thickness_nm": 4.0,
+        "seed": 731
+      },
+      "projection_sha256": "ce0a285af73c4f60b3bbccb7d1095c472aac05febd08dd47948826ead5c14e4b",
+      "mode": "imaging",
+      "points": [
+        {
+          "index": 0,
+          "folder": "point-0000",
+          "seed": 6079,
+          "current_A": [
+            9.724228849868944e-07,
+            -2.811388290782337e-07,
+            -7.732993043954036e-07,
+            2.3376797193618378e-07
+          ],
+          "shift_nm": [
+            0.049999999999999996,
+            -3.469446951953614e-18
+          ],
+          "tilt_rad": [
+            -8.271806125530277e-23,
+            -2.6469779601696886e-23
+          ],
+          "counts": {
+            "incident": 480626,
+            "unresolved": 178,
+            "blocked": 0,
+            "missed": 0,
+            "detected": 480448
+          },
+          "detected_pA": 769.7625594520318,
+          "observation_sha256": "c828447a7ab94aa9350244a4a9b9aca29d5d9edae37030e8cd59b23b7d31dfd6",
+          "positions_sha256": "77aec699af89579f67619047dc0b4c42c2b1c7e2dedcb2728b71e1a768e7748a"
+        }
+      ]
+    },
+    {
+      "schema": "fem-column-ac-raster-v1",
+      "grid": {
+        "nx": 1,
+        "ny": 1,
+        "step_nm": 0.05,
+        "x_nm": 0.05,
+        "y_nm": 0.0,
+        "dwell_us": 100.0,
+        "seed": 6079,
+        "x": [
+          0.05
+        ],
+        "y": [
+          0.0
+        ]
+      },
+      "calibration": {
+        "channels": [
+          "ac/0/x",
+          "ac/0/y",
+          "ac/1/x",
+          "ac/1/y"
+        ],
+        "energy_eV": 300000.5510803412,
+        "sample_z_mm": 1599.1999974999999,
+        "response": [
+          [
+            127765.0004046901,
+            -23141.48466385012,
+            98672.31311870251,
+            -19011.79644422098
+          ],
+          [
+            29155.181872260993,
+            103395.83029527107,
+            23164.756922205797,
+            79697.43182679861
+          ],
+          [
+            0.5714492078591491,
+            -0.09851247452886656,
+            0.7143555658167453,
+            -0.13250449441335782
+          ],
+          [
+            0.12457168704568368,
+            0.4613648431032176,
+            0.16314194507269425,
+            0.5763354320516605
+          ]
+        ],
+        "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+        "geometry_sha256": "3a939935c6bca5f2aa05a5459f5d6f14c576caaf9f69ac2adacfbb157bdbb755",
+        "scope": "Paraxial AC perturbation in the current axial FEM lens field. Closed saddle windings in vacuum, no magnetic material response to AC. Zero canonical tilt at mean energy. A rigid shift of the existing pupil is applied to all energies without retracing off-axis aberrations or changing any lens."
+      },
+      "detector": "camera",
+      "specimen": {
+        "specimen": "amorphous_carbon",
+        "thickness_nm": 4.0,
+        "seed": 731
+      },
+      "projection_sha256": "ce0a285af73c4f60b3bbccb7d1095c472aac05febd08dd47948826ead5c14e4b",
+      "mode": "imaging",
+      "points": [
+        {
+          "index": 0,
+          "folder": "point-0000",
+          "seed": 6079,
+          "current_A": [
+            9.724228849868944e-07,
+            -2.811388290782337e-07,
+            -7.732993043954036e-07,
+            2.3376797193618378e-07
+          ],
+          "shift_nm": [
+            0.049999999999999996,
+            -3.469446951953614e-18
+          ],
+          "tilt_rad": [
+            -8.271806125530277e-23,
+            -2.6469779601696886e-23
+          ],
+          "counts": {
+            "incident": 480626,
+            "unresolved": 178,
+            "blocked": 0,
+            "missed": 0,
+            "detected": 480448
+          },
+          "detected_pA": 769.7625594520318,
+          "observation_sha256": "b5dd17155012d3a88a13a20269a38d02caac2821b873f0c248b66c5aac83c0a1",
+          "positions_sha256": "77aec699af89579f67619047dc0b4c42c2b1c7e2dedcb2728b71e1a768e7748a"
+        }
+      ]
+    },
+    {
+      "schema": "fem-column-ac-raster-v1",
+      "grid": {
+        "nx": 1,
+        "ny": 1,
+        "step_nm": 0.05,
+        "x_nm": 0.05,
+        "y_nm": 0.0,
+        "dwell_us": 100.0,
+        "seed": 6079,
+        "x": [
+          0.05
+        ],
+        "y": [
+          0.0
+        ]
+      },
+      "calibration": {
+        "channels": [
+          "ac/0/x",
+          "ac/0/y",
+          "ac/1/x",
+          "ac/1/y"
+        ],
+        "energy_eV": 300000.5510803412,
+        "sample_z_mm": 1599.1999974999999,
+        "response": [
+          [
+            127765.0004046901,
+            -23141.48466385012,
+            98672.31311870251,
+            -19011.79644422098
+          ],
+          [
+            29155.181872260993,
+            103395.83029527107,
+            23164.756922205797,
+            79697.43182679861
+          ],
+          [
+            0.5714492078591491,
+            -0.09851247452886656,
+            0.7143555658167453,
+            -0.13250449441335782
+          ],
+          [
+            0.12457168704568368,
+            0.4613648431032176,
+            0.16314194507269425,
+            0.5763354320516605
+          ]
+        ],
+        "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+        "geometry_sha256": "3a939935c6bca5f2aa05a5459f5d6f14c576caaf9f69ac2adacfbb157bdbb755",
+        "scope": "Paraxial AC perturbation in the current axial FEM lens field. Closed saddle windings in vacuum, no magnetic material response to AC. Zero canonical tilt at mean energy. A rigid shift of the existing pupil is applied to all energies without retracing off-axis aberrations or changing any lens."
+      },
+      "detector": "haadf",
+      "specimen": {
+        "specimen": "amorphous_carbon",
+        "thickness_nm": 4.0,
+        "seed": 731
+      },
+      "projection_sha256": "ce0a285af73c4f60b3bbccb7d1095c472aac05febd08dd47948826ead5c14e4b",
+      "mode": "imaging",
+      "points": [
+        {
+          "index": 0,
+          "folder": "point-0000",
+          "seed": 6079,
+          "current_A": [
+            9.724228849868944e-07,
+            -2.811388290782337e-07,
+            -7.732993043954036e-07,
+            2.3376797193618378e-07
+          ],
+          "shift_nm": [
+            0.049999999999999996,
+            -3.469446951953614e-18
+          ],
+          "tilt_rad": [
+            -8.271806125530277e-23,
+            -2.6469779601696886e-23
+          ],
+          "counts": {
+            "incident": 480626,
+            "unresolved": 178,
+            "blocked": 0,
+            "missed": 480448,
+            "detected": 0
+          },
+          "detected_pA": 0.0,
+          "observation_sha256": "ca0767c147a277daa5b53357571f234eb97511958c74316af020d48249689cb2",
+          "positions_sha256": "77aec699af89579f67619047dc0b4c42c2b1c7e2dedcb2728b71e1a768e7748a"
+        }
+      ]
+    },
+    {
+      "schema": "fem-column-ac-raster-v1",
+      "grid": {
+        "nx": 1,
+        "ny": 1,
+        "step_nm": 0.05,
+        "x_nm": 0.05,
+        "y_nm": 0.0,
+        "dwell_us": 100.0,
+        "seed": 6079,
+        "x": [
+          0.05
+        ],
+        "y": [
+          0.0
+        ]
+      },
+      "calibration": {
+        "channels": [
+          "ac/0/x",
+          "ac/0/y",
+          "ac/1/x",
+          "ac/1/y"
+        ],
+        "energy_eV": 300000.5510803412,
+        "sample_z_mm": 1599.1999974999999,
+        "response": [
+          [
+            127765.0004046901,
+            -23141.48466385012,
+            98672.31311870251,
+            -19011.79644422098
+          ],
+          [
+            29155.181872260993,
+            103395.83029527107,
+            23164.756922205797,
+            79697.43182679861
+          ],
+          [
+            0.5714492078591491,
+            -0.09851247452886656,
+            0.7143555658167453,
+            -0.13250449441335782
+          ],
+          [
+            0.12457168704568368,
+            0.4613648431032176,
+            0.16314194507269425,
+            0.5763354320516605
+          ]
+        ],
+        "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+        "geometry_sha256": "3a939935c6bca5f2aa05a5459f5d6f14c576caaf9f69ac2adacfbb157bdbb755",
+        "scope": "Paraxial AC perturbation in the current axial FEM lens field. Closed saddle windings in vacuum, no magnetic material response to AC. Zero canonical tilt at mean energy. A rigid shift of the existing pupil is applied to all energies without retracing off-axis aberrations or changing any lens."
+      },
+      "detector": "df",
+      "specimen": {
+        "specimen": "amorphous_carbon",
+        "thickness_nm": 4.0,
+        "seed": 731
+      },
+      "projection_sha256": "ce0a285af73c4f60b3bbccb7d1095c472aac05febd08dd47948826ead5c14e4b",
+      "mode": "imaging",
+      "points": [
+        {
+          "index": 0,
+          "folder": "point-0000",
+          "seed": 6079,
+          "current_A": [
+            9.724228849868944e-07,
+            -2.811388290782337e-07,
+            -7.732993043954036e-07,
+            2.3376797193618378e-07
+          ],
+          "shift_nm": [
+            0.049999999999999996,
+            -3.469446951953614e-18
+          ],
+          "tilt_rad": [
+            -8.271806125530277e-23,
+            -2.6469779601696886e-23
+          ],
+          "counts": {
+            "incident": 480626,
+            "unresolved": 178,
+            "blocked": 0,
+            "missed": 480448,
+            "detected": 0
+          },
+          "detected_pA": 0.0,
+          "observation_sha256": "f1a90cf7b02869985a846621413c8dcf7ce95458c1c96845d623ce1c7708efb0",
+          "positions_sha256": "77aec699af89579f67619047dc0b4c42c2b1c7e2dedcb2728b71e1a768e7748a"
+        }
+      ]
+    },
+    {
+      "schema": "fem-column-ac-raster-v1",
+      "grid": {
+        "nx": 1,
+        "ny": 1,
+        "step_nm": 0.05,
+        "x_nm": 0.05,
+        "y_nm": 0.0,
+        "dwell_us": 100.0,
+        "seed": 6079,
+        "x": [
+          0.05
+        ],
+        "y": [
+          0.0
+        ]
+      },
+      "calibration": {
+        "channels": [
+          "ac/0/x",
+          "ac/0/y",
+          "ac/1/x",
+          "ac/1/y"
+        ],
+        "energy_eV": 300000.5510803412,
+        "sample_z_mm": 1599.1999974999999,
+        "response": [
+          [
+            127765.0004046901,
+            -23141.48466385012,
+            98672.31311870251,
+            -19011.79644422098
+          ],
+          [
+            29155.181872260993,
+            103395.83029527107,
+            23164.756922205797,
+            79697.43182679861
+          ],
+          [
+            0.5714492078591491,
+            -0.09851247452886656,
+            0.7143555658167453,
+            -0.13250449441335782
+          ],
+          [
+            0.12457168704568368,
+            0.4613648431032176,
+            0.16314194507269425,
+            0.5763354320516605
+          ]
+        ],
+        "field_sha256": "b1279e32ef6792386f684c25783fc2f5713fc36e4b20b90977500c2a329f611c",
+        "geometry_sha256": "3a939935c6bca5f2aa05a5459f5d6f14c576caaf9f69ac2adacfbb157bdbb755",
+        "scope": "Paraxial AC perturbation in the current axial FEM lens field. Closed saddle windings in vacuum, no magnetic material response to AC. Zero canonical tilt at mean energy. A rigid shift of the existing pupil is applied to all energies without retracing off-axis aberrations or changing any lens."
+      },
+      "detector": "bf",
+      "specimen": {
+        "specimen": "amorphous_carbon",
+        "thickness_nm": 4.0,
+        "seed": 731
+      },
+      "projection_sha256": "ce0a285af73c4f60b3bbccb7d1095c472aac05febd08dd47948826ead5c14e4b",
+      "mode": "imaging",
+      "points": [
+        {
+          "index": 0,
+          "folder": "point-0000",
+          "seed": 6079,
+          "current_A": [
+            9.724228849868944e-07,
+            -2.811388290782337e-07,
+            -7.732993043954036e-07,
+            2.3376797193618378e-07
+          ],
+          "shift_nm": [
+            0.049999999999999996,
+            -3.469446951953614e-18
+          ],
+          "tilt_rad": [
+            -8.271806125530277e-23,
+            -2.6469779601696886e-23
+          ],
+          "counts": {
+            "incident": 480626,
+            "unresolved": 178,
+            "blocked": 0,
+            "missed": 0,
+            "detected": 480448
+          },
+          "detected_pA": 769.7625594520318,
+          "observation_sha256": "2992bba15df20fbd3fa1e2f7d38898fab254924044e150a5d02602eb9a2921e2",
+          "positions_sha256": "77aec699af89579f67619047dc0b4c42c2b1c7e2dedcb2728b71e1a768e7748a"
+        }
+      ]
+    }
+  ]
+}

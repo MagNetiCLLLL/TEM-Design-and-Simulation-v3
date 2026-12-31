@@ -28,7 +28,7 @@ class _Worker(QRunnable):
         self.generation = generation
         self.state_type = state_type
         self.payload = payload
-        self._archive_inputs = payload.get("archived_inputs") if projector_only else None
+        self._archive_inputs = payload.get("archived_inputs") if not load_assembly else None
         self.catalog = catalog
         self.selection = selection
         self.condenser_key = condenser_key
@@ -46,11 +46,10 @@ class _Worker(QRunnable):
         try:
             if self.cancel_event.is_set():
                 return
-            if self.projector_only:
+            if not self.load_assembly:
                 from temsim.instrument_snapshot import decode_instrument
-                # Preserve the complete incident graph, including held drives,
-                # edited geometry and source quadrature. A projector switch must
-                # not rebuild the column from assembly defaults.
+                # Both independent controls must preserve held drives, edited
+                # geometry and quadrature across the worker boundary.
                 state = decode_instrument(self.payload)
             else:
                 if self.resolved_assembly is None:
@@ -61,16 +60,6 @@ class _Worker(QRunnable):
             state._tuning_cancelled = self.cancel_event.is_set
             if self.load_assembly:
                 self.catalog.apply(state, self.selection)
-            elif not self.projector_only:
-                # This is a restored operating state, not a live TOML edit.
-                # Rebinding its selected catalog must retain the saved field
-                # widths even when that catalog has different defaults.
-                for component in getattr(state, "stigmators", ()):
-                    vars(component).pop("_manifest_effective_length_mm", None)
-                apply_physical_layout_to_state(
-                    state, assembly_root=self.catalog.root,
-                    preserve_operating_parameters=True,
-                )
             condenser_modes = compatible_modes(
                 "condenser", self.selection.column, self.selection.recording
             )
@@ -95,7 +84,7 @@ class _Worker(QRunnable):
                 else:
                     result = apply_operating_mode_pair(
                         state, self.condenser_key, self.projector_key, **arguments)
-            if not self.projector_only:
+            if self.load_assembly:
                 apply_physical_layout_to_state(state, assembly_root=self.catalog.root)
             if self.cancel_event.is_set():
                 return
@@ -125,9 +114,10 @@ class OperatingPresetController(QObject):
 
     def submit(self, state, catalog, selection, condenser_key, projector_key,
                *, load_assembly=False, projector_only=False, focus_at_receiver=False):
+        projector_only = projector_only or condenser_key is None
         if projector_only and (load_assembly or projector_key is None):
             raise ValueError("A projector-only calculation requires a projection and the current assembly")
-        if projector_only:
+        if not load_assembly:
             from temsim.instrument_snapshot import encode_instrument
             payload = encode_instrument(state)
         else:
@@ -137,7 +127,7 @@ class OperatingPresetController(QObject):
             self._generation, type(state), payload, catalog, selection,
             condenser_key, projector_key, load_assembly, projector_only,
             focus_at_receiver=focus_at_receiver,
-            resolved_assembly=None if projector_only else getattr(state, "_resolved_assembly", None),
+            resolved_assembly=getattr(state, "_resolved_assembly", None) if load_assembly else None,
         )
         from temsim.immutable_json import json_digest
         worker.job_input_identity = json_digest(dict(payload=worker.payload, selection=selection,

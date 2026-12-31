@@ -97,6 +97,7 @@ def apply_thin_working_point(state, mode_key: str, *, column_name: str | None = 
     """
     from temsim.editable_auxiliary import _STATIONS
     from temsim.editable_optics import _reset_caches, set_thin_lens
+    from temsim.operating_modes import validate_illumination_devices
 
     if state.simulation_mode != "ideal_thin":
         raise ValueError("Thin working points apply only in Ideal Optics (thin-lens) mode")
@@ -104,6 +105,7 @@ def apply_thin_working_point(state, mode_key: str, *, column_name: str | None = 
     column = column_name if column_name is not None else _installed_column_name(state)
     if point is None or column not in point.compatible_columns:
         return None
+    validate_illumination_devices((*point.lenses, *point.hexapoles_off))
     lens_keys = {lens.key for lens in state.lenses}
     missing = set(point.lenses) - lens_keys
     stations = state.thin_lens_planes.get(_STATIONS, {})

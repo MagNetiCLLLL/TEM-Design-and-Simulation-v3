@@ -185,6 +185,30 @@ def contrast(image):
                 midpoint_dip_relative_to_weaker_column=float(1.-line[mid]/weaker) if weaker > 0 else None)
 
 
+def doublet_evidence(detected):
+    """Test the pre-registered Si sites and midpoint in an integer DF scan.
+
+    Equal dwell times give a conditional binomial test against the midpoint
+    for each peak. Report the two-comparison bound separately from the shape.
+    """
+    from scipy.special import betainc
+
+    frame = np.asarray(detected)
+    if frame.ndim != 2 or frame.dtype.kind not in "iu" or (frame < 0).any():
+        raise ValueError("Expected native DF detector counts")
+    n = len(frame)
+    if frame.shape != (n, n) or n < 5 or n % 4 != 1:
+        return dict(status="UNRESOLVED", reason="No registered pair and midpoint on this scan grid")
+    left, mid, right = (int(frame[n//2, i]) for i in (n//4, n//2, 3*(n//4)))
+    shape = contrast(frame)
+    peaks = shape["nominal_columns_both_local_maxima"] and min(left, right) > mid
+    p = min(1., 2.*float(betainc(min(left, right), mid+1, .5))) if min(left, right) else 1.
+    return dict(status="PASS" if peaks and p < .05 else "UNRESOLVED",
+                detected=int(frame.sum()), left=left, midpoint=mid, right=right,
+                two_peaks=bool(peaks), p_bound=p, **shape,
+                scope="Nominal sites on the central DF line, equal dwell, two one-sided comparisons at 5%.")
+
+
 def run_image(rays, specimen_builder, *, samples=17, bins=3, pixels=512, pitch_nm=.004):
     """Legacy angular reference for convergence tests. No physical receiver or counts."""
     import abtem

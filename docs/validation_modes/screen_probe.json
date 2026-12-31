@@ -1,0 +1,401 @@
+{
+  "emitted": 4096,
+  "seed": 23767,
+  "object_arrivals": 3300,
+  "nominal_energy_eV": 300000.5510803412,
+  "scope": "Normal B regulated Cold FEG. Paired geometric vacuum trajectories. Ideal screen interception, without phosphor or display blur. The cubic test is a virtual fixed-angle perturbation only.",
+  "illumination_mesh": {
+    "mesh_id": "normal-b-illumination-v1",
+    "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+  },
+  "round_mesh": {
+    "relative_residuals": [
+      9.4860881667291e-12,
+      3.1768097676045004e-12,
+      7.114883499301992e-12,
+      2.251832127143982e-12,
+      8.179632415644047e-12
+    ],
+    "mesh_id": "normal-b-projector-v1",
+    "mesh_sha256": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+    "element": "P1",
+    "pitch_mm": 0.5,
+    "padding_mm": 170.0,
+    "nodes_rz": [
+      150,
+      1241
+    ],
+    "elements": 369520,
+    "unknowns": 183372,
+    "names": [
+      "OL",
+      "DL",
+      "IL",
+      "P1",
+      "P2"
+    ],
+    "section_sha256": "6100cb8787d7bdf3f85c237f61a3d2ec83eb6288a50c50726a05db3d4a30b46f",
+    "axes_sha256": "c193a36b15b040b14304ef9fc988ec1eb29242d59a64b0f69e2dd6ad18f6ecc5",
+    "connectivity_sha256": "0bced8f9f3615fb2f4fe074e037ce4e5a46a33c6f226e460291c1a66eaf700c8"
+  },
+  "insert_mesh": {
+    "mesh_id": "normal-b-projector-v1",
+    "mesh_sha256": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+    "element": "Q1",
+    "grid_r_theta_z": [
+      91,
+      19,
+      1230
+    ],
+    "elements": 1990980,
+    "unknowns": 3935740,
+    "sample_mm": 1599.1999974999999,
+    "anti": {
+      "names": [
+        "HP1",
+        "HP2",
+        "HX1",
+        "HX1skew",
+        "HX2",
+        "HX2skew"
+      ],
+      "unknowns": 1967256,
+      "boundary_unknowns": 2232
+    },
+    "periodic": {
+      "names": [
+        "TL11",
+        "TL12",
+        "TL21",
+        "TL22",
+        "ADL",
+        "OLupper",
+        "OLlower",
+        "I01",
+        "I02",
+        "I03",
+        "I04",
+        "I05",
+        "I06",
+        "I07",
+        "I08",
+        "I09",
+        "I10",
+        "I11",
+        "I12",
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M06",
+        "M07",
+        "M08",
+        "M09",
+        "M10",
+        "M11",
+        "M12",
+        "O01",
+        "O02",
+        "O03",
+        "O04",
+        "O05",
+        "O06",
+        "O07",
+        "O08",
+        "O09",
+        "O10",
+        "O11",
+        "O12",
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "DP",
+        "DPskew"
+      ],
+      "unknowns": 1968484,
+      "boundary_unknowns": 2232
+    },
+    "inputs_sha256": "e17cc4282481f6a1d5d7812c0d0a66503e24eb39da3bb434316cab4a844ac43c",
+    "axes_sha256": "7b9c2791782dc3b4bd8e2d9195d37531d1e5924fd0ab71d5c798013d797d66cd",
+    "connectivity_sha256": "2dfc96b20e11fdc1abe5d039b16e29d4df2e44ac6046995c7aaaf906ae526681",
+    "partition_sha256": "46d605f26536266c487f91b45b3c620636aaded1224683d429b88788dd6fad26"
+  },
+  "camera_drives_A": {
+    "OL": -11.961822103187144,
+    "DL": 0.5889648724408167,
+    "IL": 8.34177963471859,
+    "P1": 0.6228617784456616,
+    "P2": 7.412458496832186
+  },
+  "screen_drives_A": {
+    "OL": -11.961822103187144,
+    "DL": 0.6219342514133118,
+    "IL": 8.222040103760369,
+    "P1": 1.0357609432888348,
+    "P2": 7.233673685050501
+  },
+  "screen_camera_drives": {
+    "reference_eV": 300000.5510803412,
+    "magnification_singular_values": [
+      54036.87134043488,
+      54036.87134043402
+    ],
+    "a_xy": [
+      [
+        -14292.971045341053,
+        -52112.32524998011
+      ],
+      [
+        52112.325249980226,
+        -14292.971045340208
+      ]
+    ],
+    "b_xy_mm": [
+      [
+        0.0016018924898241213,
+        0.005840802911409062
+      ],
+      [
+        -0.005840803002554171,
+        0.001601892530654304
+      ]
+    ],
+    "b_norm_mm": 0.0060564873814384175,
+    "signed_radial_cubic_mm": -0.00044330762505658694,
+    "signed_radial_cubic_inner_fit_mm": -0.00044330863423643437,
+    "radial_cubic_extrapolated_to_30_mrad_nm": -0.011963920739071704,
+    "measured_30_mrad_nm": {
+      "total_rms": 0.0021387786405420266,
+      "linear_rms": 0.0033619149753132934,
+      "nonlinear_rms": 0.0014585117099308815,
+      "mean_radial_nonlinear": 0.0013170104666376178,
+      "after_ideal_cubic_subtraction_rms": 0.013295708838928302
+    },
+    "receiver": "flu_screen",
+    "z_mm": 3314.15,
+    "hits": 3300,
+    "current_pA": 1823.528492606403,
+    "object_nm": {
+      "d50": 0.24814341900637002,
+      "d95": 0.942335065643324,
+      "rms_radius": 0.22770801482781816
+    },
+    "receiver_um": {
+      "d50": 13.287444842544229,
+      "d95": 61.46561980838764,
+      "rms_radius": 13.803318470693242
+    },
+    "inferred_object_nm": {
+      "d50": 0.24589589502383938,
+      "d95": 1.1374755474119023,
+      "rms_radius": 0.2554425918505121
+    },
+    "rms_mapping_error_nm": 0.0831915923818958,
+    "cubic_focus_test": {
+      "object_optimum_nm_at_30mrad": 0.021456417730581732,
+      "apparent_optimum_nm_at_30mrad": -0.11401205069147417,
+      "bias_nm_at_30mrad": -0.1354684684220559,
+      "object_rms_at_object_optimum_nm": 0.22739279504582843,
+      "object_rms_at_apparent_optimum_nm": 0.23963721715008193
+    }
+  },
+  "camera": {
+    "reference_eV": 300000.5510803412,
+    "magnification_singular_values": [
+      99999.9981372768,
+      99999.99813727383
+    ],
+    "a_xy": [
+      [
+        -26450.198994756272,
+        -96438.51201979982
+      ],
+      [
+        96438.51201979829,
+        -26450.19899475372
+      ]
+    ],
+    "b_xy_mm": [
+      [
+        0.0009911906726945555,
+        0.00361445079294742
+      ],
+      [
+        -0.003614451135622511,
+        0.0009911907786014972
+      ]
+    ],
+    "b_norm_mm": 0.003747894898750481,
+    "signed_radial_cubic_mm": -0.0004438646414043433,
+    "signed_radial_cubic_inner_fit_mm": -0.000443865692749862,
+    "radial_cubic_extrapolated_to_30_mrad_nm": -0.011978953414032063,
+    "measured_30_mrad_nm": {
+      "total_rms": 0.0006514642320650799,
+      "linear_rms": 0.0011241997890926927,
+      "nonlinear_rms": 0.0014452256640011512,
+      "mean_radial_nonlinear": 0.0013023026189447444,
+      "after_ideal_cubic_subtraction_rms": 0.013296031247032328
+    },
+    "receiver": "camera",
+    "z_mm": 3586.65,
+    "hits": 3300,
+    "current_pA": 1823.528492606403,
+    "object_nm": {
+      "d50": 0.24814341900637002,
+      "d95": 0.942335065643324,
+      "rms_radius": 0.22770801482781816
+    },
+    "receiver_um": {
+      "d50": 24.27366855127529,
+      "d95": 114.17802141607216,
+      "rms_radius": 25.590955372652644
+    },
+    "inferred_object_nm": {
+      "d50": 0.2427366900342708,
+      "d95": 1.1417802354289361,
+      "rms_radius": 0.2559095584934168
+    },
+    "rms_mapping_error_nm": 0.08477141405434904,
+    "cubic_focus_test": {
+      "object_optimum_nm_at_30mrad": 0.021456417730581732,
+      "apparent_optimum_nm_at_30mrad": -0.11676827656883605,
+      "bias_nm_at_30mrad": -0.13822469429941778,
+      "object_rms_at_object_optimum_nm": 0.22739279504582843,
+      "object_rms_at_apparent_optimum_nm": 0.24012717349351487
+    }
+  },
+  "calibrated_screen": {
+    "reference_eV": 300000.5510803412,
+    "magnification_singular_values": [
+      49999.999136780076,
+      49999.99913677968
+    ],
+    "a_xy": [
+      [
+        -13225.100149541144,
+        -48219.2559016893
+      ],
+      [
+        48219.25590168935,
+        -13225.100149540756
+      ]
+    ],
+    "b_xy_mm": [
+      [
+        0.0004957094351076729,
+        0.0018076413139746033
+      ],
+      [
+        -0.0018076413819696692,
+        0.0004957094767176548
+      ]
+    ],
+    "b_norm_mm": 0.0018743786322402002,
+    "signed_radial_cubic_mm": -0.00044246938223928923,
+    "signed_radial_cubic_inner_fit_mm": -0.0004424703789288736,
+    "radial_cubic_extrapolated_to_30_mrad_nm": -0.011941298365669114,
+    "measured_30_mrad_nm": {
+      "total_rms": 0.000662795286841137,
+      "linear_rms": 0.0011244584883600322,
+      "nonlinear_rms": 0.0014788421355509836,
+      "mean_radial_nonlinear": 0.001339348367804875,
+      "after_ideal_cubic_subtraction_rms": 0.013295438979998847
+    },
+    "receiver": "flu_screen",
+    "z_mm": 3314.15,
+    "hits": 3300,
+    "current_pA": 1823.528492606403,
+    "object_nm": {
+      "d50": 0.24814341900637002,
+      "d95": 0.942335065643324,
+      "rms_radius": 0.22770801482781816
+    },
+    "receiver_um": {
+      "d50": 12.135856367925344,
+      "d95": 57.09514216028517,
+      "rms_radius": 12.79582458768226
+    },
+    "inferred_object_nm": {
+      "d50": 0.24271713154887298,
+      "d95": 1.1419028629199697,
+      "rms_radius": 0.25591649617189044
+    },
+    "rms_mapping_error_nm": 0.0847921919973397,
+    "cubic_focus_test": {
+      "object_optimum_nm_at_30mrad": 0.021456417730581732,
+      "apparent_optimum_nm_at_30mrad": -0.11680954919601,
+      "bias_nm_at_30mrad": -0.13826596692659174,
+      "object_rms_at_object_optimum_nm": 0.22739279504582843,
+      "object_rms_at_apparent_optimum_nm": 0.24013457757556161
+    }
+  },
+  "calibrated_screen_mono": {
+    "reference_eV": 300000.5510803412,
+    "magnification_singular_values": [
+      49999.999136780076,
+      49999.99913677968
+    ],
+    "a_xy": [
+      [
+        -13225.100149541144,
+        -48219.2559016893
+      ],
+      [
+        48219.25590168935,
+        -13225.100149540756
+      ]
+    ],
+    "b_xy_mm": [
+      [
+        0.0004957094351076729,
+        0.0018076413139746033
+      ],
+      [
+        -0.0018076413819696692,
+        0.0004957094767176548
+      ]
+    ],
+    "b_norm_mm": 0.0018743786322402002,
+    "signed_radial_cubic_mm": -0.00044246938223928923,
+    "signed_radial_cubic_inner_fit_mm": -0.0004424703789288736,
+    "radial_cubic_extrapolated_to_30_mrad_nm": -0.011941298365669114,
+    "measured_30_mrad_nm": {
+      "total_rms": 0.000662795286841137,
+      "linear_rms": 0.0011244584883600322,
+      "nonlinear_rms": 0.0014788421355509836,
+      "mean_radial_nonlinear": 0.001339348367804875,
+      "after_ideal_cubic_subtraction_rms": 0.013295438979998847
+    },
+    "receiver": "flu_screen",
+    "z_mm": 3314.15,
+    "hits": 3300,
+    "current_pA": 1823.528492606403,
+    "object_nm": {
+      "d50": 0.24814341900637002,
+      "d95": 0.942335065643324,
+      "rms_radius": 0.22770801482781816
+    },
+    "receiver_um": {
+      "d50": 12.400062785675752,
+      "d95": 47.20754872707007,
+      "rms_radius": 11.323696911148838
+    },
+    "inferred_object_nm": {
+      "d50": 0.24800125999510947,
+      "d95": 0.9441509908416075,
+      "rms_radius": 0.22647394213291402
+    },
+    "rms_mapping_error_nm": 0.006106073660430748,
+    "cubic_focus_test": {
+      "object_optimum_nm_at_30mrad": 0.021456417730581732,
+      "apparent_optimum_nm_at_30mrad": 0.02505526042098954,
+      "bias_nm_at_30mrad": 0.0035988426904078087,
+      "object_rms_at_object_optimum_nm": 0.22739279504582843,
+      "object_rms_at_apparent_optimum_nm": 0.227401669000349
+    }
+  }
+}

@@ -336,6 +336,12 @@ def main(argv=None):
                     pitch_um=args.pitch_um if mode=="imaging" else None, **optics))
         frame,meta = load_camera(directory,profile,repeat_draw=True)
         print(mode,meta["audit"],flush=True)
+        if not meta.get("convergent"):
+            from temsim.fem.tem_evidence import camera_evidence, evidence_summary
+            evidence = camera_evidence(frame, meta, directory=directory)
+            (directory/"measurement.json").write_text(json.dumps(evidence, indent=2, allow_nan=False)+"\n",
+                                                       encoding="utf-8")
+            print(evidence_summary(evidence), flush=True)
         frames.append((frame,meta))
     if len(frames)==2:
         if frames[0][1]["exit_wave_sha256"]!=frames[1][1]["exit_wave_sha256"]:

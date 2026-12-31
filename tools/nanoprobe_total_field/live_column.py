@@ -1,4 +1,4 @@
-"""Exact, warm column transport for the live display's fixed specimen IDs."""
+"""Exact column transport with disjoint field updates for the live display."""
 
 from __future__ import annotations
 
@@ -265,6 +265,33 @@ def _span(sections):
     return slice(min(s.start for s in sections), max(s.stop for s in sections))
 
 
+def _sections(changes):
+    """Unite overlapping supports without recomputing unrelated lenses in gaps."""
+    result = []
+    for part in sorted(changes, key=lambda item: item.start):
+        if result and part.start <= result[-1].stop:
+            result[-1] = slice(result[-1].start, max(result[-1].stop, part.stop))
+        else:
+            result.append(part)
+    return result
+
+
+def _node_spans(intervals, ranges, delta, previous):
+    """Conservatively cover every changed axial segment and radial correction."""
+    # Each knot affects the two adjacent cubics. Flux can differ outside
+    # these spans even when the inner Taylor rings have not changed.
+    dirty = np.any(delta.view(np.uint64) != previous.view(np.uint64), axis=1)
+    for part in ranges:
+        start = np.searchsorted(intervals, part.start-1)
+        stop = np.searchsorted(intervals, part.stop)
+        dirty[start:stop] = True
+    rows = np.flatnonzero(dirty)
+    # Include small unchanged gaps rather than launch a separate task for
+    # every rounding difference at the ends of nearly identical tails.
+    cuts = np.flatnonzero(np.diff(rows) > 512)+1
+    return [(int(part[0]), int(part[-1])+1) for part in np.split(rows, cuts) if len(part)]
+
+
 class LiveColumn:
     """Keep the full axial grid and specialize only the inner Taylor disk.
 
@@ -290,6 +317,8 @@ class LiveColumn:
         self.previous = None
         self.other_drives = None
         self.dirty = None
+        self.sections = []
+        self.pending_ranges = []
         self.prefix = None
         self.pool = None
         self.enable_parallel_updates()
@@ -347,9 +376,10 @@ class LiveColumn:
             self.weights[1:] /= 2*r[1:, None]
             self.br = np.empty(samples.shape[:2])
             self.bz = np.empty(samples.shape[:2])
-        block = slice(None) if full else (self.dirty or self.split.span)
-        self.br[block] = np.einsum("zrac,ac->zr", samples[block, ..., :2], self.direction)/len(self.direction)
-        self.bz[block] = np.mean(samples[block, ..., 2], axis=2)
+        blocks = [slice(None)] if full else self.sections or [self.dirty or self.split.span]
+        for block in blocks:
+            self.br[block] = np.einsum("zrac,ac->zr", samples[block, ..., :2], self.direction)/len(self.direction)
+            self.bz[block] = np.mean(samples[block, ..., 2], axis=2)
         values = np.column_stack(((self.bz @ self.weights.T)[:, :4], self.br[:, :4]))
         slopes = self.round_spline.slopes(values)
         coeff = coefficients(self.z, values, slopes)
@@ -368,10 +398,21 @@ class LiveColumn:
         span = self.dirty or self.split.span
         values = samples[:, :4].reshape(len(self.z), -1)
         local = not full and self.local.active
-        delta, slopes = self._both(
-            lambda: self._flux(samples, full),
-            lambda: self.local.update(values, span) if local else self.spline.slopes(values, None if full else span.stop),
-        )
+        ranges = []
+
+        def update_slopes():
+            if not local:
+                return self.spline.slopes(values, None if full else span.stop)
+            for section in self.sections or [span]:
+                slopes = self.local.update(values, section)
+                ranges.append(self.local.pending)
+                self.local.pending = None
+            # Preserve interrupted edits, without treating all the knots
+            # between two distant lenses as dirty on the next release.
+            self.pending_ranges = _sections(self.pending_ranges + [slice(a, b) for a, b in ranges])
+            return slopes
+
+        delta, slopes = self._both(lambda: self._flux(samples, full), update_slopes)
         # Before committing the Taylor coefficients, a superseding edit
         # can still reuse the previous slopes and include the pending span.
         if not full and superseded is not None and superseded():
@@ -381,33 +422,45 @@ class LiveColumn:
         # and check the independent radial correction at every RK node.
         if full:
             self.local = _WindowSlopes(self.spline, slopes)
-        old = slopes if full else self.previous
-        low, high = (0, len(self.z)) if full else (span.start, span.stop)
-        if local:
-            left, stop = self.local.pending
-            right = stop-1
+        if local and len(self.pending_ranges) > 1:
+            spans = _node_spans(self.intervals, self.pending_ranges, delta, self.delta)
         else:
-            left = _first_change(slopes.view(np.uint64), old.view(np.uint64), int(low))
-            right = _last_change(slopes.view(np.uint64), old.view(np.uint64), int(high))
-        start = max(0, left-1)
-        end = min(len(self.z), right+2)
-        first_node = int(np.searchsorted(self.intervals, start))
-        last_node = int(np.searchsorted(self.intervals, end-1))
-        if not full:
-            first_node = _first_change(delta.view(np.uint64), self.delta.view(np.uint64), first_node)
-            last_node = _last_change(delta.view(np.uint64), self.delta.view(np.uint64), last_node)+1
-            if last_node > first_node:
-                start = min(start, self.intervals[first_node])
-                end = max(end, self.intervals[last_node-1]+2)
+            old = slopes if full else self.previous
+            low, high = (0, len(self.z)) if full else (span.start, span.stop)
+            if local:
+                part, = self.pending_ranges
+                left, right = part.start, part.stop-1
+            else:
+                left = _first_change(slopes.view(np.uint64), old.view(np.uint64), int(low))
+                right = _last_change(slopes.view(np.uint64), old.view(np.uint64), int(high))
+            first_node = int(np.searchsorted(self.intervals, max(0, left-1)))
+            last_node = int(np.searchsorted(self.intervals, min(len(self.z)-1, right+1)))
+            if not full:
+                first_node = _first_change(delta.view(np.uint64), self.delta.view(np.uint64), first_node)
+                last_node = _last_change(delta.view(np.uint64), self.delta.view(np.uint64), last_node)+1
+            spans = [(first_node, last_node)]
+        exact = self._reference(samples) if self.previous is None else None
+        for first, last in spans:
+            if last <= first:
+                continue
+            self._install(values, slopes, delta, first, last, exact)
+        self.previous, self.delta = slopes, delta
+        self.pending_ranges = []
+        first_node = spans[0][0] if spans else len(self.nodes)
+        if self.prefix is not None and 2*self.obs[self.prefix[0]] >= first_node:
+            self.prefix = None
+        return first_node
+
+    def _install(self, values, slopes, delta, first_node, last_node, exact):
+        start = int(self.intervals[first_node])
+        end = int(self.intervals[last_node-1])+2
         if not np.isfinite(delta[first_node:last_node]).all() or not np.isfinite(slopes[start:end]).all():
             raise ValueError("Live column left the tabulated radial flux field")
         # Keep the same contiguous coefficient layout on the first edit,
         # avoiding an additional JIT signature after the capture.
         _coeff(self.z[start:end], values[start:end], slopes[start:end], self.coeff)
         co = self.coeff.reshape(4, len(self.z)-1, 4, len(self.direction), 3)
-        exact = self._reference(samples) if self.previous is None else None
-
-        offset = int(start)
+        offset = start
 
         def compute(start, stop):
             # Project each block while it is hot. Never materialise the
@@ -437,11 +490,6 @@ class LiveColumn:
         if not all(valid):
             self.direct = False
             self.inner[:] = inner_coefficients(exact)
-        self.previous, self.delta = slopes, delta
-        self.local.pending = None
-        if self.prefix is not None and 2*self.obs[self.prefix[0]] >= first_node:
-            self.prefix = None
-        return first_node
 
     def _pair(self, lenses, out=None):
         a, b = float(lenses["C1"]), float(lenses["C2"])
@@ -534,26 +582,43 @@ class LiveColumn:
                         break
             self.samples, self.other_drives, self.pair = samples, other, pair
             self.dirty = None
+            self.sections = []
             return samples, True
 
         # An interruption may come after raw samples or the global slope
         # solve but before the Taylor update. Retain every touched interval
         # until a complete field update commits it.
-        changes = [] if self.dirty is None else [self.dirty]
-        if self.pair != pair:
-            self.samples[span] = self._pair(lenses, self.samples[span])
-            self.pair = pair
-            changes.append(span)
+        changes = list(self.sections)
+        pair_changed = self.pair != pair
+        sections = []
         if self.other_drives != other:
             values, _, _ = self.study._plan(other, 1.e-3, 0.)
             if self.round_only and any(v and k.partition("/")[0] not in LENSES.values()
                                        for k, v in values.items()):
                 raise ValueError("Cannot remove powered multipoles in round illumination")
             changed = [self.windows[k][0] for k in values if self.other_drives[k] != values[k]]
-            section = _span(changed)
-            self._downstream(section, values, self.samples[section])
+            sections = _sections(changed)
+
+        def downstream():
+            for section in sections:
+                self._downstream(section, values, self.samples[section])
+
+        if pair_changed:
+            # The condenser support cannot overlap downstream windows.
+            # Keep the pair on the caller thread as it can submit a helper.
+            if sections:
+                _, block = self._both(downstream, lambda: self._pair(lenses, self.samples[span]))
+            else:
+                block = self._pair(lenses, self.samples[span])
+            self.samples[span] = block
+            self.pair = pair
+            changes.append(span)
+        else:
+            downstream()
+        if sections:
             self.other_drives = values
-            changes.append(section)
+            changes.extend(sections)
+        self.sections = _sections(changes)
         self.dirty = _span(changes) if changes else None
         return self.samples, False
 
@@ -607,6 +672,7 @@ class LiveColumn:
             if full or self.dirty is not None:
                 first_node = self._update(samples, full, superseded)
                 self.dirty = None
+                self.sections = []
             else:
                 first_node = 0
         except (ValueError, ArithmeticError):

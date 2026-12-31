@@ -52,12 +52,17 @@ class PathPreview(QObject):
         self.worker = None
         self.serial = 0
         self.buffer = None
+        self.dispatch = QTimer(self, singleShot=True, interval=0)
+        self.dispatch.timeout.connect(self._send)
         self.resume = QTimer(self, singleShot=True, interval=750)
         self.resume.timeout.connect(self._prepare_responses)
         self.close()
 
     def close(self):
         self.resume.stop()
+        self.dispatch.stop()
+        self.display = None
+        self.field_trace = False
         self.warming = False
         self.warm_drives = ()
         self.prepared_count = 0
@@ -121,9 +126,21 @@ class PathPreview(QObject):
             self.priming = True
         setup = dict(paths=[str(page.total_field_manifest), str(page.trial_directory), str(output),
                             gun.path(), bar._basis_session.path()], sa=bar.sa.currentData())
+        # Keep the full reference for adoption and verification. Only the
+        # same sixteen rays that would be drawn are needed on every edit.
+        count = len(self.projection.source_ids)
+        if count > 16 and np.all(self.projection.groups == 4):
+            rows = np.linspace(0, count-1, 16, dtype=int)
+            indices = np.flatnonzero(self.incident.groups == 3)
+            if np.array_equal(self.incident.source_ids[indices], self.projection.source_ids):
+                ii = indices[rows]
+                self.display = FEMRayPaths(self.incident.z_mm, self.incident.xy_mm[ii],
+                                           self.incident.source_ids[ii], self.incident.groups[ii])
+                setup["display_rows"] = rows.tolist()
+                count = len(rows)
         if self.incident.xy_mm.dtype == np.float32 and self.projection.xy_mm.dtype == np.float64:
             try:
-                self.buffer = LiveBuffer(Path(self.folder.path()), len(self.projection.source_ids),
+                self.buffer = LiveBuffer(Path(self.folder.path()), count,
                                          len(self.incident.z_mm), len(self.projection.z_mm), create=True)
                 setup["mapped"] = True
             except (OSError, ValueError):
@@ -155,7 +172,8 @@ class PathPreview(QObject):
             self.resume.start()
             return
         self.warming = True
-        message = dict(prepare=self.warm_drives, serial=self.serial)
+        self.requested_drives = self.warm_drives
+        message = dict(prepare=self.requested_drives, serial=self.serial)
         self.worker.write((json.dumps(message)+"\n").encode())
 
     def _interrupt(self):
@@ -164,7 +182,7 @@ class PathPreview(QObject):
         except OSError:
             pass
 
-    def edit(self, key, value):
+    def edit(self, key, value, *, dragging=False):
         if not self.worker:
             return
         self.values[key] = value
@@ -174,13 +192,20 @@ class PathPreview(QObject):
             self._interrupt()
         if self.resume.isActive():
             self.resume.start()
-        # Dispatch the first edit before the GUI starts its population worker.
-        # While busy only the latest command remains queued.
-        self._send()
+        # Several sliders can change in one event. Send one consistent
+        # snapshot before starting the next frame, never a partial vector.
+        if dragging:
+            self.dispatch.start()
+        else:
+            self._send()
 
     def release(self):
         """Submit the final slider position even when a drag packet is in flight."""
-        if not self.active or not self.busy or self.request is None:
+        self.dispatch.stop()
+        if not self.active or self.request is None:
+            return
+        if not self.busy:
+            self._send()
             return
         # The worker is serial. Once this command is sent, _receive ignores
         # every older serial before reading either shared buffer or file.
@@ -220,8 +245,11 @@ class PathPreview(QObject):
                 _, complete, count = line.split()
                 self.prepared_count = int(count)
                 if complete == "1":
-                    self.warm_drives = ()
-                    self.fitted.emit(self.prepared_count)
+                    if self.requested_drives != self.warm_drives and self.warm_drives:
+                        self._prepare_responses()
+                    else:
+                        self.warm_drives = ()
+                        self.fitted.emit(self.prepared_count)
                 else:
                     self.resume.start()
             elif line.startswith(("PATHS ", "NO_PATHS ")):
@@ -235,16 +263,18 @@ class PathPreview(QObject):
                     self.unavailable.emit("Waiting for new matched rays from the full calculation.")
                 if fields[0] == "PATHS":
                     try:
+                        reference = self.display if self.display is not None else self.incident
                         if self.buffer is not None and fields[3:4] == ["mapped"]:
-                            up, down = _checked(self.incident, self.projection, *self.buffer.read(fields[2]))
+                            up, down = _checked(reference, self.projection, *self.buffer.read(fields[2]))
                         else:
                             raw = (Path(self.folder.path()) / "rays.npz").read_bytes()
-                            up, down = unpack(raw, fields[2], self.incident, self.projection)
+                            up, down = unpack(raw, fields[2], reference, self.projection)
                         self.estimated = fields[-1] == "estimate"
+                        self.field_trace = fields[-1] == "fields"
                         metadata = dict(geometry=self.data["geometry"], field=self.data["field"],
                                         calibration={k: v for k, v in self.data["calibration"].items()
                                                      if k in ("image_corrector", "physical_objective")},
-                                        preview_only=True)
+                                        preview_only=True, compact=self.display is not None)
                         packet = up, (metadata, down)
                         if serial == self.serial:
                             self.ready.emit(packet)

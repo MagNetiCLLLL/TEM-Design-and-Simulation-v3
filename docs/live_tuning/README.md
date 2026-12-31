@@ -81,9 +81,10 @@ tab, scan controls and receiver choice remain separate.
 
 ### All winding controls with 100,000 launches
 
-See [current response, accuracy and per-drive GUI measurements](response.md).
-The [earlier full transport checks](all-drives.md) and C2 results below
-document previous implementations.
+See the [startup and combined-drive measurements](wide.md) for the current
+implementation. The [first local interpolation measurements](response.md),
+[earlier numerical checks](all-drives.md) and C2 results below document
+previous implementations.
 
 When the preview worker is ready you can start tuning immediately. Leave
 the sliders idle to let the worker check a local current range for each
@@ -92,17 +93,19 @@ panel reports the number of usable ranges. A new edit interrupts these
 checks and a quiet period of 750 ms allows them to resume.
 
 **Interpolated paths** estimates the trajectory change for a single drive
-near the captured setting. A separate projector edit can use an interpolated
-incident beam with a fresh numerical projection. Outside checked ranges,
-or for simultaneous edits to several incident lenses, the preview uses
-numerical tracing. Capture again after a large adjustment has been accepted
-to center the checks on the new setting.
+near the captured setting. **Field superposition** combines checked winding
+fields before tracing through the adjusted lenses. This supports larger
+steps and simultaneous changes to both sides of the specimen. OL remains
+a single physical supply. Beyond the field scaling limit, or if checks are
+unavailable, the display falls back to ordinary numerical tracing. Capture
+again after a large adjustment to center the checks on the accepted setting.
 
-During a live preview the diagram draws up to 16 of the 64 matched paths
-through the entire column. It keeps the zoom and preserves both receiver
-hits and misses when present. The accepted result restores the complete
-display sample and normal line smoothing. Use accepted results for counts,
-currents and quantitative probe measurements.
+After verifying the original 64 paths the worker follows the same 16
+electrons as the display for an open beam. A capture with detector misses
+keeps the wider packet and the plot samples both hits and misses. Every
+preview keeps the zoom. The accepted result restores the complete display
+sample and normal line smoothing. Use accepted results for counts, currents
+and quantitative probe measurements.
 
 ### Earlier continuous C2 drags with 100,000 launches
 

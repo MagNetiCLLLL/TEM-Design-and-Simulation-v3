@@ -58,6 +58,8 @@ def _preview_rows(preview):
 
 def _preview_suffix(preview):
     rows = _preview_rows(preview)
+    if rows is None and preview[1] and preview[1][0].get("compact"):
+        rows = preview[0].source_ids
     detail = f" · {len(rows)} drawn" if rows is not None else ""
     return f" | Live preview{detail} | Full counts pending"
 
@@ -689,6 +691,10 @@ class JointFEMPage(QWidget):
             return False
         front, (data, back) = preview
         original, old_back = self._scene_projection
+        ids, groups = old_back.source_ids, old_back.groups
+        if data.get("compact") and len(ids) > 16 and np.all(groups == 4):
+            rows = np.linspace(0, len(ids)-1, 16, dtype=int)
+            ids, groups = ids[rows], groups[rows]
         if (not data.get("preview_only") or not np.all(front.groups == 3)
                 or data["geometry"] != original["geometry"]
                 or data["field"]["peak_z_mm"] != original["field"]["peak_z_mm"]
@@ -696,8 +702,9 @@ class JointFEMPage(QWidget):
                        for k in ("image_corrector", "physical_objective", "cs_corrector"))
                 or not np.array_equal(front.z_mm, self.ray_paths.z_mm)
                 or not np.array_equal(back.z_mm, old_back.z_mm)
-                or not np.array_equal(front.source_ids, old_back.source_ids)
-                or not np.array_equal(back.groups, old_back.groups)):
+                or not np.array_equal(front.source_ids, ids)
+                or not np.array_equal(back.source_ids, ids)
+                or not np.array_equal(back.groups, groups)):
             return False
         self._preview = preview
         self.beam_panel.clear()

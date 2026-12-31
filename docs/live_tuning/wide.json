@@ -1,0 +1,1917 @@
+{
+  "launches": 100000,
+  "seed": 1249,
+  "gun_exits": 87662,
+  "aperture_um": 100,
+  "receiver": "flu_screen",
+  "projection": "50 mm diffraction",
+  "modes": {
+    "Nanoprobe": {
+      "preparation_s": {
+        "warm": 8.673037800006568,
+        "fitted": 7.5421198001131415,
+        "opened": 1.2230886998586357
+      },
+      "timings": [
+        {"drives": ["C1"], "kind": 0, "amperes": [-7.19307446061536], "active": true, "method": "field", "release_ms": 89.046, "cpu": 100.0, "duration_ms": 266.75, "frames_ms": [94.151, 166.413, 239.354, 355.796], "paint_ms": [10.908, 10.938, 11.0, 10.801], "change": [true, true]},
+        {"drives": ["C2"], "kind": 0, "amperes": [-1.001686816], "active": true, "method": "field", "release_ms": 91.133, "cpu": 100.0, "duration_ms": 282.612, "frames_ms": [93.262, 160.908, 206.339, 267.873, 373.744], "paint_ms": [11.285, 11.054, 10.994, 10.967, 10.444], "change": [true, true]},
+        {"drives": ["C3"], "kind": 0, "amperes": [-3.86975831801214], "active": true, "method": "field", "release_ms": 83.962, "cpu": 99.6, "duration_ms": 268.678, "frames_ms": [65.799, 125.312, 189.888, 253.285, 352.64], "paint_ms": [11.407, 9.326, 10.845, 11.089, 9.287], "change": [true, true]},
+        {"drives": ["Mini"], "kind": 0, "amperes": [138.79266656361818], "active": true, "method": "field", "release_ms": 79.805, "cpu": 100.0, "duration_ms": 271.581, "frames_ms": [78.124, 138.245, 201.318, 245.066, 351.387], "paint_ms": [9.263, 9.452, 9.282, 9.424, 10.777], "change": [true, true]},
+        {"drives": ["OL"], "kind": 0, "amperes": [-11.82823247393875], "active": true, "method": "field", "release_ms": 96.734, "cpu": 100.0, "duration_ms": 263.567, "frames_ms": [86.909, 155.524, 225.365, 360.301], "paint_ms": [10.183, 9.781, 9.679, 11.155], "change": [true, true]},
+        {"drives": ["ADL"], "kind": 0, "amperes": [-8.03546915024728], "active": true, "method": "field", "release_ms": 83.975, "cpu": 100.0, "duration_ms": 260.508, "frames_ms": [83.039, 145.202, 185.169, 246.084, 344.482], "paint_ms": [9.473, 9.551, 9.282, 10.099, 9.345], "change": [true, true]},
+        {"drives": ["TL22"], "kind": 0, "amperes": [-147.36824806103203], "active": true, "method": "field", "release_ms": 61.056, "cpu": 99.6, "duration_ms": 288.649, "frames_ms": [77.097, 115.055, 155.386, 214.564, 273.114, 349.705], "paint_ms": [10.506, 9.522, 10.04, 10.158, 9.438, 9.382], "change": [true, true]},
+        {"drives": ["TL21"], "kind": 0, "amperes": [146.2446221323775], "active": true, "method": "field", "release_ms": 72.502, "cpu": 100.0, "duration_ms": 272.32, "frames_ms": [77.064, 135.695, 190.079, 245.796, 344.821], "paint_ms": [9.851, 9.672, 10.17, 9.493, 9.079], "change": [true, true]},
+        {"drives": ["TL12"], "kind": 0, "amperes": [-94.07443483870135], "active": true, "method": "field", "release_ms": 58.466, "cpu": 99.6, "duration_ms": 262.03, "frames_ms": [76.108, 135.327, 194.903, 234.31, 320.497], "paint_ms": [9.294, 9.529, 9.781, 9.284, 9.236], "change": [true, true]},
+        {"drives": ["HP1"], "kind": 0, "amperes": [6.64957848516449], "active": true, "method": "field", "release_ms": 78.623, "cpu": 99.6, "duration_ms": 268.568, "frames_ms": [77.191, 138.104, 193.757, 253.804, 347.192], "paint_ms": [9.232, 10.166, 9.647, 9.937, 9.178], "change": [true, true]},
+        {"drives": ["HP2"], "kind": 0, "amperes": [12.54135216046762], "active": true, "method": "field", "release_ms": 88.31, "cpu": 99.3, "duration_ms": 260.297, "frames_ms": [77.724, 136.214, 196.146, 257.936, 348.607], "paint_ms": [9.409, 9.21, 9.6, 9.187, 9.003], "change": [true, true]},
+        {"drives": ["HPC X"], "kind": 0, "amperes": [-37.27704462039118], "active": true, "method": "field", "release_ms": 74.618, "cpu": 98.5, "duration_ms": 268.741, "frames_ms": [76.96, 132.081, 191.763, 252.941, 343.359], "paint_ms": [9.246, 9.549, 9.633, 10.113, 9.263], "change": [true, true]},
+        {"drives": ["HPC Y"], "kind": 0, "amperes": [15.62471294618096], "active": true, "method": "field", "release_ms": 57.346, "cpu": 99.2, "duration_ms": 270.709, "frames_ms": [76.995, 138.001, 193.046, 232.246, 328.055], "paint_ms": [9.279, 10.07, 9.564, 9.499, 9.26], "change": [true, true]},
+        {"drives": ["HPOL X"], "kind": 0, "amperes": [-10.71322027179759], "active": true, "method": "field", "release_ms": 80.62, "cpu": 100.0, "duration_ms": 260.623, "frames_ms": [59.088, 118.499, 180.366, 246.841, 341.243], "paint_ms": [10.218, 9.397, 10.562, 10.082, 9.305], "change": [true, true]},
+        {"drives": ["HPOL Y"], "kind": 0, "amperes": [33.24433411021154], "active": true, "method": "field", "release_ms": 73.524, "cpu": 98.9, "duration_ms": 270.482, "frames_ms": [75.948, 134.187, 173.338, 230.443, 344.006], "paint_ms": [9.592, 9.877, 9.542, 10.403, 9.257], "change": [true, true]},
+        {"drives": ["QPOL X"], "kind": 0, "amperes": [0.02014355846556], "active": true, "method": "field", "release_ms": 100.139, "cpu": 99.3, "duration_ms": 265.998, "frames_ms": [76.97, 137.247, 192.21, 251.038, 366.136], "paint_ms": [9.667, 10.268, 9.59, 9.491, 9.314], "change": [true, true]},
+        {"drives": ["QPOL Y"], "kind": 0, "amperes": [-0.00631034292087], "active": true, "method": "field", "release_ms": 67.923, "cpu": 99.6, "duration_ms": 270.763, "frames_ms": [77.012, 131.67, 185.125, 244.287, 338.686], "paint_ms": [9.369, 9.298, 9.531, 9.711, 9.301], "change": [true, true]},
+        {"drives": ["DL"], "kind": 0, "amperes": [-6.67971016898155], "active": true, "method": "field", "release_ms": 93.318, "cpu": 99.7, "duration_ms": 272.648, "frames_ms": [68.244, 117.94, 168.332, 218.87, 270.243, 365.966], "paint_ms": [8.812, 8.815, 8.785, 9.196, 8.871, 8.656], "change": [false, true]},
+        {"drives": ["IL"], "kind": 0, "amperes": [0.61944520312741], "active": true, "method": "field", "release_ms": 69.045, "cpu": 99.6, "duration_ms": 282.879, "frames_ms": [72.52, 112.869, 139.72, 186.517, 233.45, 280.496, 351.924], "paint_ms": [8.84, 9.382, 8.801, 8.917, 8.74, 8.799, 9.096], "change": [false, true]},
+        {"drives": ["P1"], "kind": 0, "amperes": [-2.52563140188334], "active": true, "method": "field", "release_ms": 91.387, "cpu": 99.3, "duration_ms": 294.215, "frames_ms": [67.975, 105.537, 155.712, 202.947, 252.4, 291.433, 385.602], "paint_ms": [9.1, 8.825, 8.883, 8.79, 8.879, 8.763, 8.536], "change": [false, true]},
+        {"drives": ["P2"], "kind": 0, "amperes": [4.96879780866653], "active": true, "method": "field", "release_ms": 56.678, "cpu": 98.9, "duration_ms": 267.681, "frames_ms": [65.611, 114.212, 160.065, 207.007, 253.537, 324.358], "paint_ms": [8.801, 8.93, 9.253, 8.734, 8.732, 8.55], "change": [false, true]},
+        {"drives": ["Image TL11"], "kind": 0, "amperes": [3.12728592777754], "active": true, "method": "field", "release_ms": 55.023, "cpu": 100.0, "duration_ms": 268.162, "frames_ms": [63.37, 110.622, 158.984, 206.137, 253.823, 323.184], "paint_ms": [8.845, 8.975, 9.385, 8.96, 8.767, 8.498], "change": [false, true]},
+        {"drives": ["Image TL12"], "kind": 0, "amperes": [-2.16923678546351], "active": true, "method": "field", "release_ms": 43.479, "cpu": 99.2, "duration_ms": 273.483, "frames_ms": [63.827, 109.543, 157.288, 204.243, 247.932, 316.962], "paint_ms": [8.834, 8.746, 8.991, 8.84, 9.115, 8.714], "change": [false, true]},
+        {"drives": ["Image TL21"], "kind": 0, "amperes": [6.30757264808853], "active": true, "method": "field", "release_ms": 56.905, "cpu": 98.4, "duration_ms": 267.605, "frames_ms": [65.618, 112.491, 159.313, 206.503, 253.454, 324.509], "paint_ms": [9.547, 8.801, 9.204, 8.921, 8.824, 8.551], "change": [false, true]},
+        {"drives": ["Image TL22"], "kind": 0, "amperes": [-4.83058213924599], "active": true, "method": "field", "release_ms": 52.702, "cpu": 100.0, "duration_ms": 304.486, "frames_ms": [65.185, 112.979, 164.835, 206.391, 286.419, 357.188], "paint_ms": [8.843, 9.249, 9.091, 8.727, 9.228, 8.636], "change": [false, true]},
+        {"drives": ["Image ADL"], "kind": 0, "amperes": [2.30837269184727], "active": true, "method": "field", "release_ms": 88.825, "cpu": 99.3, "duration_ms": 282.39, "frames_ms": [64.447, 112.734, 158.713, 206.446, 233.235, 279.83, 371.215], "paint_ms": [8.873, 9.544, 8.719, 9.057, 8.85, 8.939, 8.592], "change": [false, true]},
+        {"drives": ["Image HP1"], "kind": 0, "amperes": [5.53680600852971], "active": true, "method": "field", "release_ms": 65.588, "cpu": 98.9, "duration_ms": 283.147, "frames_ms": [42.4, 90.719, 137.783, 184.778, 223.172, 268.715, 348.735], "paint_ms": [8.902, 8.815, 8.903, 8.927, 8.958, 8.95, 6.281], "change": [false, true]},
+        {"drives": ["Image HP2"], "kind": 0, "amperes": [1.43570198879533], "active": true, "method": "field", "release_ms": 40.604, "cpu": 99.6, "duration_ms": 263.495, "frames_ms": [61.99, 98.997, 145.238, 190.996, 236.926, 304.099], "paint_ms": [8.771, 8.772, 9.226, 8.761, 8.98, 8.632], "change": [false, true]},
+        {"drives": ["Image DP X"], "kind": 0, "amperes": [-10.70345752062379], "active": true, "method": "field", "release_ms": 65.238, "cpu": 99.6, "duration_ms": 274.114, "frames_ms": [63.219, 108.658, 153.712, 199.666, 224.862, 271.617, 339.353], "paint_ms": [9.69, 8.825, 8.794, 8.98, 8.926, 9.2, 9.233], "change": [false, true]},
+        {"drives": ["Image DP Y"], "kind": 0, "amperes": [45.17167995735387], "active": true, "method": "field", "release_ms": 52.174, "cpu": 99.6, "duration_ms": 291.416, "frames_ms": [62.164, 110.503, 155.442, 202.914, 228.941, 276.635, 343.59], "paint_ms": [8.876, 8.938, 8.743, 9.816, 8.942, 9.703, 8.671], "change": [false, true]},
+        {"drives": ["Image HX1 X"], "kind": 0, "amperes": [0.10796197580233], "active": true, "method": "field", "release_ms": 40.084, "cpu": 99.2, "duration_ms": 275.511, "frames_ms": [62.216, 111.142, 157.208, 202.176, 247.713, 315.595], "paint_ms": [9.333, 9.618, 8.772, 8.98, 8.805, 8.518], "change": [false, true]},
+        {"drives": ["Image HX1 Y"], "kind": 0, "amperes": [-0.00724857598698], "active": true, "method": "field", "release_ms": 52.273, "cpu": 99.6, "duration_ms": 283.202, "frames_ms": [62.819, 109.883, 137.05, 181.459, 222.323, 267.524, 335.475], "paint_ms": [9.041, 9.598, 9.69, 8.766, 9.02, 8.774, 8.579], "change": [false, true]},
+        {"drives": ["Image HX2 X"], "kind": 0, "amperes": [-0.71399093121641], "active": true, "method": "field", "release_ms": 55.847, "cpu": 98.8, "duration_ms": 272.682, "frames_ms": [62.017, 110.889, 154.7, 199.905, 246.101, 328.529], "paint_ms": [8.858, 9.599, 8.88, 8.78, 9.052, 8.489], "change": [false, true]},
+        {"drives": ["Image HX2 Y"], "kind": 0, "amperes": [0.24323844991275], "active": true, "method": "field", "release_ms": 51.479, "cpu": 99.6, "duration_ms": 263.348, "frames_ms": [62.344, 109.52, 155.433, 201.726, 247.457, 314.827], "paint_ms": [9.276, 8.855, 9.145, 8.82, 8.827, 8.512], "change": [false, true]},
+        {"drives": ["C1", "C2"], "kind": 0, "amperes": [-7.26354801464116, -1.01150076], "active": true, "method": "field", "release_ms": 85.291, "cpu": 99.3, "duration_ms": 278.754, "frames_ms": [82.014, 145.752, 203.644, 263.767, 364.045], "paint_ms": [9.3, 9.727, 9.663, 10.124, 9.245], "change": [true, true]},
+        {"drives": ["C1", "C2", "C3", "Mini", "OL"], "kind": 0, "amperes": [-7.26354801464116, -1.01150076, -3.90767195610729, 137.4628941087261, -11.94411860647443], "active": true, "method": "field", "release_ms": 115.366, "cpu": 99.4, "duration_ms": 310.158, "frames_ms": [86.571, 153.829, 225.846, 295.515, 425.524], "paint_ms": [9.635, 9.586, 9.603, 9.585, 9.092], "change": [true, true]},
+        {"drives": ["C2", "ADL", "HPOL Y", "QPOL X"], "kind": 0, "amperes": [-1.01150076, -8.11419599679714, 32.92582016509092, 0.01917475846556], "active": true, "method": "field", "release_ms": 79.246, "cpu": 99.3, "duration_ms": 295.942, "frames_ms": [85.877, 150.122, 210.67, 267.63, 375.189], "paint_ms": [9.469, 9.714, 9.286, 9.237, 9.093], "change": [true, true]},
+        {"drives": ["DL", "IL", "P1", "P2"], "kind": 0, "amperes": [-6.74515407868218, 0.61351029900871, -2.55037606732847, 4.92119175984936], "active": true, "method": "field", "release_ms": 65.622, "cpu": 100.0, "duration_ms": 334.293, "frames_ms": [52.242, 111.3, 148.236, 204.545, 239.499, 277.543, 332.878, 399.916], "paint_ms": [9.04, 9.594, 9.193, 9.229, 9.161, 9.932, 9.555, 9.311], "change": [false, true]},
+        {"drives": ["Image TL11", "Image TL12", "Image HP1", "Image HX1 X"], "kind": 0, "amperes": [3.0973234031839, -2.19048970403569, 5.48375787349118, 0.10692759217708], "active": true, "method": "field", "release_ms": 89.592, "cpu": 100.0, "duration_ms": 321.03, "frames_ms": [71.275, 119.586, 168.899, 217.498, 268.423, 317.698, 410.622], "paint_ms": [8.849, 9.171, 9.561, 8.788, 10.145, 9.037, 8.819], "change": [false, true]},
+        {"drives": ["C1", "C2", "C3", "OL", "Image TL11", "P2"], "kind": 0, "amperes": [-7.26354801464116, -1.01150076, -3.90767195610729, -11.94411860647443, 3.0973234031839, 4.92119175984936], "active": true, "method": "field", "release_ms": 89.122, "cpu": 100.0, "duration_ms": 311.903, "frames_ms": [93.829, 158.705, 212.693, 282.718, 401.025], "paint_ms": [11.2, 10.575, 9.983, 9.901, 9.35], "change": [true, true]},
+        {"drives": ["C1", "C2", "C3", "Mini", "OL", "ADL", "TL22", "TL21", "TL12", "HP1", "HP2", "HPC X", "HPC Y", "HPOL X", "HPOL Y", "QPOL X", "QPOL Y", "DL", "IL", "P1", "P2", "Image TL11", "Image TL12", "Image TL21", "Image TL22", "Image ADL", "Image HP1", "Image HP2", "Image DP X", "Image DP Y", "Image HX1 X", "Image HX1 Y", "Image HX2 X", "Image HX2 Y"], "kind": 0, "amperes": [-7.26354801464116, -1.01150076, -3.90767195610729, 137.4628941087261, -11.94411860647443, -8.11419599679714, -148.8120763222688, 144.84345249566184, -94.99612135847147, 6.58586887769642, 12.4211934729591, -37.64226339191389, 15.4750125808385, -10.81818216420517, 32.92582016509092, 0.01917475846556, -0.00727914292087, -6.74515407868218, 0.61351029900871, -2.55037606732847, 4.92119175984936, 3.0973234031839, -2.19048970403569, 6.24713979833984, -4.87790936951869, 2.28625617447467, 5.48375787349118, 1.42194652890395, -10.8083237632816, 44.73889011884351, 0.10692759217708, -0.00821737598698, -0.72098619850309, 0.2409079824704], "active": true, "method": "field", "release_ms": 99.214, "cpu": 100.0, "duration_ms": 420.075, "frames_ms": [109.623, 182.364, 254.018, 326.772, 412.124, 519.289], "paint_ms": [11.069, 10.219, 10.388, 10.144, 10.188, 9.908], "change": [true, true]},
+        {"drives": ["Image HX2 Y"], "kind": 1, "amperes": [0.23796362641192], "active": true, "method": "field", "release_ms": 50.109, "cpu": 100.0, "duration_ms": 311.747, "frames_ms": [57.879, 102.749, 127.201, 172.249, 218.664, 246.746, 296.554, 361.856], "paint_ms": [11.406, 10.097, 9.25, 9.119, 9.213, 11.164, 10.596, 8.786], "change": [false, true]},
+        {"drives": ["Image HX2 X"], "kind": 1, "amperes": [-0.7298241497406], "active": true, "method": "field", "release_ms": 53.062, "cpu": 100.0, "duration_ms": 267.47, "frames_ms": [63.326, 110.919, 158.109, 205.379, 251.8, 320.532], "paint_ms": [9.164, 9.525, 9.165, 9.147, 9.193, 8.782], "change": [false, true]},
+        {"drives": ["Image HX1 Y"], "kind": 1, "amperes": [-0.00944137598698], "active": true, "method": "field", "release_ms": 72.511, "cpu": 100.0, "duration_ms": 280.946, "frames_ms": [63.911, 110.079, 163.135, 217.603, 278.02, 353.458], "paint_ms": [9.304, 8.943, 9.447, 9.491, 9.771, 8.878], "change": [false, true]},
+        {"drives": ["Image HX1 X"], "kind": 1, "amperes": [0.10562073260101], "active": true, "method": "field", "release_ms": 70.011, "cpu": 100.0, "duration_ms": 325.377, "frames_ms": [81.293, 130.118, 185.272, 236.324, 283.497, 309.653, 395.388], "paint_ms": [10.479, 9.249, 9.586, 9.043, 9.013, 9.399, 8.792], "change": [false, true]},
+        {"drives": ["Image DP Y"], "kind": 1, "amperes": [44.1920953600319], "active": true, "method": "field", "release_ms": 58.777, "cpu": 100.0, "duration_ms": 273.708, "frames_ms": [63.551, 114.982, 161.58, 207.119, 259.468, 332.485], "paint_ms": [8.828, 11.394, 10.173, 8.878, 9.178, 8.894], "change": [false, true]},
+        {"drives": ["Image DP X"], "kind": 1, "amperes": [-10.94081373129683], "active": true, "method": "field", "release_ms": 42.617, "cpu": 100.0, "duration_ms": 272.342, "frames_ms": [73.219, 123.809, 170.76, 216.835, 244.158, 314.959], "paint_ms": [9.139, 9.049, 9.411, 8.983, 9.159, 8.795], "change": [false, true]},
+        {"drives": ["Image HP2"], "kind": 1, "amperes": [1.40456762416917], "active": true, "method": "field", "release_ms": 87.257, "cpu": 100.0, "duration_ms": 282.327, "frames_ms": [63.377, 110.215, 138.779, 185.405, 232.766, 279.652, 369.584], "paint_ms": [8.888, 9.575, 9.126, 9.157, 9.128, 9.513, 8.836], "change": [false, true]},
+        {"drives": ["Image HP1"], "kind": 1, "amperes": [5.41673586968528], "active": true, "method": "field", "release_ms": 88.057, "cpu": 100.0, "duration_ms": 278.413, "frames_ms": [64.057, 110.046, 136.111, 182.781, 229.108, 275.821, 366.47], "paint_ms": [9.234, 9.307, 9.13, 9.468, 9.22, 9.2, 8.783], "change": [false, true]},
+        {"drives": ["Image ADL"], "kind": 1, "amperes": [2.25831375368187], "active": true, "method": "field", "release_ms": 91.314, "cpu": 100.0, "duration_ms": 288.031, "frames_ms": [65.681, 113.032, 161.64, 189.654, 237.228, 285.525, 379.346], "paint_ms": [9.34, 9.133, 9.12, 9.367, 8.918, 8.88, 8.918], "change": [false, true]},
+        {"drives": ["Image TL22"], "kind": 1, "amperes": [-4.93770347547842], "active": true, "method": "field", "release_ms": 58.994, "cpu": 100.0, "duration_ms": 270.976, "frames_ms": [65.647, 113.225, 161.215, 208.567, 256.789, 329.97], "paint_ms": [9.19, 9.158, 9.457, 8.92, 8.834, 8.833], "change": [false, true]},
+        {"drives": ["Image TL21"], "kind": 1, "amperes": [6.17078780815364], "active": true, "method": "field", "release_ms": 79.09, "cpu": 100.0, "duration_ms": 274.422, "frames_ms": [68.257, 115.509, 163.191, 211.53, 259.705, 353.512], "paint_ms": [8.994, 9.156, 9.275, 9.076, 9.074, 8.785], "change": [false, true]},
+        {"drives": ["Image TL12"], "kind": 1, "amperes": [-2.21734103798733], "active": true, "method": "field", "release_ms": 70.62, "cpu": 100.0, "duration_ms": 265.37, "frames_ms": [67.261, 113.871, 163.591, 214.535, 262.842, 335.99], "paint_ms": [9.436, 8.906, 9.986, 10.741, 9.572, 9.775], "change": [false, true]},
+        {"drives": ["Image TL11"], "kind": 1, "amperes": [3.05946819044378], "active": true, "method": "field", "release_ms": 57.262, "cpu": 100.0, "duration_ms": 276.183, "frames_ms": [66.208, 113.029, 165.385, 213.584, 261.843, 333.444], "paint_ms": [9.41, 9.312, 9.358, 9.725, 9.005, 8.798], "change": [false, true]},
+        {"drives": ["P2"], "kind": 1, "amperes": [4.86104538933716], "active": true, "method": "field", "release_ms": 46.154, "cpu": 100.0, "duration_ms": 268.843, "frames_ms": [65.85, 113.193, 147.386, 193.853, 241.345, 314.997], "paint_ms": [9.199, 9.053, 9.566, 9.055, 8.979, 8.955], "change": [false, true]},
+        {"drives": ["P1"], "kind": 1, "amperes": [-2.5816389394433], "active": true, "method": "field", "release_ms": 73.387, "cpu": 100.0, "duration_ms": 273.146, "frames_ms": [69.708, 119.503, 169.52, 220.642, 270.395, 346.533], "paint_ms": [9.153, 9.647, 9.078, 10.176, 9.635, 9.085], "change": [false, true]},
+        {"drives": ["IL"], "kind": 1, "amperes": [0.60601203038641], "active": true, "method": "field", "release_ms": 71.154, "cpu": 100.0, "duration_ms": 289.804, "frames_ms": [66.768, 95.826, 143.133, 191.319, 239.704, 287.333, 360.957], "paint_ms": [9.211, 9.53, 9.356, 9.031, 9.196, 9.063, 8.814], "change": [false, true]},
+        {"drives": ["DL"], "kind": 1, "amperes": [-6.82783713552939], "active": true, "method": "field", "release_ms": 75.528, "cpu": 100.0, "duration_ms": 278.529, "frames_ms": [70.055, 121.067, 172.986, 224.462, 276.065, 354.057], "paint_ms": [9.419, 8.908, 9.489, 8.997, 9.062, 8.771], "change": [false, true]},
+        {"drives": ["QPOL Y"], "kind": 1, "amperes": [-0.00850314292087], "active": true, "method": "field", "release_ms": 78.607, "cpu": 100.0, "duration_ms": 250.262, "frames_ms": [95.365, 160.054, 222.786, 328.869], "paint_ms": [9.606, 10.461, 9.739, 9.724], "change": [true, true]},
+        {"drives": ["QPOL X"], "kind": 1, "amperes": [0.01795075846556], "active": true, "method": "field", "release_ms": 61.124, "cpu": 100.0, "duration_ms": 251.796, "frames_ms": [90.383, 139.292, 200.699, 312.92], "paint_ms": [9.527, 9.963, 10.101, 9.547], "change": [true, true]},
+        {"drives": ["HPOL Y"], "kind": 1, "amperes": [32.52340370263464], "active": true, "method": "field", "release_ms": 93.54, "cpu": 100.0, "duration_ms": 269.284, "frames_ms": [81.875, 148.852, 204.315, 266.03, 362.823], "paint_ms": [9.347, 12.662, 9.749, 11.287, 9.556], "change": [true, true]},
+        {"drives": ["HPOL X"], "kind": 1, "amperes": [-10.95079297789931], "active": true, "method": "field", "release_ms": 77.974, "cpu": 100.0, "duration_ms": 283.191, "frames_ms": [79.264, 141.267, 204.809, 267.0, 361.165], "paint_ms": [9.597, 10.477, 11.436, 12.196, 9.417], "change": [true, true]},
+        {"drives": ["HPC Y"], "kind": 1, "amperes": [15.28587834551731], "active": true, "method": "field", "release_ms": 78.038, "cpu": 100.0, "duration_ms": 244.867, "frames_ms": [83.191, 144.593, 205.417, 322.905], "paint_ms": [9.831, 9.903, 10.259, 9.59], "change": [true, true]},
+        {"drives": ["HPC X"], "kind": 1, "amperes": [-38.10368760366431], "active": true, "method": "field", "release_ms": 98.021, "cpu": 100.0, "duration_ms": 268.239, "frames_ms": [82.579, 144.437, 208.968, 265.742, 366.261], "paint_ms": [10.272, 9.85, 11.966, 9.718, 10.168], "change": [true, true]},
+        {"drives": ["HP2"], "kind": 1, "amperes": [12.26938274472786], "active": true, "method": "field", "release_ms": 66.643, "cpu": 100.0, "duration_ms": 272.677, "frames_ms": [82.939, 140.928, 201.779, 246.721, 339.32], "paint_ms": [11.037, 9.768, 9.697, 12.402, 9.941], "change": [true, true]},
+        {"drives": ["HP1"], "kind": 1, "amperes": [6.50537697065584], "active": true, "method": "field", "release_ms": 58.006, "cpu": 100.0, "duration_ms": 255.1, "frames_ms": [79.945, 150.626, 215.159, 313.107], "paint_ms": [9.456, 9.508, 9.752, 9.466], "change": [true, true]},
+        {"drives": ["TL12"], "kind": 1, "amperes": [-96.16059730830492], "active": true, "method": "field", "release_ms": 80.709, "cpu": 100.0, "duration_ms": 242.08, "frames_ms": [80.577, 142.415, 203.551, 322.789], "paint_ms": [9.731, 9.705, 10.141, 10.029], "change": [true, true]},
+        {"drives": ["TL21"], "kind": 1, "amperes": [143.0731886276396], "active": true, "method": "field", "release_ms": 95.586, "cpu": 100.0, "duration_ms": 266.812, "frames_ms": [80.712, 142.979, 204.274, 264.343, 362.398], "paint_ms": [11.044, 11.31, 9.764, 9.714, 9.717], "change": [true, true]},
+        {"drives": ["TL22"], "kind": 1, "amperes": [-150.63623589261752], "active": true, "method": "field", "release_ms": 101.172, "cpu": 100.0, "duration_ms": 264.847, "frames_ms": [79.955, 140.158, 201.075, 262.456, 366.019], "paint_ms": [10.618, 9.522, 9.858, 9.313, 10.283], "change": [true, true]},
+        {"drives": ["ADL"], "kind": 1, "amperes": [-8.21366096394933], "active": true, "method": "field", "release_ms": 58.284, "cpu": 100.0, "duration_ms": 247.411, "frames_ms": [84.141, 146.235, 207.147, 305.694], "paint_ms": [10.327, 10.068, 9.918, 9.589], "change": [true, true]},
+        {"drives": ["OL"], "kind": 1, "amperes": [-12.09053130901744], "active": true, "method": "field", "release_ms": 121.642, "cpu": 100.0, "duration_ms": 259.773, "frames_ms": [89.122, 158.12, 244.111, 381.415], "paint_ms": [10.694, 10.499, 10.457, 9.562], "change": [true, true]},
+        {"drives": ["Mini"], "kind": 1, "amperes": [135.78283477265265], "active": true, "method": "field", "release_ms": 78.45, "cpu": 100.0, "duration_ms": 250.542, "frames_ms": [84.669, 146.416, 224.138, 328.991], "paint_ms": [9.819, 9.668, 9.674, 9.801], "change": [true, true]},
+        {"drives": ["C3"], "kind": 1, "amperes": [-3.95557275403097], "active": true, "method": "field", "release_ms": 58.835, "cpu": 100.0, "duration_ms": 251.833, "frames_ms": [85.679, 148.676, 210.354, 310.669], "paint_ms": [9.393, 10.244, 9.312, 10.373], "change": [true, true]},
+        {"drives": ["C2"], "kind": 1, "amperes": [-1.02389988], "active": true, "method": "field", "release_ms": 91.653, "cpu": 100.0, "duration_ms": 281.747, "frames_ms": [84.41, 144.571, 211.977, 269.087, 373.4], "paint_ms": [12.414, 11.571, 12.573, 9.457, 12.159], "change": [true, true]},
+        {"drives": ["C1"], "kind": 1, "amperes": [-7.35258561799333], "active": true, "method": "field", "release_ms": 113.209, "cpu": 100.0, "duration_ms": 272.658, "frames_ms": [82.002, 123.42, 184.499, 258.289, 385.866], "paint_ms": [11.68, 12.291, 10.181, 10.109, 10.083], "change": [true, true]},
+        {"drives": ["C1", "C2"], "kind": 1, "amperes": [-7.32814392295548, -1.0204962], "active": true, "method": "field", "release_ms": 111.915, "cpu": 100.0, "duration_ms": 285.285, "frames_ms": [65.656, 131.104, 204.718, 282.27, 397.2], "paint_ms": [9.874, 9.958, 9.801, 9.824, 9.56], "change": [true, true]},
+        {"drives": ["C1", "C2", "C3", "Mini", "OL"], "kind": 1, "amperes": [-7.32814392295548, -1.0204962, -3.94242351538525, 136.24402753157477, -12.05033958675073], "active": true, "method": "field", "release_ms": 97.039, "cpu": 100.0, "duration_ms": 322.054, "frames_ms": [92.355, 168.803, 240.124, 318.597, 419.093], "paint_ms": [10.114, 10.107, 9.866, 10.185, 10.138], "change": [true, true]},
+        {"drives": ["C2", "ADL", "HPOL Y", "QPOL X"], "kind": 1, "amperes": [-1.0204962, -8.18635685531932, 32.63387096683832, 0.01828675846556], "active": true, "method": "field", "release_ms": 88.241, "cpu": 100.0, "duration_ms": 305.959, "frames_ms": [91.487, 139.081, 202.229, 266.162, 394.201], "paint_ms": [12.629, 9.892, 10.237, 10.022, 9.449], "change": [true, true]},
+        {"drives": ["DL", "IL", "P1", "P2"], "kind": 1, "amperes": [-6.80513982580662, 0.60807037863567, -2.57305697454904, 4.87755615771306], "active": true, "method": "field", "release_ms": 52.202, "cpu": 100.0, "duration_ms": 342.004, "frames_ms": [53.832, 97.556, 134.402, 172.081, 213.455, 253.602, 291.029, 326.59, 394.207], "paint_ms": [9.476, 9.741, 9.546, 9.588, 9.295, 9.446, 9.397, 9.528, 8.819], "change": [false, true]},
+        {"drives": ["Image TL11", "Image TL12", "Image HP1", "Image HX1 X"], "kind": 1, "amperes": [3.06985981747048, -2.20997008356924, 5.43513406680847, 0.10597947836699], "active": true, "method": "field", "release_ms": 64.759, "cpu": 100.0, "duration_ms": 329.815, "frames_ms": [72.501, 125.583, 178.27, 222.621, 271.638, 325.561, 394.574], "paint_ms": [9.113, 11.268, 11.214, 9.176, 9.177, 11.885, 9.252], "change": [false, true]},
+        {"drives": ["C1", "C2", "C3", "OL", "Image TL11", "P2"], "kind": 1, "amperes": [-7.32814392295548, -1.0204962, -3.94242351538525, -12.05033958675073, 3.06985981747048, 4.87755615771306], "active": true, "method": "field", "release_ms": 96.742, "cpu": 100.0, "duration_ms": 285.408, "frames_ms": [105.653, 182.175, 257.344, 382.15], "paint_ms": [9.923, 11.193, 10.153, 10.025], "change": [true, true]},
+        {"drives": ["C1", "C2", "C3", "Mini", "OL", "ADL", "TL22", "TL21", "TL12", "HP1", "HP2", "HPC X", "HPC Y", "HPOL X", "HPOL Y", "QPOL X", "QPOL Y", "DL", "IL", "P1", "P2", "Image TL11", "Image TL12", "Image TL21", "Image TL22", "Image ADL", "Image HP1", "Image HP2", "Image DP X", "Image DP Y", "Image HX1 X", "Image HX1 Y", "Image HX2 X", "Image HX2 Y"], "kind": 1, "amperes": [-7.32814392295548, -1.0204962, -3.94242351538525, 136.24402753157477, -12.05033958675073, -8.18635685531932, -150.13548620663943, 143.55914341493985, -95.84093724364476, 6.52747278827482, 12.31105627796781, -37.97702213377205, 15.33779754737019, -10.91439000943425, 32.63387096683832, 0.01828675846556, -0.00816714292087, -6.80513982580662, 0.60807037863567, -2.57305697454904, 4.87755615771306, 3.06985981747048, -2.20997008356924, 6.19174717800867, -4.92128940717575, 2.2659842221348, 5.43513406680847, 1.40933830390029, -10.9044439361554, 44.34219588205862, 0.10597947836699, -0.00910537598698, -0.72739804547932, 0.23877188101621], "active": true, "method": "field", "release_ms": 92.961, "cpu": 100.0, "duration_ms": 442.201, "frames_ms": [111.291, 190.267, 271.864, 348.1, 416.355, 535.162], "paint_ms": [13.048, 11.021, 12.422, 10.754, 10.936, 11.23], "change": [true, true]},
+        {"drives": ["TL21"], "kind": 2, "amperes": [146.09305052014813], "active": true, "method": "field", "release_ms": 96.889, "cpu": 100.0, "duration_ms": 288.91, "frames_ms": [103.739, 160.321, 223.821, 286.428, 385.8], "paint_ms": [12.598, 10.065, 12.396, 10.489, 12.368], "change": [true, true]},
+        {"drives": ["IL"], "kind": 2, "amperes": [0.61880319450681], "active": true, "method": "field", "release_ms": 59.738, "cpu": 100.0, "duration_ms": 329.724, "frames_ms": [65.74, 115.893, 169.876, 217.684, 268.487, 316.349, 389.462], "paint_ms": [9.584, 10.087, 11.588, 10.013, 11.979, 10.718, 11.496], "change": [false, true]},
+        {"drives": ["QPOL X"], "kind": 2, "amperes": [0.02003875846556], "active": true, "method": "field", "release_ms": 121.424, "cpu": 100.0, "duration_ms": 350.879, "frames_ms": [85.708, 144.955, 205.01, 249.802, 290.968, 349.508, 472.303], "paint_ms": [11.886, 10.105, 9.788, 12.86, 12.508, 10.27, 12.323], "change": [true, true]},
+        {"drives": ["C2"], "kind": 2, "amperes": [-1.00274844], "active": true, "method": "field", "release_ms": 114.354, "cpu": 100.0, "duration_ms": 296.403, "frames_ms": [97.617, 159.482, 224.211, 283.301, 410.757], "paint_ms": [11.906, 11.233, 12.781, 9.943, 12.414], "change": [true, true]},
+        {"drives": ["Image ADL"], "kind": 2, "amperes": [2.30598023621076], "active": true, "method": "field", "release_ms": 72.831, "cpu": 100.0, "duration_ms": 345.128, "frames_ms": [68.882, 118.361, 169.367, 202.618, 250.278, 299.309, 344.075, 417.959], "paint_ms": [10.039, 11.613, 10.166, 12.817, 11.775, 11.539, 9.899, 11.797], "change": [false, true]},
+        {"drives": ["TL22"], "kind": 2, "amperes": [-147.5244342726109], "active": true, "method": "field", "release_ms": 75.63, "cpu": 100.0, "duration_ms": 301.31, "frames_ms": [87.324, 147.166, 217.838, 276.16, 376.94], "paint_ms": [10.023, 10.383, 12.844, 11.848, 12.221], "change": [true, true]},
+        {"drives": ["Image HP1"], "kind": 2, "amperes": [5.53106752323653], "active": true, "method": "field", "release_ms": 56.437, "cpu": 100.0, "duration_ms": 342.64, "frames_ms": [65.219, 111.93, 138.751, 187.316, 236.328, 282.115, 328.654, 399.077], "paint_ms": [9.455, 10.578, 9.36, 11.333, 11.785, 10.087, 11.596, 10.258], "change": [false, true]},
+        {"drives": ["P1"], "kind": 2, "amperes": [-2.52830815760036], "active": true, "method": "field", "release_ms": 44.722, "cpu": 100.0, "duration_ms": 307.305, "frames_ms": [70.24, 122.753, 177.485, 229.148, 278.709, 352.027], "paint_ms": [10.965, 11.9, 11.993, 9.579, 10.05, 8.987], "change": [false, true]},
+        {"drives": ["Image TL22"], "kind": 2, "amperes": [-4.83570176531183], "active": true, "method": "field", "release_ms": 49.581, "cpu": 100.0, "duration_ms": 318.292, "frames_ms": [74.916, 120.314, 168.827, 218.111, 271.072, 317.11, 367.873], "paint_ms": [11.601, 9.337, 9.884, 10.925, 11.865, 11.119, 10.046], "change": [false, true]},
+        {"drives": ["HPOL Y"], "kind": 2, "amperes": [33.20987884447182], "active": true, "method": "field", "release_ms": 82.476, "cpu": 100.0, "duration_ms": 295.231, "frames_ms": [85.584, 156.506, 213.67, 280.263, 377.706], "paint_ms": [10.932, 12.118, 10.139, 12.839, 11.933], "change": [true, true]},
+        {"drives": ["Image HX1 Y"], "kind": 2, "amperes": [-0.00735337598698], "active": true, "method": "field", "release_ms": 41.936, "cpu": 100.0, "duration_ms": 332.675, "frames_ms": [66.462, 126.104, 161.11, 207.509, 260.035, 306.474, 374.611], "paint_ms": [9.411, 20.625, 11.425, 9.461, 10.806, 10.578, 8.887], "change": [false, true]},
+        {"drives": ["Image TL12"], "kind": 2, "amperes": [-2.17153582124629], "active": true, "method": "field", "release_ms": 60.276, "cpu": 100.0, "duration_ms": 355.091, "frames_ms": [70.548, 115.196, 165.205, 212.839, 265.502, 312.588, 340.508, 415.367], "paint_ms": [12.131, 9.135, 9.464, 9.926, 10.367, 29.572, 9.743, 11.26], "change": [false, true]},
+        {"drives": ["P2"], "kind": 2, "amperes": [4.96364802138738], "active": true, "method": "field", "release_ms": 60.164, "cpu": 100.0, "duration_ms": 312.65, "frames_ms": [66.949, 115.916, 163.544, 199.127, 248.163, 297.549, 372.814], "paint_ms": [9.184, 9.399, 20.667, 9.296, 9.615, 9.352, 9.652], "change": [false, true]},
+        {"drives": ["OL"], "kind": 2, "amperes": [-11.84076846350289], "active": true, "method": "field", "release_ms": 93.266, "cpu": 100.0, "duration_ms": 295.355, "frames_ms": [80.773, 151.473, 223.195, 294.327, 388.621], "paint_ms": [10.372, 10.366, 10.412, 10.592, 10.009], "change": [true, true]},
+        {"drives": ["Image HP2"], "kind": 2, "amperes": [1.43421399106967], "active": true, "method": "field", "release_ms": 51.783, "cpu": 100.0, "duration_ms": 291.357, "frames_ms": [69.146, 117.349, 165.197, 213.927, 261.545, 290.508, 343.14], "paint_ms": [9.473, 9.345, 9.162, 9.228, 9.665, 8.956, 9.362], "change": [false, true]},
+        {"drives": ["Image HX1 X"], "kind": 2, "amperes": [0.1078500812896], "active": true, "method": "field", "release_ms": 44.871, "cpu": 100.0, "duration_ms": 283.44, "frames_ms": [64.567, 111.873, 160.114, 208.083, 255.753, 328.311], "paint_ms": [9.665, 9.347, 9.032, 9.358, 9.334, 9.189], "change": [false, true]},
+        {"drives": ["Image DP Y"], "kind": 2, "amperes": [45.12486288976935], "active": true, "method": "field", "release_ms": 59.796, "cpu": 100.0, "duration_ms": 300.559, "frames_ms": [64.519, 90.823, 137.851, 185.625, 234.559, 283.84, 360.355], "paint_ms": [9.447, 9.088, 9.23, 9.09, 9.335, 9.768, 9.577], "change": [false, true]},
+        {"drives": ["TL12"], "kind": 2, "amperes": [-94.17413833505964], "active": true, "method": "field", "release_ms": 118.552, "cpu": 100.0, "duration_ms": 306.667, "frames_ms": [81.024, 142.157, 204.212, 247.932, 305.613, 425.219], "paint_ms": [10.371, 10.114, 10.307, 14.253, 10.242, 10.049], "change": [true, true]},
+        {"drives": ["ADL"], "kind": 2, "amperes": [-8.04398543174854], "active": true, "method": "field", "release_ms": 89.778, "cpu": 100.0, "duration_ms": 279.69, "frames_ms": [80.91, 141.412, 203.247, 264.964, 369.467], "paint_ms": [10.699, 10.031, 10.59, 10.208, 10.389], "change": [true, true]},
+        {"drives": ["HP1"], "kind": 2, "amperes": [6.64268669443095], "active": true, "method": "field", "release_ms": 62.166, "cpu": 100.0, "duration_ms": 291.991, "frames_ms": [80.062, 140.869, 189.097, 252.598, 354.157], "paint_ms": [10.503, 10.557, 11.186, 10.045, 10.396], "change": [true, true]},
+        {"drives": ["Image DP X"], "kind": 2, "amperes": [-10.71480143291791], "active": true, "method": "field", "release_ms": 49.219, "cpu": 100.0, "duration_ms": 281.627, "frames_ms": [64.177, 112.003, 159.911, 208.42, 255.544, 330.846], "paint_ms": [9.465, 10.045, 9.43, 9.625, 9.09, 9.408], "change": [false, true]},
+        {"drives": ["Image TL21"], "kind": 2, "amperes": [6.30103532082422], "active": true, "method": "field", "release_ms": 79.531, "cpu": 100.0, "duration_ms": 308.122, "frames_ms": [69.129, 116.536, 145.394, 194.571, 242.124, 292.259, 387.653], "paint_ms": [9.743, 9.844, 9.753, 10.79, 9.726, 10.513, 10.052], "change": [false, true]},
+        {"drives": ["Mini"], "kind": 2, "amperes": [138.64881834595437], "active": true, "method": "field", "release_ms": 72.89, "cpu": 100.0, "duration_ms": 273.258, "frames_ms": [83.606, 145.069, 207.571, 270.696, 346.148], "paint_ms": [10.308, 10.82, 10.198, 11.773, 10.177], "change": [true, true]},
+        {"drives": ["HP2"], "kind": 2, "amperes": [12.52835398700468], "active": true, "method": "field", "release_ms": 92.614, "cpu": 100.0, "duration_ms": 293.822, "frames_ms": [83.329, 146.394, 205.764, 266.53, 386.436], "paint_ms": [10.655, 11.371, 10.363, 10.259, 10.248], "change": [true, true]},
+        {"drives": ["C3"], "kind": 2, "amperes": [-3.87385962816116], "active": true, "method": "field", "release_ms": 87.633, "cpu": 100.0, "duration_ms": 286.586, "frames_ms": [81.475, 145.081, 207.288, 270.525, 374.219], "paint_ms": [10.51, 10.874, 9.875, 10.176, 9.991], "change": [true, true]},
+        {"drives": ["HPC X"], "kind": 2, "amperes": [-37.31655218361949], "active": true, "method": "field", "release_ms": 117.563, "cpu": 100.0, "duration_ms": 317.076, "frames_ms": [82.598, 143.286, 206.208, 246.304, 313.869, 434.639], "paint_ms": [12.121, 10.241, 10.322, 9.863, 12.841, 12.703], "change": [true, true]},
+        {"drives": ["HPOL X"], "kind": 2, "amperes": [-10.72457453100931], "active": true, "method": "field", "release_ms": 91.064, "cpu": 100.0, "duration_ms": 285.406, "frames_ms": [81.422, 144.461, 207.103, 270.49, 376.47], "paint_ms": [10.569, 11.258, 10.254, 10.672, 9.948], "change": [true, true]},
+        {"drives": ["Image TL11"], "kind": 2, "amperes": [3.12404472982398], "active": true, "method": "field", "release_ms": 66.116, "cpu": 100.0, "duration_ms": 287.679, "frames_ms": [65.941, 112.801, 162.597, 209.719, 260.09, 353.794], "paint_ms": [9.589, 9.48, 9.303, 9.401, 10.874, 10.878], "change": [false, true]},
+        {"drives": ["Image HX2 Y"], "kind": 2, "amperes": [0.24298635145285], "active": true, "method": "field", "release_ms": 66.271, "cpu": 100.0, "duration_ms": 311.55, "frames_ms": [65.763, 113.299, 164.055, 211.161, 257.496, 308.5, 377.821], "paint_ms": [9.407, 9.432, 11.709, 10.699, 9.453, 11.701, 9.355], "change": [false, true]},
+        {"drives": ["QPOL Y"], "kind": 2, "amperes": [-0.00641514292087], "active": true, "method": "field", "release_ms": 117.413, "cpu": 100.0, "duration_ms": 279.921, "frames_ms": [87.21, 149.961, 214.462, 276.633, 397.333], "paint_ms": [10.537, 11.073, 10.555, 10.149, 10.288], "change": [true, true]},
+        {"drives": ["C1"], "kind": 2, "amperes": [-7.20069794168669], "active": true, "method": "field", "release_ms": 100.439, "cpu": 100.0, "duration_ms": 278.038, "frames_ms": [87.337, 149.804, 213.011, 275.536, 378.477], "paint_ms": [10.419, 10.072, 10.17, 10.244, 9.534], "change": [true, true]},
+        {"drives": ["HPC Y"], "kind": 2, "amperes": [15.60851909988875], "active": true, "method": "field", "release_ms": 103.577, "cpu": 100.0, "duration_ms": 293.039, "frames_ms": [82.703, 145.057, 212.591, 278.11, 396.616], "paint_ms": [9.901, 11.581, 10.581, 11.417, 9.858], "change": [true, true]},
+        {"drives": ["DL"], "kind": 2, "amperes": [-6.68678956796651], "active": true, "method": "field", "release_ms": 85.203, "cpu": 100.0, "duration_ms": 295.577, "frames_ms": [73.884, 126.005, 175.487, 227.816, 280.12, 380.779], "paint_ms": [11.798, 10.301, 9.394, 9.742, 9.291, 8.814], "change": [false, true]},
+        {"drives": ["Image HX2 X"], "kind": 2, "amperes": [-0.71474764468838], "active": true, "method": "field", "release_ms": 72.511, "cpu": 100.0, "duration_ms": 314.081, "frames_ms": [69.059, 116.803, 165.372, 213.569, 264.717, 311.505, 386.591], "paint_ms": [10.624, 9.503, 9.461, 9.251, 9.274, 9.413, 10.451], "change": [false, true]},
+        {"drives": ["C1", "C2"], "kind": 2, "amperes": [-7.21000906360587, -1.00404508], "active": true, "method": "field", "release_ms": 98.863, "cpu": 100.0, "duration_ms": 325.33, "frames_ms": [83.677, 148.664, 216.27, 256.024, 321.712, 424.193], "paint_ms": [9.942, 10.694, 11.916, 11.801, 11.287, 9.908], "change": [true, true]},
+        {"drives": ["C1", "C2", "C3", "Mini", "OL"], "kind": 2, "amperes": [-7.21000906360587, -1.00404508, -3.87886886193096, 138.473125866365, -11.85607959579497], "active": true, "method": "field", "release_ms": 88.768, "cpu": 100.0, "duration_ms": 427.133, "frames_ms": [91.734, 175.41, 248.814, 343.763, 401.598, 515.901], "paint_ms": [9.844, 13.272, 11.103, 15.974, 10.305, 10.003], "change": [true, true]},
+        {"drives": ["C2", "ADL", "HPOL Y", "QPOL X"], "kind": 2, "amperes": [-1.00404508, -8.05438699694093, 33.16779607715613, 0.01991075846556], "active": true, "method": "field", "release_ms": 123.078, "cpu": 100.0, "duration_ms": 354.602, "frames_ms": [89.575, 153.173, 220.333, 281.611, 350.993, 477.68], "paint_ms": [10.497, 10.281, 12.991, 10.282, 12.875, 9.715], "change": [true, true]},
+        {"drives": ["DL", "IL", "P1", "P2"], "kind": 2, "amperes": [-6.69543616214661, 0.61801906184043, -2.53157747756008, 4.95735820486323], "active": true, "method": "field", "release_ms": 58.188, "cpu": 100.0, "duration_ms": 438.775, "frames_ms": [65.332, 124.744, 179.619, 220.789, 247.9, 312.15, 352.08, 385.392, 422.153, 496.964], "paint_ms": [11.809, 17.906, 9.385, 9.563, 9.91, 10.344, 11.924, 9.427, 9.689, 10.209], "change": [false, true]},
+        {"drives": ["Image TL11", "Image TL12", "Image HP1", "Image HX1 X"], "kind": 2, "amperes": [3.12008601476619, -2.17434380388176, 5.52405868623722, 0.1077134162359], "active": true, "method": "field", "release_ms": 54.342, "cpu": 100.0, "duration_ms": 348.957, "frames_ms": [73.487, 124.747, 179.934, 228.244, 277.8, 332.421, 403.299], "paint_ms": [9.58, 8.963, 9.493, 9.22, 9.723, 11.359, 9.323], "change": [false, true]},
+        {"drives": ["C1", "C2", "C3", "OL", "Image TL11", "P2"], "kind": 2, "amperes": [-7.21000906360587, -1.00404508, -3.87886886193096, -11.85607959579497, 3.12008601476619, 4.95735820486323], "active": true, "method": "field", "release_ms": 82.585, "cpu": 100.0, "duration_ms": 297.86, "frames_ms": [106.527, 183.76, 257.984, 380.446], "paint_ms": [10.127, 11.363, 12.347, 10.008], "change": [true, true]},
+        {"drives": ["C1", "C2", "C3", "Mini", "OL", "ADL", "TL22", "TL21", "TL12", "HP1", "HP2", "HPC X", "HPC Y", "HPOL X", "HPOL Y", "QPOL X", "QPOL Y", "DL", "IL", "P1", "P2", "Image TL11", "Image TL12", "Image TL21", "Image TL22", "Image ADL", "Image HP1", "Image HP2", "Image DP X", "Image DP Y", "Image HX1 X", "Image HX1 Y", "Image HX2 X", "Image HX2 Y"], "kind": 2, "amperes": [-7.21000906360587, -1.00404508, -3.87886886193096, 138.473125866365, -11.85607959579497, -8.05438699694093, -147.71519605774543, 145.9079248868909, -94.29591359778732, 6.63426924009991, 12.51247835529422, -37.3648056959594, 15.58874035632575, -10.73844232851981, 33.16779607715613, 0.01991075846556, -0.00654314292087, -6.69543616214661, 0.61801906184043, -2.53157747756008, 4.95735820486323, 3.12008601476619, -2.17434380388176, 6.29305079897468, -4.84195474371284, 2.3030581529906, 5.52405868623722, 1.43239658926734, -10.72865659297179, 45.06768173852107, 0.1077134162359, -0.00748137598698, -0.71567187488315, 0.24267844493693], "active": true, "method": "field", "release_ms": 77.423, "cpu": 100.0, "duration_ms": 427.644, "frames_ms": [125.815, 214.218, 288.393, 380.813, 505.067], "paint_ms": [11.457, 11.21, 12.16, 13.389, 10.205], "change": [true, true]}
+      ],
+      "first_plot_check": {
+        "warm": 8.864116499898955,
+        "opened": 1.2676639000419527,
+        "fitted": 7.561713500181213,
+        "entries": [
+          {"drives": ["C1", "C2", "C3", "Mini", "OL", "Image TL11", "P2"], "kind": 0, "amperes": [-7.19575140816713, -1.0020596, -3.87119847272095, 138.74215497573624, -11.83263442447272, 3.12614779719843, 4.96698948641584], "active": false, "method": "field", "release_ms": 120.723, "cpu": 100.0, "duration_ms": 704.287, "frames_ms": [174.712, 246.454, 373.745, 475.717, 516.722, 592.022, 636.638, 699.52, 825.01], "paint_ms": [40.679, 10.287, 11.02, 10.633, 10.857, 36.721, 11.129, 10.926, 10.478], "change": [true, true]},
+          {"drives": ["C1"], "kind": 1, "amperes": [-7.27329559540031], "active": false, "method": "local", "release_ms": 17.36, "cpu": 100.0, "duration_ms": 773.007, "frames_ms": [116.701, 255.625, 348.496, 386.548, 478.33, 496.463, 527.38, 568.781, 589.269, 613.37, 631.143, 656.872, 679.012, 696.708, 734.57, 753.328, 772.592, 790.367], "paint_ms": [36.117, 12.049, 9.286, 9.603, 11.603, 8.858, 9.047, 23.531, 10.33, 9.038, 8.93, 9.174, 13.416, 8.746, 28.944, 9.083, 8.969, 8.847], "change": [true, true]},
+          {"drives": ["C2"], "kind": 2, "amperes": [-1.002699816], "active": false, "method": "field", "release_ms": 79.805, "cpu": 100.0, "duration_ms": 268.129, "frames_ms": [85.33, 167.646, 229.041, 347.934], "paint_ms": [9.258, 9.164, 9.355, 9.056], "change": [true, true]},
+          {"drives": ["C1", "C2", "C3", "Mini", "OL", "ADL", "TL22", "TL21", "TL12", "HP1", "HP2", "HPC X", "HPC Y", "HPOL X", "HPOL Y", "QPOL X", "QPOL Y", "DL", "IL", "P1", "P2", "Image TL11", "Image TL12", "Image TL21", "Image TL22", "Image ADL", "Image HP1", "Image HP2", "Image DP X", "Image DP Y", "Image HX1 X", "Image HX1 Y", "Image HX2 X", "Image HX2 Y"], "kind": 3, "amperes": [-7.2619767628173, -1.011281952, -3.90682664790863, 137.4925422146568, -11.94153485290014, -8.11244073267093, -148.77988527102738, 144.874692446274, -94.97557178288618, 6.58728932311478, 12.42387248581024, -37.63412061170654, 15.47835024381476, -10.81584197337528, 32.93292163207544, 0.01919635846556, -0.00725754292087, -6.74369496591429, 0.61364262139617, -2.54982436958527, 4.92225316638781, 3.0979914363499, -2.19001585696595, 6.24848718640195, -4.87685417941352, 2.28674927601807, 5.48494061473482, 1.42225321545809, -10.80598570502251, 44.74853943811665, 0.10695065440489, -0.00819577598698, -0.72083023465772, 0.24095994169496], "active": false, "method": "field", "release_ms": 112.454, "cpu": 100.0, "duration_ms": 414.746, "frames_ms": [101.6, 174.342, 246.926, 318.99, 390.549, 527.2], "paint_ms": [10.601, 10.679, 10.09, 10.097, 10.081, 9.606], "change": [true, true]}
+        ]
+      },
+      "full_confirmation": {
+        "display_ids": [0, 4876, 9750, 14629, 19503, 25603, 30484, 35540, 40716, 45907, 66405, 71283, 76170, 81048, 86194, 99991],
+        "common_display_ids": 16,
+        "matched": 16,
+        "sample_pm": 1.847925130685137e-05,
+        "screen_nm": 6.27831120425526e-08,
+        "current_pA": 770.2469719046791,
+        "arrivals": 76584,
+        "hits": 76584,
+        "currents_A": {
+          "C2": -1.012963532,
+          "C3": -3.91332299795384,
+          "Mini": 137.2646910301893
+        }
+      },
+      "checks": [
+        [
+          "C1",
+          0.07274313999360218,
+          -0.83,
+          [0.059604644775390625, 0.06764366844436154, 0.5625011307852645, 0.5625011307852645]
+        ],
+        [
+          "C1",
+          0.07274313999360218,
+          0.37,
+          [0.08195638656616211, 0.0837303559819702, 0.6913493035831664, 0.6913493035831664]
+        ],
+        [
+          "C1",
+          0.07274313999360218,
+          -1.08,
+          [0.0, 0.0, 3.4638958368304884e-08, 3.4638958368304884e-08]
+        ],
+        [
+          "C1",
+          0.07274313999360218,
+          1.12,
+          [0.0, 0.0, 4.551914400963142e-08, 4.551914400963142e-08]
+        ],
+        [
+          "C2",
+          0.010129999999999998,
+          -0.83,
+          [0.007450580596923828, 0.0002149391775674303, 0.0020727465299685832, 0.0019185132371646318]
+        ],
+        [
+          "C2",
+          0.010129999999999998,
+          0.37,
+          [0.014901161193847656, 0.0002682298827494378, 0.0024041809654207213, 0.0023306475638307234]
+        ],
+        [
+          "C2",
+          0.010129999999999998,
+          -1.08,
+          [5.551115123125783e-11, 0.0, 2.758904216193514e-08, 2.758904216193514e-08]
+        ],
+        [
+          "C2",
+          0.010129999999999998,
+          1.12,
+          [0.00046566128730773926, 1.1102230246251565e-07, 5.773159728050814e-08, 5.773159728050814e-08]
+        ],
+        [
+          "C3",
+          0.03913463882653614,
+          -0.83,
+          [0.014901161193847656, 0.003637978807091713, 0.005557674764844478, 0.0037476657333002095]
+        ],
+        [
+          "C3",
+          0.03913463882653614,
+          0.37,
+          [0.014901161193847656, 0.0018189894035458565, 0.002479774052766004, 0.0010549705553586364]
+        ],
+        [
+          "C3",
+          0.03913463882653614,
+          -1.08,
+          [0.0, 0.0, 3.26405569239796e-08, 3.26405569239796e-08]
+        ],
+        [
+          "C3",
+          0.03913463882653614,
+          1.12,
+          [0.0, 0.0, 2.704086954352647e-08, 2.704086954352647e-08]
+        ],
+        [
+          "Mini",
+          1.3725974967920087,
+          -0.83,
+          [0.007450580596923828, 0.037971403799019754, 0.11533753663250934, 0.1150635220437124]
+        ],
+        [
+          "Mini",
+          1.3725974967920087,
+          0.37,
+          [0.011175870895385742, 0.04723688107333146, 0.14280404481148423, 0.1427000231313258]
+        ],
+        [
+          "Mini",
+          1.3725974967920087,
+          -1.08,
+          [0.0, 0.0, 2.4868995751603507e-08, 2.4868995751603507e-08]
+        ],
+        [
+          "Mini",
+          1.3725974967920087,
+          1.12,
+          [0.0, 0.0, 3.8191672047105385e-08, 3.8191672047105385e-08]
+        ],
+        [
+          "OL",
+          0.11961822103187145,
+          -0.83,
+          [0.007450580596923828, 0.05820766091346741, 5.533826694659183, 5.531737266473158]
+        ],
+        [
+          "OL",
+          0.11961822103187145,
+          0.37,
+          [0.007450580596923828, 0.014551915228366852, 1.5793711445333258, 1.5788489622359236]
+        ],
+        [
+          "OL",
+          0.11961822103187145,
+          -1.08,
+          [0.0, 0.0, 4.007905118896815e-08, 4.007905118896815e-08]
+        ],
+        [
+          "OL",
+          0.11961822103187145,
+          1.12,
+          [0.0, 0.0, 5.651035195342047e-08, 5.651035195342047e-08]
+        ],
+        [
+          "ADL",
+          0.0812622280655084,
+          -0.83,
+          [0.014901161193847656, 8.171241461241152e-05, 0.00013933826314982412, 0.0001194370158330571]
+        ],
+        [
+          "ADL",
+          0.0812622280655084,
+          0.37,
+          [0.014901161193847656, 9.947598300641403e-05, 0.00010131029348769971, 8.183032029762671e-05]
+        ],
+        [
+          "ADL",
+          0.0812622280655084,
+          -1.08,
+          [0.0, 0.0, 2.220446049250313e-08, 2.220446049250313e-08]
+        ],
+        [
+          "ADL",
+          0.0812622280655084,
+          1.12,
+          [0.0, 0.0, 4.085620730620576e-08, 4.085620730620576e-08]
+        ],
+        [
+          "TL22",
+          1.490326446363306,
+          -0.83,
+          [0.014901161193847656, 0.014551915228366852, 0.00249803027568829, 0.0010189136756544315]
+        ],
+        [
+          "TL22",
+          1.490326446363306,
+          0.37,
+          [0.014901161193847656, 0.007275957614183426, 0.0011896410939682411, 0.0005064124675158155]
+        ],
+        [
+          "TL22",
+          1.490326446363306,
+          -1.08,
+          [0.0, 0.0, 4.3076653355456074e-08, 4.3076653355456074e-08]
+        ],
+        [
+          "TL22",
+          1.490326446363306,
+          1.12,
+          [0.0, 0.0, 2.1316282072803006e-08, 2.1316282072803006e-08]
+        ],
+        [
+          "TL21",
+          1.4462940098220818,
+          -0.83,
+          [0.014901161193847656, 0.007275957614183426, 0.003899502498683205, 0.0013427117195874416]
+        ],
+        [
+          "TL21",
+          1.4462940098220818,
+          0.37,
+          [0.014901161193847656, 0.003637978807091713, 0.0021747859069165543, 0.0010741063594110756]
+        ],
+        [
+          "TL21",
+          1.4462940098220818,
+          -1.08,
+          [0.0, 0.0, 1.9095836023552692e-08, 1.9095836023552692e-08]
+        ],
+        [
+          "TL21",
+          1.4462940098220818,
+          1.12,
+          [0.0, 0.0, 2.8421709430404007e-08, 2.8421709430404007e-08]
+        ],
+        [
+          "TL12",
+          0.9513692400600036,
+          -0.83,
+          [0.014901161193847656, 0.007275957614183426, 0.0014668724637734165, 0.0008220908398470783]
+        ],
+        [
+          "TL12",
+          0.9513692400600036,
+          0.37,
+          [0.007450580596923828, 0.003637978807091713, 0.0006276809003114003, 0.0005277058789943112]
+        ],
+        [
+          "TL12",
+          0.9513692400600036,
+          -1.08,
+          [0.0, 0.0, 4.618527782440651e-08, 4.618527782440651e-08]
+        ],
+        [
+          "TL12",
+          0.9513692400600036,
+          1.12,
+          [0.0, 0.0, 2.4313884239290928e-08, 2.4313884239290928e-08]
+        ],
+        [
+          "HP1",
+          0.06576136196126153,
+          -0.83,
+          [0.014901161193847656, 0.00022737367544323206, 9.407474799161264e-05, 7.69673214051636e-05]
+        ],
+        [
+          "HP1",
+          0.06576136196126153,
+          0.37,
+          [0.014901161193847656, 0.00011368683772161603, 0.00011064238414348893, 0.00010598544264439624]
+        ],
+        [
+          "HP1",
+          0.06576136196126153,
+          -1.08,
+          [0.0, 0.0, 7.771561172376096e-09, 7.771561172376096e-09]
+        ],
+        [
+          "HP1",
+          0.06576136196126153,
+          1.12,
+          [0.0, 0.0, 1.4654943925052066e-08, 1.4654943925052066e-08]
+        ],
+        [
+          "HP2",
+          0.12402837273793886,
+          -0.83,
+          [0.014901161193847656, 0.00022737367544323206, 0.0001675090066655116, 0.00016593293405975373]
+        ],
+        [
+          "HP2",
+          0.12402837273793886,
+          0.37,
+          [0.014901161193847656, 0.00011368683772161603, 0.0002078465177746125, 0.00020682222601209332]
+        ],
+        [
+          "HP2",
+          0.12402837273793886,
+          -1.08,
+          [0.0, 0.0, 4.374278717023117e-08, 4.374278717023117e-08]
+        ],
+        [
+          "HP2",
+          0.12402837273793886,
+          1.12,
+          [0.0, 0.0, 1.5987211554602254e-08, 1.5987211554602254e-08]
+        ],
+        [
+          "HPC X",
+          0.3769805651555692,
+          -0.83,
+          [0.007450580596923828, 2.8421709430404007e-05, 1.5627499294623703e-06, 5.463407504180395e-07]
+        ],
+        [
+          "HPC X",
+          0.3769805651555692,
+          0.37,
+          [0.007450580596923828, 2.8421709430404007e-05, 7.30304705598428e-07, 3.061995101916182e-07]
+        ],
+        [
+          "HPC X",
+          0.3769805651555692,
+          -1.08,
+          [0.0, 0.0, 1.7430501486614958e-08, 1.7430501486614958e-08]
+        ],
+        [
+          "HPC X",
+          0.3769805651555692,
+          1.12,
+          [2.220446049250313e-10, 2.220446049250313e-07, 3.47499806707674e-08, 3.47499806707674e-08]
+        ],
+        [
+          "HPC Y",
+          0.1545214340859378,
+          -0.83,
+          [0.014901161193847656, 2.8421709430404007e-05, 8.395506512215434e-07, 6.561418075534675e-07]
+        ],
+        [
+          "HPC Y",
+          0.1545214340859378,
+          0.37,
+          [0.014901161193847656, 2.8421709430404007e-05, 3.7325698087897763e-07, 1.6719958750854857e-07]
+        ],
+        [
+          "HPC Y",
+          0.1545214340859378,
+          -1.08,
+          [0.0, 0.0, 3.042011087472929e-08, 3.042011087472929e-08]
+        ],
+        [
+          "HPC Y",
+          0.1545214340859378,
+          1.12,
+          [0.0, 0.0, 2.298161660974074e-08, 2.298161660974074e-08]
+        ],
+        [
+          "HPOL X",
+          0.10834216805076687,
+          -0.83,
+          [0.007450580596923828, 1.4210854715202004e-05, 3.6998806796084693e-06, 3.0730973321624333e-07]
+        ],
+        [
+          "HPOL X",
+          0.10834216805076687,
+          0.37,
+          [0.007450580596923828, 7.105427357601002e-06, 1.5173209910734897e-06, 6.228351168147128e-08]
+        ],
+        [
+          "HPOL X",
+          0.10834216805076687,
+          -1.08,
+          [0.0, 0.0, 2.9531932455029164e-08, 2.9531932455029164e-08]
+        ],
+        [
+          "HPOL X",
+          0.10834216805076687,
+          1.12,
+          [0.0, 0.0, 2.2648549702353193e-08, 2.2648549702353193e-08]
+        ],
+        [
+          "HPOL Y",
+          0.3287716196538215,
+          -0.83,
+          [0.007450580596923828, 5.6843418860808015e-05, 9.550772932936935e-06, 2.048361480433414e-06]
+        ],
+        [
+          "HPOL Y",
+          0.3287716196538215,
+          0.37,
+          [0.014901161193847656, 5.6843418860808015e-05, 4.606074202606614e-06, 6.752376435770202e-07]
+        ],
+        [
+          "HPOL Y",
+          0.3287716196538215,
+          -1.08,
+          [0.0, 0.0, 2.4980018054066022e-08, 2.4980018054066022e-08]
+        ],
+        [
+          "HPOL Y",
+          0.3287716196538215,
+          1.12,
+          [0.0, 0.0, 3.61932706027801e-08, 3.61932706027801e-08]
+        ],
+        [
+          "QPOL X",
+          0.001,
+          -0.83,
+          [0.014901161193847656, 2.8421709430404007e-05, 9.655283517151503e-06, 1.7670864771446304e-06]
+        ],
+        [
+          "QPOL X",
+          0.001,
+          0.37,
+          [0.014901161193847656, 2.8421709430404007e-05, 4.4365830453863e-06, 8.699707620962727e-07]
+        ],
+        [
+          "QPOL X",
+          0.001,
+          -1.08,
+          [0.0, 0.0, 2.3647750424515834e-08, 2.3647750424515834e-08]
+        ],
+        [
+          "QPOL X",
+          0.001,
+          1.12,
+          [0.0, 0.0, 3.275157922644212e-08, 3.275157922644212e-08]
+        ],
+        [
+          "QPOL Y",
+          0.001,
+          -0.83,
+          [0.007450580596923828, 5.6843418860808015e-05, 1.0087527167745858e-05, 1.2847500840962311e-06]
+        ],
+        [
+          "QPOL Y",
+          0.001,
+          0.37,
+          [0.007450580596923828, 5.6843418860808015e-05, 3.9893192915752e-06, 1.003974681168529e-06]
+        ],
+        [
+          "QPOL Y",
+          0.001,
+          -1.08,
+          [0.0, 0.0, 3.042011087472929e-08, 3.042011087472929e-08]
+        ],
+        [
+          "QPOL Y",
+          0.001,
+          1.12,
+          [0.0, 0.0, 9.880984919163893e-09, 9.880984919163893e-09]
+        ],
+        [
+          "DL",
+          0.06755151703202923,
+          -0.83,
+          [0.0, 0.0, 0.1755157581495581, 0.17541254271336015]
+        ],
+        [
+          "DL",
+          0.06755151703202923,
+          0.37,
+          [0.0, 0.0, 0.21766611246754053, 0.21765551827535035]
+        ],
+        [
+          "DL",
+          0.06755151703202923,
+          -1.08,
+          [0.0, 0.0, 1.0436096431476471e-08, 1.0436096431476471e-08]
+        ],
+        [
+          "DL",
+          0.06755151703202923,
+          1.12,
+          [0.0, 0.0, 8.881784197001252e-09, 8.881784197001252e-09]
+        ],
+        [
+          "IL",
+          0.006126036456132057,
+          -0.83,
+          [0.0, 0.0, 0.0020646523067602285, 0.00204172135101488]
+        ],
+        [
+          "IL",
+          0.006126036456132057,
+          0.37,
+          [0.0, 0.0, 0.0024749918850486274, 0.0024303418444393543]
+        ],
+        [
+          "IL",
+          0.006126036456132057,
+          -1.08,
+          [0.0, 0.0, 5.551115123125783e-11, 5.551115123125783e-11]
+        ],
+        [
+          "IL",
+          0.006126036456132057,
+          1.12,
+          [0.0, 0.0, 2.7755575615628914e-10, 2.7755575615628914e-10]
+        ],
+        [
+          "P1",
+          0.025541562185319014,
+          -0.83,
+          [0.0, 0.0, 0.01681573813527848, 0.01681573813527848]
+        ],
+        [
+          "P1",
+          0.025541562185319014,
+          0.37,
+          [0.0, 0.0, 0.02022727330075469, 0.020178346438193273]
+        ],
+        [
+          "P1",
+          0.025541562185319014,
+          -1.08,
+          [0.0, 0.0, 1.1102230246251565e-10, 1.1102230246251565e-10]
+        ],
+        [
+          "P1",
+          0.025541562185319014,
+          1.12,
+          [0.0, 0.0, 1.1102230246251565e-10, 1.1102230246251565e-10]
+        ],
+        [
+          "P2",
+          0.049139191594933074,
+          -0.83,
+          [0.0, 0.0, 0.4756660010318825, 0.47514261303227556]
+        ],
+        [
+          "P2",
+          0.049139191594933074,
+          0.37,
+          [0.0, 0.0, 0.5888413612264998, 0.5888413612264998]
+        ],
+        [
+          "P2",
+          0.049139191594933074,
+          -1.08,
+          [0.0, 0.0, 4.718447854656915e-10, 4.440892098500626e-10]
+        ],
+        [
+          "P2",
+          0.049139191594933074,
+          1.12,
+          [0.0, 0.0, 2.220446049250313e-10, 2.220446049250313e-10]
+        ],
+        [
+          "Image TL11",
+          0.030927461388983262,
+          -0.83,
+          [0.0, 0.0, 0.17947771075929597, 0.1791762255058671]
+        ],
+        [
+          "Image TL11",
+          0.030927461388983262,
+          0.37,
+          [0.0, 0.0, 0.22186919330924315, 0.2217895606337894]
+        ],
+        [
+          "Image TL11",
+          0.030927461388983262,
+          -1.08,
+          [0.0, 0.0, 1.635844237846129e-09, 1.635844237846129e-09]
+        ],
+        [
+          "Image TL11",
+          0.030927461388983262,
+          1.12,
+          [0.0, 0.0, 1.3322676295501878e-08, 1.3322676295501878e-08]
+        ],
+        [
+          "Image TL12",
+          0.021937364339579473,
+          -0.83,
+          [0.0, 0.0, 0.03814302740323683, 0.03811587556690199]
+        ],
+        [
+          "Image TL12",
+          0.021937364339579473,
+          0.37,
+          [0.0, 0.0, 0.0465014577955003, 0.04649283624758027]
+        ],
+        [
+          "Image TL12",
+          0.021937364339579473,
+          -1.08,
+          [0.0, 0.0, 6.994405055138486e-09, 6.994405055138486e-09]
+        ],
+        [
+          "Image TL12",
+          0.021937364339579473,
+          1.12,
+          [0.0, 0.0, 2.886579864025407e-09, 2.886579864025407e-09]
+        ],
+        [
+          "Image TL21",
+          0.06237907694951312,
+          -0.83,
+          [0.0, 0.0, 0.2119223996843722, 0.2119223996843722]
+        ],
+        [
+          "Image TL21",
+          0.06237907694951312,
+          0.37,
+          [0.0, 0.0, 0.26174734285566714, 0.26174734285566714]
+        ],
+        [
+          "Image TL21",
+          0.06237907694951312,
+          -1.08,
+          [0.0, 0.0, 7.271960811294775e-09, 7.271960811294775e-09]
+        ],
+        [
+          "Image TL21",
+          0.06237907694951312,
+          1.12,
+          [0.0, 0.0, 6.661338147750939e-10, 6.661338147750939e-10]
+        ],
+        [
+          "Image TL22",
+          0.048851393757948704,
+          -0.83,
+          [0.0, 0.0, 0.27692201554074813, 0.27692201554074813]
+        ],
+        [
+          "Image TL22",
+          0.048851393757948704,
+          0.37,
+          [0.0, 0.0, 0.3417925794613197, 0.3417925794613197]
+        ],
+        [
+          "Image TL22",
+          0.048851393757948704,
+          -1.08,
+          [0.0, 0.0, 1.717376241217039e-09, 1.717376241217039e-09]
+        ],
+        [
+          "Image TL22",
+          0.048851393757948704,
+          1.12,
+          [0.0, 0.0, 9.575673587391975e-10, 9.575673587391975e-10]
+        ],
+        [
+          "Image ADL",
+          0.022828775157513574,
+          -0.83,
+          [0.0, 0.0, 0.00270653067666049, 0.0025342264051153585]
+        ],
+        [
+          "Image ADL",
+          0.022828775157513574,
+          0.37,
+          [0.0, 0.0, 0.0032484526631126887, 0.003245693196846089]
+        ],
+        [
+          "Image ADL",
+          0.022828775157513574,
+          -1.08,
+          [0.0, 0.0, 1.3322676295501878e-09, 1.3322676295501878e-09]
+        ],
+        [
+          "Image ADL",
+          0.022828775157513574,
+          1.12,
+          [0.0, 0.0, 2.220446049250313e-10, 2.220446049250313e-10]
+        ],
+        [
+          "Image HP1",
+          0.054756539057107326,
+          -0.83,
+          [0.0, 0.0, 8.83494943870744e-05, 3.396527503696234e-05]
+        ],
+        [
+          "Image HP1",
+          0.054756539057107326,
+          0.37,
+          [0.0, 0.0, 4.0648484578298394e-05, 1.497818535867168e-05]
+        ],
+        [
+          "Image HP1",
+          0.054756539057107326,
+          -1.08,
+          [0.0, 0.0, 3.469446951953614e-12, 0.0]
+        ],
+        [
+          "Image HP1",
+          0.054756539057107326,
+          1.12,
+          [0.0, 0.0, 1.4210854715202004e-08, 1.4210854715202004e-08]
+        ],
+        [
+          "Image HP2",
+          0.014198451580700037,
+          -0.83,
+          [0.0, 0.0, 7.222139553064721e-05, 4.93138863078002e-05]
+        ],
+        [
+          "Image HP2",
+          0.014198451580700037,
+          0.37,
+          [0.0, 0.0, 3.976474705069677e-05, 2.109625668600401e-05]
+        ],
+        [
+          "Image HP2",
+          0.014198451580700037,
+          -1.08,
+          [0.0, 0.0, 8.881784197001252e-10, 8.881784197001252e-10]
+        ],
+        [
+          "Image HP2",
+          0.014198451580700037,
+          1.12,
+          [0.0, 0.0, 1.4432899320127035e-09, 1.4432899320127035e-09]
+        ],
+        [
+          "Image DP X",
+          0.108243437920939,
+          -0.83,
+          [0.0, 0.0, 3.907985046680551e-08, 3.907985046680551e-08]
+        ],
+        [
+          "Image DP X",
+          0.108243437920939,
+          0.37,
+          [0.0, 0.0, 3.042011087472929e-08, 3.042011087472929e-08]
+        ],
+        [
+          "Image DP X",
+          0.108243437920939,
+          -1.08,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image DP X",
+          0.108243437920939,
+          1.12,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image DP Y",
+          0.4467277441271269,
+          -0.83,
+          [0.0, 0.0, 2.6201263381153694e-08, 2.4868995751603507e-08]
+        ],
+        [
+          "Image DP Y",
+          0.4467277441271269,
+          0.37,
+          [0.0, 0.0, 3.7192471324942744e-08, 3.7192471324942744e-08]
+        ],
+        [
+          "Image DP Y",
+          0.4467277441271269,
+          -1.08,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image DP Y",
+          0.4467277441271269,
+          1.12,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HX1 X",
+          0.0010676957320873257,
+          -0.83,
+          [0.0, 0.0, 1.4716172724860144e-05, 1.1190048887499415e-05]
+        ],
+        [
+          "Image HX1 X",
+          0.0010676957320873257,
+          0.37,
+          [0.0, 0.0, 7.264855383937174e-06, 1.8878232310726162e-06]
+        ],
+        [
+          "Image HX1 X",
+          0.0010676957320873257,
+          -1.08,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HX1 X",
+          0.0010676957320873257,
+          1.12,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HX1 Y",
+          0.001,
+          -0.83,
+          [0.0, 0.0, 1.2822631845210708e-05, 3.780309398848658e-06]
+        ],
+        [
+          "Image HX1 Y",
+          0.001,
+          0.37,
+          [0.0, 0.0, 5.084821452783217e-06, 2.6398883079536972e-06]
+        ],
+        [
+          "Image HX1 Y",
+          0.001,
+          -1.08,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HX1 Y",
+          0.001,
+          1.12,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HX2 X",
+          0.007220548396657961,
+          -0.83,
+          [0.0, 0.0, 3.222372368938409e-05, 1.4274581516815488e-05]
+        ],
+        [
+          "Image HX2 X",
+          0.007220548396657961,
+          0.37,
+          [0.0, 0.0, 1.1155021351072492e-05, 4.424904886946024e-06]
+        ],
+        [
+          "Image HX2 X",
+          0.007220548396657961,
+          -1.08,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HX2 X",
+          0.007220548396657961,
+          1.12,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HX2 Y",
+          0.002405519655613653,
+          -0.83,
+          [0.0, 0.0, 9.453549054683208e-06, 5.339284570027303e-06]
+        ],
+        [
+          "Image HX2 Y",
+          0.002405519655613653,
+          0.37,
+          [0.0, 0.0, 4.183653423694977e-06, 1.9200196987867457e-06]
+        ],
+        [
+          "Image HX2 Y",
+          0.002405519655613653,
+          -1.08,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HX2 Y",
+          0.002405519655613653,
+          1.12,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "pair",
+          0,
+          -0.2,
+          [1.7763568394002505e-09, 0.0, 3.907985046680551e-08, 3.907985046680551e-08]
+        ],
+        [
+          "pair",
+          0,
+          0.4,
+          [0.0, 0.0, 3.863576125695545e-08, 3.863576125695545e-08]
+        ],
+        [
+          "pair",
+          0,
+          -0.8,
+          [0.0, 0.0, 7.083222897108499e-08, 7.083222897108499e-08]
+        ],
+        [
+          "pair",
+          0,
+          0.87,
+          [0.0, 0.0, 2.8199664825478976e-08, 2.8199664825478976e-08]
+        ],
+        [
+          "relay",
+          0,
+          -0.2,
+          [0.0, 0.0, 3.5416114485542494e-08, 3.5416114485542494e-08]
+        ],
+        [
+          "relay",
+          0,
+          0.4,
+          [0.0, 0.0, 5.8397731095283234e-08, 5.8397731095283234e-08]
+        ],
+        [
+          "relay",
+          0,
+          -0.8,
+          [0.0, 0.0, 6.195044477408373e-08, 6.195044477408373e-08]
+        ],
+        [
+          "relay",
+          0,
+          0.87,
+          [0.0, 0.0, 4.884981308350689e-08, 4.884981308350689e-08]
+        ],
+        [
+          "hybrid",
+          0,
+          -0.2,
+          [0.0, 0.0, 4.912736883966318e-08, 4.912736883966318e-08]
+        ],
+        [
+          "hybrid",
+          0,
+          0.4,
+          [0.0, 0.0, 4.5075054799781356e-08, 4.5075054799781356e-08]
+        ],
+        [
+          "hybrid",
+          0,
+          -0.8,
+          [0.0, 0.0, 7.771561172376096e-08, 7.771561172376096e-08]
+        ],
+        [
+          "hybrid",
+          0,
+          0.87,
+          [0.0, 0.0, 3.752553823233029e-08, 3.752553823233029e-08]
+        ],
+        [
+          "image",
+          0,
+          -0.2,
+          [0.0, 0.0, 2.42861286636753e-10, 2.42861286636753e-10]
+        ],
+        [
+          "image",
+          0,
+          0.4,
+          [0.0, 0.0, 1.7954387976359953e-10, 1.7954387976359953e-10]
+        ],
+        [
+          "image",
+          0,
+          -0.8,
+          [0.0, 0.0, 1.27675647831893e-09, 1.27675647831893e-09]
+        ],
+        [
+          "image",
+          0,
+          0.87,
+          [0.0, 0.0, 1.3600232051658168e-09, 1.3322676295501878e-09]
+        ],
+        [
+          "all",
+          0,
+          -0.2,
+          [0.0, 0.0, 4.2299497238218464e-08, 4.2299497238218464e-08]
+        ],
+        [
+          "all",
+          0,
+          0.4,
+          [0.0, 0.0, 5.484501741648273e-08, 5.484501741648273e-08]
+        ],
+        [
+          "all",
+          0,
+          -0.8,
+          [8.881784197001252e-10, 0.0, 1.1191048088221578e-07, 1.1191048088221578e-07]
+        ],
+        [
+          "all",
+          0,
+          0.87,
+          [2.2737367544323206e-07, 0.0, 4.6601611458640946e-08, 4.6601611458640946e-08]
+        ]
+      ],
+      "mesh": {
+        "mesh_id": "normal-b-illumination-v1",
+        "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+      },
+      "initial_A": {
+        "C1": -7.274313999360218,
+        "C2": -1.013,
+        "C3": -3.913463882653614,
+        "Mini": 137.25974967920087,
+        "OL": -11.961822103187144,
+        "ADL": -8.126222806550839,
+        "TL22": -149.0326446363306,
+        "TL21": 144.62940098220818,
+        "TL12": -95.13692400600036,
+        "HP1": 6.5761361961261535,
+        "HP2": 12.402837273793885,
+        "HPC X": -37.69805651555692,
+        "HPC Y": 15.45214340859378,
+        "HPOL X": -10.834216805076686,
+        "HPOL Y": 32.87716196538215,
+        "QPOL X": 0.01902675846555633,
+        "QPOL Y": -0.007427142920872723,
+        "DL": -6.755151703202923,
+        "IL": 0.6126036456132057,
+        "P1": -2.5541562185319013,
+        "P2": 4.913919159493307
+      }
+    },
+    "Microprobe": {
+      "preparation_s": {
+        "warm": 8.116464599967003,
+        "fitted": 5.061059899860993,
+        "opened": 1.068271600175649
+      },
+      "timings": [
+        {"drives": ["C1"], "kind": 0, "amperes": [-7.53772120929012], "active": true, "method": "field", "release_ms": 104.23, "cpu": 100.0, "duration_ms": 242.792, "frames_ms": [80.372, 140.963, 202.434, 347.023], "paint_ms": [9.556, 10.138, 9.423, 9.222], "change": [true, true]},
+        {"drives": ["C2"], "kind": 0, "amperes": [-7.10468683159901], "active": true, "method": "field", "release_ms": 95.462, "cpu": 100.0, "duration_ms": 251.642, "frames_ms": [99.857, 161.423, 224.755, 347.104], "paint_ms": [9.122, 9.378, 9.745, 9.408], "change": [true, true]},
+        {"drives": ["C3"], "kind": 0, "amperes": [-3.2631456], "active": true, "method": "field", "release_ms": 93.696, "cpu": 100.0, "duration_ms": 250.538, "frames_ms": [102.747, 162.152, 223.794, 344.235], "paint_ms": [10.52, 9.717, 9.569, 9.978], "change": [true, true]},
+        {"drives": ["Mini"], "kind": 0, "amperes": [839.0157314664349], "active": true, "method": "field", "release_ms": 118.403, "cpu": 100.0, "duration_ms": 268.847, "frames_ms": [79.664, 143.273, 204.802, 266.341, 387.251], "paint_ms": [9.953, 11.255, 9.623, 9.658, 10.464], "change": [true, true]},
+        {"drives": ["OL"], "kind": 0, "amperes": [-11.82823247393875], "active": true, "method": "field", "release_ms": 99.976, "cpu": 100.0, "duration_ms": 262.439, "frames_ms": [108.631, 168.806, 236.662, 362.415], "paint_ms": [9.862, 10.73, 9.754, 9.368], "change": [true, true]},
+        {"drives": ["DL"], "kind": 0, "amperes": [0.942886315711], "active": true, "method": "field", "release_ms": 96.4, "cpu": 100.0, "duration_ms": 276.896, "frames_ms": [70.884, 121.266, 171.989, 222.131, 274.523, 373.295], "paint_ms": [8.949, 9.007, 9.379, 8.95, 9.867, 8.896], "change": [false, true]},
+        {"drives": ["IL"], "kind": 0, "amperes": [3.44827224824345], "active": true, "method": "field", "release_ms": 77.759, "cpu": 100.0, "duration_ms": 275.269, "frames_ms": [68.83, 114.634, 163.693, 212.09, 260.796, 353.028], "paint_ms": [10.438, 9.034, 9.294, 9.126, 9.961, 8.794], "change": [false, true]},
+        {"drives": ["P1"], "kind": 0, "amperes": [11.61279883191822], "active": true, "method": "field", "release_ms": 81.111, "cpu": 100.0, "duration_ms": 277.502, "frames_ms": [66.789, 115.506, 165.051, 212.626, 262.054, 358.614], "paint_ms": [9.605, 9.332, 10.229, 9.201, 9.151, 9.482], "change": [false, true]},
+        {"drives": ["P2"], "kind": 0, "amperes": [2.75136768096], "active": true, "method": "field", "release_ms": 78.276, "cpu": 100.0, "duration_ms": 268.942, "frames_ms": [66.622, 113.21, 160.174, 207.46, 254.369, 347.219], "paint_ms": [9.999, 9.245, 9.051, 9.397, 8.933, 8.99], "change": [false, true]},
+        {"drives": ["Image TL11"], "kind": 0, "amperes": [3.28989852784117], "active": true, "method": "field", "release_ms": 73.632, "cpu": 100.0, "duration_ms": 275.106, "frames_ms": [64.433, 111.984, 159.934, 207.649, 259.206, 348.738], "paint_ms": [10.085, 9.472, 9.449, 9.987, 10.142, 9.708], "change": [false, true]},
+        {"drives": ["Image TL12"], "kind": 0, "amperes": [-0.57424954104309], "active": true, "method": "field", "release_ms": 76.332, "cpu": 100.0, "duration_ms": 272.558, "frames_ms": [66.89, 113.282, 161.457, 208.837, 257.335, 348.89], "paint_ms": [9.475, 9.189, 9.173, 9.468, 9.913, 8.846], "change": [false, true]},
+        {"drives": ["Image TL21"], "kind": 0, "amperes": [5.84104057827336], "active": true, "method": "field", "release_ms": 67.662, "cpu": 100.0, "duration_ms": 287.889, "frames_ms": [68.93, 114.625, 164.972, 216.291, 261.62, 355.551], "paint_ms": [9.013, 8.855, 11.123, 11.013, 9.044, 8.781], "change": [false, true]},
+        {"drives": ["Image TL22"], "kind": 0, "amperes": [-5.66448023207508], "active": true, "method": "field", "release_ms": 80.007, "cpu": 100.0, "duration_ms": 272.911, "frames_ms": [66.162, 114.591, 163.272, 211.939, 258.418, 352.917], "paint_ms": [9.375, 10.249, 9.168, 9.748, 9.309, 9.457], "change": [false, true]},
+        {"drives": ["Image ADL"], "kind": 0, "amperes": [6.28499849946109], "active": true, "method": "field", "release_ms": 99.47, "cpu": 100.0, "duration_ms": 275.203, "frames_ms": [66.879, 113.459, 161.801, 211.639, 260.202, 374.673], "paint_ms": [9.884, 9.205, 9.288, 9.849, 9.166, 9.572], "change": [false, true]},
+        {"drives": ["Image HP1"], "kind": 0, "amperes": [0.0011168], "active": true, "method": "field", "release_ms": 87.372, "cpu": 100.0, "duration_ms": 279.113, "frames_ms": [66.034, 115.011, 182.479, 229.113, 276.586, 366.485], "paint_ms": [9.83, 10.081, 9.725, 9.236, 9.075, 9.057], "change": [false, true]},
+        {"drives": ["Image HP2"], "kind": 0, "amperes": [0.0011168], "active": true, "method": "field", "release_ms": 63.079, "cpu": 100.0, "duration_ms": 277.934, "frames_ms": [63.793, 111.037, 159.351, 206.805, 252.75, 341.012], "paint_ms": [9.363, 9.478, 9.275, 10.413, 9.968, 9.745], "change": [false, true]},
+        {"drives": ["Image DP X"], "kind": 0, "amperes": [0.0011168], "active": true, "method": "field", "release_ms": 75.671, "cpu": 100.0, "duration_ms": 264.964, "frames_ms": [61.875, 108.282, 155.4, 201.326, 249.446, 340.635], "paint_ms": [8.96, 9.007, 9.257, 8.912, 9.17, 9.625], "change": [false, true]},
+        {"drives": ["Image DP Y"], "kind": 0, "amperes": [0.0011168], "active": true, "method": "field", "release_ms": 76.17, "cpu": 100.0, "duration_ms": 265.42, "frames_ms": [62.025, 109.909, 156.771, 203.852, 250.842, 341.59], "paint_ms": [9.016, 8.933, 9.427, 9.04, 9.275, 8.82], "change": [false, true]},
+        {"drives": ["Image HX1 X"], "kind": 0, "amperes": [0.0011168], "active": true, "method": "field", "release_ms": 73.176, "cpu": 100.0, "duration_ms": 270.103, "frames_ms": [63.979, 110.871, 158.628, 207.985, 255.109, 343.278], "paint_ms": [9.44, 9.334, 9.54, 10.033, 10.004, 8.704], "change": [false, true]},
+        {"drives": ["Image HX1 Y"], "kind": 0, "amperes": [0.0011168], "active": true, "method": "field", "release_ms": 79.715, "cpu": 100.0, "duration_ms": 282.917, "frames_ms": [63.912, 107.527, 155.612, 201.75, 270.105, 362.632], "paint_ms": [9.877, 8.983, 9.076, 8.8, 9.199, 9.461], "change": [false, true]},
+        {"drives": ["Image HX2 X"], "kind": 0, "amperes": [0.0011168], "active": true, "method": "field", "release_ms": 107.819, "cpu": 100.0, "duration_ms": 275.876, "frames_ms": [64.514, 110.992, 178.972, 225.641, 273.316, 383.694], "paint_ms": [9.949, 9.527, 9.446, 9.492, 9.761, 9.12], "change": [false, true]},
+        {"drives": ["Image HX2 Y"], "kind": 0, "amperes": [0.0011168], "active": true, "method": "field", "release_ms": 94.971, "cpu": 100.0, "duration_ms": 263.898, "frames_ms": [61.947, 108.895, 155.14, 201.779, 249.437, 358.868], "paint_ms": [9.069, 8.924, 9.327, 8.911, 10.137, 8.782], "change": [false, true]},
+        {"drives": ["C1", "C2"], "kind": 0, "amperes": [-7.61157141142314, -7.17429441511626], "active": true, "method": "field", "release_ms": 83.653, "cpu": 100.0, "duration_ms": 270.862, "frames_ms": [102.674, 165.961, 230.586, 354.515], "paint_ms": [10.54, 9.851, 10.58, 10.845], "change": [true, true]},
+        {"drives": ["C1", "C2", "C3", "Mini", "OL"], "kind": 0, "amperes": [-7.61157141142314, -7.17429441511626, -3.295116, 830.9771222477424, -11.94411860647443], "active": true, "method": "field", "release_ms": 88.087, "cpu": 100.0, "duration_ms": 316.513, "frames_ms": [88.334, 157.391, 223.22, 315.861, 404.6], "paint_ms": [9.62, 9.656, 9.771, 9.766, 9.482], "change": [true, true]},
+        {"drives": ["DL", "IL", "P1", "P2"], "kind": 0, "amperes": [0.93385252248711, 3.41523435390642, 11.50153661329221, 2.72500682886308], "active": true, "method": "field", "release_ms": 87.304, "cpu": 100.0, "duration_ms": 324.772, "frames_ms": [77.617, 132.904, 189.511, 246.504, 302.547, 412.076], "paint_ms": [9.216, 9.192, 9.176, 10.131, 9.985, 9.182], "change": [false, true]},
+        {"drives": ["Image TL11", "Image TL12", "Image HP1", "Image HX1 X"], "kind": 0, "amperes": [3.25837801202409, -0.57987570357993, 0.000148, 0.000148], "active": true, "method": "field", "release_ms": 112.578, "cpu": 100.0, "duration_ms": 324.176, "frames_ms": [72.958, 124.913, 173.232, 221.88, 271.466, 320.683, 436.754], "paint_ms": [9.775, 11.059, 9.11, 8.826, 9.213, 9.119, 9.296], "change": [false, true]},
+        {"drives": ["C1", "C2", "C3", "OL", "Image TL11", "P2"], "kind": 0, "amperes": [-7.61157141142314, -7.17429441511626, -3.295116, -11.94411860647443, 3.25837801202409, 2.72500682886308], "active": true, "method": "field", "release_ms": 150.462, "cpu": 100.0, "duration_ms": 321.088, "frames_ms": [88.442, 159.695, 224.777, 317.588, 471.549], "paint_ms": [9.83, 9.8, 10.363, 9.82, 9.36], "change": [true, true]},
+        {"drives": ["C1", "C2", "C3", "Mini", "OL", "DL", "IL", "P1", "P2", "Image TL11", "Image TL12", "Image TL21", "Image TL22", "Image ADL", "Image HP1", "Image HP2", "Image DP X", "Image DP Y", "Image HX1 X", "Image HX1 Y", "Image HX2 X", "Image HX2 Y"], "kind": 0, "amperes": [-7.61157141142314, -7.17429441511626, -3.295116, 830.9771222477424, -11.94411860647443, 0.93385252248711, 3.41523435390642, 11.50153661329221, 2.72500682886308, 3.25837801202409, -0.57987570357993, 5.78507757200505, -5.71997751016513, 6.22478193261683, 0.000148, 0.000148, 0.000148, 0.000148, 0.000148, 0.000148, 0.000148, 0.000148], "active": true, "method": "field", "release_ms": 130.061, "cpu": 100.0, "duration_ms": 371.265, "frames_ms": [98.904, 185.379, 260.834, 351.358, 501.325], "paint_ms": [11.624, 11.157, 11.359, 10.553, 9.943], "change": [true, true]},
+        {"drives": ["Image HX2 Y"], "kind": 1, "amperes": [-0.001076], "active": true, "method": "field", "release_ms": 65.318, "cpu": 100.0, "duration_ms": 290.428, "frames_ms": [76.216, 123.029, 175.713, 222.807, 264.903, 355.746], "paint_ms": [9.176, 9.519, 11.828, 11.608, 9.272, 9.673], "change": [false, true]},
+        {"drives": ["Image HX2 X"], "kind": 1, "amperes": [-0.001076], "active": true, "method": "field", "release_ms": 76.632, "cpu": 100.0, "duration_ms": 317.149, "frames_ms": [68.946, 110.467, 163.803, 205.44, 258.218, 303.966, 393.781], "paint_ms": [11.389, 9.891, 9.829, 9.429, 10.541, 10.584, 10.06], "change": [false, true]},
+        {"drives": ["Image HX1 Y"], "kind": 1, "amperes": [-0.001076], "active": true, "method": "field", "release_ms": 75.23, "cpu": 100.0, "duration_ms": 272.614, "frames_ms": [64.811, 111.693, 159.775, 208.154, 257.5, 347.845], "paint_ms": [9.744, 9.295, 9.76, 9.309, 9.434, 9.325], "change": [false, true]},
+        {"drives": ["Image HX1 X"], "kind": 1, "amperes": [-0.001076], "active": true, "method": "field", "release_ms": 109.053, "cpu": 100.0, "duration_ms": 304.12, "frames_ms": [65.234, 112.898, 156.818, 203.422, 252.055, 301.443, 413.173], "paint_ms": [10.828, 10.942, 9.714, 9.699, 9.968, 9.618, 10.028], "change": [false, true]},
+        {"drives": ["Image DP Y"], "kind": 1, "amperes": [-0.001076], "active": true, "method": "field", "release_ms": 62.677, "cpu": 100.0, "duration_ms": 285.43, "frames_ms": [65.087, 116.747, 161.96, 208.783, 257.249, 348.107], "paint_ms": [10.039, 10.957, 10.008, 10.241, 10.035, 9.156], "change": [false, true]},
+        {"drives": ["Image DP X"], "kind": 1, "amperes": [-0.001076], "active": true, "method": "field", "release_ms": 84.191, "cpu": 100.0, "duration_ms": 289.561, "frames_ms": [63.652, 113.876, 159.7, 236.914, 286.653, 373.752], "paint_ms": [9.404, 10.418, 10.802, 9.304, 11.731, 9.776], "change": [false, true]},
+        {"drives": ["Image HP2"], "kind": 1, "amperes": [-0.001076], "active": true, "method": "field", "release_ms": 88.72, "cpu": 100.0, "duration_ms": 299.348, "frames_ms": [66.603, 110.655, 157.269, 207.254, 250.299, 296.88, 388.067], "paint_ms": [10.97, 10.181, 9.206, 10.324, 9.108, 9.095, 9.159], "change": [false, true]},
+        {"drives": ["Image HP1"], "kind": 1, "amperes": [-0.001076], "active": true, "method": "field", "release_ms": 88.177, "cpu": 100.0, "duration_ms": 300.798, "frames_ms": [67.17, 109.566, 157.51, 207.872, 251.551, 297.911, 388.975], "paint_ms": [11.503, 10.01, 10.04, 10.383, 9.976, 9.222, 9.37], "change": [false, true]},
+        {"drives": ["Image ADL"], "kind": 1, "amperes": [6.1487031982884], "active": true, "method": "field", "release_ms": 63.626, "cpu": 100.0, "duration_ms": 287.672, "frames_ms": [68.438, 114.151, 161.409, 211.573, 259.226, 351.298], "paint_ms": [10.766, 9.605, 9.609, 9.671, 9.981, 8.829], "change": [false, true]},
+        {"drives": ["Image TL22"], "kind": 1, "amperes": [-5.79009380700888], "active": true, "method": "field", "release_ms": 76.103, "cpu": 100.0, "duration_ms": 279.785, "frames_ms": [69.372, 117.22, 166.959, 215.532, 264.392, 355.888], "paint_ms": [10.631, 9.951, 11.025, 11.033, 9.312, 8.926], "change": [false, true]},
+        {"drives": ["Image TL21"], "kind": 1, "amperes": [5.71437286548936], "active": true, "method": "field", "release_ms": 67.593, "cpu": 100.0, "duration_ms": 286.649, "frames_ms": [65.937, 117.93, 167.5, 216.795, 260.669, 354.242], "paint_ms": [9.376, 10.805, 11.343, 11.018, 9.339, 9.067], "change": [false, true]},
+        {"drives": ["Image TL12"], "kind": 1, "amperes": [-0.58698390232589], "active": true, "method": "field", "release_ms": 66.549, "cpu": 100.0, "duration_ms": 274.159, "frames_ms": [66.472, 146.781, 197.08, 246.603, 340.708], "paint_ms": [9.972, 10.577, 10.064, 10.075, 9.235], "change": [false, true]},
+        {"drives": ["Image TL11"], "kind": 1, "amperes": [3.21855440409665], "active": true, "method": "field", "release_ms": 88.209, "cpu": 100.0, "duration_ms": 310.584, "frames_ms": [68.869, 114.043, 163.89, 208.521, 258.732, 307.241, 398.793], "paint_ms": [10.247, 10.867, 9.623, 9.701, 10.123, 11.384, 10.293], "change": [false, true]},
+        {"drives": ["P2"], "kind": 1, "amperes": [2.69170203637068], "active": true, "method": "field", "release_ms": 76.61, "cpu": 100.0, "duration_ms": 276.053, "frames_ms": [67.433, 115.852, 164.553, 212.121, 261.047, 352.663], "paint_ms": [10.063, 10.205, 9.81, 10.209, 10.625, 9.257], "change": [false, true]},
+        {"drives": ["P1"], "kind": 1, "amperes": [11.36096584987538], "active": true, "method": "field", "release_ms": 93.199, "cpu": 100.0, "duration_ms": 273.889, "frames_ms": [70.591, 120.759, 169.099, 221.071, 270.123, 367.088], "paint_ms": [9.766, 10.649, 9.176, 10.737, 9.757, 10.395], "change": [false, true]},
+        {"drives": ["IL"], "kind": 1, "amperes": [3.37349366163916], "active": true, "method": "field", "release_ms": 78.983, "cpu": 100.0, "duration_ms": 273.287, "frames_ms": [67.856, 118.111, 162.881, 211.324, 259.111, 352.271], "paint_ms": [9.26, 10.29, 9.322, 9.182, 9.639, 9.177], "change": [false, true]},
+        {"drives": ["DL"], "kind": 1, "amperes": [0.92243905953704], "active": true, "method": "field", "release_ms": 87.887, "cpu": 100.0, "duration_ms": 268.312, "frames_ms": [73.014, 124.338, 175.849, 228.41, 356.199], "paint_ms": [10.026, 10.949, 10.328, 12.316, 9.585], "change": [false, true]},
+        {"drives": ["OL"], "kind": 1, "amperes": [-12.09053130901744], "active": true, "method": "field", "release_ms": 126.608, "cpu": 100.0, "duration_ms": 283.424, "frames_ms": [82.642, 152.177, 213.429, 282.438, 410.031], "paint_ms": [10.774, 10.231, 10.154, 10.116, 10.258], "change": [true, true]},
+        {"drives": ["Mini"], "kind": 1, "amperes": [820.8209933422103], "active": true, "method": "field", "release_ms": 117.708, "cpu": 100.0, "duration_ms": 271.114, "frames_ms": [90.937, 146.009, 207.193, 268.661, 388.822], "paint_ms": [15.445, 10.918, 10.959, 10.209, 10.345], "change": [true, true]},
+        {"drives": ["C3"], "kind": 1, "amperes": [-3.335508], "active": true, "method": "field", "release_ms": 119.724, "cpu": 100.0, "duration_ms": 268.194, "frames_ms": [80.831, 142.391, 203.992, 265.583, 387.918], "paint_ms": [10.274, 10.778, 11.091, 10.866, 10.661], "change": [true, true]},
+        {"drives": ["C2"], "kind": 1, "amperes": [-7.26223793516696], "active": true, "method": "field", "release_ms": 82.899, "cpu": 100.0, "duration_ms": 248.28, "frames_ms": [84.568, 146.856, 209.659, 331.179], "paint_ms": [10.969, 10.133, 10.111, 10.495], "change": [true, true]},
+        {"drives": ["C1"], "kind": 1, "amperes": [-7.70487513500987], "active": true, "method": "field", "release_ms": 94.238, "cpu": 100.0, "duration_ms": 255.494, "frames_ms": [84.126, 165.531, 227.205, 349.732], "paint_ms": [11.473, 10.53, 10.38, 10.911], "change": [true, true]},
+        {"drives": ["C1", "C2"], "kind": 1, "amperes": [-7.67926234814292, -7.23809657672167], "active": true, "method": "field", "release_ms": 107.244, "cpu": 100.0, "duration_ms": 290.466, "frames_ms": [82.893, 145.789, 211.591, 275.323, 397.71], "paint_ms": [11.025, 10.807, 10.141, 10.329, 10.184], "change": [true, true]},
+        {"drives": ["C1", "C2", "C3", "Mini", "OL"], "kind": 1, "amperes": [-7.67926234814292, -7.23809657672167, -3.32442, 823.6089502966701, -12.05033958675073], "active": true, "method": "field", "release_ms": 103.3, "cpu": 100.0, "duration_ms": 359.187, "frames_ms": [93.279, 192.173, 260.093, 330.034, 462.487], "paint_ms": [11.174, 11.692, 11.105, 10.142, 10.474], "change": [true, true]},
+        {"drives": ["DL", "IL", "P1", "P2"], "kind": 1, "amperes": [0.92557216701353, 3.384951890889, 11.39955390257804, 2.70084452842742], "active": true, "method": "field", "release_ms": 96.24, "cpu": 100.0, "duration_ms": 342.191, "frames_ms": [81.321, 159.932, 214.262, 271.186, 327.465, 438.432], "paint_ms": [10.592, 11.237, 10.589, 10.599, 9.455, 9.211], "change": [false, true]},
+        {"drives": ["Image TL11", "Image TL12", "Image HP1", "Image HX1 X"], "kind": 1, "amperes": [3.22948637490026, -0.5850326320819, -0.00074, -0.00074], "active": true, "method": "field", "release_ms": 66.585, "cpu": 100.0, "duration_ms": 303.96, "frames_ms": [73.354, 122.383, 171.853, 222.456, 275.175, 370.545], "paint_ms": [9.855, 9.147, 9.541, 10.281, 10.037, 9.666], "change": [false, true]},
+        {"drives": ["C1", "C2", "C3", "OL", "Image TL11", "P2"], "kind": 1, "amperes": [-7.67926234814292, -7.23809657672167, -3.32442, -12.05033958675073, 3.22948637490026, 2.70084452842742], "active": true, "method": "field", "release_ms": 92.343, "cpu": 100.0, "duration_ms": 344.607, "frames_ms": [92.446, 165.091, 230.359, 306.973, 436.95], "paint_ms": [10.226, 10.344, 10.105, 10.758, 9.86], "change": [true, true]},
+        {"drives": ["C1", "C2", "C3", "Mini", "OL", "DL", "IL", "P1", "P2", "Image TL11", "Image TL12", "Image TL21", "Image TL22", "Image ADL", "Image HP1", "Image HP2", "Image DP X", "Image DP Y", "Image HX1 X", "Image HX1 Y", "Image HX2 X", "Image HX2 Y"], "kind": 1, "amperes": [-7.67926234814292, -7.23809657672167, -3.32442, 823.6089502966701, -12.05033958675073, 0.92557216701353, 3.384951890889, 11.39955390257804, 2.70084452842742, 3.22948637490026, -0.5850326320819, 5.73378200061131, -5.7708461961106, 6.1695875567315, -0.00074, -0.00074, -0.00074, -0.00074, -0.00074, -0.00074, -0.00074, -0.00074], "active": true, "method": "field", "release_ms": 134.861, "cpu": 100.0, "duration_ms": 531.219, "frames_ms": [122.654, 221.317, 302.544, 402.689, 494.466, 666.081], "paint_ms": [32.638, 13.223, 10.808, 11.248, 9.942, 10.28], "change": [true, true]},
+        {"drives": ["Image TL11"], "kind": 2, "amperes": [3.28648879409052], "active": true, "method": "field", "release_ms": 78.04, "cpu": 100.0, "duration_ms": 288.771, "frames_ms": [80.433, 126.558, 174.684, 223.033, 273.273, 366.81], "paint_ms": [9.741, 9.19, 9.353, 9.83, 10.956, 11.817], "change": [false, true]},
+        {"drives": ["Image HX1 Y"], "kind": 2, "amperes": [0.001012], "active": true, "method": "field", "release_ms": 85.314, "cpu": 100.0, "duration_ms": 286.443, "frames_ms": [66.152, 115.159, 161.781, 209.313, 258.198, 371.757], "paint_ms": [9.507, 9.293, 9.612, 9.682, 10.553, 9.238], "change": [false, true]},
+        {"drives": ["Image HP2"], "kind": 2, "amperes": [0.001012], "active": true, "method": "field", "release_ms": 62.705, "cpu": 100.0, "duration_ms": 288.35, "frames_ms": [64.325, 148.745, 213.637, 261.015, 351.055], "paint_ms": [9.388, 11.949, 9.921, 9.237, 9.087], "change": [false, true]},
+        {"drives": ["OL"], "kind": 2, "amperes": [-11.84076846350289], "active": true, "method": "field", "release_ms": 83.243, "cpu": 100.0, "duration_ms": 285.687, "frames_ms": [93.026, 157.23, 221.294, 283.251, 368.931], "paint_ms": [10.887, 12.623, 10.447, 10.034, 10.094], "change": [true, true]},
+        {"drives": ["IL"], "kind": 2, "amperes": [3.44469837197743], "active": true, "method": "field", "release_ms": 63.553, "cpu": 100.0, "duration_ms": 297.539, "frames_ms": [74.619, 124.138, 179.555, 219.693, 270.63, 361.093], "paint_ms": [10.133, 10.603, 15.527, 9.639, 9.661, 9.038], "change": [false, true]},
+        {"drives": ["Image HX2 X"], "kind": 2, "amperes": [0.001012], "active": true, "method": "field", "release_ms": 89.782, "cpu": 100.0, "duration_ms": 311.424, "frames_ms": [67.784, 115.868, 162.905, 216.278, 260.572, 308.699, 401.207], "paint_ms": [9.844, 10.422, 9.355, 12.052, 9.651, 10.465, 10.97], "change": [false, true]},
+        {"drives": ["P2"], "kind": 2, "amperes": [2.74851609415183], "active": true, "method": "field", "release_ms": 66.406, "cpu": 100.0, "duration_ms": 290.774, "frames_ms": [67.485, 114.851, 167.139, 213.935, 263.467, 357.18], "paint_ms": [9.239, 9.598, 9.988, 9.976, 9.365, 9.248], "change": [false, true]},
+        {"drives": ["P1"], "kind": 2, "amperes": [11.60076303452763], "active": true, "method": "field", "release_ms": 83.181, "cpu": 100.0, "duration_ms": 300.521, "frames_ms": [84.4, 133.754, 186.169, 235.281, 284.991, 383.702], "paint_ms": [9.867, 10.83, 9.636, 9.709, 9.357, 9.843], "change": [false, true]},
+        {"drives": ["Image HP1"], "kind": 2, "amperes": [0.001012], "active": true, "method": "field", "release_ms": 75.31, "cpu": 100.0, "duration_ms": 319.782, "frames_ms": [66.966, 114.373, 161.869, 214.787, 258.666, 306.408, 395.092], "paint_ms": [10.296, 9.587, 9.828, 9.494, 11.841, 10.274, 10.281], "change": [false, true]},
+        {"drives": ["Mini"], "kind": 2, "amperes": [838.1461544163534], "active": true, "method": "field", "release_ms": 115.954, "cpu": 100.0, "duration_ms": 292.15, "frames_ms": [82.86, 164.107, 225.656, 289.19, 408.104], "paint_ms": [11.828, 10.474, 10.401, 11.395, 11.835], "change": [true, true]},
+        {"drives": ["Image TL12"], "kind": 2, "amperes": [-0.57485815152396], "active": true, "method": "field", "release_ms": 88.999, "cpu": 100.0, "duration_ms": 318.631, "frames_ms": [68.766, 116.744, 166.851, 214.924, 264.689, 315.423, 407.63], "paint_ms": [12.359, 10.225, 11.396, 10.495, 10.425, 10.029, 9.38], "change": [false, true]},
+        {"drives": ["C3"], "kind": 2, "amperes": [-3.266604], "active": true, "method": "field", "release_ms": 119.649, "cpu": 100.0, "duration_ms": 406.664, "frames_ms": [86.169, 189.235, 232.472, 278.753, 342.821, 405.66, 526.313], "paint_ms": [12.082, 10.473, 11.766, 13.123, 10.889, 13.321, 10.914], "change": [true, true]},
+        {"drives": ["Image TL21"], "kind": 2, "amperes": [5.83498677660437], "active": true, "method": "field", "release_ms": 70.25, "cpu": 100.0, "duration_ms": 269.557, "frames_ms": [67.052, 117.205, 194.195, 242.229, 339.807], "paint_ms": [9.604, 9.805, 10.449, 9.475, 11.163], "change": [false, true]},
+        {"drives": ["DL"], "kind": 2, "amperes": [0.94190908456952], "active": true, "method": "field", "release_ms": 84.481, "cpu": 100.0, "duration_ms": 295.404, "frames_ms": [72.261, 123.491, 176.373, 227.706, 279.278, 379.884], "paint_ms": [10.465, 9.97, 10.765, 9.549, 9.594, 9.51], "change": [false, true]},
+        {"drives": ["C2"], "kind": 2, "amperes": [-7.11221663625694], "active": true, "method": "field", "release_ms": 105.98, "cpu": 100.0, "duration_ms": 294.586, "frames_ms": [86.313, 154.471, 219.779, 280.605, 400.566], "paint_ms": [10.862, 11.038, 13.187, 11.77, 10.494], "change": [true, true]},
+        {"drives": ["Image DP X"], "kind": 2, "amperes": [0.001012], "active": true, "method": "field", "release_ms": 74.805, "cpu": 100.0, "duration_ms": 314.343, "frames_ms": [65.979, 114.585, 161.692, 208.428, 253.067, 299.008, 389.148], "paint_ms": [10.793, 11.853, 11.568, 10.221, 10.136, 9.673, 9.89], "change": [false, true]},
+        {"drives": ["Image HX2 Y"], "kind": 2, "amperes": [0.001012], "active": true, "method": "field", "release_ms": 77.946, "cpu": 100.0, "duration_ms": 314.919, "frames_ms": [64.848, 112.017, 160.68, 209.993, 255.327, 302.078, 392.865], "paint_ms": [9.824, 9.448, 10.313, 10.298, 9.641, 9.425, 9.201], "change": [false, true]},
+        {"drives": ["Image TL22"], "kind": 2, "amperes": [-5.67048365356954], "active": true, "method": "field", "release_ms": 77.294, "cpu": 100.0, "duration_ms": 308.955, "frames_ms": [69.748, 118.72, 167.557, 214.397, 293.601, 386.248], "paint_ms": [11.822, 12.141, 10.482, 10.25, 9.225, 9.046], "change": [false, true]},
+        {"drives": ["Image DP Y"], "kind": 2, "amperes": [0.001012], "active": true, "method": "field", "release_ms": 63.459, "cpu": 100.0, "duration_ms": 289.269, "frames_ms": [66.465, 114.243, 162.931, 214.557, 261.278, 352.729], "paint_ms": [9.498, 9.845, 9.993, 10.273, 9.606, 9.414], "change": [false, true]},
+        {"drives": ["Image HX1 X"], "kind": 2, "amperes": [0.001012], "active": true, "method": "field", "release_ms": 64.999, "cpu": 100.0, "duration_ms": 283.35, "frames_ms": [64.767, 112.437, 159.863, 206.774, 255.891, 348.349], "paint_ms": [10.012, 9.4, 9.333, 9.303, 9.546, 9.808], "change": [false, true]},
+        {"drives": ["Image ADL"], "kind": 2, "amperes": [6.27848456861336], "active": true, "method": "field", "release_ms": 67.547, "cpu": 100.0, "duration_ms": 290.866, "frames_ms": [66.231, 114.249, 164.226, 213.419, 262.216, 358.412], "paint_ms": [9.961, 9.768, 10.781, 9.288, 10.325, 9.592], "change": [false, true]},
+        {"drives": ["C1"], "kind": 2, "amperes": [-7.54570995947957], "active": true, "method": "field", "release_ms": 106.187, "cpu": 100.0, "duration_ms": 286.991, "frames_ms": [86.605, 149.087, 209.479, 272.42, 393.177], "paint_ms": [11.903, 12.987, 10.125, 10.448, 9.552], "change": [true, true]},
+        {"drives": ["C1", "C2"], "kind": 2, "amperes": [-7.55546721161936, -7.1214133442361], "active": true, "method": "field", "release_ms": 111.96, "cpu": 100.0, "duration_ms": 292.967, "frames_ms": [86.091, 148.479, 215.523, 279.051, 404.927], "paint_ms": [10.931, 9.909, 12.301, 10.204, 12.29], "change": [true, true]},
+        {"drives": ["C1", "C2", "C3", "Mini", "OL"], "kind": 2, "amperes": [-7.55546721161936, -7.1214133442361, -3.270828, 837.0840755765591, -11.85607959579497], "active": true, "method": "field", "release_ms": 113.576, "cpu": 100.0, "duration_ms": 310.426, "frames_ms": [130.785, 221.411, 293.014, 424.003], "paint_ms": [10.071, 11.261, 10.225, 9.683], "change": [true, true]},
+        {"drives": ["DL", "IL", "P1", "P2"], "kind": 2, "amperes": [0.94071551981657, 3.44033333226321, 11.58606282397424, 2.74503324003497], "active": true, "method": "field", "release_ms": 95.691, "cpu": 100.0, "duration_ms": 332.813, "frames_ms": [83.694, 144.03, 202.091, 258.687, 318.135, 428.504], "paint_ms": [10.199, 10.653, 9.507, 10.238, 11.536, 9.27], "change": [false, true]},
+        {"drives": ["Image TL11", "Image TL12", "Image HP1", "Image HX1 X"], "kind": 2, "amperes": [3.28232423378438, -0.57560149256928, 0.000884, 0.000884], "active": true, "method": "field", "release_ms": 69.658, "cpu": 100.0, "duration_ms": 436.166, "frames_ms": [72.953, 152.53, 205.943, 281.916, 327.586, 357.561, 407.076, 505.824], "paint_ms": [9.439, 13.395, 9.361, 33.13, 26.525, 9.485, 9.446, 9.843], "change": [false, true]},
+        {"drives": ["C1", "C2", "C3", "OL", "Image TL11", "P2"], "kind": 2, "amperes": [-7.55546721161936, -7.1214133442361, -3.270828, -11.85607959579497, 3.28232423378438, 2.74503324003497], "active": true, "method": "field", "release_ms": 105.937, "cpu": 100.0, "duration_ms": 418.292, "frames_ms": [93.197, 171.377, 241.011, 315.947, 404.033, 524.229], "paint_ms": [11.132, 11.7, 12.591, 12.655, 10.046, 10.614], "change": [true, true]},
+        {"drives": ["C1", "C2", "C3", "Mini", "OL", "DL", "IL", "P1", "P2", "Image TL11", "Image TL12", "Image TL21", "Image TL22", "Image ADL", "Image HP1", "Image HP2", "Image DP X", "Image DP Y", "Image HX1 X", "Image HX1 Y", "Image HX2 X", "Image HX2 Y"], "kind": 2, "amperes": [-7.55546721161936, -7.1214133442361, -3.270828, 837.0840755765591, -11.85607959579497, 0.94071551981657, 3.44033333226321, 11.58606282397424, 2.74503324003497, 3.28232423378438, -0.57560149256928, 5.82759282036744, -5.67781607676889, 6.2705286225398, 0.000884, 0.000884, 0.000884, 0.000884, 0.000884, 0.000884, 0.000884, 0.000884], "active": true, "method": "field", "release_ms": 136.964, "cpu": 100.0, "duration_ms": 540.227, "frames_ms": [114.789, 227.717, 324.818, 419.521, 518.546, 677.191], "paint_ms": [12.649, 25.371, 21.583, 20.692, 38.862, 10.227], "change": [true, true]}
+      ],
+      "first_plot_check": {
+        "warm": 9.415598299819976,
+        "opened": 1.332201600074768,
+        "fitted": 4.923630400095135,
+        "entries": [
+          {"drives": ["C1", "C2", "C3", "Mini", "OL", "Image TL11", "P2"], "kind": 0, "amperes": [-7.54052641928031, -7.10733088514302, -3.26436, 838.710383799994, -11.83263442447272, 3.28870121675315, 2.7503663604014], "active": false, "method": "field", "release_ms": 107.724, "cpu": 100.0, "duration_ms": 709.22, "frames_ms": [197.195, 272.339, 440.55, 555.214, 613.759, 683.9, 816.944], "paint_ms": [41.068, 10.58, 11.425, 11.026, 11.222, 11.059, 10.87], "change": [true, true]},
+          {"drives": ["C1"], "kind": 1, "amperes": [-7.62178603475698], "active": false, "method": "local", "release_ms": 34.54, "cpu": 100.0, "duration_ms": 879.661, "frames_ms": [142.762, 340.493, 464.667, 526.785, 595.659, 623.271, 651.026, 668.883, 705.662, 723.487, 745.643, 763.387, 788.308, 806.595, 829.261, 861.062, 879.319, 914.2], "paint_ms": [44.076, 16.124, 18.277, 11.08, 9.016, 13.0, 15.027, 8.966, 27.995, 8.972, 12.671, 8.928, 9.088, 9.493, 8.998, 22.91, 9.028, 25.995], "change": [true, true]},
+          {"drives": ["C2"], "kind": 2, "amperes": [-7.11187175970773], "active": true, "method": "field", "release_ms": 91.075, "cpu": 100.0, "duration_ms": 403.363, "frames_ms": [139.455, 187.503, 250.4, 311.571, 375.615, 494.438], "paint_ms": [10.121, 9.235, 10.436, 9.289, 9.718, 9.221], "change": [true, true]},
+          {"drives": ["C1", "C2", "C3", "Mini", "OL", "DL", "IL", "P1", "P2", "Image TL11", "Image TL12", "Image TL21", "Image TL22", "Image ADL", "Image HP1", "Image HP2", "Image DP X", "Image DP Y", "Image HX1 X", "Image HX1 Y", "Image HX2 X", "Image HX2 Y"], "kind": 3, "amperes": [-7.60992487512455, -7.17274247064478, -3.2944032, 831.1563480519577, -11.94153485290014, 0.93405393653917, 3.4159709543582, 11.5040172738231, 2.72559456049529, 3.25908078157575, -0.57975026477853, 5.78632530212004, -5.71874016375024, 6.22612449851674, 0.0001696, 0.0001696, 0.0001696, 0.0001696, 0.0001696, 0.0001696, 0.0001696, 0.0001696], "active": true, "method": "field", "release_ms": 102.7, "cpu": 100.0, "duration_ms": 481.937, "frames_ms": [112.589, 214.913, 273.997, 353.946, 436.722, 584.637], "paint_ms": [10.919, 39.759, 11.668, 15.508, 10.898, 9.31], "change": [true, true]}
+        ]
+      },
+      "full_confirmation": {
+        "display_ids": [0, 5555, 11110, 16666, 22221, 29166, 34721, 40277, 45832, 51388, 66524, 72080, 77635, 83191, 88746, 99995],
+        "common_display_ids": 16,
+        "matched": 16,
+        "sample_pm": 0.0257148129829618,
+        "screen_nm": 2.0932507029808312e-07,
+        "current_pA": 1865.737698804783,
+        "arrivals": 87500,
+        "hits": 87500,
+        "currents_A": {
+          "C2": -7.18466945130525,
+          "C3": -3.2998812,
+          "Mini": 829.7789645565996
+        }
+      },
+      "checks": [
+        [
+          "C1",
+          0.07622853234209771,
+          -0.83,
+          [0.09685754776000977, 0.14551915228366852, 0.3780574877841614, 0.3780574877841614]
+        ],
+        [
+          "C1",
+          0.07622853234209771,
+          0.37,
+          [0.11920928955078125, 0.23283064365386963, 0.46618925092934554, 0.46618925092934554]
+        ],
+        [
+          "C1",
+          0.07622853234209771,
+          -1.08,
+          [7.275957614183426e-06, 0.0, 3.876204912600656e-07, 3.876204912600656e-07]
+        ],
+        [
+          "C1",
+          0.07622853234209771,
+          1.12,
+          [5.6843418860808015e-08, 0.0, 2.0274407153131335e-07, 2.0274407153131335e-07]
+        ],
+        [
+          "C2",
+          0.07184928108717162,
+          -0.83,
+          [0.007450580596923828, 0.029103830456733704, 0.004039175667547301, 0.0013848039555341973]
+        ],
+        [
+          "C2",
+          0.07184928108717162,
+          0.37,
+          [0.007450580596923828, 0.029103830456733704, 0.0017104193027195347, 0.0009524934087984382]
+        ],
+        [
+          "C2",
+          0.07184928108717162,
+          -1.08,
+          [1.1368683772161603e-07, 0.0, 8.574044252362967e-08, 8.574044252362967e-08]
+        ],
+        [
+          "C2",
+          0.07184928108717162,
+          1.12,
+          [1.4210854715202004e-08, 0.0, 1.7573442701035447e-07, 1.7573442701035447e-07]
+        ],
+        [
+          "C3",
+          0.033,
+          -0.83,
+          [0.014901161193847656, 0.029103830456733704, 0.021622404158816444, 0.01285297647479755]
+        ],
+        [
+          "C3",
+          0.033,
+          0.37,
+          [0.007450580596923828, 0.029103830456733704, 0.007438929527925353, 0.00495716646897737]
+        ],
+        [
+          "C3",
+          0.033,
+          -1.08,
+          [1.1368683772161603e-07, 0.0, 1.7928714068915497e-07, 1.7928714068915497e-07]
+        ],
+        [
+          "C3",
+          0.033,
+          1.12,
+          [0.0, 0.0, 2.7861046802968303e-07, 2.7861046802968303e-07]
+        ],
+        [
+          "Mini",
+          8.297490935892304,
+          -0.83,
+          [0.001862645149230957, 0.043655745685100555, 0.016917320808107483, 0.01038229170691185]
+        ],
+        [
+          "Mini",
+          8.297490935892304,
+          0.37,
+          [0.0009313225746154785, 0.029103830456733704, 0.007289701065005261, 0.002750728554656856]
+        ],
+        [
+          "Mini",
+          8.297490935892304,
+          -1.08,
+          [0.0, 0.0, 5.268008251846368e-08, 5.268008251846368e-08]
+        ],
+        [
+          "Mini",
+          8.297490935892304,
+          1.12,
+          [0.0, 0.0, 2.346040028911034e-08, 2.346040028911034e-08]
+        ],
+        [
+          "OL",
+          0.11961822103187145,
+          -0.83,
+          [0.00034924596548080444, 0.34924596548080444, 0.5053392829485609, 0.11796391769273387]
+        ],
+        [
+          "OL",
+          0.11961822103187145,
+          0.37,
+          [0.00043655745685100555, 0.43655745685100555, 0.6214809057589199, 0.14471910028245744]
+        ],
+        [
+          "OL",
+          0.11961822103187145,
+          -1.08,
+          [0.0, 0.0, 3.136664647636345e-08, 3.136664647636345e-08]
+        ],
+        [
+          "OL",
+          0.11961822103187145,
+          1.12,
+          [0.0, 0.0, 1.4314721283326115e-09, 1.4314721283326115e-09]
+        ],
+        [
+          "DL",
+          0.009324724632415156,
+          -0.83,
+          [0.0, 0.0, 6.339479281965415e-06, 6.314516069045022e-06]
+        ],
+        [
+          "DL",
+          0.009324724632415156,
+          0.37,
+          [0.0, 0.0, 7.748310924349331e-06, 7.748310924349331e-06]
+        ],
+        [
+          "DL",
+          0.009324724632415156,
+          -1.08,
+          [0.0, 0.0, 3.3203691532368573e-12, 3.3203691532368573e-12]
+        ],
+        [
+          "DL",
+          0.009324724632415156,
+          1.12,
+          [0.0, 0.0, 1.2739375526704677e-12, 1.2739375526704677e-12]
+        ],
+        [
+          "IL",
+          0.03410187276736853,
+          -0.83,
+          [0.0, 0.0, 0.006689454743831664, 0.006676016804837688]
+        ],
+        [
+          "IL",
+          0.03410187276736853,
+          0.37,
+          [0.0, 0.0, 0.008259370945203418, 0.008259370945203418]
+        ],
+        [
+          "IL",
+          0.03410187276736853,
+          -1.08,
+          [0.0, 0.0, 1.6046192152785466e-11, 1.6046192152785466e-11]
+        ],
+        [
+          "IL",
+          0.03410187276736853,
+          1.12,
+          [0.0, 0.0, 1.4704491964334654e-11, 1.4704491964334654e-11]
+        ],
+        [
+          "P1",
+          0.11484539494839853,
+          -0.83,
+          [0.0, 0.0, 0.0014696182244235134, 0.0008209660001508648]
+        ],
+        [
+          "P1",
+          0.11484539494839853,
+          0.37,
+          [0.0, 0.0, 0.0018172616991947443, 0.001013831574464899]
+        ],
+        [
+          "P1",
+          0.11484539494839853,
+          -1.08,
+          [0.0, 0.0, 6.505213034913027e-13, 6.505213034913027e-13]
+        ],
+        [
+          "P1",
+          0.11484539494839853,
+          1.12,
+          [0.0, 0.0, 9.568084172184577e-12, 9.568084172184577e-12]
+        ],
+        [
+          "P2",
+          0.027209797787904662,
+          -0.83,
+          [0.0, 0.0, 0.0015282301022529962, 0.0015282301022529962]
+        ],
+        [
+          "P2",
+          0.027209797787904662,
+          0.37,
+          [0.0, 0.0, 0.0018711208257717743, 0.0018711208257717743]
+        ],
+        [
+          "P2",
+          0.027209797787904662,
+          -1.08,
+          [0.0, 0.0, 2.5478751053409354e-11, 2.5478751053409354e-11]
+        ],
+        [
+          "P2",
+          0.027209797787904662,
+          1.12,
+          [0.0, 0.0, 4.87890977618477e-12, 4.87890977618477e-12]
+        ],
+        [
+          "Image TL11",
+          0.03253562739170117,
+          -0.83,
+          [0.0, 0.0, 0.3373148237885599, 0.2502429877135337]
+        ],
+        [
+          "Image TL11",
+          0.03253562739170117,
+          0.37,
+          [0.0, 0.0, 0.42106483059533434, 0.3102951375011376]
+        ],
+        [
+          "Image TL11",
+          0.03253562739170117,
+          -1.08,
+          [0.0, 0.0, 3.920475055707584e-10, 3.920475055707584e-10]
+        ],
+        [
+          "Image TL11",
+          0.03253562739170117,
+          1.12,
+          [0.0, 0.0, 1.2975731600306517e-09, 1.2975731600306517e-09]
+        ],
+        [
+          "Image TL12",
+          0.005807351916635911,
+          -0.83,
+          [0.0, 0.0, 0.00019875896685884326, 0.00019856250064315129]
+        ],
+        [
+          "Image TL12",
+          0.005807351916635911,
+          0.37,
+          [0.0, 0.0, 0.00023425773601200121, 0.00023210859476834392]
+        ],
+        [
+          "Image TL12",
+          0.005807351916635911,
+          -1.08,
+          [0.0, 0.0, 5.1120132432691534e-11, 5.1120132432691534e-11]
+        ],
+        [
+          "Image TL12",
+          0.005807351916635911,
+          1.12,
+          [0.0, 0.0, 1.7564075194265172e-11, 1.7564075194265172e-11]
+        ],
+        [
+          "Image TL21",
+          0.05776528310106097,
+          -0.83,
+          [0.0, 0.0, 0.0407672619997905, 0.0407672619997905]
+        ],
+        [
+          "Image TL21",
+          0.05776528310106097,
+          0.37,
+          [0.0, 0.0, 0.05041619801152142, 0.05041619801152142]
+        ],
+        [
+          "Image TL21",
+          0.05776528310106097,
+          -1.08,
+          [0.0, 0.0, 3.9497485143646927e-10, 3.9497485143646927e-10]
+        ],
+        [
+          "Image TL21",
+          0.05776528310106097,
+          1.12,
+          [0.0, 0.0, 3.0639553394440355e-10, 3.0639553394440355e-10]
+        ],
+        [
+          "Image TL22",
+          0.05728455624489375,
+          -0.83,
+          [0.0, 0.0, 0.04451099569783776, 0.04445583287257526]
+        ],
+        [
+          "Image TL22",
+          0.05728455624489375,
+          0.37,
+          [0.0, 0.0, 0.054969288990308444, 0.054969288990308444]
+        ],
+        [
+          "Image TL22",
+          0.05728455624489375,
+          -1.08,
+          [0.0, 0.0, 3.491130995403324e-11, 3.469446951953614e-11]
+        ],
+        [
+          "Image TL22",
+          0.05728455624489375,
+          1.12,
+          [0.0, 0.0, 1.121932408088e-09, 1.121932408088e-09]
+        ],
+        [
+          "Image ADL",
+          0.062155828699692724,
+          -0.83,
+          [0.0, 0.0, 0.050658655171339356, 0.050658655171339356]
+        ],
+        [
+          "Image ADL",
+          0.062155828699692724,
+          0.37,
+          [0.0, 0.0, 0.06244565167604424, 0.06239104071402435]
+        ],
+        [
+          "Image ADL",
+          0.062155828699692724,
+          -1.08,
+          [0.0, 0.0, 2.654126918244515e-10, 2.654126918244515e-10]
+        ],
+        [
+          "Image ADL",
+          0.062155828699692724,
+          1.12,
+          [0.0, 0.0, 1.8474805019152996e-10, 1.8474805019152996e-10]
+        ],
+        [
+          "Image HP1",
+          0.001,
+          -0.83,
+          [0.0, 0.0, 1.579444040833433e-08, 1.575031337991417e-08]
+        ],
+        [
+          "Image HP1",
+          0.001,
+          0.37,
+          [0.0, 0.0, 1.7633355713086996e-08, 1.760972010572681e-08]
+        ],
+        [
+          "Image HP1",
+          0.001,
+          -1.08,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HP1",
+          0.001,
+          1.12,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HP2",
+          0.001,
+          -0.83,
+          [0.0, 0.0, 1.0009191826060304e-08, 1.0009191826060304e-08]
+        ],
+        [
+          "Image HP2",
+          0.001,
+          0.37,
+          [0.0, 0.0, 1.3607984097191439e-08, 1.3594539990252619e-08]
+        ],
+        [
+          "Image HP2",
+          0.001,
+          -1.08,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HP2",
+          0.001,
+          1.12,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image DP X",
+          0.001,
+          -0.83,
+          [0.0, 0.0, 1.0227821194142006e-09, 1.0227821194142006e-09]
+        ],
+        [
+          "Image DP X",
+          0.001,
+          0.37,
+          [0.0, 0.0, 2.7736602077610417e-09, 2.7736602077610417e-09]
+        ],
+        [
+          "Image DP X",
+          0.001,
+          -1.08,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image DP X",
+          0.001,
+          1.12,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image DP Y",
+          0.001,
+          -0.83,
+          [0.0, 0.0, 1.0755285551056204e-09, 1.0755285551056204e-09]
+        ],
+        [
+          "Image DP Y",
+          0.001,
+          0.37,
+          [0.0, 0.0, 2.7880258865464747e-09, 2.7880258865464747e-09]
+        ],
+        [
+          "Image DP Y",
+          0.001,
+          -1.08,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image DP Y",
+          0.001,
+          1.12,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HX1 X",
+          0.001,
+          -0.83,
+          [0.0, 0.0, 1.0064337601159434e-05, 8.17131995747844e-06]
+        ],
+        [
+          "Image HX1 X",
+          0.001,
+          0.37,
+          [0.0, 0.0, 4.059985529193677e-06, 1.95095502253384e-06]
+        ],
+        [
+          "Image HX1 X",
+          0.001,
+          -1.08,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HX1 X",
+          0.001,
+          1.12,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HX1 Y",
+          0.001,
+          -0.83,
+          [0.0, 0.0, 9.065339075925698e-06, 5.063542474041411e-06]
+        ],
+        [
+          "Image HX1 Y",
+          0.001,
+          0.37,
+          [0.0, 0.0, 4.067301074932306e-06, 2.6234351740679965e-06]
+        ],
+        [
+          "Image HX1 Y",
+          0.001,
+          -1.08,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HX1 Y",
+          0.001,
+          1.12,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HX2 X",
+          0.001,
+          -0.83,
+          [0.0, 0.0, 1.586581072684362e-07, 9.45667358981904e-08]
+        ],
+        [
+          "Image HX2 X",
+          0.001,
+          0.37,
+          [0.0, 0.0, 8.192025616887699e-08, 7.053916912386216e-08]
+        ],
+        [
+          "Image HX2 X",
+          0.001,
+          -1.08,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HX2 X",
+          0.001,
+          1.12,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HX2 Y",
+          0.001,
+          -0.83,
+          [0.0, 0.0, 1.6639402529439185e-07, 5.7266040867642864e-08]
+        ],
+        [
+          "Image HX2 Y",
+          0.001,
+          0.37,
+          [0.0, 0.0, 1.0170391005065449e-07, 7.44901644707252e-08]
+        ],
+        [
+          "Image HX2 Y",
+          0.001,
+          -1.08,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "Image HX2 Y",
+          0.001,
+          1.12,
+          [0.0, 0.0, 0.0, 0.0]
+        ],
+        [
+          "pair",
+          0,
+          -0.2,
+          [2.2737367544323206e-07, 0.0, 9.055430016946531e-08, 9.055430016946531e-08]
+        ],
+        [
+          "pair",
+          0,
+          0.4,
+          [1.8189894035458565e-06, 0.0, 9.574806225653987e-08, 9.574806225653987e-08]
+        ],
+        [
+          "pair",
+          0,
+          -0.8,
+          [7.105427357601002e-09, 0.0, 1.3820888877802417e-07, 1.3820888877802417e-07]
+        ],
+        [
+          "pair",
+          0,
+          0.87,
+          [5.820766091346741e-05, 0.0, 2.453662273360635e-07, 2.453662273360635e-07]
+        ],
+        [
+          "relay",
+          0,
+          -0.2,
+          [4.547473508864641e-07, 0.0, 1.537277249941127e-07, 1.537277249941127e-07]
+        ],
+        [
+          "relay",
+          0,
+          0.4,
+          [1.1368683772161603e-07, 0.0, 2.2905635721492956e-07, 2.2905635721492956e-07]
+        ],
+        [
+          "relay",
+          0,
+          -0.8,
+          [1.1368683772161603e-07, 0.0, 8.747863544655843e-08, 8.747863544655843e-08]
+        ],
+        [
+          "relay",
+          0,
+          0.87,
+          [0.0, 0.0, 9.9253938401489e-08, 9.9253938401489e-08]
+        ],
+        [
+          "hybrid",
+          0,
+          -0.2,
+          [1.8189894035458565e-06, 0.0, 1.955380302121057e-07, 1.955380302121057e-07]
+        ],
+        [
+          "hybrid",
+          0,
+          0.4,
+          [1.4210854715202004e-08, 0.0, 1.5414752807529908e-07, 1.5414752807529908e-07]
+        ],
+        [
+          "hybrid",
+          0,
+          -0.8,
+          [1.4210854715202004e-08, 0.0, 7.53563877964325e-08, 7.53563877964325e-08]
+        ],
+        [
+          "hybrid",
+          0,
+          0.87,
+          [0.0, 0.0, 2.2608998007100922e-07, 2.2608998007100922e-07]
+        ],
+        [
+          "image",
+          0,
+          -0.2,
+          [0.0, 0.0, 6.513344551206668e-11, 6.513344551206668e-11]
+        ],
+        [
+          "image",
+          0,
+          0.4,
+          [0.0, 0.0, 3.686287386450715e-12, 3.367802998283098e-12]
+        ],
+        [
+          "image",
+          0,
+          -0.8,
+          [0.0, 0.0, 5.637851296924623e-12, 5.637851296924623e-12]
+        ],
+        [
+          "image",
+          0,
+          0.87,
+          [0.0, 0.0, 9.120850776034306e-12, 9.120850776034306e-12]
+        ],
+        [
+          "all",
+          0,
+          -0.2,
+          [2.9103830456733704e-05, 0.0, 9.078831673806683e-08, 9.078831673806683e-08]
+        ],
+        [
+          "all",
+          0,
+          0.4,
+          [0.0, 0.0, 5.33965233140421e-08, 5.33965233140421e-08]
+        ],
+        [
+          "all",
+          0,
+          -0.8,
+          [1.4210854715202004e-08, 0.0, 5.944203462782127e-08, 5.944203462782127e-08]
+        ],
+        [
+          "all",
+          0,
+          0.87,
+          [2.9103830456733704e-05, 0.0, 7.053732598016893e-08, 7.053732598016893e-08]
+        ]
+      ],
+      "mesh": {
+        "mesh_id": "normal-b-illumination-v1",
+        "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+      },
+      "initial_A": {
+        "C1": -7.622853234209771,
+        "C2": -7.184928108717162,
+        "C3": -3.3,
+        "Mini": 829.7490935892304,
+        "OL": -11.961822103187144,
+        "DL": 0.9324724632415156,
+        "IL": 3.410187276736853,
+        "P1": 11.484539494839852,
+        "P2": 2.720979778790466
+      }
+    }
+  }
+}

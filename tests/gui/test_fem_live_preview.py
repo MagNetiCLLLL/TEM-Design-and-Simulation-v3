@@ -210,6 +210,47 @@ class PreviewTests(unittest.TestCase):
         preview.close()
         self.assertFalse(preview.resume.isActive())
 
+    def test_same_event_edits_send_one_vector_and_release_needs_no_timer_tick(self):
+        import json
+        p = PathPreview(None)
+        messages = []
+        p.worker = SimpleNamespace(write=lambda msg: messages.append(json.loads(msg)))
+        p.active = True
+        p.winding = {"condenser_lens_1/a": 1., "condenser_lens_2/a": 2.}
+        p.data = {"calibration": {"currents_a": {"P2": 3.}}}
+        p.edit(("Illumination", "C1"), 1.01, dragging=True)
+        p.edit(("Illumination", "C2"), 1.98, dragging=True)
+        p.edit(("Projection", "P2"), 3.02, dragging=True)
+        self.assertFalse(messages)
+        p.release()
+        self.app.processEvents()
+        self.assertEqual(messages, [dict(serial=3, currents={"condenser_lens_1/a": 1.01,
+                                                            "condenser_lens_2/a": 1.98},
+                                         amps={"P2": 3.02})])
+        p.worker = None
+        p.close()
+
+    def test_adding_ranges_during_background_preparation_keeps_new_controls(self):
+        import json
+        p = PathPreview(None)
+        messages, replies = [], []
+        p.worker = SimpleNamespace(write=lambda msg: messages.append(json.loads(msg)),
+                                   canReadLine=lambda: bool(replies), readLine=lambda: replies.pop(0))
+        p.active = True
+        p.prepare_drives([("Projection", "P2")])
+        p.prepare_drives([("Projection", "P2"), ("Illumination", "C1")])
+        self.assertEqual(len(messages), 1)
+        replies.append(b"RESPONSE 1 1")
+        p._receive(p.worker)
+        self.assertEqual(messages[-1]["prepare"], ["C1", "P2"])
+        self.assertTrue(p.warming)
+        replies.append(b"RESPONSE 1 2")
+        p._receive(p.worker)
+        self.assertFalse(p.warming)
+        self.assertEqual(p.prepared_count, 2)
+        p.worker = None
+        p.close()
+
     def test_center_tick_restores_the_exact_binary_capture(self):
         for value in (-7.184928108717162, 2.720979778790466, 4.913919159493307, -149.0326446363306):
             row = _Drive(("Projection", "P2"), value)

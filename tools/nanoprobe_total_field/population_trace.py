@@ -23,10 +23,10 @@ from temsim.physics.fem_source_sampling import angular_budgets as _budgets, land
 from temsim.physics.joint_fem_column import POLAR_INTERPOLATION, _trace_column, column_inputs
 
 if __package__:
-    from .gun_exit_cache import cached_gun
+    from .gun_exit_cache import GunSession, cached_gun
     from .sampling_study import prepare_launches
 else:
-    from gun_exit_cache import cached_gun
+    from gun_exit_cache import GunSession, cached_gun
     from sampling_study import prepare_launches
 
 GUN_STEP_SCALE = .5
@@ -79,8 +79,9 @@ def prepare_population(profile, *, angular=False, seed=17, count=100000, gun_cac
     source_options = dict(cold_feg=True) if cold_feg else {}
     if mg_feg:
         source_options["mg_feg"] = True
+    stop_options = {"stop_session": gun_cache} if isinstance(gun_cache, GunSession) else {}
     mesh, table, exits, entering, rows, weights, parents, _ = prepare_launches(
-        profile, sizes, 1, seed, original_population=not angular, gun_trace=trace, **source_options)
+        profile, sizes, 1, seed, original_population=not angular, gun_trace=trace, **source_options, **stop_options)
     if angular and not source_options:
         # Each independent net integrates the complete emitted current. Pool
         # with fractions n_i / N, never renormalise at an aperture.

@@ -23,7 +23,7 @@ from temsim.physics.joint_fem_column import POLAR_INTERPOLATION, propagate
 
 
 def prepare_launches(profile, budgets, repeats, seed, trial=None, *, original_population=False, gun_trace=None,
-                     cold_feg=False, mg_feg=False):
+                     cold_feg=False, mg_feg=False, stop_session=None):
     """Resolve verified fields and build the tracked grid for either source quadrature."""
     from temsim.gun_module_length import installed_gun_exit_mm
 
@@ -92,7 +92,14 @@ def prepare_launches(profile, budgets, repeats, seed, trial=None, *, original_po
         grid = column_grid(reference, exit_m, magnetic_z_m=table["z_m"])
         if abs(grid[-1]*1000 - profile["specimen_upper_surface_z_mm"]) > 1e-7:
             raise ValueError("The field grid does not end at the specimen")
-        radius, _, _ = column_stops(grid, request)
+        if stop_session is None:
+            radius, _, _ = column_stops(grid, request)
+        else:
+            if __package__:
+                from .stop_session import installed_radii
+            else:
+                from stop_session import installed_radii
+            radius = installed_radii(grid, request, stop_session, column_stops)
         nodes = np.empty(2*len(grid)-1)
         nodes[::2], nodes[1::2] = grid, .5*(grid[1:]+grid[:-1])
         ez = electric["z"]

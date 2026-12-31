@@ -202,6 +202,18 @@ class FEMLiveTuning(QWidget):
         page.projector.apply.clicked.connect(self.reset)
         self._buttons()
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._prime_available()
+
+    def _prime_available(self):
+        # A verified, already open projection has no in-flight worker to
+        # signal prepare_live. Start while the user chooses the controls.
+        if (self.isVisible() and not self.captured and not self.preview.worker
+                and self.page.projection and self.page.projector.output
+                and self.page._active and live_projector_currents(self.page.projector)):
+            self._prime(self.page.projection)
+
     def _prime(self, packet):
         # Overlap imports, compilation and field preparation with the first
         # population trace. No path is displayed until a real live capture.
@@ -262,7 +274,8 @@ class FEMLiveTuning(QWidget):
             # Limit layout work even when every winding has a slider.
             values = ", ".join(f"{k[1]} {tracking[k]:+.12g} A" for k, row in self.rows.items()
                                if row.slider.isSliderDown() and k in tracking)
-            kind = "Interpolated paths" if self.preview.estimated else "Intermediate paths"
+            kind = ("Interpolated paths" if self.preview.estimated else
+                    "Field superposition" if self.preview.field_trace else "Intermediate paths")
             self.context.setText(f"{kind} · {values}")
             self.status.setText("Following drag. Newer settings queued. Full counts pending.")
             return
@@ -270,7 +283,8 @@ class FEMLiveTuning(QWidget):
             self.preview_seconds = monotonic()-self._last_edit
         # Avoid reflowing the entire dock for each change of the timer digits.
         # Publish the measured time on the normal activity tick after a pause.
-        description = "Interpolated paths" if self.preview.estimated else "Matched paths"
+        description = ("Interpolated paths" if self.preview.estimated else
+                       "Field superposition" if self.preview.field_trace else "Matched paths")
         self.context.setText(f"{description} · Full detector counts pending.")
         self.status.setText("Live preview active. Verifying the full population…")
 
@@ -280,6 +294,8 @@ class FEMLiveTuning(QWidget):
     def _projection_changed(self, projection):
         if projection is None and self.preview.priming:
             self.preview.close()
+        if projection is not None:
+            self._prime_available()
         if self.captured and not self.running and projection is None:
             self.reset()
         self._schedule()
@@ -299,7 +315,8 @@ class FEMLiveTuning(QWidget):
             self.clock.start()
         if (self.preview_seconds is not None and p._preview and not self.pending
                 and monotonic()-self._last_edit > self.preview_seconds + .5):
-            kind = "Interpolated preview" if self.preview.estimated else "Preview"
+            kind = ("Interpolated preview" if self.preview.estimated else
+                    "Field preview" if self.preview.field_trace else "Preview")
             self.context.setText(f"{kind} in {self.preview_seconds:.3f} s · Full detector counts pending.")
         stage = ("Checking stored FEM result" if self._checking else
                  "Projecting specimen arrivals" if p.projector.worker is not None else
@@ -420,12 +437,14 @@ class FEMLiveTuning(QWidget):
         row.remove.clicked.connect(lambda: self._remove(key))
         row.edited.connect(lambda value: self._queue(key, value))
         row.released.connect(self._release)
+        self.preview.prepare_drives(self.rows)
         self._buttons()
 
     def _remove(self, key):
         row = self.rows.pop(key)
         self.listing.removeWidget(row)
         row.deleteLater()
+        self.preview.prepare_drives(self.rows)
         self._buttons()
 
     def _start(self):
@@ -457,7 +476,7 @@ class FEMLiveTuning(QWidget):
         self.pending[key] = value
         self._latest_paths = None
         self.preview_seconds = None
-        self.preview.edit(key, value)
+        self.preview.edit(key, value, dragging=self.rows[key].slider.isSliderDown())
         self._last_edit = monotonic()
         self.timer.start()
         if not self.page._preview:

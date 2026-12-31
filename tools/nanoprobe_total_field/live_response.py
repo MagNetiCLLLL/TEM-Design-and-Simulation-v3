@@ -67,6 +67,8 @@ class LiveResponse:
         self.values = self.lenses | {label: self.up[k] for label, k in self.trims.items()} | self.down
         self.tables = {}
         self.checked = set()
+        self.field_trace = False
+        self.fields = None
         self.used = 0
 
     def _setting(self, name, value):
@@ -94,6 +96,14 @@ class LiveResponse:
                     exit_state=_evaluate(base["exit_state"], state, fraction),
                     xy_mm=_evaluate(base["xy_mm"], after, fraction))
 
+    def enable_fields(self):
+        """Snapshot the verified working point before the first edit."""
+        from tools.nanoprobe_total_field.live_fields import DisplayFields
+        try:
+            self.fields = DisplayFields(self.session, self)
+        except MemoryError:
+            self.fields = None
+
     def _fit(self, name, stop):
         base = self.reference
         centre = self.values[name]
@@ -107,9 +117,31 @@ class LiveResponse:
             if stop():
                 raise InterruptedError
             args = self._setting(name, centre + radius*factor)
-            packet = self.session.trace(*args, superseded=stop)
+            fields = self.fields
+            packet = None
+            if fields is not None and name in fields.valid:
+                packet = fields.trace(*args, stop)
+            if packet is None:
+                if fields is not None and factor == -1. and name not in fields.valid:
+                    # Do not derive a field from a cached handoff if a newer
+                    # interrupted trace changed the numerical scratch arrays.
+                    self.session.last = self.up, self.session.original
+                packet = self.session.trace(*args, superseded=stop)
             if not self._eligible(packet):
                 raise ValueError("Changed display population")
+            if fields is not None and name not in fields.valid:
+                # The first endpoint supplies the field increment. Require
+                # the opposite endpoint to reproduce independent transport
+                # before using that increment anywhere else.
+                if factor == -1.:
+                    fields.discard(name)
+                    fields.capture(name, (centre-radius)-centre)
+                elif factor == 1. and name in fields.basis:
+                    other = fields.trace(*args, stop, checking=name)
+                    if other is not None and self._eligible(other) and _matches(other, packet):
+                        fields.valid.add(name)
+                    else:
+                        fields.discard(name)
             return packet
 
         def terms(lo, hi):
@@ -165,10 +197,27 @@ class LiveResponse:
         return True
 
     def lookup(self, up, down, superseded=None):
+        self.field_trace = False
         if self.down.keys() != down.keys() or self.up.keys() != up.keys():
             return None
         if up == self.up and down == self.down:
             return self.reference
+        # Mixed drives must be combined in field space, not by adding
+        # separate ray displacements. Prefer a checked local curve only
+        # for a single drive.
+        if self.fields is not None:
+            result = self._single(up, down, superseded, allow_mixed=False)
+            if result is not None:
+                return result
+            try:
+                packet = self.fields.trace(up, down, superseded)
+                self.field_trace = packet is not None
+                return packet
+            except (ValueError, ArithmeticError, MemoryError):
+                return None
+        return self._single(up, down, superseded, allow_mixed=True)
+
+    def _single(self, up, down, superseded, *, allow_mixed):
         for name, table in self.tables.items():
             if name in self.down:
                 value = down[name]
@@ -187,7 +236,7 @@ class LiveResponse:
                 continue
             fraction = delta/table[0]
             if expected_down != down:
-                if table[3] is None:
+                if not allow_mixed or table[3] is None:
                     continue
                 base = self.reference
                 beam = (_evaluate(base["exit_state"], table[3], fraction),

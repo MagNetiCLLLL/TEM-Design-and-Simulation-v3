@@ -1,6 +1,8 @@
 """Private FEM display worker. Retrace identified particles, never score a population."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 import hashlib
 from io import BytesIO
 import json
@@ -36,22 +38,21 @@ from temsim.fem.resources import _spread, capacity, limit_worker
 from temsim.fem.split_condenser import SplitCondenser
 from temsim.fem.window_study import WindowStudy
 
-if __package__:
-    from .gun_exit_cache import GunSession
-    from .population_trace import GUN_STEP_SCALE, prepare_population
-    from .live_column import LiveColumn
-    from .live_response import LiveResponse
-else:
-    from gun_exit_cache import GunSession
-    from population_trace import GUN_STEP_SCALE, prepare_population
-    from live_column import LiveColumn
-    from live_response import LiveResponse
+# Numba records the importing module in the cached dispatcher. Use the
+# same qualified names in the GUI subprocess and the test runner.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from tools.nanoprobe_total_field.gun_exit_cache import GunSession
+from tools.nanoprobe_total_field.population_trace import GUN_STEP_SCALE, prepare_population
+from tools.nanoprobe_total_field.live_column import LiveColumn
+from tools.nanoprobe_total_field.live_response import LiveResponse
 
 
 class LivePaths:
     """One immutable source/geometry. All paths are full-grid numerical trajectories."""
 
-    def __init__(self, manifest, incident, projection, gun, basis, sa):
+    def __init__(self, manifest, incident, projection, gun, basis, sa, *, stage=None):
         profile = load_profile(manifest)
         report, arrivals = trial_trace(incident, profile)
         plan = report["illumination"]
@@ -63,11 +64,6 @@ class LivePaths:
             raise ValueError("Mismatched launch")
         frozen = freeze_projection(receipt)
         self.amps = live_drives(frozen)
-        with local_basis(basis):
-            self.base, _ = solve_projector(
-                profile, report, frozen["mode"], frozen["detector"], selected_area_um=sa,
-                held_projection=frozen, retain_linear_basis=True)
-        self.relay = LiveRelay(self.base, self.amps)
         beam = load_illumination_paths(incident, report)
         self.ids = beam.source_ids[beam.groups == 3]
         ii = np.searchsorted(arrivals["ray_ids"], self.ids)
@@ -78,16 +74,24 @@ class LivePaths:
         self.fixed = profile, gun
         self.bundle = None
         self.last = (plan["current_A"], self.original)
+        with np.load(incident / "paths.npz", allow_pickle=False) as saved:
+            self.column_z = saved["z_mm"]
+        # Stage source data and the two condenser maps during the projector
+        # solve. Only this thread dispatches parallel Numba transport kernels.
+        self._staged = stage.submit(self._column_inputs) if stage is not None else None
+        with local_basis(basis):
+            self.base, _ = solve_projector(
+                profile, report, frozen["mode"], frozen["detector"], selected_area_um=sa,
+                held_projection=frozen, retain_linear_basis=True)
+        self.relay = LiveRelay(self.base, self.amps)
         check = self.trace(plan["current_A"], self.amps)
         with np.load(projection / "paths.npz", allow_pickle=False) as saved:
             if not all(np.array_equal(check[k], saved[k], equal_nan=True)
                        for k in ("source_ids", "z_mm", "xy_mm", "hit")):
                 raise ValueError("Display worker and full projected paths disagree")
         self.reference = check
-        with np.load(incident / "paths.npz", allow_pickle=False) as saved:
-            self.column_z = saved["z_mm"]
 
-    def prepare_column(self):
+    def _column_inputs(self):
         plan = self.plan
         profile, gun = self.fixed
         regulated = normal.MG_RELAY in (plan.get("relay_id"), plan.get("trimmed_from"))
@@ -106,10 +110,32 @@ class LivePaths:
         observations = np.searchsorted(mesh["z"]*1000, self.column_z)
         if not np.array_equal(mesh["z"][observations]*1000, self.column_z):
             raise ValueError("Observation planes changed")
-        self.bundle = LiveColumn(mesh, exits[ii], observations, study, split, plan["round_only"])
-        check = self.column(plan["current_A"])
+        return mesh, exits[ii], observations, study, split, plan["round_only"]
+
+    def prepare_column(self):
+        staged, self._staged = self._staged, None
+        inputs = self._column_inputs() if staged is None else staged.result()
+        self.bundle = LiveColumn(*inputs)
+        check = self.column(self.plan["current_A"])
         if not all(np.array_equal(x, y, equal_nan=True) for x, y in zip(check, self.original, strict=True)):
             raise ValueError("Display worker and full column paths disagree")
+
+    def select_display(self, rows):
+        """Restrict only the live worker after checking the entire captured set."""
+        take = np.asarray(rows)
+        if (take.ndim != 1 or take.dtype.kind not in "iu" or not len(take)
+                or np.any(take < 0) or np.any(take >= len(self.ids))
+                or not np.all(take[1:] > take[:-1])):
+            raise ValueError("Invalid display selection")
+        self.ids = self.ids[take]
+        self.original = tuple(a[take] for a in self.original)
+        self.reference = {k: v if k == "z_mm" else v[take] for k, v in self.reference.items()}
+        self.last = (self.plan["current_A"], self.original)
+        if self.bundle is not None:
+            c = self.bundle
+            c.initial, c.energies, c.prefix = c.initial[take], c.energies[take], None
+        self.relay.parts.clear()
+        self.relay.states = None
 
     def column(self, currents, superseded=None):
         end, energy, paths = self.bundle.trace(currents, superseded=superseded)
@@ -225,13 +251,16 @@ def main():
     narrow = len(selected) < min(4, len(pool))
     if narrow:
         psutil.cpu_percent(interval=None)
-    session = LivePaths(*(Path(p) for p in request["paths"]), request["sa"])
+    with (ThreadPoolExecutor(1) if len(selected) > 1 else nullcontext()) as stage:
+        session = LivePaths(*(Path(p) for p in request["paths"]), request["sa"], stage=stage)
     print("RELAY_READY", flush=True)
     try:
         session.prepare_column()
     except (OSError, ValueError, KeyError, ArithmeticError) as exc:
         session.bundle = None
         print(f"Column display unavailable: {exc}", flush=True)
+    if request.get("display_rows") is not None:
+        session.select_display(request["display_rows"])
     shared = None
     if request.get("mapped"):
         try:
@@ -249,6 +278,8 @@ def main():
         _resume(pool, session, psutil.cpu_percent(interval=None))
     print("PATHS_READY", int(session.bundle is not None), flush=True)
     response = LiveResponse(session, session.reference) if session.bundle is not None else None
+    if response and request.get("display_rows") is not None:
+        response.enable_fields()
     marker = folder / "released"
     released = time.monotonic() if narrow else None
     activity = session.fixed[1] / "preview-active"
@@ -283,7 +314,7 @@ def main():
             if data is None:
                 data = session.trace(cmd["currents"], cmd["amps"], superseded)
             elif data is not session.reference:
-                kind = "estimate"
+                kind = "fields" if response.field_trace else "estimate"
             if shared is not None:
                 try:
                     digest = shared.publish(data)

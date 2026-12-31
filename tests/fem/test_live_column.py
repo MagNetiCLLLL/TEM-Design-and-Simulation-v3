@@ -130,6 +130,49 @@ class LiveColumnTests(unittest.TestCase):
                 worker._downstream(part, currents, block)
                 np.testing.assert_array_equal(block.view(np.uint64), expected[part].view(np.uint64))
 
+    def test_disjoint_windows_preserve_adjacent_cubics_and_isolated_flux_changes(self):
+        sections = live_column._sections([slice(201, 238), slice(3, 19), slice(8, 23), slice(23, 24)])
+        self.assertEqual(sections, [slice(3, 24), slice(201, 238)])
+        intervals = np.repeat(np.arange(240), 10)
+        delta = np.zeros((len(intervals), 4))
+        previous = delta.copy()
+        delta[1001, 0] = -0.
+        delta[1040, 2] = 1.e-150
+        spans = live_column._node_spans(intervals, sections, delta, previous)
+        self.assertEqual(spans, [(20, 240), (1001, 1041), (2000, 2380)])
+
+    def test_disjoint_field_edits_and_interruption_match_all_radial_coefficients(self):
+        rng = np.random.default_rng(927)
+        z = np.linspace(.45, 1.60, 602)
+        mesh = dict(z=np.linspace(z[0], z[-1], 2050), radius=np.ones(2049))
+        field = rng.normal(size=(len(z), 9, 32, 3))
+        field[:, 0] = field[:, 0, :1]
+        radii = np.arange(9)*.0001
+        data = dict(polar_field_T=field, radii_m=radii, z_m=z, cylinder_stencil=CYLINDER_STENCIL)
+        worker = live_column.LiveColumn(mesh, np.ones((1, 6)), np.array([0, 2049]),
+                                        None, SimpleNamespace(span=slice(4, 68), units=[]), False)
+        launch = np.zeros((1, 4)), np.array([300000.]), np.zeros(3), np.array([0., 1.]), 1.
+        with patch.object(live_column, "column_launch", return_value=launch):
+            samples = worker._start(data)
+        worker._update(samples, True)
+        for attempt in range(3):
+            worker.sections = [slice(4, 68), slice(501, 583)]
+            worker.dirty = live_column._span(worker.sections)
+            for part in worker.sections:
+                samples[part, 1:, :, :] *= 1.000345
+            if not attempt and worker.direct:
+                original = worker.inner.copy()
+                with self.assertRaises(InterruptedError):
+                    worker._update(samples, False, lambda: True)
+                self.assertEqual(original.tobytes(), worker.inner.tobytes())
+                continue
+            with patch.object(worker, "_install", wraps=worker._install) as install:
+                worker._update(samples, False)
+                if worker.direct and worker.local.active:
+                    self.assertEqual(install.call_count, 2)
+            reference = inner_coefficients(worker._reference(samples))
+            self.assertEqual(reference.tobytes(), worker.inner.tobytes())
+
     def test_local_spline_resumes_exact_tails_after_interrupted_and_boundary_edits(self):
         rng = np.random.default_rng(176)
         z = np.linspace(.45, 1.6, 4609)

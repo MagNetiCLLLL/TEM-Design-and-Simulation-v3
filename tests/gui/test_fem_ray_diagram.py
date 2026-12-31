@@ -235,6 +235,20 @@ class FullDiagramTests(unittest.TestCase):
         self.assertTrue(page.plane_cursor.isVisible())
         self.assertTrue(page._image_planes[0].isVisible())
         self.assertTrue(page.beam_panel.isEnabled())
+        # A compact first packet must reuse the full reference axes only
+        # when the sampled IDs agree in both halves of the diagram.
+        ids = np.arange(64)
+        pick = np.linspace(0, 63, 16, dtype=int)
+        def paths(z, source, group):
+            return FEMRayPaths(z, np.zeros((len(source), len(z), 2)),
+                               source, np.full(len(source), group))
+        page._scene_projection = report, paths(rays.z_mm, ids, 4)
+        compact = dict(preview, compact=True)
+        short = paths(front.z_mm, ids[pick], 3)
+        reversed_back = paths(rays.z_mm, ids[pick][::-1], 4)
+        self.assertFalse(page._reuse_live_axes((short, (compact, reversed_back))))
+        self.assertTrue(page._reuse_live_axes((short, (compact, paths(rays.z_mm, ids[pick], 4)))))
+        self.assertIn("16 drawn", page.heading.text())
         report["calibration"]["cs_corrector"] = {"z_mm": 1625.}
         page._overlay((report, rays))
         correction = [item for item in page.plot.getPlotItem().items if "Equivalent projection" in item.toolTip()]

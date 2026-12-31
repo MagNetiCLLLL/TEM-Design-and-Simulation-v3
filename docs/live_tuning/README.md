@@ -81,8 +81,9 @@ tab, scan controls and receiver choice remain separate.
 
 ### All winding controls with 100,000 launches
 
-See the [field preparation, all-drive checks and release intervals](latency.md)
-for the current implementation and Windows benchmark. The
+See the [cold startup and linked control measurements](startup.md)
+for the Windows benchmark, worst-case timings, numerical comparisons and
+reproduction commands. The [previous release intervals](latency.md),
 [earlier large-change measurements](extreme.md), [combined-drive measurements](wide.md),
 [first local interpolation measurements](response.md),
 [earlier numerical checks](all-drives.md) and C2 results below document
@@ -101,7 +102,9 @@ display trajectories at the requested currents, including small steps.
 The worker builds each response from the capture and a negative increment,
 then checks the opposite increment against independent field assembly and
 transport. It can check projector drives while the column field is being
-assembled. OL remains a single physical supply. **Interpolated paths**
+assembled. Two illumination-only checks can project their 64 combined
+states together. Each drive must independently pass the comparison.
+OL remains a single physical supply. **Interpolated paths**
 is a local, single-drive fallback where a field response could not be
 certified. Ordinary numerical tracing handles unsupported settings.
 Capture again after a large adjustment to center the checks on the accepted

@@ -60,7 +60,7 @@ def _spread(available):
             for group in groups if lane < len(group)]
 
 
-def limit_worker(*, wait_for_capacity=False, preview=False):
+def limit_worker(*, wait_for_capacity=False, preview=False, sample_started=None):
     """Apply the same CPU subset to concurrent FEM workers and respect lower user limits."""
     proc = psutil.Process()
     available = sorted(proc.cpu_affinity())
@@ -72,7 +72,12 @@ def limit_worker(*, wait_for_capacity=False, preview=False):
     # happens inside the cancellable worker, never in the Qt event loop.
     deadline = time.monotonic() + (90. if wait_for_capacity else 0.)
     while True:
-        busy = psutil.cpu_percent(interval=.35)
+        # The private preview may already have sampled this thread immediately
+        # before importing the numerical libraries. Include that work in the
+        # first interval. A short sample or a retry still waits the full 350 ms.
+        measured = sample_started is not None and time.monotonic()-sample_started >= .35
+        sample_started = None
+        busy = psutil.cpu_percent(interval=None if measured else .35)
         vm = psutil.virtual_memory()
         try:
             cores, memory = capacity(os.cpu_count() or len(available), busy,

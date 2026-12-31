@@ -123,7 +123,7 @@ def incident_cone(end, current_uA):
     """Measure the outermost positive-current ray separately from the 95% cone."""
     import numpy as np
     from temsim.optics.mode_checks import MICROPROBE_ANGLE_REFERENCE_MRAD, microprobe_angle_status
-    from temsim.physics.fem_source_sampling import _weighted_quantile
+    from temsim.physics.beam_statistics import _weighted_quantile
 
     end, w = np.asarray(end, float), np.asarray(current_uA, float)
     if (w.ndim != 1 or end.shape != (w.size, 4) or np.any(w < 0.)

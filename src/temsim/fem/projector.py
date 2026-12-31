@@ -257,7 +257,8 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         if ("dp_rad" in entry) == original_insert:
             raise ValueError("The data do not describe the selected image corrector")
         geometry = image_column.geometry(profile, detector, objective_um, selected_area_um,
-                                         shield=not original_insert, auxiliary="trim_rad" in entry)
+                                         shield=not original_insert, auxiliary="trim_rad" in entry,
+                                         _live_basis=live_basis if "cartridge_A" in entry else None)
         if 'cartridge_A' in entry:
             from .image_cartridge import aperture
             geometry = aperture(geometry)
@@ -336,7 +337,8 @@ def solve_projector(profile, report, mode, detector, *, target=None, objective_u
         entry.get("diffraction_zoom") or entry.get("fixed_image_insert")) else 1
     tracer = ProjectorTransport(field, geometry, solution.currents_a,
                                 subdivide=subdivision, corrector=corrector,
-                                verification_fields=live_basis.get("fields") if live_basis else None)
+                                verification_fields=live_basis.get("fields") if live_basis else None,
+                                live_grid=bool(live_basis and "fields" in live_basis))
     if retain_linear_basis and settings and not nonlinear and corrector is None:
         tracer.linear_basis = field, subdivision
         if live_basis:

@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import numpy as np
-from scipy.interpolate import CubicSpline
 
 from temsim.paths import bundled_root, project_root
 
@@ -294,6 +293,7 @@ def gun_inputs(profile, electro, gun):
     else:
         if abs(gun_exit_m - .45) > 1e-14:
             raise ValueError("A changed gun length requires its regenerated magnetic bore table")
+        from scipy.interpolate import CubicSpline
         mag = np.ascontiguousarray(
             CubicSpline(gun["z_m"], gun["coeff"], axis=0).c.transpose(1, 2, 3, 0)
         )

@@ -292,6 +292,29 @@ def _node_spans(intervals, ranges, delta, previous):
     return [(int(part[0]), int(part[-1])+1) for part in np.split(rows, cuts) if len(part)]
 
 
+def _magnetic_launch(mesh, exits):
+    """Check the entire electric stencil without expanding a constant 300 kV slab.
+
+    Live transport only accepts zero electric coefficients. For a uniform
+    reference potential every valid interpolation yields the same zeros.
+    Use one representative coefficient row for the launch check. The
+    original mesh, RK nodes, material partitions and gun exits are untouched.
+    """
+    if "electric_index" in mesh:
+        j, dz, fraction = mesh["electric_index"], mesh["electric_dz"], mesh["electric_fraction"]
+        r = mesh["electric_r"]
+        r = r[:np.searchsorted(r, .004)+2]
+        voltage = mesh["electric_v"]
+        if (j.ndim == 1 and j.dtype.kind in "iu" and len(j)
+                and j.shape == dz.shape == fraction.shape
+                and np.isfinite(dz).all() and np.all(dz > 0.) and np.isfinite(fraction).all()
+                and np.isfinite(r).all() and np.all(np.diff(r*r) > 0.)
+                and j.min() >= 0 and j.max() < voltage.shape[1]-1
+                and np.all(voltage[:len(r), int(j.min()):int(j.max())+2] == 300000.)):
+            mesh = dict(mesh, electric_index=j[:1], electric_dz=dz[:1], electric_fraction=fraction[:1])
+    return column_launch(mesh, exits)
+
+
 class LiveColumn:
     """Keep the full axial grid and specialize only the inner Taylor disk.
 
@@ -343,7 +366,7 @@ class LiveColumn:
         return left, right
 
     def _start(self, trial):
-        initial, energies, ep, r2, factor = column_launch(self.mesh, self.exits)
+        initial, energies, ep, r2, factor = _magnetic_launch(self.mesh, self.exits)
         field, scales = polar_samples(trial, self.nodes)
         if ("objective_field" in trial or field.shape[2] < 12
                 or not 0. < scales[1] < scales[-1]/1.2 or len(r2) < 2 or r2[0] != 0.
@@ -390,7 +413,7 @@ class LiveColumn:
         field = CubicSpline(self.z, samples[:, :4])(self.nodes)
         return RoundFlux(self.z, self.r, samples, output_rings=4).apply(self.nodes, field)
 
-    def _update(self, samples, full, superseded=None):
+    def _update(self, samples, full, superseded=None, exact=None):
         if not self.direct:
             self.inner[:] = inner_coefficients(self._reference(samples))
             self.prefix = None
@@ -439,7 +462,8 @@ class LiveColumn:
                 first_node = _first_change(delta.view(np.uint64), self.delta.view(np.uint64), first_node)
                 last_node = _last_change(delta.view(np.uint64), self.delta.view(np.uint64), last_node)+1
             spans = [(first_node, last_node)]
-        exact = self._reference(samples) if self.previous is None else None
+        if exact is None and self.previous is None:
+            exact = self._reference(samples)
         for first, last in spans:
             if last <= first:
                 continue
@@ -565,25 +589,34 @@ class LiveColumn:
                 rows = ((samples[section, :4], test[:, :4]), (samples[section, ..., 2], test[..., 2]))
                 return all(np.array_equal(ref.view(np.uint64), live.view(np.uint64)) for ref, live in rows)
 
-            if not matches(span, self._pair(lenses)):
-                self.paired = False
+            def verify_windows():
                 if not matches(span, self._pair(lenses)):
-                    raise ValueError("Live condenser continuation differs from the full field")
-            self._prepare_windows(other)
-            if self.windows:
-                # Guard the fast route against different host arithmetic and
-                # warm it before the first slider request. Bound scratch space.
-                for lo in range(span.stop, len(self.z), 256):
-                    part = slice(lo, min(len(self.z), lo+256))
-                    candidate = np.empty_like(samples[part])
-                    self._downstream(part, other, candidate)
-                    if not matches(part, candidate):
-                        self.windows.clear()
-                        break
+                    self.paired = False
+                    if not matches(span, self._pair(lenses)):
+                        raise ValueError("Live condenser continuation differs from the full field")
+                self._prepare_windows(other)
+                if self.windows:
+                    # Guard the fast route against different host arithmetic and
+                    # warm it before the first slider request. Bound scratch space.
+                    for lo in range(span.stop, len(self.z), 256):
+                        part = slice(lo, min(len(self.z), lo+256))
+                        candidate = np.empty_like(samples[part])
+                        self._downstream(part, other, candidate)
+                        if not matches(part, candidate):
+                            self.windows.clear()
+                            break
+
+            # Both checks only read the freshly continued magnetic samples.
+            # Complete both before any edited field can overwrite them.
+            reference = None
+            if self.previous is None:
+                reference, _ = self._both(lambda: self._reference(samples), verify_windows)
+            else:
+                verify_windows()
             self.samples, self.other_drives, self.pair = samples, other, pair
             self.dirty = None
             self.sections = []
-            return samples, True
+            return samples, True, reference
 
         # An interruption may come after raw samples or the global slope
         # solve but before the Taylor update. Retain every touched interval
@@ -620,7 +653,7 @@ class LiveColumn:
             changes.extend(sections)
         self.sections = _sections(changes)
         self.dirty = _span(changes) if changes else None
-        return self.samples, False
+        return self.samples, False, None
 
     def _transport(self, first_node, superseded=None):
         # Cache one unchanged RK prefix for repeated edits far down the
@@ -665,12 +698,12 @@ class LiveColumn:
 
     def prepare_field(self, currents, superseded=None):
         try:
-            samples, full = self._samples(currents)
+            samples, full, reference = self._samples(currents)
             # Only a partial update carries a pending span into the next edit.
             if not full and superseded is not None and superseded():
                 raise InterruptedError("Superseded display request")
             if full or self.dirty is not None:
-                first_node = self._update(samples, full, superseded)
+                first_node = self._update(samples, full, superseded, reference)
                 self.dirty = None
                 self.sections = []
             else:

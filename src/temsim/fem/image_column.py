@@ -24,9 +24,11 @@ DODECA = dict(inner=4., outer=7., half=9., end=12., turns=80)
 REVISION = "joint-2026"
 
 
-def geometry(profile, detector, objective_um=None, selected_area_um=None, *, shield=False, auxiliary=False):
+def geometry(profile, detector, objective_um=None, selected_area_um=None, *, shield=False, auxiliary=False,
+             _live_basis=None):
     """Insert a liner of the same radius after the OL housing. Translate the recording train."""
-    g = projector_geometry(profile, detector, objective_um=objective_um, selected_area_um=selected_area_um)
+    g = projector_geometry(profile, detector, objective_um=objective_um, selected_area_um=selected_area_um,
+                           _live_basis=_live_basis)
     def move(z):
         return z+SHIFT if z > 1810. else z
     return replace(g, detector_z_mm=move(g.detector_z_mm),
@@ -221,7 +223,8 @@ def assemble(profile, g, ol, entry, step_mm=.05, pitch_mm=.5, *, live_basis=None
         from . import projector_session
         bore_path = projector_session.preview_bore_file(profile, g, step_mm, spec)
         if live_basis is not None:
-            preview_packet = projector_session.read_preview_bore(bore_path, profile)
+            preview_packet = projector_session.read_preview_bore(
+                bore_path, profile, _verified=live_basis.pop("geometry_inputs", None))
     if shield:
         from .image_bore import basis, SCALE
         if cartridge:

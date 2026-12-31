@@ -108,6 +108,23 @@ class RoundSessionTests(unittest.TestCase):
             profile["solution_sha256"] = "other"
             self.assertIsNone(key())
 
+    def test_preview_reuses_geometry_only_within_its_own_solve(self):
+        from temsim.fem import image_column
+        from temsim.fem.profiles import default_fem_profile, load_profile
+
+        profile = load_profile(default_fem_profile())
+        direct = field._extract(profile)
+        basis = {}
+        image_column.geometry(profile, "flu_screen", _live_basis=basis)
+        with patch.object(field, "read_document", side_effect=AssertionError):
+            captured = field._extract(profile, _verified=basis["geometry_inputs"])
+        self.assertEqual(captured[0], direct[0])
+        np.testing.assert_array_equal(captured[1], direct[1])
+        self.assertEqual(captured[2:], direct[2:])
+        with patch.object(field, "validate_active_fem_profile", side_effect=ValueError):
+            with self.assertRaises(ValueError):
+                field._extract(profile)
+
     def test_preview_requires_matching_round_bore_insert_and_all_residuals(self):
         from hashlib import sha256
         from temsim.fem.profiles import default_fem_profile, load_profile

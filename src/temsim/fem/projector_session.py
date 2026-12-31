@@ -116,7 +116,7 @@ def write_preview_bore(path, field, info):
         pass
 
 
-def read_preview_bore(path, profile):
+def read_preview_bore(path, profile, *, _verified=None):
     """Revalidate active inputs and both field digests before the display worker uses them."""
     if path is None or not path.is_file():
         return None
@@ -127,7 +127,7 @@ def read_preview_bore(path, profile):
     # Re-evaluate the mechanical manifest, magnetic recipe and input checksums.
     # Only a solve of this exact installed section can have published the packet.
     lock = projector_mesh.load()
-    _, expected, _, _, section = _extract(profile)
+    _, expected, _, _, section = _extract(profile, _verified=_verified)
     input_file(profile, "column_table")
     if sha256(section.encode()).hexdigest() != lock["round"]["section_sha256"]:
         return None

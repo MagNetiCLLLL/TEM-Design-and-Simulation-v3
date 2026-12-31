@@ -106,7 +106,8 @@ def _liner(rows, sample, detector):
     return stops
 
 
-def projector_geometry(profile, detector="camera", *, objective_um=None, selected_area_um=None):
+def projector_geometry(profile, detector="camera", *, objective_um=None, selected_area_um=None,
+                       _live_basis=None):
     """Read the selected checkpoint. Optional values are clear diameters in µm.
 
     Both optional plates default to retracted. The projection chamber DPA is
@@ -115,7 +116,7 @@ def projector_geometry(profile, detector="camera", *, objective_um=None, selecte
     """
     if detector not in _SHAPES:
         raise ValueError("Choose camera, flu_screen, haadf, df or bf for the straight projector")
-    validate_active_fem_profile(profile)
+    receipt = validate_active_fem_profile(profile)
     origin = validate_gun_handoff(profile)
     column, recording = (read_document(input_file(profile, name))
                          for name in ("column_manifest", "recording_manifest"))
@@ -124,8 +125,13 @@ def projector_geometry(profile, detector="camera", *, objective_um=None, selecte
             or column["ports"]["exit"]["interface"] != recording["ports"]["entrance"]["interface"]
             or column["module"]["image_corrector"] or recording["module"]["energy_filter"]):
         raise ValueError("The projector requires matching straight-column manifests and electrodes")
+    installed = installed_column_parts(column, recording)
+    if _live_basis is not None:
+        # Share only inside this single solve. The field recipe uses gun
+        # exit coordinates, before the column's local offset is subtracted.
+        _live_basis["geometry_inputs"] = receipt, origin, installed
     origin -= float(column["ports"]["entrance"]["local_z_mm"])
-    parts = {p["key"]: p for p in installed_column_parts(column, recording)}
+    parts = {p["key"]: p for p in installed}
     keys = ("sample", "objective_lens", "objective_aperture", "descan_deflector",
             "image_diffraction_deflector", "objective_stigmator", "selected_area_aperture",
             "diffraction_stigmator", *_LENSES.values(), _DPA, *_RECEIVERS)

@@ -49,6 +49,40 @@ class PrefixTests(unittest.TestCase):
             self.assertEqual(getattr(direct, name).tobytes(), getattr(resumed, name).tobytes(), name)
         return segment.call_args_list[0].args[3]
 
+    def test_initial_flux_falls_back_when_the_host_order_differs(self):
+        from temsim.fem.live_relay import initial_flux, _store_flux
+        from temsim.fem.projector_transport import _flux_coefficients
+
+        r = np.linspace(0., 20., 41)
+        samples = np.random.default_rng(994).normal(size=(1071, len(r)))
+        expected = _flux_coefficients(r, samples)
+        got, _ = initial_flux(r, samples)
+        self.assertEqual(got.tobytes(), expected.tobytes())
+
+        def altered(coeff, *args):
+            _store_flux(coeff, *args)
+            coeff[0, 0, 0] += 1.
+
+        with patch("temsim.fem.live_relay._store_flux", altered):
+            got, fast = initial_flux(r, samples)
+        self.assertFalse(fast)
+        self.assertEqual(got.tobytes(), expected.tobytes())
+
+    def test_live_grid_reuses_one_axial_spline_and_matches_full_coefficients(self):
+        from temsim.fem.live_relay import LiveRelay
+
+        g = self.tracer.geometry
+        field = uniform_field(g, .05)
+        amps = {"OL": 1.}
+        tracer = ProjectorTransport(field, g, amps, live_grid=True)
+        reference = ProjectorTransport(field, g, amps)
+        tracer.linear_basis = field, 1
+        tracer.hexes = np.zeros((2*len(tracer.z)-1, 11))
+        with patch("temsim.fem.live_relay.CubicSpline", side_effect=AssertionError):
+            live = LiveRelay(tracer, amps)
+        self.assertFalse(hasattr(tracer, "_live_grid"))
+        self.assertEqual(live.tracer.coeff.tobytes(), reference.coeff.tobytes())
+
     def test_live_relay_uses_the_same_spline_and_resumes_only_identical_steps(self):
         from temsim.fem.live_relay import LiveRelay
 

@@ -145,9 +145,12 @@ def _solve(recipe_json, pitch_mm, padding_mm, *, fixed=False):
     return z*1000., r[:nr]*1000., bz, dict(relative_residuals=residuals.tolist(), **identity)
 
 
-def _extract(profile):
-    receipt = validate_active_fem_profile(profile)
-    origin = validate_gun_handoff(profile)
+def _extract(profile, *, _verified=None):
+    if _verified is None:
+        receipt = validate_active_fem_profile(profile)
+        origin = validate_gun_handoff(profile)
+    else:
+        receipt, origin, parts = _verified
     geometry = load_profile(input_file(profile, "geometry_recipe"))
     solution = load_profile(input_file(profile, "solution_receipt"))
     if (geometry["current_A"] != profile["current_A"] or geometry["installed_geometry"] != profile["installed_geometry"]
@@ -161,8 +164,9 @@ def _extract(profile):
             or any(v != edge[k] for k, v in profile["refinement"]["hard_edge"].items() if k != "enabled")):
         raise ValueError("The magnetic field support settings differ from the FEM reference")
     recipe = geometry["recipe"]
-    parts = installed_column_parts(*(read_document(input_file(profile, k))
-                                     for k in ("column_manifest", "recording_manifest")))
+    if _verified is None:
+        parts = installed_column_parts(*(read_document(input_file(profile, k))
+                                         for k in ("column_manifest", "recording_manifest")))
     packs, windows, gaps, currents = {}, {}, {}, []
     for short, lens in LENSES.items():
         sources = {k: dict(s, current_A=1.) for k, s in recipe["sources"].items() if k.split("/")[0] == lens}

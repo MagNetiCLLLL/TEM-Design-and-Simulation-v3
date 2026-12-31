@@ -119,7 +119,7 @@ class LiveResponse:
             self.fields = None
             self.checked.intersection_update(self.tables)
 
-    def _field_fit(self, name, stop):
+    def _sample(self, name, stop):
         """Interpolate *fields* for compact live packets, even near the capture.
 
         At fixed geometry the magnetic response is linear. Form its slope
@@ -135,23 +135,76 @@ class LiveResponse:
         s, fields = self.session, self.fields
         fields.discard(name)
         if not radius or not np.isfinite(centre):
-            return False
+            return None
         up, down = self._setting(name, centre-radius)
+        # The negative endpoint is a field sample only. No transport is
+        # needed there, even if this drive would intercept the beam.
+        if up != self.up:
+            s.last = self.up, s.original
+            s.bundle.prepare_field(up, stop)
+        if down != self.down:
+            s.relay.parts.clear()
+            s.relay.update(down, stop)
+        if stop():
+            raise InterruptedError
+        fields.capture(name, (centre-radius)-centre)
+        if name not in fields.basis:
+            return None
+        return self._setting(name, centre+radius)
+
+    def _check_pair(self, names, stop):
+        """Project two independent column tests in one vectorized batch.
+
+        Each drive has its own signed field, direct column solve and
+        interpolated column solve. All four sets of 16 specimen states use
+        exactly the captured downstream field. OL can never enter this path.
+        """
+        bank, session = self.fields, self.session
+        beams = []
         try:
-            # The negative endpoint is a field sample only. No transport is
-            # needed there, even if this drive would intercept the beam.
-            if up != self.up:
-                s.last = self.up, s.original
-                s.bundle.prepare_field(up, stop)
-            if down != self.down:
-                s.relay.parts.clear()
-                s.relay.update(down, stop)
+            for name in names:
+                if stop():
+                    raise InterruptedError
+                args = self._sample(name, stop)
+                if args is None:
+                    return
+                direct = session.column(args[0], stop)
+                candidate = bank.trace(*args, stop, checking=name, column_only=True)
+                if candidate is None:
+                    return
+                beams.extend((direct, candidate))
+
+            # Never use the residual projector settings of the previous
+            # single-drive check. This bank has a dedicated captured buffer.
+            bank._projector(((), (), ()), stop)
+            states = np.concatenate([beam[0] for beam in beams])
+            states[:, :2] *= 1000.
+            energies = np.concatenate([beam[1] for beam in beams])
             if stop():
                 raise InterruptedError
-            fields.capture(name, (centre-radius)-centre)
-            if name not in fields.basis:
+            result = bank.tracer.trace(states, energies, keep=len(states))
+            if stop():
+                raise InterruptedError
+            packets = []
+            for i, (end, _, paths) in enumerate(beams):
+                part = slice(i*len(end), (i+1)*len(end))
+                packets.append(dict(source_ids=session.ids, exit_state=end, upstream=paths,
+                                    z_mm=result.z_mm, hit=result.hit[part], xy_mm=result.xy_mm[part]))
+            for name, truth, other in zip(names, packets[::2], packets[1::2], strict=True):
+                if self._eligible(truth) and self._eligible(other) and _matches(other, truth):
+                    bank.validate(name, other, truth)
+                    self.checked.add(name)
+        finally:
+            for name in names:
+                if name not in bank.valid:
+                    bank.discard(name)
+
+    def _field_fit(self, name, stop):
+        s, fields = self.session, self.fields
+        try:
+            args = self._sample(name, stop)
+            if args is None:
                 return False
-            args = self._setting(name, centre+radius)
             truth = s.trace(*args, superseded=stop)
             if not self._eligible(truth):
                 return False
@@ -235,7 +288,9 @@ class LiveResponse:
 
     def prepare(self, names, stop):
         """Run only in idle time. An edit takes precedence over the next field or RK step."""
-        for name in names:
+        names = tuple(dict.fromkeys(names))
+        paired = set()
+        for index, name in enumerate(names):
             if name in self.checked or name not in self.values:
                 continue
             if stop():
@@ -244,6 +299,19 @@ class LiveResponse:
                 if not self._eligible(self.reference):
                     return True
                 if self.fields is not None:
+                    if (name not in self.down and name not in paired
+                            and len(self.reference["source_ids"]) == 16):
+                        partner = next((k for k in names[index+1:] if k in self.values
+                                        and k not in self.down and k not in self.checked
+                                        and k not in paired), None)
+                        if partner is not None:
+                            paired.update((name, partner))
+                            try:
+                                self._check_pair((name, partner), stop)
+                            except (ValueError, ArithmeticError, MemoryError):
+                                pass  # Retry each channel independently below.
+                            if name in self.checked:
+                                continue
                     try:
                         if self._field_fit(name, stop):
                             self.checked.add(name)

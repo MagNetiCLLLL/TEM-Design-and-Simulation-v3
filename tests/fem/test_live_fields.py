@@ -196,6 +196,34 @@ class DisplayTests(unittest.TestCase):
         self.assertIsNone(bank.trace(*model._setting("C1", .96), None, checking="C1"))
         t.trace.assert_not_called()
 
+    def test_paired_column_checks_keep_independent_trajectories_and_verdicts(self):
+        model, bank = self.make_bank()
+        s = bank.session
+        model.fields = bank
+        s.ids = np.arange(16)
+        model.reference = dict(hit=np.ones(16, bool), z_mm=np.arange(4.), source_ids=s.ids)
+        s.original = (None, None, None)
+        s.bundle.prepare_field = Mock(side_effect=lambda *_: s.bundle.inner.fill(.25))
+        beams = [(np.full((16, 4), x), np.full(16, 300000.+i), np.zeros((16, 3, 2)))
+                 for i, x in enumerate([.0001, .0002])]
+        s.column = Mock(side_effect=beams*2)
+        bank.trace = Mock(side_effect=beams*2)
+        result = SimpleNamespace(xy_mm=np.zeros((64, 4, 2)), hit=np.ones(64, bool), z_mm=np.arange(4.))
+        result.xy_mm[-1, -1, 0] = 1.
+        bank.tracer.trace = Mock(return_value=result)
+        model._check_pair(("C1", "C2"), lambda: False)
+        self.assertEqual(model.prepared, {"C1"})
+        self.assertEqual(set(bank.basis), {"C1"})
+        states, energies = bank.tracer.trace.call_args.args
+        np.testing.assert_allclose(states[:, 0], np.repeat([.1, .2], 32))
+        np.testing.assert_array_equal(energies, np.repeat([300000., 300001.], 32))
+        self.assertEqual(bank.tracer.trace.call_args.kwargs["keep"], 64)
+        bank.tracer.trace.side_effect = InterruptedError
+        with self.assertRaises(InterruptedError):
+            model._check_pair(("C2", "C3"), lambda: False)
+        self.assertEqual(model.checked, {"C1"})
+        self.assertEqual(set(bank.basis), {"C1"})
+
     def test_current_interpolation_checked_on_opposite_numerical_paths(self):
         model, bank = self.make_bank()
         s = bank.session

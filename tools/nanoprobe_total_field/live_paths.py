@@ -22,13 +22,34 @@ if __name__ == "__main__" and sys.platform == "win32":
     from temsim.cpu_resources import numerical_thread_budget
     os.environ["NUMBA_NUM_THREADS"] = str(numerical_thread_budget(4))
 
-import numpy as np
 import psutil
+
+_sample_started = None
+if __name__ == "__main__":
+    psutil.cpu_percent(interval=None)
+    _sample_started = time.monotonic()
+
+import numpy as np
+
+from temsim.fem.illumination_mesh import check_transport, verify_inputs
+from temsim.fem.profiles import input_file, load_profile
+
+
+def _verified_profile(manifest):
+    profile = load_profile(manifest)
+    return profile, verify_inputs(profile)
+
+
+# File checks can proceed while the command thread loads SciPy and the RK
+# dispatchers. Neither side may assemble fields until the checks have passed.
+if __name__ == "__main__":
+    _request = json.loads(sys.stdin.readline())
+    _loader = ThreadPoolExecutor(1)
+    _profile = _loader.submit(_verified_profile, Path(_request["paths"][0]))
+    _loader.shutdown(wait=False)
 
 from temsim.fem import normal_default as normal
 from temsim.fem.illumination import packs, restrict_aperture
-from temsim.fem.illumination_mesh import check_transport, verify_inputs
-from temsim.fem.profiles import input_file, load_profile
 from temsim.fem.live_buffer import LiveBuffer
 from temsim.fem.projection_state import freeze_projection, live_drives
 from temsim.fem.projector import solve_projector, trial_trace
@@ -52,11 +73,11 @@ from tools.nanoprobe_total_field.live_response import LiveResponse
 class LivePaths:
     """One immutable source/geometry. All paths are full-grid numerical trajectories."""
 
-    def __init__(self, manifest, incident, projection, gun, basis, sa, *, stage=None):
-        profile = load_profile(manifest)
+    def __init__(self, manifest, incident, projection, gun, basis, sa, *, stage=None, verification=None):
+        profile, mesh_lock = _verified_profile(manifest) if verification is None else verification.result()
         report, arrivals = trial_trace(incident, profile)
         plan = report["illumination"]
-        if verify_inputs(profile) != plan["mesh_lock"]:
+        if mesh_lock != plan["mesh_lock"]:
             raise ValueError("Changed illumination mesh")
         receipt = load_profile(projection / "projection.json")
         if (receipt.get("incident_landings_sha256") != report["landings_sha256"]
@@ -301,11 +322,10 @@ def _early_projection(session, rows, marker):
     return response
 
 
-def main():
+def main(request, verification):
     folder = Path(sys.argv[1])
-    request = json.loads(sys.stdin.readline())
     pool = _interactive_pool()
-    selected, _ = limit_worker(wait_for_capacity=True, preview=True)
+    selected, _ = limit_worker(wait_for_capacity=True, preview=True, sample_started=_sample_started)
     if pool and len(selected) > 4:
         selected = selected[-4:]
         psutil.Process().cpu_affinity(selected)
@@ -314,10 +334,18 @@ def main():
     # before prewarm finishes, reassess headroom within the original cap.
     narrow = len(selected) < min(4, len(pool))
     headroom = _Headroom(len(selected)) if narrow else None
+    if sys.platform == "win32":
+        # Keep the admitted display team responsive during field assembly
+        # as well as edits when a competing census uses the same cores.
+        try:
+            psutil.Process().nice(psutil.ABOVE_NORMAL_PRIORITY_CLASS)
+        except (psutil.Error, OSError):
+            pass
     rows = request.get("display_rows")
     marker = folder / "released"
     with (ThreadPoolExecutor(1) if len(selected) > 1 else nullcontext()) as stage:
-        session = LivePaths(*(Path(p) for p in request["paths"]), request["sa"], stage=stage)
+        session = LivePaths(*(Path(p) for p in request["paths"]), request["sa"], stage=stage,
+                            verification=verification)
         print("RELAY_READY", flush=True)
         response = _early_projection(session, rows, marker) if request.get("prime") else None
     try:
@@ -339,13 +367,6 @@ def main():
         try:
             shared = LiveBuffer(folder, len(session.ids), session.original[2].shape[1], len(session.base.obs))
         except (OSError, ValueError):
-            pass
-    if sys.platform == "win32":
-        # The display receives a short-lived preference. Only background
-        # confirmations can separately lower their own priority.
-        try:
-            psutil.Process().nice(psutil.ABOVE_NORMAL_PRIORITY_CLASS)
-        except (psutil.Error, OSError):
             pass
     if narrow:
         _resume(pool, session, headroom.sample())
@@ -422,4 +443,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(_request, _profile)

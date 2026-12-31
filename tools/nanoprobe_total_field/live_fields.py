@@ -207,7 +207,7 @@ class DisplayFields:
         for field, part in zip(self.fields[1:], terms[1:]):
             field.combine(part, interrupt)
 
-    def trace(self, up, down, stop, checking=None, *, interactive=False):
+    def trace(self, up, down, stop, checking=None, *, interactive=False, column_only=False):
         terms = self.factors(up, down, checking)
         if terms is None:
             return None
@@ -257,6 +257,10 @@ class DisplayFields:
             self.last = up.copy(), beam, survivors, info
         if stop and stop():
             raise InterruptedError
+        if column_only:
+            if checking is None or terms[1] or terms[2]:
+                raise ValueError("Only incident-field checks can share a projector")
+            return beam if survivors is None else None
         end, energies, upstream = beam
         if survivors is not None:
             z = self.tracer.z[self.tracer.obs]

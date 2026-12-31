@@ -46,6 +46,24 @@ def _store_flux(coeff, rows, s, bz, flux, first):
             left = right
 
 
+def initial_flux(r, values):
+    """Build the live reference in RK order after a host arithmetic check."""
+    s, matrix, derivative = _flux_weights(r)
+    flux = values @ matrix
+    first = .25*(values @ derivative)
+    if not (np.isfinite(flux).all() and np.isfinite(first).all()):
+        raise ValueError("Non-finite radial projection flux")
+    coeff = np.empty((len(values), len(s)-1, 4))
+    _store_flux(coeff, np.arange(len(values)), s, values, flux, first)
+    # Use complete BLAS blocks for the comparison. Any discrepancy falls
+    # back to the same SciPy reference as the full-population solver.
+    n = min(512, len(values))
+    ref = _flux_coefficients(r, values[:n])
+    if np.array_equal(coeff[:n].view(np.uint64), ref.view(np.uint64)):
+        return coeff, True
+    return _flux_coefficients(r, values), False
+
+
 class LiveRelay:
     """Own a single projector. Keep the original bore, stops, multipoles and RK grid."""
 
@@ -56,22 +74,29 @@ class LiveRelay:
         if t.cs_index != -1 or t.hexes is None or t.obs[0] or t.obs[-1] != len(t.z)-1:
             raise ValueError("Live relay requires a complete installed linear B column")
         knots, _, bz = t.field_samples
-        self.nodes = np.sort(np.r_[t.z, .5*(t.z[:-1]+t.z[1:])])
+        grid = getattr(t, "_live_grid", None)
+        if grid is None:
+            self.nodes = np.sort(np.r_[t.z, .5*(t.z[:-1]+t.z[1:])])
+            reference = CubicSpline(knots, bz)
+            samples = reference(self.nodes)
+        else:
+            self.nodes, reference, samples, self.fast_flux = grid
+            del t._live_grid
         self.intervals = np.clip(np.searchsorted(knots, self.nodes, side="right")-1, 0, len(knots)-2)
         self.spline = LiveSpline(knots)
         self.gradient = self.spline.slopes(bz)
-        reference = CubicSpline(knots, bz)
         rows = np.arange(len(self.nodes))
         rebuilt = _on_nodes(knots, bz, self.gradient, self.intervals, self.nodes, rows)
-        same = np.array_equal(reference(self.nodes).view(np.uint64), rebuilt.view(np.uint64))
+        same = np.array_equal(samples.view(np.uint64), rebuilt.view(np.uint64))
         self.reference = None if same else reference.c
         # Warm the RK-order store and check this host's Hermite arithmetic.
         self.weights = _flux_weights(t.field_samples[1])
-        test = rebuilt[:512]
-        ref = _flux_coefficients(t.field_samples[1], test)
-        work = np.empty_like(ref)
-        self._install(work, np.arange(len(test)), test)
-        self.fast_flux = np.array_equal(work.view(np.uint64), ref.view(np.uint64))
+        if grid is None:
+            test = rebuilt[:512]
+            ref = _flux_coefficients(t.field_samples[1], test)
+            work = np.empty_like(ref)
+            self._install(work, np.arange(len(test)), test)
+            self.fast_flux = np.array_equal(work.view(np.uint64), ref.view(np.uint64))
         self.states = self.energies = None
         self.parts = []
         self.insert = None

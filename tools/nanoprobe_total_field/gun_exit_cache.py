@@ -91,12 +91,15 @@ def _restore(path, key, count, stop_count, exit_m, record):
     return events, exits, report
 
 
-def cached_gun(path, profile, solve, phase, weights, electric, magnetic, stops, exit_m, *, step, record, seed):
+def cached_gun(path, profile, solve, phase, weights, electric, magnetic, stops, exit_m, *, step, record, seed,
+               receipt=None):
     """Reuse verified exits. Explicit .npz files are strict and never replaced."""
     managed = isinstance(path, GunSession)
     path_read_only = managed and path.read_only
     inputs = phase, weights, electric, magnetic, stops, exit_m
     key = _identity(profile, solve, *inputs, step, record, seed)
+    if receipt is not None:
+        receipt.update(key=key, stops=len(stops))
     if managed:
         path = path.directory / ("gun-" + sha256(key.encode()).hexdigest() + ".npz")
     else:
@@ -138,3 +141,84 @@ def cached_gun(path, profile, solve, phase, weights, electric, magnetic, stops, 
     else:
         print(f"Saved gun exits to {path}", flush=True)
     return events, exits, report
+
+
+def _launch_key(profile, count, seed, step, mesh):
+    """Bind the decoded inputs to the installation that produced the gun cache."""
+    from temsim.input_io import active_archive
+    if __package__:
+        from .stop_session import _key as stop_key
+    else:
+        from stop_session import _key as stop_key
+    if active_archive() is not None:
+        raise ValueError("Live input handoff requires installed files")
+    directory = Path(__file__).parent
+    sources = ("gun_exit_cache.py", "population_trace.py", "sampling_study.py", "stop_session.py")
+    # The stop key includes all installed solver sources and instrument TOMLs.
+    return _digest(_json([profile, count, seed, step, np.__version__, scipy.__version__, numba.__version__]),
+                   stop_key(mesh, profile["electrode_request_sha256"]),
+                   *((directory / name).read_bytes() for name in sources))
+
+
+_HANDOFF_ERRORS = (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, BadZipFile, EOFError, ZlibError)
+
+
+def share_launch(session, profile, count, seed, step, receipt, mesh, table, weights, parents):
+    """Publish the immutable angular launch inputs before aperture and field edits.
+
+    The gun archive remains the sole source of exit states. Only the latest
+    launch is kept, bounding storage independently of the number of edits.
+    """
+    try:
+        dest = session.directory / "launch.npz"
+        if dest.exists():
+            return
+        key = _launch_key(profile, count, seed, step, mesh["z"])
+        meta = _json([key, receipt, mesh["population"]])
+        fields = dict(weights=weights, parents=parents)
+        fields.update(("mesh_"+k, v) for k, v in mesh.items() if k not in ("population", "gun_crossovers"))
+        fields.update(("table_"+k, v) for k, v in table.items())
+        with TemporaryDirectory(dir=session.directory) as temp:
+            staged = Path(temp) / "launch.npz"
+            np.savez(staged, meta=meta, checksum=_digest(meta, *(fields[k] for k in sorted(fields))), **fields)
+            os.replace(staged, dest)
+    except _HANDOFF_ERRORS:
+        pass  # The ordinary verified reconstruction remains available.
+
+
+def read_launch(session, profile, count, seed, step):
+    """Recover only an unchanged job's inputs for the private display worker."""
+    from temsim.fem.profiles import input_file, validate_active_fem_profile, validate_gun_handoff
+    from temsim.gun_module_length import installed_gun_exit_mm
+
+    try:
+        with np.load(session.directory / "launch.npz", allow_pickle=False) as data:
+            meta = data["meta"].item()
+            key, receipt, population = json.loads(meta)
+            z = data["mesh_z"]
+            if key != _launch_key(profile, count, seed, step, z):
+                return None
+            validate_active_fem_profile(profile)
+            exit_m = .001 * validate_gun_handoff(profile, editor_exit_mm=installed_gun_exit_mm())
+            for name in ("original_source", "source_profile", "electric_fem", "column_table", "gun_table"):
+                input_file(profile, name)
+            fields = {k: data[k] for k in data.files if k not in ("meta", "checksum")}
+            if data["checksum"].item() != _digest(meta, *(fields[k] for k in sorted(fields))):
+                return None
+        mesh = {k[5:]: v for k, v in fields.items() if k.startswith("mesh_")}
+        table = {k[6:]: v for k, v in fields.items() if k.startswith("table_")}
+        weights, parents = fields["weights"], fields["parents"]
+        if (weights.shape != (count,) or parents.shape != (count,)
+                or not np.isclose(weights.sum(), profile["source_current_uA"], rtol=1e-12, atol=0)
+                or mesh["z"][0] != exit_m or str(table["field_sha"]) != profile["solution_sha256"]):
+            return None
+        gun = receipt["key"]
+        path = session.directory / ("gun-" + sha256(gun.encode()).hexdigest() + ".npz")
+        events, exits, report = _restore(path, gun, count, receipt["stops"], exit_m, True)
+        entering = np.flatnonzero(events == -1)
+        mesh.update(population=population, gun_crossovers=report)
+        mesh["reference_factor"] = float(mesh["reference_factor"])
+        print("Reusing verified column inputs for preview", flush=True)
+        return mesh, table, exits[entering], entering, weights, parents
+    except _HANDOFF_ERRORS:
+        return None

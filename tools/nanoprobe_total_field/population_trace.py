@@ -19,17 +19,28 @@ from temsim.optics.relative_crossovers import fem_relative_crossover_report, gun
 from temsim.physics.bore_interpolation import inner_coefficients
 from temsim.physics.fei_tip_transport import transport
 from temsim.physics.fem_column_geometry import column_landmarks, foil_intervals
-from temsim.physics.fem_source_sampling import angular_budgets as _budgets, landing_metrics
 from temsim.physics.joint_fem_column import POLAR_INTERPOLATION, _trace_column, column_inputs
 
 if __package__:
-    from .gun_exit_cache import GunSession, cached_gun
-    from .sampling_study import prepare_launches
+    from .gun_exit_cache import GunSession, cached_gun, read_launch, share_launch
 else:
-    from gun_exit_cache import GunSession, cached_gun
-    from sampling_study import prepare_launches
+    from gun_exit_cache import GunSession, cached_gun, read_launch, share_launch
 
 GUN_STEP_SCALE = .5
+
+
+def _budgets(count):
+    from temsim.physics.fem_source_sampling import angular_budgets
+    return angular_budgets(count)
+
+
+def prepare_launches(*args, **kwargs):
+    # A read-only worker with verified gun exits does not draw a Sobol net.
+    if __package__:
+        from .sampling_study import prepare_launches as launch
+    else:
+        from sampling_study import prepare_launches as launch
+    return launch(*args, **kwargs)
 
 
 def _gun(phase, weights, electric, magnetic, stops, exit_m, *, record):
@@ -62,13 +73,21 @@ def _gun(phase, weights, electric, magnetic, stops, exit_m, *, record):
 def prepare_population(profile, *, angular=False, seed=17, count=100000, gun_cache=None,
                        record_gun=False, capture_display=False, cold_feg=False, mg_feg=False):
     """Launch once from the physical tip. Reuse exits only for downstream-only field changes."""
+    share = (isinstance(gun_cache, GunSession) and angular and record_gun
+             and not (cold_feg or mg_feg) and type(count) is int and 0 < count <= 100000)
+    if share and gun_cache.read_only and not capture_display:
+        restored = read_launch(gun_cache, profile, count, seed, GUN_STEP_SCALE)
+        if restored is not None:
+            return restored
+    receipt = {} if share and not gun_cache.read_only else None
     sizes = _budgets(count) if angular else [count]
     display = {}
 
     def trace(phase, weights, electric, magnetic, stops, exit_m):
         if gun_cache is not None:
             result = cached_gun(gun_cache, profile, _gun, phase, weights, electric, magnetic, stops, exit_m,
-                                step=GUN_STEP_SCALE, record=record_gun or not angular, seed=seed if angular else None)
+                                step=GUN_STEP_SCALE, record=record_gun or not angular, seed=seed if angular else None,
+                                receipt=receipt)
         else:
             result = _gun(phase, weights, electric, magnetic, stops, exit_m, record=record_gun or not angular)
         if capture_display:
@@ -98,6 +117,8 @@ def prepare_population(profile, *, angular=False, seed=17, count=100000, gun_cac
     if mg_feg:
         from temsim.physics.mg_emission import sampling
         mesh["population"] = sampling(count, seed)
+    if receipt:
+        share_launch(gun_cache, profile, count, seed, GUN_STEP_SCALE, receipt, mesh, table, weights, parents)
     mesh.update(display)
     return mesh, table, exits, entering, weights, parents
 
@@ -164,6 +185,7 @@ def _column(mesh, table, exits, observations, *, chunk=4096, specimen=None, shar
 
 def _metrics(end, loss, last, entering, weights, parents):
     """Aggregate all weighted arrivals once, never average chunk radii or quantiles."""
+    from temsim.physics.fem_source_sampling import landing_metrics
     landed = loss == -1
     transmitted = landed | (loss > last)
     ids = entering[landed]

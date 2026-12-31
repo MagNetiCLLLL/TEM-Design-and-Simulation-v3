@@ -68,6 +68,16 @@ def copy_units(src, dst):
             shutil.copyfile(f, dst / f.name)
 
 
+def _session_paths(source, identity):
+    record = json.loads((source / "session.json").read_text(encoding="utf8"))
+    if record["identity"] != identity:
+        raise ValueError("Cold session does not match the installed inputs, solver and illumination")
+    incident, projection = ((source / record[k]).resolve() for k in ("illumination", "projection"))
+    if not all(p.is_relative_to(source) for p in (incident, projection)):
+        raise ValueError("Session paths escaped the source directory")
+    return incident, projection
+
+
 def launch(page, micro, source, identity):
     from temsim.fem import normal_default
     from temsim.fem.profiles import default_fem_profile, load_profile
@@ -78,12 +88,7 @@ def launch(page, micro, source, identity):
             page.working_point.setCurrentIndex(page.working_point.findData(TEM_B))
     if source is None:
         return page.start()
-    record = json.loads((source / "session.json").read_text(encoding="utf8"))
-    if record["identity"] != identity:
-        raise ValueError("Cold session does not match the installed inputs, solver and illumination")
-    incident, projection = ((source / record[k]).resolve() for k in ("illumination", "projection"))
-    if not all(p.is_relative_to(source) for p in (incident, projection)):
-        raise ValueError("Session paths escaped the source directory")
+    incident, projection = _session_paths(source, identity)
     for name, owner, key in (("gun", page, "_gun_session"), ("relay", page.projector, "_basis_session")):
         folder = QTemporaryDir()
         if not folder.isValid():
@@ -155,6 +160,23 @@ def benchmark(args, window, identity, stack, errors):
         return not (live._busy() or live.running or live.pending or live.timer.isActive())
 
     prepare, paint = PathPreview.prepare, pg.PlotWidget.paintEvent
+    receive = PathPreview._receive
+
+    def note_progress(worker, proc):
+        # Peek without consuming bytes or changing the preview protocol.
+        if "worker" not in times and proc.canReadLine():
+            for line in bytes(proc.peek(8192)).splitlines():
+                if line.startswith(b"RELAY_READY"):
+                    stamp("relay")
+                elif line.startswith(b"Reusing verified column inputs"):
+                    stamp("launch")
+                elif line.startswith(b"Reusing verified C1/C2 unit fields"):
+                    stamp("split")
+                elif line.startswith(b"Reusing verified untrimmed projection bore"):
+                    stamp("bore")
+                elif line.startswith(b"PROJECTOR_CHECKED "):
+                    data["early_checks"] = int(line.split()[1])
+        return receive(worker, proc)
 
     def start(worker, *a, **kw):
         stamp("prep")
@@ -169,6 +191,7 @@ def benchmark(args, window, identity, stack, errors):
             last = page._preview
 
     stack.enter_context(patch.object(PathPreview, "prepare", start))
+    stack.enter_context(patch.object(PathPreview, "_receive", note_progress))
     stack.enter_context(patch.object(pg.PlotWidget, "paintEvent", draw))
     preview.warmed.connect(lambda: stamp("worker"))
     preview.fitted.connect(lambda n: stamp("fits") if n == count else None)
@@ -198,7 +221,17 @@ def benchmark(args, window, identity, stack, errors):
     stamp("ready")
     if preview.prepared_count != count:
         raise RuntimeError(f"Only {preview.prepared_count}/{count} interpolation ranges available")
+    data["early_checks"] = data.get("early_checks", 0)
+    data["ranges"] = sorted(preview.fits)
+    if len(data["ranges"]) != count:
+        raise ValueError("Unexpected set of interpolation checks")
     data["preparation_s"] = times["worker"] - times["prep"]
+    if preview.worker:
+        try:
+            proc = psutil.Process(preview.worker.processId())
+            data["worker_pool_sizes"] = [len(p.cpu_affinity()) for p in (proc, *proc.children())]
+        except (psutil.Error, OSError):
+            pass
     # Some projection checks run concurrently with column preparation.
     data["remaining_checks_s"] = times["fits"] - times["worker"]
     data["total_s"] = times["fits"] - times["prep"]
@@ -316,7 +349,10 @@ def main():
     group.add_argument("--cold-only", action="store_true", help="Save a disposable session and stop after checks")
     group.add_argument("--source", type=Path, help="Reopen an explicitly selected --cold-only directory")
     parser.add_argument("--edge-only", action="store_true", help="Measure a near-limit first edit and six follow-ups")
+    parser.add_argument("--audit-fields", action="store_true", help="Verify each winding against direct transport")
     args = parser.parse_args()
+    if args.audit_fields and (not args.source or args.edge_only or args.stress):
+        parser.error("Use --audit-fields only with --source and without GUI stress options")
     if args.edge_only and args.cold_only:
         parser.error("Choose either --edge-only or --cold-only")
     root = Path(__file__).resolve().parents[2]
@@ -340,6 +376,13 @@ def main():
     projector_mesh.load()
     identity = dict(mode=args.mode, solver=solver_source_identity(), projector=projector_mesh.MESH_SHA256,
                     eels=eels_mesh.MESH_SHA256, column=illumination_mesh.verify_inputs(load_profile(default_fem_profile())))
+    if args.audit_fields:
+        from tools.nanoprobe_total_field.audit_live_fields import audit
+        inputs = _session_paths(args.source, identity)
+        results = audit(args.source, *inputs, args.mode)
+        save(args.output / "audit.json", results)
+        print("Verified", len(results), "settings", flush=True)
+        return
     errors = []
     with ExitStack() as stack:
         settings = QSettings(str(args.output / "bench.ini"), QSettings.IniFormat)

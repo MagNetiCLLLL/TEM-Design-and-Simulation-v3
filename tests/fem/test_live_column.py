@@ -14,6 +14,29 @@ from tools.nanoprobe_total_field import live_column, live_paths
 
 
 class LiveColumnTests(unittest.TestCase):
+    def test_uniform_launch_checks_every_electric_cell_without_expanding_zero_coefficients(self):
+        exits = np.array([[2.e-8, -3.e-8, 0., -.001, .002, 1.234]])
+        mesh = dict(electric_r=np.linspace(0., .006, 25),
+                    electric_v=np.full((25, 11), 300000.),
+                    electric_index=np.array([1, 1, 3, 4, 8, 8]),
+                    electric_dz=np.full(6, .01), electric_fraction=np.linspace(0., 1., 6),
+                    reference_factor=.37)
+        # An upstream electrode outside the transported slab is immaterial.
+        mesh["electric_v"][:, 0] = 0.
+        initial, energy, ep, r2, factor = live_column.column_launch(mesh, exits)
+        launch = live_column._magnetic_launch(mesh, exits)
+        self.assertEqual(launch[2].shape[0], 1)
+        self.assertEqual(len(mesh["electric_index"]), 6)
+        for ref, fast in zip((initial, energy, ep, r2, factor), launch, strict=True):
+            np.testing.assert_array_equal(ref, np.broadcast_to(fast, np.shape(ref)))
+        # Even a single nonzero entry at the final right endpoint must
+        # reach the ordinary electric check and disable magnetic-only RK.
+        mesh["electric_v"][3, 9] += 1.e-8
+        expected = live_column.column_launch(mesh, exits)[2]
+        actual = live_column._magnetic_launch(mesh, exits)[2]
+        self.assertTrue(np.any(expected))
+        np.testing.assert_array_equal(actual, expected)
+
     def test_changed_beam_uses_full_projection_unless_a_projector_drive_changes(self):
         worker = object.__new__(live_paths.LivePaths)
         worker.ids = np.array([3, 8])

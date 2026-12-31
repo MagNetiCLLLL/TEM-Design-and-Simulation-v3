@@ -412,7 +412,7 @@ class ProjectorTransport:
     """Prepare one fixed-current instrument. Each ray retains its own energy."""
 
     def __init__(self, field, geometry, currents_a, *, subdivide=1, corrector=None, ol_substeps=8,
-                 verification_fields=None):
+                 verification_fields=None, live_grid=False):
         self.geometry = geometry
         amps = np.array([currents_a[k] for k in field.names])
         r, knots = field.radii_mm, field.z_mm
@@ -503,7 +503,15 @@ class ProjectorTransport:
         if not np.allclose(bz[:, 0], axis, atol=1.e-10, rtol=1.e-10):
             raise ValueError("Radial field differs from projector calibration on axis")
         spline = CubicSpline(knots, bz)
-        self.coeff = _flux_coefficients(r, spline(nodes))
+        if live_grid:
+            # The live relay checks the axial reconstruction against these
+            # same samples. Avoid fitting a second 41-column spline.
+            from .live_relay import initial_flux
+            values = spline(nodes)
+            self.coeff, fast = initial_flux(r, values)
+            self._live_grid = nodes, spline, values, fast
+        else:
+            self.coeff = _flux_coefficients(r, spline(nodes))
         self.field_samples = knots, r, bz
         self.dr = float(r[1])
         self.sample_bz_t = float(bz[0, 0])

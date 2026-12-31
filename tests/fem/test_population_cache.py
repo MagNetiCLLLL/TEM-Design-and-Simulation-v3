@@ -58,6 +58,73 @@ class GunCacheTests(unittest.TestCase):
             np.testing.assert_array_equal(data["survivors"], self.states[self.events == -1])
             np.testing.assert_array_equal(data["events"], self.events)
 
+    def _handoff(self):
+        full = GunSession(self.path.parent)
+        preview = GunSession(full.directory, read_only=True)
+        self.profile["solution_sha256"] = "solution"
+        self.enterContext(patch("temsim.fem.profiles.validate_active_fem_profile"))
+        self.enterContext(patch("temsim.fem.profiles.input_file"))
+        self.enterContext(patch("temsim.fem.profiles.validate_gun_handoff", return_value=450.))
+        self.enterContext(patch("temsim.gun_module_length.installed_gun_exit_mm", return_value=450.))
+        self.version = self.enterContext(patch("tools.nanoprobe_total_field.stop_session._key", return_value="A"))
+
+        def launches(profile, sizes, repeats, seed, *, gun_trace, **kwargs):
+            events, states, report = gun_trace(**self.inputs)
+            entering = np.flatnonzero(events == -1)
+            mesh = dict(z=np.array([.45, .5]), radius=np.array([.002]), reference_factor=3.,
+                        gun_crossovers=report)
+            table = dict(field_sha=np.array("solution"), polar_field_T=np.arange(36.).reshape(2, 2, 3, 3))
+            return mesh, table, states[entering], entering, [], np.ones(16), np.arange(16), None
+
+        self.launch = self.enterContext(patch.object(trace, "prepare_launches", side_effect=launches))
+        self.options = dict(count=16, angular=True, record_gun=True, seed=17)
+        first = trace.prepare_population(self.profile, gun_cache=full, capture_display=True, **self.options)
+        self.launch.reset_mock()
+        return first, full, preview
+
+    def test_preview_reuses_unedited_inputs_and_only_the_verified_gun_survivors(self):
+        first, full, preview = self._handoff()
+        first[0]["radius"][0] = .00005
+        first[1]["polar_field_T"].fill(0.)
+        second = trace.prepare_population(self.profile, gun_cache=preview, **self.options)
+        self.launch.assert_not_called()
+        self.engine.assert_called_once()
+        self.assertNotIn("gun_trace", second[0])
+        self.assertEqual(second[0]["gun_crossovers"], first[0]["gun_crossovers"])
+        self.assertEqual(second[0]["population"], first[0]["population"])
+        np.testing.assert_array_equal(second[0]["radius"], [.002])
+        np.testing.assert_array_equal(second[1]["polar_field_T"].ravel(), np.arange(36.))
+        for a, b in zip(first[2:], second[2:], strict=True):
+            np.testing.assert_array_equal(a, b)
+        trace.prepare_population(self.profile, gun_cache=full, **self.options)
+        self.launch.assert_called_once()
+        gun, = full.directory.glob("gun-*.npz")
+        gun.write_bytes(b"broken")
+        with self.assertRaises(ValueError):
+            trace.prepare_population(self.profile, gun_cache=preview, **self.options)
+        self.engine.assert_called_once()
+
+    def test_launch_handoff_rejects_stale_or_damaged_inputs(self):
+        _, full, preview = self._handoff()
+        for change in (dict(seed=18), dict(count=32), dict(step=.25)):
+            args = dict(count=16, seed=17, step=.5)
+            args.update(change)
+            self.assertIsNone(trace.read_launch(preview, self.profile, **args))
+        self.version.return_value = "B"
+        self.assertIsNone(trace.read_launch(preview, self.profile, 16, 17, .5))
+        self.version.return_value = "A"
+        with patch("temsim.fem.profiles.input_file", side_effect=ValueError("changed field")):
+            self.assertIsNone(trace.read_launch(preview, self.profile, 16, 17, .5))
+        handoff = full.directory / "launch.npz"
+        with np.load(handoff, allow_pickle=False) as data:
+            fields = dict(data)
+        fields["mesh_radius"][0] = 0.
+        np.savez(handoff, **fields)
+        result = trace.prepare_population(self.profile, gun_cache=preview, **self.options)
+        self.launch.assert_called_once()
+        self.engine.assert_called_once()
+        np.testing.assert_array_equal(result[0]["radius"], [.002])
+
     def test_private_session_partitions_launches_and_recovers_a_damaged_result(self):
         directory = self.path.parent / "session"
         self.path = GunSession(directory)

@@ -12,7 +12,8 @@ from tools.nanoprobe_total_field.diagnose_coil_waists import setup
 class RegionalC3Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.cuts = audit.planes(setup("nano_probe", projection="imaging"))
+        cls.state = setup("nano_probe", projection="imaging")
+        cls.cuts = audit.planes(cls.state)
 
     def trace(self, values):
         metadata = dict(planes_mm=self.cuts.copy(), illumination="nano_probe", request_sha256="job",
@@ -28,6 +29,42 @@ class RegionalC3Tests(unittest.TestCase):
         np.testing.assert_allclose(report["windows"]["midpoints"]["z_mm"], [1981.9, 2348.15])
         np.testing.assert_allclose(report["windows"]["1900_to_camera"]["z_mm"], [1900., 2986.65])
         self.assertAlmostEqual(report["windows"]["winding_edges"]["baseline_mm"], 4.+54./101.25-2.-4./85.)
+
+    def test_entrance_uses_occupied_rear_objective_interval_and_mechanical_edges(self):
+        cuts = audit.planes(self.state, entrance=True)
+        self.assertNotIn("OL_end", self.cuts)
+        self.assertNotIn("DL_start", self.cuts)
+        np.testing.assert_allclose([cuts[k] for k in audit.ENTRANCE_STATIONS],
+                                   [1599.2, 1656.9, 1801.9, 1851.9, 1896.9, 1941.9, 1985.9, 2066.9, 2986.65])
+        self.assertAlmostEqual(cuts["OL"], 1729.4)
+        child = self.state._resolved_assembly.part("objective_lens_excitation_coil")
+        self.assertNotAlmostEqual(cuts["OL_end"], child.end_z_mm)
+
+    def test_entrance_rejects_replaced_windings(self):
+        from unittest.mock import patch
+        with patch.dict(self.state.ideal_coil_inputs["objective_lens"], windings={"custom": {}}):
+            with self.assertRaisesRegex(ValueError, "installed"):
+                audit.planes(self.state, entrance=True)
+
+    def test_entrance_keeps_signed_local_increases_when_whole_integral_falls(self):
+        metadata = self.trace(np.arange(7.))[0]
+        cuts = metadata["planes_mm"] = audit.planes(self.state, entrance=True)
+        z = np.array([cuts[k] for k in audit.ENTRANCE_STATIONS])
+        baseline = metadata, z, np.array([0., 52., 46., 45., 46., 47., 48., 49., 50.])
+        active = metadata, z, np.array([0., 51., 45., 44., 44., 45., 49., 49., 49.5])
+        report = audit.compare(baseline, active)
+        json.dumps(report, allow_nan=False)
+        windows, slices = report["windows"], report["segments"]
+        self.assertEqual(slices["OL_start_to_OL_end"]["active_mm"], -6.)
+        self.assertEqual(slices["OL_end_to_DL_start"]["active_mm"], -1.)
+        self.assertEqual(slices["DL_end_to_IL_start"]["change_mm"], 3.)
+        self.assertEqual(windows["specimen_to_DL"]["active_mm"], 44.)
+        self.assertAlmostEqual(windows["specimen_to_1900"]["active_mm"], 44.+3.1/45.)
+        self.assertLess(windows["specimen_to_IL_start"]["reduction_in_magnitude_percent"], 0.)
+        self.assertEqual(windows["specimen_to_IL"]["change_mm"], 0.)
+        self.assertAlmostEqual(windows["specimen_to_camera"]["reduction_in_magnitude_percent"], 1.)
+        for field in ("baseline_mm", "active_mm", "change_mm"):
+            self.assertEqual(sum(row[field] for row in slices.values()), windows["specimen_to_camera"][field])
 
     def test_reduction_between_centers_can_hide_larger_upstream_contribution(self):
         old = self.trace([0., 40., 41., 43., 42., 41.5, 41.5])

@@ -2,20 +2,20 @@
 
 [nano_probe]
 condenser_lens_1 = -36.89845688283706
-condenser_lens_2 = 3.437424337243274
-condenser_lens_3 = -4.516406888056886
-adapter_lens = 721.1017709076121
-probe_tl22_lens = -1060.0225586643014
-probe_tl21_lens = 855.0809833577953
-probe_tl12_lens = -8.23359567448883
-mini_condenser = 26.185119941892566
+condenser_lens_2 = 3.491056197540201
+condenser_lens_3 = -0.9985830243059384
+adapter_lens = 711.5784353772534
+probe_tl22_lens = -1081.6485091942704
+probe_tl21_lens = 853.9164678033358
+probe_tl12_lens = 16.36241293342049
+mini_condenser = 22.913820917486685
 
 [micro_probe]
-condenser_lens_1 = -35.069278428901086
-condenser_lens_2 = -4.864369680229437
-condenser_lens_3 = 10.076926672074748
-adapter_lens = 114.97037539644211
-probe_tl22_lens = -791.0021089417681
-probe_tl21_lens = 847.4745271395444
-probe_tl12_lens = -5.407739845156596
-mini_condenser = 25.579629331934534
+condenser_lens_1 = -37.026691045861384
+condenser_lens_2 = 12.14216332198749
+condenser_lens_3 = -12.204974583200103
+adapter_lens = 517.3098865326937
+probe_tl22_lens = -433.4444724536273
+probe_tl21_lens = 640.1782672269219
+probe_tl12_lens = 13.057151392536825
+mini_condenser = 24.44498370821643

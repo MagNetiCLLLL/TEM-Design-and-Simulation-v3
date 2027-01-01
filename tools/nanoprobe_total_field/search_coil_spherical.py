@@ -7,6 +7,12 @@ illumination and diffraction and test native rays before adopting a candidate.
 --regional adds signed C3 windows and limits the relative image height at
 P1, P2 and the DPA. These paraxial ratios screen for beam expansion. They
 do not predict a current-weighted diameter, lost charge or aperture clearance.
+
+--entrance minimizes cumulative C3 at the DL center, IL entrance and camera
+under the supplied job's peak IL, P1 and P2 current limits. With this option,
+--diffraction-ratios specifies the reference P1/P2 master ratios as well as
+initializing the reverse match. The fine reference grid is for the captured
+field only. The optimized currents still need an independent native check.
 """
 import argparse
 from functools import lru_cache
@@ -37,6 +43,10 @@ STATIONS_MM = (1900., 1981.9, 2066.9, 2246.9, 2348.15, 2449.4, 2586.9, BREAKS_MM
 REGION_NAMES = ("IL_to_P1", "midpoints", "1900_to_camera", "specimen_to_camera")
 C3_CAPS_MM = np.array([.03072, 1.835, 2.223, 48.827])
 HEIGHT_CAPS = np.array([.0085, .0620, .1455])
+ENTRANCE_STATIONS = ("DL", "IL_start", "P1", "P2", "DPA", "camera")
+ENTRANCE_WINDOWS = ("specimen_to_DL", "specimen_to_IL_start", "specimen_to_camera")
+ENTRANCE_WEIGHTS = (.05, .1, .85)
+LEAKAGE_FRACTION = .997
 
 
 def check_stations(state):
@@ -45,14 +55,19 @@ def check_stations(state):
     cuts["DPA"] = aperture.z_mm
     if not np.allclose([cuts[k] for k in STATIONS], STATIONS_MM, rtol=0., atol=1.e-8):
         raise ValueError("Unexpected projector or DPA position for the regional screen")
+    return cuts
 
 
 def design_grid(pitch, regional):
     """Insert reporting nodes without adding matching phases or cutting fields."""
-    knots = np.union1d(BREAKS_MM, STATIONS_MM) if regional else BREAKS_MM
+    return sampling_grid(pitch, STATIONS_MM if regional else ())
+
+
+def sampling_grid(pitch, positions):
+    knots = np.union1d(BREAKS_MM, positions) if len(positions) else BREAKS_MM
     parts = [np.linspace(a, b, 1+int(np.ceil((b-a)/pitch)))[:-1] for a, b in zip(knots, knots[1:])]
     z = np.concatenate([*parts, [BREAKS_MM[-1]]])
-    return z, np.searchsorted(z, BREAKS_MM), np.searchsorted(z, STATIONS_MM if regional else ())
+    return z, np.searchsorted(z, BREAKS_MM), np.searchsorted(z, positions)
 
 
 @njit(cache=True)
@@ -122,6 +137,33 @@ def regional_metrics(samples):
         raise ValueError("Expected finite station values and nonzero camera height")
     reference, left, il, p1, right, _, _, total = samples[:, 0]
     return np.array([p1-il, right-left, total-reference, total]), abs(samples[[3, 5, 6], 1]/samples[-1, 1])
+
+
+def entrance_metrics(samples):
+    """Cumulative magnetic C3 from the specimen, retaining signed values."""
+    if samples.shape != (len(ENTRANCE_STATIONS), 2) or not np.isfinite(samples).all() or samples[-1, 1] == 0.:
+        raise ValueError("Expected finite entrance samples and nonzero camera height")
+    return samples[[0, 1, 5], 0], abs(samples[[2, 3, 4], 1]/samples[-1, 1])
+
+
+def entrance_reference(state, positions):
+    """Trace the unmodified reference once on a fine grid without any fitted phases.
+
+    Applying a coarse design step to the original currents can defocus
+    the angular ray and strongly bias its fifth-order coefficient.
+    """
+    z, _, stations = sampling_grid(.05, positions)
+    spacing = np.diff(z)
+    fixed, fields, seed, _ = basis(state, (z[1:]+z[:-1])*.5, include_fourth=True)
+    k, dd, fourth = fixed+seed @ fields
+    cuts, phase = np.array([0, len(k)]), np.zeros(1)
+    _, samples = _march(k, dd, spacing, cuts, phase, stations)
+    _, radial, tangent = angular_terms(k, dd, fourth, spacing, cuts, phase, LENGTH)
+    c3, _ = entrance_metrics(samples)
+    norm = float(np.hypot(radial, tangent))
+    if not np.isfinite(norm) or norm <= 0. or np.any(c3 <= 0.):
+        raise ValueError("Expected a positive C3 and nonzero C5 imaging reference")
+    return c3, norm
 
 
 def observables(rows):
@@ -243,7 +285,10 @@ def diffraction_phases(k, dd, spacing, cuts):
 
 
 def search(state, gain, pitch=.8, ol_limit=1550., relay_limit=1750., c5_weight=.02,
-           *, c5_limit=21.6, diffraction_ratios=None, regional=False, c5_radial_max=None):
+           *, c5_limit=21.6, diffraction_ratios=None, regional=False, c5_radial_max=None, entrance=False):
+    if regional and entrance:
+        raise ValueError("Choose either the regional or the entrance objective")
+    screened = regional or entrance
     if not np.isfinite(c5_limit) or c5_limit <= 0.:
         raise ValueError("Specify a positive differential C5 limit")
     if c5_radial_max is not None and (not np.isfinite(c5_radial_max) or c5_radial_max < -c5_limit):
@@ -258,9 +303,26 @@ def search(state, gain, pitch=.8, ol_limit=1550., relay_limit=1750., c5_weight=.
         raise ValueError("Specify positive gain, step and section limits")
     if not np.allclose([state.sample.z_mm, state.camera.z_mm], [BREAKS_MM[0], BREAKS_MM[-1]], atol=1.e-7, rtol=0.):
         raise ValueError("Unexpected axial extent")
-    if regional:
-        check_stations(state)
-    z, cuts, stations = design_grid(pitch, regional)
+    if entrance:
+        if dual and np.any(np.asarray(diffraction_ratios) == 0.):
+            raise ValueError("Entrance diffraction reference ratios must be nonzero")
+        locations = check_stations(state)
+        station_names = ENTRANCE_STATIONS
+        # Avoid a duplicate final cell from the assembly's floating-point z.
+        station_mm = tuple(locations[name] for name in station_names[:-1])+(BREAKS_MM[-1],)
+        window_names = ENTRANCE_WINDOWS
+        metrics = entrance_metrics
+        z, cuts, stations = sampling_grid(pitch, station_mm)
+        c3_caps, reference_c5 = entrance_reference(state, station_mm)
+        c5_limit = min(c5_limit, reference_c5)
+        if c5_radial_max is not None and c5_radial_max < -c5_limit:
+            raise ValueError("The radial ceiling conflicts with the reference C5 magnitude")
+    else:
+        if regional:
+            check_stations(state)
+        station_names, station_mm, window_names = STATIONS, STATIONS_MM, REGION_NAMES
+        metrics, c3_caps = regional_metrics, C3_CAPS_MM
+        z, cuts, stations = design_grid(pitch, regional)
     spacing = np.diff(z)
     # A null at the specimen alone can hide a large field between anchors.
     # Use a separate upstream sampling grid for design, then audit at 0.05 mm.
@@ -273,14 +335,28 @@ def search(state, gain, pitch=.8, ol_limit=1550., relay_limit=1750., c5_weight=.
     # The final report below uses the original, unprojected fields.
     free_nt = influence_nt - constraints.T @ (constraints @ influence_nt)
     groups_p = (slice(-sum(sizes[-2:]), -sizes[-1]), slice(-sizes[-1], None))
-    caps_nt = np.array([3.59, .958] if regional else [4.35, 1.24])
-    diff_nt = np.array([1.303, .85] if regional else [1.59, .88])
-    switch_nt = 2.39 if regional else 3.1
-    diff_a = np.minimum([800., 1650.] if regional else [730., 1410.], relay_limit)
-    angular_caps = np.array([65.85 if regional else 65.8, 80., 70., 90., 85.])
+    caps_nt = np.array([3.59, .958] if screened else [4.35, 1.24])
+    diff_nt = np.array([1.303, .85] if screened else [1.59, .88])
+    switch_nt = 2.39 if screened else 3.1
+    diff_a = np.minimum([800., 1650.] if screened else [730., 1410.], relay_limit)
+    angular_caps = np.array([65.85 if screened else 65.8, 80., 70., 90., 85.])
 
     def peaks_nt(currents, influence):
         return np.array([np.max(abs(currents[s] @ influence[s])) for s in groups_p])
+
+    current_caps = np.array([ol_limit]+[relay_limit]*(len(sizes)-1), dtype=float)
+    if entrance:
+        seed_peak = np.array([max(abs(a)) for a in np.split(seed, np.cumsum(sizes)[:-1])])
+        current_caps[2:] = np.minimum(current_caps[2:], seed_peak[2:])
+        # Leave margin for peaks between the 257 upstream design samples.
+        caps_nt = np.minimum(caps_nt, LEAKAGE_FRACTION*peaks_nt(seed, influence_nt))
+        if dual:
+            initial = diffraction_currents(seed, sizes, diffraction_ratios)
+            diff_a = np.minimum(diff_a, seed_peak[-2:]*np.abs(diffraction_ratios))
+            diff_nt = np.minimum(diff_nt, LEAKAGE_FRACTION*peaks_nt(initial, influence_nt))
+            switch_nt = min(switch_nt, LEAKAGE_FRACTION*np.max(abs((initial-seed) @ influence_nt)))
+        if np.min(caps_nt) <= 0. or np.min(diff_nt) <= 0. or switch_nt <= 0.:
+            raise ValueError("Expected nonzero reference leakage and switch budgets")
 
     fixed = fixed[:, len(upstream):]
     fields = np.ascontiguousarray(fields[:, :, len(upstream):])
@@ -321,6 +397,12 @@ def search(state, gain, pitch=.8, ol_limit=1550., relay_limit=1750., c5_weight=.
         if dual:
             drive += np.sum((switched(x)[sum(sizes[:-2]):]/1000.)**2)
         change = np.sum(((amps-seed)/400.)**2)
+        if entrance:
+            windows, height = metrics(samples)
+            # A reduction at either upstream station must survive the relay.
+            objective = np.dot(ENTRANCE_WEIGHTS, (windows/c3_caps)**2)
+            return 10.*(objective+fifth+.0005*np.sum((height/HEIGHT_CAPS)**2)
+                        +.00001*drive+.00002*change)
         if regional:
             windows, height = regional_metrics(samples)
             # Give the three partial windows equal weight relative to their
@@ -353,9 +435,9 @@ def search(state, gain, pitch=.8, ol_limit=1550., relay_limit=1750., c5_weight=.
             # A norm cap alone can let the signed radial term move positive.
             # The finite-aperture fit must still be checked with native rays.
             remaining = np.r_[remaining, (c5_radial_max-radial)/c5_limit]
-        if regional:
-            windows, height = regional_metrics(samples)
-            remaining = np.r_[remaining, 1.-abs(windows)/C3_CAPS_MM, 1.-height/HEIGHT_CAPS]
+        if screened:
+            windows, height = metrics(samples)
+            remaining = np.r_[remaining, 1.-abs(windows)/c3_caps, 1.-height/HEIGHT_CAPS]
         if dual:
             diff = switched(x)
             caps = np.repeat(diff_a, sizes[-2:])
@@ -372,12 +454,12 @@ def search(state, gain, pitch=.8, ol_limit=1550., relay_limit=1750., c5_weight=.
     for j in range(groups-1):
         rev[j+1] = reverse_rows(seed, rev)[j, 0]
     x[phases] = 5*np.pi-rev[1:][::-1]
-    caps = np.repeat([ol_limit]+[relay_limit]*(groups-1), sizes)/scale
+    caps = np.repeat(current_caps, sizes)/scale
     bounds = [(-cap, cap) for cap in caps]+[(.01, 5*np.pi-.01)]*(groups-1)
     if dual:
         diff = diffraction_currents(seed, sizes, diffraction_ratios)
         target = np.zeros(groups)
-        if regional:
+        if screened:
             target[1:] = diffraction_phases(fixed[0]+diff @ fields[0], fixed[1]+diff @ fields[1], spacing, cuts)
         else:
             for j in range(groups-1):
@@ -386,8 +468,8 @@ def search(state, gain, pitch=.8, ol_limit=1550., relay_limit=1750., c5_weight=.
         bounds += [(-2., 2.)]*2+[(.01, 4.5*np.pi-.01)]*(groups-1)
     result = minimize(loss, x, method="SLSQP", bounds=bounds,
                       constraints=({"type": "eq", "fun": continuity}, {"type": "ineq", "fun": limits}),
-                      options=dict(ftol=5.e-9, maxiter=1200 if regional else 360,
-                                   eps=1.5e-8 if regional else 2.e-7))
+                      options=dict(ftol=5.e-9, maxiter=1200 if screened else 360,
+                                   eps=1.5e-8 if screened else 2.e-7))
     # Recover matching conditions without spending further current on
     # reducing aberrations. A fractional error can move the last crossing by mm.
     seed_fit = result.x
@@ -432,18 +514,19 @@ def search(state, gain, pitch=.8, ol_limit=1550., relay_limit=1750., c5_weight=.
 
     if c5_radial_max is not None:
         report["c5_radial_max_mm"] = float(c5_radial_max)
-    if regional:
-        windows, height = regional_metrics(samples)
+    if screened:
+        windows, height = metrics(samples)
         positions = ("P1", "P2", "DPA")
         a, b = camera_transfer(fixed[0]+sol[:len(seed)]*scale @ fields[0], spacing)
-        report["regional"] = dict(
+        section = "entrance" if entrance else "regional"
+        report[section] = dict(
             direct_camera=dict(a=a, b_mm=b, gain_error=abs(a)-gain),
             objective_iterations=int(result.nit), matching_iterations=int(matched.nit),
-            stations_mm=dict(zip(STATIONS, STATIONS_MM, strict=True)),
-            cumulative_c3_mm=dict(zip(STATIONS, samples[:, 0].tolist(), strict=True)),
-            signed_c3_mm=dict(zip(REGION_NAMES, windows.tolist(), strict=True)),
-            absolute_c3_limit_mm=dict(zip(REGION_NAMES, C3_CAPS_MM.tolist(), strict=True)),
-            position_transfer=dict(zip(STATIONS, samples[:, 1].tolist(), strict=True)),
+            stations_mm=dict(zip(station_names, station_mm, strict=True)),
+            cumulative_c3_mm=dict(zip(station_names, samples[:, 0].tolist(), strict=True)),
+            signed_c3_mm=dict(zip(window_names, windows.tolist(), strict=True)),
+            absolute_c3_limit_mm=dict(zip(window_names, c3_caps.tolist(), strict=True)),
+            position_transfer=dict(zip(station_names, samples[:, 1].tolist(), strict=True)),
             height_ratio=dict(zip(positions, height.tolist(), strict=True)),
             height_ratio_limit=dict(zip(positions, HEIGHT_CAPS.tolist(), strict=True)),
             angular_response_limit_mm=angular_caps.tolist(),
@@ -451,6 +534,18 @@ def search(state, gain, pitch=.8, ol_limit=1550., relay_limit=1750., c5_weight=.
             definition="Signed C3 differences use the whole round field. Height ratios are |A(z)/A(camera)| "
                        "for a unit-height Larmor ray. They screen transverse expansion only. Current-weighted "
                        "footprints, charge and clearance require a full native beam trace.")
+        if entrance:
+            report[section].update(
+                reference_max_step_mm=.05, reference_c5_norm_mm=reference_c5,
+                reference_peak_a=dict(zip(LENSES, seed_peak.tolist(), strict=True)),
+                reference_p1_p2_peak_nt=peaks_nt(seed, influence_nt).tolist(),
+                leakage_limit_fraction=LEAKAGE_FRACTION,
+                normalized_c3_weights=dict(zip(window_names, ENTRANCE_WEIGHTS, strict=True)),
+                current_limit_a=dict(zip(LENSES, current_caps.tolist(), strict=True)),
+                candidate_peak_a={k: float(max(abs(a))) for k, a in zip(LENSES, drives, strict=True)})
+            if dual:
+                diffraction.update(reference_p1_p2_ratios=np.asarray(diffraction_ratios).tolist(),
+                                   reference_p1_p2_peak_nt=peaks_nt(initial, influence_nt).tolist())
         if dual:
             a, b = camera_transfer(fixed[0]+diff @ fields[0], spacing)
             diffraction.update(p1_p2_limit_a=diff_a.tolist(), p1_p2_limit_nt=diff_nt.tolist(),
@@ -473,8 +568,11 @@ def main():
                         help="Also match +50 mm using these initial diffraction/imaging current ratios")
     parser.add_argument("--c5-radial-max", type=float,
                         help="Signed upper bound on differential radial C5 (mm), in addition to the norm limit")
-    parser.add_argument("--regional", action="store_true",
-                        help="Bound IL to P1 C3, surrounding windows and relative P1/P2/DPA image heights")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--regional", action="store_true",
+                       help="Bound IL to P1 C3, surrounding windows and relative P1/P2/DPA image heights")
+    group.add_argument("--entrance", action="store_true",
+                       help="Reduce C3 at DL, IL entrance and camera with per-lens reference current limits")
     args = parser.parse_args()
     request = json.loads(args.request.read_bytes())
     if request["context"]["method"] != "coil" or request["context"]["mode"] != "imaging":
@@ -483,7 +581,7 @@ def main():
     with input_io.input_scope(state, inherit=False):
         report = search(state, args.gain, args.pitch, args.ol_limit, args.relay_limit, args.c5_weight,
                         c5_limit=args.c5_limit, diffraction_ratios=args.diffraction_ratios, regional=args.regional,
-                        c5_radial_max=args.c5_radial_max)
+                        c5_radial_max=args.c5_radial_max, entrance=args.entrance)
     args.output.write_text(json.dumps(report, allow_nan=False, indent=2)+"\n", encoding="utf8")
     print(report["search_message"], report["matching_message"], "Constraints met", report["constraints_met"])
 

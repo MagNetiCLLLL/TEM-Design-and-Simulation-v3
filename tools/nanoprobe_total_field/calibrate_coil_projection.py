@@ -136,6 +136,43 @@ def fit_pair(basis, incident, objective):
     return {"imaging": im, "diffraction": np.r_[im[:2], result.x]}
 
 
+def angular_crossings(z, x, y, tilts_mrad):
+    """Locate simultaneous X and Y reversals of the near-axis tilt response.
+
+    Each block holds the +X, -X, +Y, -Y histories from one specimen point.
+    Extrapolating the two central differences in slope squared removes the
+    leading spherical term. In an axial lens the resulting 2x2 map is a
+    scalar times a rotation. Its Frobenius inner product across a small
+    bracket changes sign at a conjugate, independent of image rotation.
+    Report the measured brackets, including a possible final focus within
+    one integration step of the camera. No extrapolation past the sensor.
+    """
+    z = np.asarray(z, dtype=float)
+    angles = np.tan(np.asarray(tilts_mrad)*.001)
+    if (angles.shape != (2,) or not 0. < angles[0] < angles[1] or len(z) < 2
+            or np.any(np.diff(z) <= 0.) or x.shape != (len(z), 8) or y.shape != x.shape):
+        raise ValueError("Need two increasing tilt amplitudes and eight matching paths")
+    xy = np.stack((x, y), axis=-1).reshape(len(z), 2, 2, 2, 2)
+    if not np.isfinite(xy).all():
+        raise ValueError("The near-axis path cohort must reach the detector")
+    response = (xy[:, :, :, 0]-xy[:, :, :, 1]) * (500./angles[None, :, None, None])
+    ratio = (angles[0]/angles[1])**2
+    b = (response[:, 0]-ratio*response[:, 1]) / (1.-ratio)
+    norm = np.linalg.norm(b, axis=(1, 2))/np.sqrt(2.)
+    nonzero = np.flatnonzero(norm > 0.)
+    left, right = nonzero[:-1], nonzero[1:]
+    dot = np.sum(b[left]*b[right], axis=(1, 2))
+    crossings = []
+    for i, j in zip(left[dot < 0.], right[dot < 0.]):
+        # The zero may be an exact stored node. Otherwise use local linear
+        # interpolation of the opposite-signed magnitudes in this bracket.
+        at = z[i+1] if j > i+1 else z[i]+(z[j]-z[i])*norm[i]/(norm[i]+norm[j])
+        crossings.append(dict(z_mm=float(at), bracket_mm=[float(z[i]), float(z[j])],
+                              distance_to_camera_mm=float(z[-1]-at)))
+    return dict(tilts_mrad=list(tilts_mrad), angular_gain_at_camera_mm=float(norm[-1]),
+                max_saved_spacing_mm=float(np.diff(z).max()), reversals=crossings)
+
+
 def native_pairs(state):
     """Same-energy ±X, ±Y, ±tilt pairs sent through the actual camera path.
 
@@ -181,6 +218,7 @@ def native_pairs(state):
         records.append(row)
         if row["camera_hits"] != 4:
             row["terminals"] = names.tolist()
+            row["terminal_z_mm"] = np.where(alive[block], z[-1], blocked[block]).tolist()
             continue
         amplitude = np.tan(value*.001) if key == "tilt_mrad" else value*1.e-6
         pairs = xy[block].reshape(2, 2, 2)
@@ -195,7 +233,13 @@ def native_pairs(state):
         else:
             row["angular_gain_mm"] = gain
             row["rms_offset_mm"] = gain*amplitude
+    first = 1+4*len(positions)
+    near = slice(first, first+8)
+    response = None
+    if np.all(labels[near] == state.camera.key):
+        response = angular_crossings(z, x[:, near], y[:, near], tilts[:2])
     return dict(energy_ev=float(phase[0, 5]), sample_time_reference_s=float(phase[0, 4]),
+                angular_response=response,
                 camera_z_mm=state.camera.z_mm, central_xy_mm=xy[0].tolist(),
                 pair_order=["+X", "-X", "+Y", "-Y"], projection_trials=records)
 

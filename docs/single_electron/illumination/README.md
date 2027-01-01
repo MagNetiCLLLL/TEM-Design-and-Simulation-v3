@@ -1,5 +1,7 @@
 # Independent illumination in the two editable columns
 
+> This comparison predates the common 15 A objective and the recalibrated Ideal Coil projector. See [current Ideal Coil measurements](../relay/README.md) for the camera configuration.
+
 The standard **C3 + Probe Corrector** instrument has independent Nanoprobe Normal and Microprobe prescriptions for [Thin Lens](../../../configs/operating_modes/thin_illumination.toml) and [Ideal Coil](../../../configs/operating_modes/coil_illumination.toml). Use **Apply illumination only**. Switching back restores incident drives edited for that probe. Applying the active probe again reloads its defaults. A different assembly, custom pack currents or Large Angle needs its own qualification.
 
 The comparison uses the existing **diffraction** setting in each method, 300 kV, the 100 µm C2 aperture, vacuum at the specimen, and the installed HAADF, DF and BF receivers. Neither a camera nor a specimen signal was substituted. Projection, including the objective, is held at the previous setting of the corresponding method. Optical equivalence between methods is not assumed.

@@ -30,11 +30,11 @@ def larmor_factor(kv):
     return 1.e-3 * e / (2. * np.sqrt(energy * (2.*m_e + energy/c**2)))
 
 
-def setup(probe, currents=None):
+def setup(probe, currents=None, projection="diffraction"):
     from temsim.column.state_layout import apply_physical_layout_to_state
     from temsim.coil_reference_metadata import OWNER_CURRENT_FIELD
     from temsim.editable_optics import select_optics_mode, set_coil_current
-    from temsim.operating_modes import apply_condenser_mode
+    from temsim.operating_modes import apply_operating_mode_pair, initialize_editor_settings
     from temsim.optics.column import default_state
 
     state = default_state()
@@ -47,7 +47,8 @@ def setup(probe, currents=None):
                 if current is not None:
                     set_coil_current(state, lens.key, current)
     else:
-        apply_condenser_mode(state, probe)
+        initialize_editor_settings(state)
+        apply_operating_mode_pair(state, probe, projection)
     for key, current in (currents or {}).items():
         if key in (*PROJECTORS, OBJECTIVE):
             raise ValueError("Changing the common objective or projector is outside this diagnostic")
@@ -172,8 +173,45 @@ def axis_fields(state, z_mm):
     return fields, info, owners
 
 
-def diagnose_fields(state):
-    z = np.unique(np.r_[np.arange(0., 2987.15, .1), EDGES, 2987.15])
+def objective_control(z, winding, other, currents, factor):
+    """Change the common series current alone and count meridional ray zeros.
+
+    The test uses a unit input displacement and zero radial slope at 1320 mm,
+    and no beam clipping. This isolates a focusing mechanism, not an arrival
+    count or an image calibration. Both packs and their remote tails scale.
+    """
+    from scipy.interpolate import CubicSpline
+    from scipy.integrate import solve_ivp
+
+    lo, specimen, hi = EDGES[2:5]
+    report = {}
+    for label, current in currents.items():
+        field = winding*current
+        total = field+other
+        peak = np.max(abs(total[(z >= lo) & (z <= hi)]))
+        k = CubicSpline(z, total*factor)
+
+        def derivative(axial, ray):
+            return ray[1], -float(k(axial))**2 * ray[0]
+
+        sol = solve_ivp(derivative, (lo, hi), [1., 0.], events=lambda t, y: y[0],
+                        method="DOP853", rtol=1.e-9, atol=1.e-12, max_step=.5)
+        if not sol.success:
+            raise ValueError(sol.message)
+        roots = sol.t_events[0]
+        report[label] = dict(
+            current_a=current, objective_peak_abs_t=float(np.max(abs(field))),
+            objective_at_specimen_t=float(np.interp(specimen, z, field)),
+            total_at_specimen_t=float(k(specimen)/factor),
+            zeros_before_specimen=int(np.sum(roots < specimen)),
+            zeros_after_specimen=int(np.sum(roots > specimen)),
+            shortest_local_half_turn_mm=float(np.pi/(factor*peak)) if peak else None)
+    return dict(z_mm=[lo, specimen, hi], **report)
+
+
+def diagnose_fields(state, end_mm=EDGES[-1]):
+    edges = (*EDGES[:-1], end_mm)
+    z = np.unique(np.r_[np.arange(0., 2987.15, .1), EDGES, edges, 2987.15])
     fields, windings, owners = axis_fields(state, z)
     objective = fields[OBJECTIVE]
     projector = sum(fields[key] for key in PROJECTORS)
@@ -182,15 +220,22 @@ def diagnose_fields(state):
                   fixed=objective+projector, total=illumination+objective+projector)
     factor = larmor_factor(state.beam_voltage_kv)
     intervals = []
-    for lo, hi in zip(EDGES, EDGES[1:]):
+    for lo, hi in zip(edges, edges[1:]):
         use = (z >= lo) & (z <= hi)
         phase = {k: float(factor*trapezoid(abs(b[use]), z[use])/np.pi) for k, b in groups.items()}
         peak = float(abs(groups["total"][use]).max())
         intervals.append(dict(z_mm=[lo, hi], half_turn_integral=phase, peak_abs_total_t=peak,
                               shortest_local_half_turn_mm=np.pi/(factor*peak) if peak else None))
-    bounds = phase_bounds(owners, factor, [(EDGES[0], EDGES[3]), (EDGES[0], EDGES[-1])])
+    bounds = phase_bounds(owners, factor, [(edges[0], edges[3]), (edges[0], edges[-1])])
     summary = dict(phase_bounds=bounds, beam_kv=state.beam_voltage_kv, rad_per_t_mm=factor, windings=windings,
                    intervals=intervals, specimen_total_t=float(np.interp(state.sample.z_mm, z, groups["total"])))
+    from temsim.coil_reference_metadata import OWNER_CURRENT_FIELD
+    reference_current = state._resolved_assembly.part(OBJECTIVE).data.get(OWNER_CURRENT_FIELD)
+    setting = windings[OBJECTIVE]["current_a"]
+    if setting and reference_current is not None:
+        summary["objective_control"] = objective_control(
+            z, objective/setting, illumination+projector,
+            {"installed_reference": float(reference_current), "active": setting}, factor)
     # Include z and all five fields separately so opposite changes cannot cancel.
     reference = np.vstack([z, objective, *(fields[key] for key in PROJECTORS)])
     summary["fixed_axis_sha256"] = sha256(reference.astype("<f8", copy=False).tobytes()).hexdigest()
@@ -223,7 +268,7 @@ def observed_waists(paths, weights, lo, hi):
     depth = prominence / (rms[minima]+prominence)
     keep = minima[depth >= .10]
     locations = first[keep]
-    edges = [v for v in EDGES if lo <= v <= hi]
+    edges = [lo, *(v for v in EDGES[:-1] if lo < v < hi), hi]
     counts = np.histogram(locations, bins=edges)[0].tolist()
     report = dict(display_rays=len(indices), measurable=True, shared_records=len(first),
                   edges_mm=edges, minima_per_interval=counts, total=int(len(keep)),
@@ -268,8 +313,14 @@ def measure(folder, probe):
     if incident.any():
         report["specimen_rms_nm"] = float(radial_rms(sample[incident][:, [0, 2]], weights[incident])*1.e9)
     curves = {}
-    for label, end in (("to_specimen", EDGES[3]), ("through_bf", EDGES[-1])):
-        report[label], curve = observed_waists(paths, display_weights, EDGES[0], end)
+    sections = [("to_specimen", EDGES[0], EDGES[3])]
+    if "camera" in detectors:
+        end = dict(meta["landmarks"])["camera"]
+        sections.extend([("to_camera", EDGES[0], end), ("after_specimen", EDGES[3], end)])
+    else:
+        sections.append(("through_bf", EDGES[0], EDGES[-1]))
+    for label, start, end in sections:
+        report[label], curve = observed_waists(paths, display_weights, start, end)
         if curve is not None:
             curves[label] = curve
     return report, curves
@@ -288,9 +339,15 @@ def chart(destination, axis, curves, probe):
     for key, label, color in labels:
         panels[0].plot(z, axis[key], label=label, lw=1.6, color=color)
     panels[0].set(title="Ideal Coil   /   "+probe.replace("_", " ").title(), ylabel="On-axis Bz (T)")
+    bottom, top = panels[0].get_ylim()
+    panels[0].set_ylim(bottom, top+.13*(top-bottom))
     panels[0].legend(ncol=4, loc="upper left", frameon=False)
+    end = EDGES[-1]
+    receiver = "BF"
     if curves:
-        key = "through_bf" if "through_bf" in curves else "to_specimen"
+        key = next(k for k in ("to_camera", "through_bf", "to_specimen") if k in curves)
+        if key == "to_camera":
+            end, receiver = curves[key][0][-1], "camera"
         positions, rms, minima = curves[key]
         panels[1].plot(positions, 1.e3*rms, color="#125778", lw=1.1)
         panels[1].scatter(positions[minima], 1.e3*rms[minima], s=7, color="#dc6b21", zorder=4)
@@ -300,9 +357,9 @@ def chart(destination, axis, curves, probe):
         panel.set_xlim(0, z[-1])
         panel.spines[["right", "top"]].set_visible(False)
         panel.grid(axis="y", alpha=.2)
-        for x in (EDGES[0], EDGES[3], EDGES[-1]):
+        for x in (EDGES[0], EDGES[3], end):
             panel.axvline(x, color="#637882", lw=.8, ls="--")
-    panels[-1].set_xlabel("Distance from emitting tip (mm)   /   Dashed   Gun exit  ·  specimen  ·  BF")
+    panels[-1].set_xlabel(f"Distance from emitting tip (mm)   /   Dashed   Gun exit  ·  specimen  ·  {receiver}")
     fig.savefig(destination/"field.png")
 
 
@@ -310,21 +367,38 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--probe", choices=("installed", "nano_probe", "micro_probe"), default="nano_probe")
+    parser.add_argument("--projection", choices=("imaging", "diffraction"))
     parser.add_argument("--currents", type=Path, help="Explicit map of round illumination keys to amperes")
     parser.add_argument("--data", type=Path, help="Matching batch data folder including result.json")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     currents = json.loads(args.currents.read_bytes()) if args.currents else None
-    state = setup(args.probe, currents)
-    report, axis = diagnose_fields(state)
-    report["profile"] = args.probe
+    from temsim import input_io
+    from temsim.editor_batch_gun import restore_job
+
+    meta = json.loads((args.data/"result.json").read_bytes()) if args.data else {}
+    mode = args.projection or meta.get("mode", "diffraction")
+    if mode != meta.get("mode", mode):
+        parser.error("Projection differs from the supplied batch")
+    request = args.data.parent/"job.json" if args.data else None
+    if request and request.exists():
+        raw = request.read_bytes()
+        if sha256(raw).hexdigest() != meta["request_sha256"] or args.currents:
+            parser.error("Use the matching unmodified GUI capture")
+        state = restore_job(json.loads(raw))
+    else:
+        state = setup(args.probe, currents, mode)
+    end = dict(meta.get("landmarks", [])).get("camera", EDGES[-1])
+    with input_io.input_scope(state, inherit=False):
+        report, axis = diagnose_fields(state, end)
+    report.update(profile=args.probe, projection=mode)
     np.savez_compressed(args.output/"axis.npz", **axis)
     curves = {}
     if args.data is not None:
         report["capture"], curves = measure(args.data, args.probe)
-        counts = report["capture"]["through_bf"].get("minima_per_interval")
+        counts = report["capture"]["to_specimen"].get("minima_per_interval")
         print("Recorded RMS minima by interval", counts)
-    chart(args.output, axis, curves, args.probe)
+    chart(args.output, axis, curves, args.probe+" / "+mode)
     (args.output/"analysis.json").write_text(
         json.dumps(report, indent=2, allow_nan=False)+"\n", encoding="utf8")
     print("Total axial field at specimen", report["specimen_total_t"], "T")

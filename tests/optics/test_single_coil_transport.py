@@ -1,6 +1,7 @@
 """Verify the actual-stage copper executor against the retained winding law."""
 
 import os
+from types import SimpleNamespace
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
@@ -50,8 +51,23 @@ class CopperTransportTests(TestCase):
                                  if q in (left, right) else q)
         np.testing.assert_array_equal(_planes(z), reference)
 
+    def test_idle_pack_guard_is_local_and_keeps_tighter_limits(self):
+        from temsim.physics.single_coil_transport import _guard_unpowered
+
+        idle = [SimpleNamespace(native_support_mm=(600., 610.), radial_support_m=.0031),
+                SimpleNamespace(native_support_mm=(605., 615.), radial_support_m=.005)]
+        planes = np.array([599., 600., 604., 607., 610., 612., 615., 616.])*.001
+        bounds = np.full(len(planes), .01**2)
+        bounds[2] = .002**2
+        _guard_unpowered(planes, bounds, idle)
+        # Pack faces and overlapping windings retain a conservative guard.
+        np.testing.assert_array_equal(bounds[[0, 2, 7]], [.01**2, .002**2, .01**2])
+        for ids, bore in (([1, 3, 4], .0031), ([5, 6], .005)):
+            self.assertTrue(np.all(bounds[ids] < bore**2))
+            self.assertTrue(np.all(bounds[ids] > (bore-1.e-9)**2))
+
     @classmethod
-    def _column(cls):
+    def _column(cls, *, stationary=False):
         from temsim.column.state_layout import apply_physical_layout_to_state
         from temsim.editable_optics import select_optics_mode
         from temsim.optics.column import default_state
@@ -59,6 +75,7 @@ class CopperTransportTests(TestCase):
 
         s = default_state()
         select_optics_mode(s, "coil")
+        s.ac_deflector.scan_enabled = s.descan_deflector.scan_enabled = not stationary
         apply_physical_layout_to_state(s)
         s.step_mm = .05
         plan = build_unified_plan(s, 764.5, 765.5, checkpoint_z_mm=(764.75, 765., 765.25))
@@ -74,6 +91,34 @@ class CopperTransportTests(TestCase):
                                     initial_time_s=np.full(len(values), 2.e-9),
                                     return_flight_times=True, energy_output=energy)
         return (*rows[1:-1], energy[0]), rows[-1].unified_state
+
+    def test_stationary_unified_reference_and_wide_incident_rays(self):
+        from temsim.physics import single_coil_transport
+
+        state, plan = self._column(stationary=True)
+        # The outer rays exceed the former global 0.775 mm limit but are
+        # already far from that idle deflector and must hit the C2 foil.
+        values = np.array([2.e-6, 1.2e-3, -1.2e-3])
+        advance = single_coil_transport.advance
+        backends = []
+
+        def capture(*args, **kwargs):
+            backends.append(advance(*args, **kwargs))
+            return backends[-1]
+
+        with patch.dict(os.environ, {"TEMSIM_COIL_BATCH_CUDA": "0"}):
+            with patch.object(single_coil_transport, "advance", capture):
+                actual, result = self._run(state, plan, values)
+            self.assertEqual(backends, ["CPU"])
+            with patch.object(single_coil_transport, "advance", return_value=False):
+                reference, original = self._run(state, plan, values)
+        np.testing.assert_array_equal(result.active[-1], [True, False, False])
+        np.testing.assert_allclose(result.blocked_z_mm[1:], 764.9, rtol=0., atol=1.e-9)
+        np.testing.assert_array_equal(result.induction_work_ev, 0.)
+        for a, b in zip(actual, reference, strict=True):
+            np.testing.assert_allclose(a, b, rtol=2.e-11, atol=1.e-17)
+        np.testing.assert_array_equal(result.active, original.active)
+        self.assertEqual(result.blocked_key, original.blocked_key)
 
     def test_scalar_and_group_contacts_and_retained_coordinates(self):
         from temsim.physics import single_coil_transport
@@ -95,9 +140,15 @@ class CopperTransportTests(TestCase):
     @skipUnless(os.environ.get("TEMSIM_COIL_BATCH_CUDA") == "required",
                 "Enable the optional CUDA copper batch check explicitly")
     def test_gpu_reproduces_particle_clocks_stops_and_checkpoints(self):
+        for stationary in (False, True):
+            with self.subTest(stationary=stationary):
+                self._check_gpu(stationary)
+
+    def _check_gpu(self, stationary):
         from temsim.physics.single_coil_cuda import gpu_statistics
-        s, plan = self._column()
-        values = np.resize([1.e-6, -1.e-5, 70.e-6, -60.e-6], 131)
+
+        s, plan = self._column(stationary=stationary)
+        values = np.resize([1.e-6, -1.e-5, 70.e-6, -60.e-6, 1.2e-3], 131)
         with patch.dict(os.environ, {"TEMSIM_COIL_BATCH_CUDA": "0"}):
             reference, original = self._run(s, plan, values)
         before = gpu_statistics()
@@ -106,5 +157,7 @@ class CopperTransportTests(TestCase):
         for a, b in zip(actual, reference, strict=True):
             np.testing.assert_allclose(a, b, rtol=2.e-13, atol=1.e-18)
         np.testing.assert_array_equal(result.active, original.active)
+        np.testing.assert_allclose(result.induction_work_ev, original.induction_work_ev,
+                                   rtol=2.e-13, atol=1.e-18)
         np.testing.assert_array_equal(result.blocked_z_mm, original.blocked_z_mm)
         self.assertEqual(result.blocked_key, original.blocked_key)

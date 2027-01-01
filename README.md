@@ -44,6 +44,8 @@ Thin lens and ideal coil each have their own initial settings under `editor_defa
 
 All three methods share the **Ray Diagram** navigation and **Position X-Y** panel. **Tip**, **Specimen** and **Receiver** use the selected method's own coordinates. **Specimen arrivals only** filters the drawing. Measurements use the original weighted population. The full Thin Lens Normal calculation opens at the specimen. See the [illumination and local startup checks](docs/thin_normal_startup.md).
 
+For the 300 kV **Ideal Coil** column, see the [stationary beam calibration and full GUI ray diagrams](docs/single_electron/relay/README.md). A single series current drives both objective packs. The current four-image relay measures about 131.46×, well short of the 100,000× target. The diffraction camera length is 50 mm near the axis.
+
 For the default 300 kV Thin Lens Normal column, use **Optical operating preset → Receiver…** to select the STEM stack, camera or fluorescent screen without retuning illumination. The 100,000× image relay has four intermediate specimen images. The 50 mm diffraction relay feeds the inserted receiver. See [full GUI ray diagrams, current accounting and the Si [110] scan](docs/thin_projector/README.md).
 
 The FEM [full ray diagram](docs/nanoprobe/fem-position-xy.png) follows the open beam from the emitting tip through the specimen, image corrector, DL, IL, P1 and P2 to the fluorescent screen. Click the diagram or drag the cursor to inspect a plane in **Position X-Y**. **Angle** preserves the zoom. Choose **Fit rays** to see the entire column again. Compare the [measured beam waists and conjugate planes](docs/nanoprobe/data/project_b8/crossovers.png). Amber markers show intermediate specimen images.

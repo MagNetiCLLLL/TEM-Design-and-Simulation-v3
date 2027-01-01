@@ -1,0 +1,5068 @@
+{
+  "nano-imaging": {
+    "gui": {
+      "method": "coil",
+      "illumination": "nano_probe",
+      "mode": "imaging",
+      "request_sha256": "a834ffb1503a61f44633d9939e0a7361a4c78a6aa226738328a2799a44241031",
+      "count": 100000,
+      "gun_exits": 100000,
+      "specimen": 99024,
+      "detectors": {
+        "camera": 93800
+      },
+      "stops": {
+        "@vacuum_drift:column:c3_probecorrector": 5224,
+        "@vacuum_tube:c1_c2_to_upper_objective": 962,
+        "condenser_aperture_2": 14
+      },
+      "detector_current_pa": {
+        "camera": 14070000.0
+      },
+      "specimen_current_pa": 14853599.999999998,
+      "gun_seconds": 710.466996199917,
+      "column_seconds": 139.76210639998317,
+      "seconds": 850.2291025999002,
+      "batch_count": 196,
+      "batch_size": 512,
+      "step_mm": 0.05,
+      "paths_sha256": "b6be34270e9405451ff81eaed73b1fae76a6b40da24c3d55b99d05f7fa5c3bb4",
+      "electrons_sha256": "8ce60d7091902c588b08a27d1a1da1b96d0ec305b25b256161441c9cb74b3c83",
+      "landmarks": [
+        [
+          "Tip",
+          0.0
+        ],
+        [
+          "Gun exit",
+          450.0
+        ],
+        [
+          "C1",
+          500.0
+        ],
+        [
+          "C2",
+          650.0
+        ],
+        [
+          "condenser_aperture_2",
+          765.0
+        ],
+        [
+          "C3",
+          915.0
+        ],
+        [
+          "condenser_aperture_3",
+          1010.0
+        ],
+        [
+          "ADL",
+          1088.2
+        ],
+        [
+          "Mini",
+          1522.5
+        ],
+        [
+          "OL / specimen",
+          1599.2
+        ],
+        [
+          "DL",
+          1896.9
+        ],
+        [
+          "IL",
+          2066.9
+        ],
+        [
+          "P1",
+          2246.9
+        ],
+        [
+          "P2",
+          2449.4
+        ],
+        [
+          "projection_chamber_dpa_aperture",
+          2586.9
+        ],
+        [
+          "camera",
+          2986.6499999999996
+        ]
+      ],
+      "mesh": {
+        "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+        "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "column": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        }
+      },
+      "stationary": true,
+      "reused_gun": false,
+      "gui_seconds": 854.5667412998155,
+      "peak_sampled_rss": 11708272640,
+      "beam_at_specimen": {
+        "d50_nm": 3649.3755599903416,
+        "d95_nm": 4433.7533280485795,
+        "rms_radius_nm": 2035.3165421980345,
+        "alpha95_mrad": 30.16738193812353,
+        "centre_nm": [
+          0.0,
+          0.0
+        ],
+        "chief_slope_mrad": [
+          0.0,
+          0.0
+        ],
+        "effective_samples": 99023.99999999638
+      }
+    },
+    "solver": "4aa0adf95969cc73db74701fa0d7cf46be21fd7d3c20e963e1b34f506ea6360e",
+    "emitted_current_a": 1.5e-05,
+    "gun_dependency": "225cc2c48d8f0d3807600162f99f1864d97b5fd3083369d29bd6e9c1d0b8e57e",
+    "terminal_audit": {
+      "@vacuum_drift:column:c3_probecorrector": {
+        "count": 5224,
+        "current_pa": 783599.9999999999,
+        "z_mm": [
+          1676.0627531137109,
+          1726.3686136900683
+        ],
+        "centre_mm": [
+          0.0,
+          0.0
+        ],
+        "r95_mm": 2.87999415369442
+      },
+      "@vacuum_tube:c1_c2_to_upper_objective": {
+        "count": 962,
+        "current_pa": 144300.00000000003,
+        "z_mm": [
+          1460.569477156207,
+          1505.3838204491326
+        ],
+        "centre_mm": [
+          0.0,
+          0.0
+        ],
+        "r95_mm": 2.8799947568051896
+      },
+      "camera": {
+        "count": 93800,
+        "current_pa": 14070000.0,
+        "z_mm": [
+          2986.6499999999996,
+          2986.6499999999996
+        ],
+        "centre_mm": [
+          0.0,
+          0.0
+        ],
+        "r95_mm": 0.8516249221154792
+      },
+      "condenser_aperture_2": {
+        "count": 14,
+        "current_pa": 2100.0,
+        "z_mm": [
+          764.9,
+          764.9
+        ],
+        "centre_mm": [
+          0.0,
+          0.0
+        ],
+        "r95_mm": 0.05511125346060761
+      }
+    },
+    "accepted_specimen_alpha95_mrad": 26.41399444373587,
+    "incident": {
+      "request_sha256": "a834ffb1503a61f44633d9939e0a7361a4c78a6aa226738328a2799a44241031",
+      "electrons_sha256": "8ce60d7091902c588b08a27d1a1da1b96d0ec305b25b256161441c9cb74b3c83",
+      "illumination": "nano_probe",
+      "projection": "imaging",
+      "emitted": 100000,
+      "gun_exits": 100000,
+      "specimen": 99024,
+      "measured_at_specimen": {
+        "d50_nm": 3649.3755599903416,
+        "d95_nm": 4433.7533280485795,
+        "rms_radius_nm": 2035.3165421980345,
+        "alpha95_mrad": 30.16738193812353,
+        "centre_nm": [
+          0.0,
+          0.0
+        ],
+        "chief_slope_mrad": [
+          0.0,
+          0.0
+        ],
+        "effective_samples": 99023.99999999638,
+        "tangent_waist_offset_mm": 0.035115510359131845
+      },
+      "mean_exit_energy_ev": 300000.2980685236,
+      "series_currents_a": {
+        "condenser_lens_1": -31.75358600496551,
+        "condenser_lens_2": 1.99207833676037,
+        "condenser_lens_3": -1.3895434873206145,
+        "adapter_lens": 519.6267099122116,
+        "probe_tl22_lens": -209.12302140043252,
+        "probe_tl21_lens": 754.9816738960278,
+        "probe_tl12_lens": -823.4087519222896,
+        "mini_condenser": 92.21123453751798,
+        "objective_lens": 15.0,
+        "diffraction_lens": -31.809372421980783,
+        "intermediate_lens": 3.0244768966365045,
+        "projector_lens_1": -29.623727758343044,
+        "projector_lens_2": 35.617267901009996
+      },
+      "replayed_envelope": {
+        "arrivals": 99024,
+        "max_abs_delta_x_tx_y_ty_time_energy": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_count": 2304,
+        "largest_record_spacing_mm": 0.5,
+        "minima": [
+          {
+            "bracket_mm": [
+              541.0,
+              542.0
+            ],
+            "estimated_z_mm": 541.3501452829696,
+            "node_mm": 541.5,
+            "node_rms_um": 0.011915319703006258
+          },
+          {
+            "bracket_mm": [
+              1101.5,
+              1102.5
+            ],
+            "estimated_z_mm": 1102.025845397529,
+            "node_mm": 1102.0,
+            "node_rms_um": 0.03153523031823894
+          },
+          {
+            "bracket_mm": [
+              1264.0,
+              1265.0
+            ],
+            "estimated_z_mm": 1264.3221677824254,
+            "node_mm": 1264.5,
+            "node_rms_um": 0.9052783879124158
+          },
+          {
+            "bracket_mm": [
+              1383.0,
+              1384.0
+            ],
+            "estimated_z_mm": 1383.5157486268142,
+            "node_mm": 1383.5,
+            "node_rms_um": 0.2358725246175081
+          }
+        ],
+        "specimen_rms_nm": 2035.316542198034
+      },
+      "paraxial_matched_arrivals": {
+        "gun_exit_z_mm": 450.0,
+        "specimen_z_mm": 1599.2,
+        "terminal_half_window_mm": 1.0,
+        "radial_exit_slope_per_mm": -0.0017982868311771532,
+        "signed_radial_zeros": {
+          "strictly_before_specimen_mm": [
+            541.3501370810047,
+            1102.025897767716,
+            1264.3231675526958,
+            1383.5250437620434
+          ],
+          "intermediate_mm": [
+            541.3501370810047,
+            1102.025897767716,
+            1264.3231675526958,
+            1383.5250437620434
+          ],
+          "intermediate_count": 4,
+          "near_specimen_mm": [
+            1599.4192162506963
+          ]
+        },
+        "rms_minima": {
+          "strictly_before_specimen_mm": [
+            541.3501370806883,
+            1102.0258977677172,
+            1264.3231675526958,
+            1383.5250437620434
+          ],
+          "intermediate_mm": [
+            541.3501370806883,
+            1102.0258977677172,
+            1264.3231675526958,
+            1383.5250437620434
+          ],
+          "intermediate_count": 4,
+          "near_specimen_mm": [
+            1599.4192162506965
+          ]
+        },
+        "alpha95_mrad": 30.065666288487144,
+        "rms_radius_nm": 3688.2882621461467
+      }
+    },
+    "field": {
+      "phase_bounds": [
+        {
+          "z_mm": [
+            450.0,
+            1599.2
+          ],
+          "bins": 1024,
+          "adjustable_currents": 8,
+          "abs_b_integral_lower_estimate_t_mm": 6.8772943156882,
+          "half_turn_scale_lower_estimate": 0.5210536408164198,
+          "max_weight": 1.0,
+          "max_orthogonality_residual_t_mm_per_a": 8.112542755622787e-17
+        },
+        {
+          "z_mm": [
+            450.0,
+            2986.6499999999996
+          ],
+          "bins": 1024,
+          "adjustable_currents": 8,
+          "abs_b_integral_lower_estimate_t_mm": 65.08825691670151,
+          "half_turn_scale_lower_estimate": 4.931368599927088,
+          "max_weight": 1.0,
+          "max_orthogonality_residual_t_mm_per_a": 4.54852457510823e-17
+        }
+      ],
+      "beam_kv": 300.0,
+      "rad_per_t_mm": 0.23802068298588924,
+      "windings": {
+        "condenser_lens_1": {
+          "current_a": -31.75358600496551,
+          "total_turns": 300,
+          "ampere_turns": -9526.075801489653,
+          "pack_centers_mm": [
+            500.0
+          ],
+          "pack_ampere_turns": [
+            -9526.075801489653
+          ],
+          "peak_t": -0.07778273404623853,
+          "peak_z_mm": 500.0,
+          "analytical_peak_abs_t": 0.07778273405727545,
+          "max_quadrature_error_t": 1.103692137682799e-11,
+          "gun_exit_t": -0.05004731710350042,
+          "specimen_t": -1.8188012053970028e-05,
+          "integral_b2_t2_mm": 0.5890180712078373
+        },
+        "condenser_lens_2": {
+          "current_a": 1.99207833676037,
+          "total_turns": 540,
+          "ampere_turns": 1075.7223018506,
+          "pack_centers_mm": [
+            650.0
+          ],
+          "pack_ampere_turns": [
+            1075.7223018506
+          ],
+          "peak_t": 0.006589479416329557,
+          "peak_z_mm": 650.0,
+          "analytical_peak_abs_t": 0.0065894872157476895,
+          "max_quadrature_error_t": 7.799418132170555e-09,
+          "gun_exit_t": 0.00038486493439431025,
+          "specimen_t": 3.2193522398239777e-06,
+          "integral_b2_t2_mm": 0.0061718591068872335
+        },
+        "condenser_lens_3": {
+          "current_a": -1.3895434873206145,
+          "total_turns": 510,
+          "ampere_turns": -708.6671785335134,
+          "pack_centers_mm": [
+            915.0
+          ],
+          "pack_ampere_turns": [
+            -708.6671785335134
+          ],
+          "peak_t": -0.004496465229135466,
+          "peak_z_mm": 915.0,
+          "analytical_peak_abs_t": 0.0044964677554241595,
+          "max_quadrature_error_t": 2.5262886938631768e-09,
+          "gun_exit_t": -1.8319355260415594e-05,
+          "specimen_t": -5.682988638406539e-06,
+          "integral_b2_t2_mm": 0.0027461554786464906
+        },
+        "adapter_lens": {
+          "current_a": 519.6267099122116,
+          "total_turns": 23,
+          "ampere_turns": 11951.414327980867,
+          "pack_centers_mm": [
+            1088.2
+          ],
+          "pack_ampere_turns": [
+            11951.414327980867
+          ],
+          "peak_t": 0.1656111955008307,
+          "peak_z_mm": 1088.2,
+          "analytical_peak_abs_t": 0.1656111955008308,
+          "max_quadrature_error_t": 2.538795801530964e-14,
+          "gun_exit_t": 5.1621077489478944e-05,
+          "specimen_t": 0.00010026191831966739,
+          "integral_b2_t2_mm": 1.5022441316365642
+        },
+        "probe_tl22_lens": {
+          "current_a": -209.12302140043252,
+          "total_turns": 19,
+          "ampere_turns": -3973.337406608218,
+          "pack_centers_mm": [
+            1166.35
+          ],
+          "pack_ampere_turns": [
+            -3973.337406608218
+          ],
+          "peak_t": -0.05626706818115831,
+          "peak_z_mm": 1166.3,
+          "analytical_peak_abs_t": 0.05626706818115833,
+          "max_quadrature_error_t": 9.46386576775e-15,
+          "gun_exit_t": -1.250470173982923e-05,
+          "specimen_t": -5.61971791536865e-05,
+          "integral_b2_t2_mm": 0.16742648227807785
+        },
+        "probe_tl21_lens": {
+          "current_a": 754.9816738960278,
+          "total_turns": 19,
+          "ampere_turns": 14344.651804024528,
+          "pack_centers_mm": [
+            1249.95
+          ],
+          "pack_ampere_turns": [
+            14344.651804024528
+          ],
+          "peak_t": 0.2033411602353521,
+          "peak_z_mm": 1249.9,
+          "analytical_peak_abs_t": 0.2033411602353522,
+          "max_quadrature_error_t": 3.2296399814213655e-14,
+          "gun_exit_t": 3.237541701891375e-05,
+          "specimen_t": 0.0003825931106411524,
+          "integral_b2_t2_mm": 2.1845098205473463
+        },
+        "probe_tl12_lens": {
+          "current_a": -823.4087519222896,
+          "total_turns": 19,
+          "ampere_turns": -15644.766286523503,
+          "pack_centers_mm": [
+            1366.3000000000002
+          ],
+          "pack_ampere_turns": [
+            -15644.766286523503
+          ],
+          "peak_t": -0.22147066034672633,
+          "peak_z_mm": 1366.3000000000002,
+          "analytical_peak_abs_t": 0.22147066034672627,
+          "max_quadrature_error_t": 3.132406951823676e-14,
+          "gun_exit_t": -2.3604705863697228e-05,
+          "specimen_t": -0.0013764498312098146,
+          "integral_b2_t2_mm": 2.594426911427987
+        },
+        "mini_condenser": {
+          "current_a": 92.21123453751798,
+          "total_turns": 17,
+          "ampere_turns": 1567.5909871378058,
+          "pack_centers_mm": [
+            1522.5
+          ],
+          "pack_ampere_turns": [
+            1567.5909871378058
+          ],
+          "peak_t": 0.043056041686101346,
+          "peak_z_mm": 1522.5,
+          "analytical_peak_abs_t": 0.04305604168610144,
+          "max_quadrature_error_t": 3.786955875803349e-15,
+          "gun_exit_t": 3.6515684730070275e-07,
+          "specimen_t": 0.0009089576438602059,
+          "integral_b2_t2_mm": 0.051273979165644946
+        },
+        "objective_lens": {
+          "current_a": 15.0,
+          "total_turns": 1160,
+          "ampere_turns": 17400.0,
+          "pack_centers_mm": [
+            1469.0,
+            1729.4
+          ],
+          "pack_ampere_turns": [
+            8700.0,
+            8700.0
+          ],
+          "peak_t": 0.06184350684069867,
+          "peak_z_mm": 1470.5,
+          "analytical_peak_abs_t": 0.06184365932995334,
+          "max_quadrature_error_t": 1.6953313160261718e-07,
+          "gun_exit_t": 2.239266441515426e-05,
+          "specimen_t": 0.017288549781855043,
+          "integral_b2_t2_mm": 0.9883760609807053
+        },
+        "diffraction_lens": {
+          "current_a": -31.809372421980783,
+          "total_turns": 360,
+          "ampere_turns": -11451.374071913082,
+          "pack_centers_mm": [
+            1896.9
+          ],
+          "pack_ampere_turns": [
+            -11451.374071913082
+          ],
+          "peak_t": -0.11012209502632259,
+          "peak_z_mm": 1896.9,
+          "analytical_peak_abs_t": 0.11012211053303707,
+          "max_quadrature_error_t": 1.550671448191654e-08,
+          "gun_exit_t": -5.7287233922424395e-06,
+          "specimen_t": -0.0006552210765769584,
+          "integral_b2_t2_mm": 1.0407160271781046
+        },
+        "intermediate_lens": {
+          "current_a": 3.0244768966365045,
+          "total_turns": 648,
+          "ampere_turns": 1959.861029020455,
+          "pack_centers_mm": [
+            2066.9
+          ],
+          "pack_ampere_turns": [
+            1959.861029020455
+          ],
+          "peak_t": 0.013058779746189353,
+          "peak_z_mm": 2066.9,
+          "analytical_peak_abs_t": 0.013060151179733056,
+          "max_quadrature_error_t": 1.3714335437026853e-06,
+          "gun_exit_t": 7.05027215614511e-07,
+          "specimen_t": 3.0213446442976395e-05,
+          "integral_b2_t2_mm": 0.023484442212443377
+        },
+        "projector_lens_1": {
+          "current_a": -29.623727758343044,
+          "total_turns": 432,
+          "ampere_turns": -12797.450391604196,
+          "pack_centers_mm": [
+            2246.9
+          ],
+          "pack_ampere_turns": [
+            -12797.450391604196
+          ],
+          "peak_t": -0.1116294026604656,
+          "peak_z_mm": 2246.9,
+          "analytical_peak_abs_t": 0.11162956910511243,
+          "max_quadrature_error_t": 1.6644464682913362e-07,
+          "gun_exit_t": -3.344427516497492e-06,
+          "specimen_t": -7.163953788767671e-05,
+          "integral_b2_t2_mm": 1.2159904240587658
+        },
+        "projector_lens_2": {
+          "current_a": 35.617267901009996,
+          "total_turns": 648,
+          "ampere_turns": 23079.989599854478,
+          "pack_centers_mm": [
+            2449.4
+          ],
+          "pack_ampere_turns": [
+            23079.989599854478
+          ],
+          "peak_t": 0.15378462873945686,
+          "peak_z_mm": 2449.4,
+          "analytical_peak_abs_t": 0.15380077920699353,
+          "max_quadrature_error_t": 1.61504675366686e-05,
+          "gun_exit_t": 4.385887153751001e-06,
+          "specimen_t": 5.7615155532378314e-05,
+          "integral_b2_t2_mm": 3.2568683628384516
+        }
+      },
+      "intervals": [
+        {
+          "z_mm": [
+            450.0,
+            765.0
+          ],
+          "half_turn_integral": {
+            "illumination": 0.6402829605878767,
+            "objective": 0.0009080544863616348,
+            "projector": 0.00014678977149842857,
+            "fixed": 0.0007612647148632065,
+            "total": 0.6402935945280419
+          },
+          "peak_abs_total_t": 0.07679472906284245,
+          "shortest_local_half_turn_mm": 171.8714587911973
+        },
+        {
+          "z_mm": [
+            765.0,
+            1320.0
+          ],
+          "half_turn_integral": {
+            "illumination": 1.8998404984738886,
+            "objective": 0.0314653667402653,
+            "projector": 0.0012714765604270003,
+            "fixed": 0.030193890179838298,
+            "total": 1.914553746528873
+          },
+          "peak_abs_total_t": 0.1926279283545786,
+          "shortest_local_half_turn_mm": 68.51977397176718
+        },
+        {
+          "z_mm": [
+            1320.0,
+            1599.2
+          ],
+          "half_turn_integral": {
+            "illumination": 1.251479188761854,
+            "objective": 0.7950023729010649,
+            "projector": 0.005206189746851969,
+            "fixed": 0.7897961831542131,
+            "total": 1.4887453721565316
+          },
+          "peak_abs_total_t": 0.19514380683873936,
+          "shortest_local_half_turn_mm": 67.6363873664337
+        },
+        {
+          "z_mm": [
+            1599.2,
+            1860.0
+          ],
+          "half_turn_integral": {
+            "illumination": 0.0033274027057554442,
+            "objective": 0.784907532552783,
+            "projector": 0.2540026370660041,
+            "fixed": 0.7648594846463022,
+            "total": 0.7619990124053867
+          },
+          "peak_abs_total_t": 0.07378644107083317,
+          "shortest_local_half_turn_mm": 178.87869261555716
+        },
+        {
+          "z_mm": [
+            1860.0,
+            2986.6499999999996
+          ],
+          "half_turn_integral": {
+            "illumination": 0.0008843134283951134,
+            "objective": 0.04277043085670143,
+            "projector": 3.68093407579484,
+            "fixed": 3.6505534754538718,
+            "total": 3.650843437249295
+          },
+          "peak_abs_total_t": 0.15144606572310845,
+          "shortest_local_half_turn_mm": 87.1519642883106
+        }
+      ],
+      "specimen_total_t": 0.016588031783370732,
+      "objective_control": {
+        "z_mm": [
+          1320.0,
+          1599.2,
+          1860.0
+        ],
+        "installed_reference": {
+          "current_a": 1591.5285426144758,
+          "objective_peak_abs_t": 6.561713754156368,
+          "objective_at_specimen_t": 1.8343480292155714,
+          "total_at_specimen_t": 1.8336475112170871,
+          "zeros_before_specimen": 83,
+          "zeros_after_specimen": 83,
+          "shortest_local_half_turn_mm": 2.0126061266967907
+        },
+        "active": {
+          "current_a": 15.0,
+          "objective_peak_abs_t": 0.06184350684069867,
+          "objective_at_specimen_t": 0.017288549781855043,
+          "total_at_specimen_t": 0.016588031783370736,
+          "zeros_before_specimen": 2,
+          "zeros_after_specimen": 0,
+          "shortest_local_half_turn_mm": 67.6363873664337
+        }
+      },
+      "fixed_axis_sha256": "75bab5546ce9eae315a5f1e731d648eb320ae20de3cc1b3dbb3d2a825747c256",
+      "profile": "nano_probe",
+      "projection": "imaging",
+      "capture": {
+        "sha256": "b6be34270e9405451ff81eaed73b1fae76a6b40da24c3d55b99d05f7fa5c3bb4",
+        "request_sha256": "a834ffb1503a61f44633d9939e0a7361a4c78a6aa226738328a2799a44241031",
+        "emitted": 100000,
+        "displayed": 98,
+        "specimen": 99024,
+        "detectors": {
+          "camera": 93800
+        },
+        "specimen_rms_nm": 2035.3165421980345,
+        "to_specimen": {
+          "display_rays": 96,
+          "measurable": true,
+          "shared_records": 2304,
+          "edges_mm": [
+            450.0,
+            765.0,
+            1320.0,
+            1599.2
+          ],
+          "minima_per_interval": [
+            1,
+            2,
+            1
+          ],
+          "total": 4,
+          "counts_at_relative_prominence": {
+            "0.01": 4,
+            "0.1": 4,
+            "0.5": 4
+          },
+          "max_spacing_between_records_mm": 0.5,
+          "min_spacing_between_waists_mm": 119.0,
+          "minima_z_mm": [
+            541.5,
+            1102.0,
+            1264.5,
+            1383.5
+          ]
+        },
+        "to_camera": {
+          "display_rays": 91,
+          "measurable": true,
+          "shared_records": 5146,
+          "edges_mm": [
+            450.0,
+            765.0,
+            1320.0,
+            1599.2,
+            1860.0,
+            2986.6499999999996
+          ],
+          "minima_per_interval": [
+            1,
+            2,
+            1,
+            1,
+            4
+          ],
+          "total": 9,
+          "counts_at_relative_prominence": {
+            "0.01": 10,
+            "0.1": 9,
+            "0.5": 8
+          },
+          "max_spacing_between_records_mm": 0.5499999999999545,
+          "min_spacing_between_waists_mm": 88.0,
+          "minima_z_mm": [
+            541.5,
+            1102.0,
+            1264.5,
+            1383.5,
+            1599.2,
+            1870.25,
+            2207.25,
+            2374.75,
+            2462.75
+          ]
+        },
+        "after_specimen": {
+          "display_rays": 91,
+          "measurable": true,
+          "shared_records": 2843,
+          "edges_mm": [
+            1599.2,
+            1860.0,
+            2986.6499999999996
+          ],
+          "minima_per_interval": [
+            0,
+            4
+          ],
+          "total": 4,
+          "counts_at_relative_prominence": {
+            "0.01": 5,
+            "0.1": 4,
+            "0.5": 3
+          },
+          "max_spacing_between_records_mm": 0.5499999999999545,
+          "min_spacing_between_waists_mm": 88.0,
+          "minima_z_mm": [
+            1870.25,
+            2207.25,
+            2374.75,
+            2462.75
+          ]
+        }
+      }
+    },
+    "projection": {
+      "imaging": {
+        "series_currents_a": {
+          "condenser_lens_1": -31.75358600496551,
+          "condenser_lens_2": 1.99207833676037,
+          "condenser_lens_3": -1.3895434873206145,
+          "adapter_lens": 519.6267099122116,
+          "probe_tl22_lens": -209.12302140043252,
+          "probe_tl21_lens": 754.9816738960278,
+          "probe_tl12_lens": -823.4087519222896,
+          "mini_condenser": 92.21123453751798,
+          "objective_lens": 15.0,
+          "diffraction_lens": -31.809372421980783,
+          "intermediate_lens": 3.0244768966365045,
+          "projector_lens_1": -29.623727758343044,
+          "projector_lens_2": 35.617267901009996
+        },
+        "projection": "imaging",
+        "paraxial": {
+          "z_mm": [
+            1599.2,
+            2986.65
+          ],
+          "transfer": [
+            [
+              -131.45577639583294,
+              -1.878315800508669e-11
+            ],
+            [
+              -0.28077983723628874,
+              -0.007607121021400594
+            ]
+          ],
+          "determinant": 1.0000000000000027,
+          "intermediate_images_mm": [
+            1870.1547838187846,
+            2209.842126578751,
+            2388.9159372503264,
+            2478.626908769984
+          ],
+          "peak_abs_b_mm": 96.17123616600372,
+          "rotation_deg": 162.48107046625685,
+          "lab_position_gain": [
+            125.35853551311656,
+            -39.570932789585854
+          ],
+          "lab_tilt_gain_mm": [
+            1.7911949131386974e-11,
+            -5.654122651539995e-12
+          ],
+          "lab_position_gain_norm": 131.45577639583294,
+          "camera_length_mm": 1.878315800508669e-11,
+          "image_residual_b_mm": -1.878315800508669e-11,
+          "diffraction_residual_a_larmor": -131.45577639583294,
+          "sample_larmor_rate_rad_mm": 0.00394829465446954
+        },
+        "finite_pairs": {
+          "energy_ev": 300000.0,
+          "sample_time_reference_s": 9.475e-09,
+          "angular_response": {
+            "tilts_mrad": [
+              0.001,
+              0.01
+            ],
+            "angular_gain_at_camera_mm": 8.800952211924879e-05,
+            "max_saved_spacing_mm": 0.5499999999999545,
+            "reversals": [
+              {
+                "z_mm": 1870.1547821514707,
+                "bracket_mm": [
+                  1869.75,
+                  1870.25
+                ],
+                "distance_to_camera_mm": 1116.495217848529
+              },
+              {
+                "z_mm": 2209.8421049265326,
+                "bracket_mm": [
+                  2209.75,
+                  2210.25
+                ],
+                "distance_to_camera_mm": 776.8078950734671
+              },
+              {
+                "z_mm": 2388.9158395657523,
+                "bracket_mm": [
+                  2388.75,
+                  2389.25
+                ],
+                "distance_to_camera_mm": 597.7341604342473
+              },
+              {
+                "z_mm": 2478.62682337768,
+                "bracket_mm": [
+                  2478.25,
+                  2478.75
+                ],
+                "distance_to_camera_mm": 508.0231766223196
+              },
+              {
+                "z_mm": 2986.638430925961,
+                "bracket_mm": [
+                  2986.5999999999995,
+                  2986.6499999999996
+                ],
+                "distance_to_camera_mm": 0.011569074038561666
+              }
+            ]
+          },
+          "camera_z_mm": 2986.6499999999996,
+          "central_xy_mm": [
+            0.0,
+            0.0
+          ],
+          "pair_order": [
+            "+X",
+            "-X",
+            "+Y",
+            "-Y"
+          ],
+          "projection_trials": [
+            {
+              "radius_nm": 1.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  125.3585339458474,
+                  39.570932659786564
+                ],
+                [
+                  -39.570932659786564,
+                  125.3585339458474
+                ]
+              ],
+              "singular_values": [
+                131.45577486218525,
+                131.45577486218525
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.51892968542186,
+              "position_gain": 131.45577486218525
+            },
+            {
+              "radius_nm": 10.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  125.35853394753138,
+                  39.570932655407525
+                ],
+                [
+                  -39.570932655407525,
+                  125.35853394753138
+                ]
+              ],
+              "singular_values": [
+                131.45577486247296,
+                131.45577486247296
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.518929683380815,
+              "position_gain": 131.45577486247294
+            },
+            {
+              "radius_nm": 100.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  125.35853411573255,
+                  39.57093221760208
+                ],
+                [
+                  -39.57093221760208,
+                  125.35853411573255
+                ]
+              ],
+              "singular_values": [
+                131.45577489108396,
+                131.45577489108396
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.518929479343132,
+              "position_gain": 131.45577489108393
+            },
+            {
+              "radius_nm": 1000.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  125.35855319013037,
+                  39.57088914836675
+                ],
+                [
+                  -39.57088914836675,
+                  125.35855319013037
+                ]
+              ],
+              "singular_values": [
+                131.45578011603396,
+                131.45578011603396
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.518909075458584,
+              "position_gain": 131.45578011603396
+            },
+            {
+              "radius_nm": 2500.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  125.35864239562761,
+                  39.57065698130647
+                ],
+                [
+                  -39.57065698130647,
+                  125.35864239562761
+                ]
+              ],
+              "singular_values": [
+                131.45579529715326,
+                131.45579529715326
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.51880087367549,
+              "position_gain": 131.45579529715326
+            },
+            {
+              "tilt_mrad": 0.001,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  8.397118118665178e-05,
+                  2.6506408095632808e-05
+                ],
+                [
+                  -2.6506408095632808e-05,
+                  8.397118118665178e-05
+                ]
+              ],
+              "singular_values": [
+                8.805537428240102e-05,
+                8.805537428240102e-05
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.51886287775549,
+              "angular_gain_mm": 8.805537428240101e-05,
+              "rms_offset_mm": 8.805537428243035e-11
+            },
+            {
+              "tilt_mrad": 0.01,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  8.83000102063155e-05,
+                  2.787281441421476e-05
+                ],
+                [
+                  -2.787281441421476e-05,
+                  8.83000102063155e-05
+                ]
+              ],
+              "singular_values": [
+                9.259473843477652e-05,
+                9.25947384347765e-05
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.518842105306298,
+              "angular_gain_mm": 9.25947384347765e-05,
+              "rms_offset_mm": 9.2594738437863e-10
+            },
+            {
+              "tilt_mrad": 0.1,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  0.0005211829490990975,
+                  0.00016451749635112926
+                ],
+                [
+                  -0.00016451749635112926,
+                  0.0005211829490990975
+                ]
+              ],
+              "singular_values": [
+                0.000546532408039337,
+                0.000546532408039337
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.518911158687132,
+              "angular_gain_mm": 0.0005465324080393369,
+              "rms_offset_mm": 5.465324098611116e-08
+            },
+            {
+              "tilt_mrad": 0.5,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  0.010971974862040011,
+                  0.0034634333036488918
+                ],
+                [
+                  -0.0034634333036488918,
+                  0.010971974862040011
+                ]
+              ],
+              "singular_values": [
+                0.01150563351676309,
+                0.01150563351676309
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.518916159819717,
+              "angular_gain_mm": 0.01150563351676309,
+              "rms_offset_mm": 5.7528172377829904e-06
+            },
+            {
+              "tilt_mrad": 1.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  0.0437599124219758,
+                  0.013813300717044761
+                ],
+                [
+                  -0.013813300717044761,
+                  0.0437599124219758
+                ]
+              ],
+              "singular_values": [
+                0.04588831236685984,
+                0.045888312366859835
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.518878197570736,
+              "angular_gain_mm": 0.04588831236685983,
+              "rms_offset_mm": 4.588832766297007e-05
+            },
+            {
+              "tilt_mrad": 5.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  1.093175866309931,
+                  0.345047240455066
+                ],
+                [
+                  -0.345047240455066,
+                  1.093175866309931
+                ]
+              ],
+              "singular_values": [
+                1.1463381145317135,
+                1.1463381145317135
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.51764745094559,
+              "angular_gain_mm": 1.1463381145317135,
+              "rms_offset_mm": 0.005731738337224319
+            },
+            {
+              "tilt_mrad": 10.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  4.373007211806898,
+                  1.379961889254941
+                ],
+                [
+                  -1.379961889254941,
+                  4.373007211806898
+                ]
+              ],
+              "singular_values": [
+                4.585573779835104,
+                4.585573779835104
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.513799436981152,
+              "angular_gain_mm": 4.585573779835104,
+              "rms_offset_mm": 0.04585726638408778
+            },
+            {
+              "tilt_mrad": 20.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  17.49749600647458,
+                  5.516357508546328
+                ],
+                [
+                  -5.516357508546328,
+                  17.49749600647458
+                ]
+              ],
+              "singular_values": [
+                18.346459240373587,
+                18.346459240373587
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.49826716721636,
+              "angular_gain_mm": 18.346459240373587,
+              "rms_offset_mm": 0.36697811652786955
+            },
+            {
+              "tilt_mrad": 30.0,
+              "camera_hits": 0,
+              "terminals": [
+                "@vacuum_drift:column:c3_probecorrector",
+                "@vacuum_drift:column:c3_probecorrector",
+                "@vacuum_drift:column:c3_probecorrector",
+                "@vacuum_drift:column:c3_probecorrector"
+              ],
+              "terminal_z_mm": [
+                1723.264026290552,
+                1723.264026290552,
+                1723.264026290552,
+                1723.264026290552
+              ]
+            }
+          ]
+        }
+      },
+      "fixed_objective_limit": {
+        "scope": "Centered paraxial round windings, fixed illumination, <=4 intermediate images",
+        "method": "Slab enclosures of the actual loop sum, Sturm comparison and logarithmic norm",
+        "qualification": "Numerical engineering bound with guard margins, no directed rounding",
+        "signed_variable_currents": [
+          "diffraction_lens",
+          "intermediate_lens",
+          "projector_lens_1",
+          "projector_lens_2"
+        ],
+        "slab_count": 463,
+        "split_current_a": 256.0,
+        "exterior_minimum_zeros": {
+          "diffraction_lens": 5,
+          "intermediate_lens": 5,
+          "projector_lens_1": 5,
+          "projector_lens_2": 5
+        },
+        "boxes_visited": 50207,
+        "boxes_excluded_by_zero_count": 9890,
+        "max_gain_estimate": 8102.4677734247825,
+        "excludes_100000x": true
+      },
+      "variable_objective_limit": {
+        "scope": "Centered paraxial round windings, fixed illumination, <=4 intermediate images",
+        "method": "Slab enclosures of the actual loop sum, Sturm comparison and logarithmic norm",
+        "qualification": "Numerical engineering bound with guard margins, no directed rounding",
+        "signed_variable_currents": [
+          "objective_lens",
+          "diffraction_lens",
+          "intermediate_lens",
+          "projector_lens_1",
+          "projector_lens_2"
+        ],
+        "slab_count": 463,
+        "split_current_a": 256.0,
+        "exterior_minimum_zeros": {
+          "objective_lens": 5,
+          "diffraction_lens": 5,
+          "intermediate_lens": 5,
+          "projector_lens_1": 5,
+          "projector_lens_2": 5
+        },
+        "boxes_visited": 147879,
+        "boxes_excluded_by_zero_count": 36360,
+        "max_gain_estimate": 59873.54263025655,
+        "excludes_100000x": true
+      }
+    }
+  },
+  "nano-diffraction": {
+    "gui": {
+      "method": "coil",
+      "illumination": "nano_probe",
+      "mode": "diffraction",
+      "request_sha256": "f9125f743941923a473bebf98ae570bae70b159cdf1ddccb3c69abae217649e5",
+      "count": 100000,
+      "gun_exits": 100000,
+      "specimen": 99024,
+      "detectors": {
+        "camera": 93798
+      },
+      "stops": {
+        "@vacuum_drift:column:c3_probecorrector": 5226,
+        "@vacuum_tube:c1_c2_to_upper_objective": 962,
+        "condenser_aperture_2": 14
+      },
+      "detector_current_pa": {
+        "camera": 14069700.0
+      },
+      "specimen_current_pa": 14853599.999999998,
+      "gun_seconds": 685.0760725000873,
+      "column_seconds": 83.98733450006694,
+      "seconds": 769.0634070001543,
+      "batch_count": 196,
+      "batch_size": 512,
+      "step_mm": 0.05,
+      "paths_sha256": "3afe0477bc4518b873560ddce39b2f99fb1a1b5f5caf3a0d0aad647fd3a74fb2",
+      "electrons_sha256": "86f8123d06ad479e16c057c4fe490c4af58426b8a400c79d76d5f2f46413e400",
+      "landmarks": [
+        [
+          "Tip",
+          0.0
+        ],
+        [
+          "Gun exit",
+          450.0
+        ],
+        [
+          "C1",
+          500.0
+        ],
+        [
+          "C2",
+          650.0
+        ],
+        [
+          "condenser_aperture_2",
+          765.0
+        ],
+        [
+          "C3",
+          915.0
+        ],
+        [
+          "condenser_aperture_3",
+          1010.0
+        ],
+        [
+          "ADL",
+          1088.2
+        ],
+        [
+          "Mini",
+          1522.5
+        ],
+        [
+          "OL / specimen",
+          1599.2
+        ],
+        [
+          "DL",
+          1896.9
+        ],
+        [
+          "IL",
+          2066.9
+        ],
+        [
+          "P1",
+          2246.9
+        ],
+        [
+          "P2",
+          2449.4
+        ],
+        [
+          "projection_chamber_dpa_aperture",
+          2586.9
+        ],
+        [
+          "camera",
+          2986.6499999999996
+        ]
+      ],
+      "mesh": {
+        "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+        "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "column": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        }
+      },
+      "stationary": true,
+      "reused_gun": false,
+      "gui_seconds": 772.3490505998489,
+      "peak_sampled_rss": 11669999616,
+      "beam_at_specimen": {
+        "d50_nm": 3249.468326259483,
+        "d95_nm": 5195.845872810087,
+        "rms_radius_nm": 1970.0733175618138,
+        "alpha95_mrad": 30.173546873850373,
+        "centre_nm": [
+          0.0,
+          0.0
+        ],
+        "chief_slope_mrad": [
+          0.0,
+          0.0
+        ],
+        "effective_samples": 99023.99999999638
+      }
+    },
+    "solver": "4aa0adf95969cc73db74701fa0d7cf46be21fd7d3c20e963e1b34f506ea6360e",
+    "emitted_current_a": 1.5e-05,
+    "gun_dependency": "392567ff7e0d5c1177b7dedbda84d6dd35746ae87f844b3a6198a97228dec38f",
+    "terminal_audit": {
+      "@vacuum_drift:column:c3_probecorrector": {
+        "count": 5226,
+        "current_pa": 783900.0,
+        "z_mm": [
+          1676.0285797453532,
+          1726.5667068398839
+        ],
+        "centre_mm": [
+          0.0,
+          0.0
+        ],
+        "r95_mm": 2.8799947326059425
+      },
+      "@vacuum_tube:c1_c2_to_upper_objective": {
+        "count": 962,
+        "current_pa": 144300.00000000003,
+        "z_mm": [
+          1460.579678518486,
+          1505.1830226545028
+        ],
+        "centre_mm": [
+          0.0,
+          0.0
+        ],
+        "r95_mm": 2.8799940000645865
+      },
+      "camera": {
+        "count": 93798,
+        "current_pa": 14069700.0,
+        "z_mm": [
+          2986.6499999999996,
+          2986.6499999999996
+        ],
+        "centre_mm": [
+          0.0,
+          0.0
+        ],
+        "r95_mm": 1.3191943436468352
+      },
+      "condenser_aperture_2": {
+        "count": 14,
+        "current_pa": 2100.0,
+        "z_mm": [
+          764.9,
+          764.9
+        ],
+        "centre_mm": [
+          0.0,
+          0.0
+        ],
+        "r95_mm": 0.05510725671638376
+      }
+    },
+    "accepted_specimen_alpha95_mrad": 26.419305784914904,
+    "incident": {
+      "request_sha256": "f9125f743941923a473bebf98ae570bae70b159cdf1ddccb3c69abae217649e5",
+      "electrons_sha256": "86f8123d06ad479e16c057c4fe490c4af58426b8a400c79d76d5f2f46413e400",
+      "illumination": "nano_probe",
+      "projection": "diffraction",
+      "emitted": 100000,
+      "gun_exits": 100000,
+      "specimen": 99024,
+      "measured_at_specimen": {
+        "d50_nm": 3249.468326259483,
+        "d95_nm": 5195.845872810087,
+        "rms_radius_nm": 1970.0733175618138,
+        "alpha95_mrad": 30.173546873850373,
+        "centre_nm": [
+          0.0,
+          0.0
+        ],
+        "chief_slope_mrad": [
+          0.0,
+          0.0
+        ],
+        "effective_samples": 99023.99999999638,
+        "tangent_waist_offset_mm": 0.017874480545545465
+      },
+      "mean_exit_energy_ev": 300000.2980685237,
+      "series_currents_a": {
+        "condenser_lens_1": -31.75358600496551,
+        "condenser_lens_2": 1.99207833676037,
+        "condenser_lens_3": -1.3895434873206145,
+        "adapter_lens": 519.6267099122116,
+        "probe_tl22_lens": -209.12302140043252,
+        "probe_tl21_lens": 754.9816738960278,
+        "probe_tl12_lens": -823.4087519222896,
+        "mini_condenser": 92.21123453751798,
+        "objective_lens": 15.0,
+        "diffraction_lens": -31.809372421980783,
+        "intermediate_lens": 3.0244768966365045,
+        "projector_lens_1": -20.263932097642442,
+        "projector_lens_2": 27.123181775368884
+      },
+      "replayed_envelope": {
+        "arrivals": 99024,
+        "max_abs_delta_x_tx_y_ty_time_energy": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_count": 2304,
+        "largest_record_spacing_mm": 0.5,
+        "minima": [
+          {
+            "bracket_mm": [
+              541.0,
+              542.0
+            ],
+            "estimated_z_mm": 541.3501658744167,
+            "node_mm": 541.5,
+            "node_rms_um": 0.0119136751508617
+          },
+          {
+            "bracket_mm": [
+              1101.5,
+              1102.5
+            ],
+            "estimated_z_mm": 1102.025581245538,
+            "node_mm": 1102.0,
+            "node_rms_um": 0.031212949318480083
+          },
+          {
+            "bracket_mm": [
+              1264.0,
+              1265.0
+            ],
+            "estimated_z_mm": 1264.3217616238599,
+            "node_mm": 1264.5,
+            "node_rms_um": 0.9073457055443683
+          },
+          {
+            "bracket_mm": [
+              1383.0,
+              1384.0
+            ],
+            "estimated_z_mm": 1383.5163842201678,
+            "node_mm": 1383.5,
+            "node_rms_um": 0.24425945842452274
+          }
+        ],
+        "specimen_rms_nm": 1970.0733175618138
+      },
+      "paraxial_matched_arrivals": {
+        "gun_exit_z_mm": 450.0,
+        "specimen_z_mm": 1599.2,
+        "terminal_half_window_mm": 1.0,
+        "radial_exit_slope_per_mm": -0.001798286553692391,
+        "signed_radial_zeros": {
+          "strictly_before_specimen_mm": [
+            541.350157672438,
+            1102.0256335914871,
+            1264.3227614013,
+            1383.525679423089
+          ],
+          "intermediate_mm": [
+            541.350157672438,
+            1102.0256335914871,
+            1264.3227614013,
+            1383.525679423089
+          ],
+          "intermediate_count": 4,
+          "near_specimen_mm": [
+            1599.4019055331216
+          ]
+        },
+        "rms_minima": {
+          "strictly_before_specimen_mm": [
+            541.3501576721208,
+            1102.0256335914883,
+            1264.3227614013,
+            1383.525679423089
+          ],
+          "intermediate_mm": [
+            541.3501576721208,
+            1102.0256335914883,
+            1264.3227614013,
+            1383.525679423089
+          ],
+          "intermediate_count": 4,
+          "near_specimen_mm": [
+            1599.4019055331214
+          ]
+        },
+        "alpha95_mrad": 30.071822702206276,
+        "rms_radius_nm": 3397.593941929548
+      }
+    },
+    "field": {
+      "phase_bounds": [
+        {
+          "z_mm": [
+            450.0,
+            1599.2
+          ],
+          "bins": 1024,
+          "adjustable_currents": 8,
+          "abs_b_integral_lower_estimate_t_mm": 6.878060533072285,
+          "half_turn_scale_lower_estimate": 0.5211116927681478,
+          "max_weight": 1.0,
+          "max_orthogonality_residual_t_mm_per_a": 8.112542755622787e-17
+        },
+        {
+          "z_mm": [
+            450.0,
+            2986.6499999999996
+          ],
+          "bins": 1024,
+          "adjustable_currents": 8,
+          "abs_b_integral_lower_estimate_t_mm": 55.045598417345374,
+          "half_turn_scale_lower_estimate": 4.170493241920566,
+          "max_weight": 1.0,
+          "max_orthogonality_residual_t_mm_per_a": 9.373224242668725e-17
+        }
+      ],
+      "beam_kv": 300.0,
+      "rad_per_t_mm": 0.23802068298588924,
+      "windings": {
+        "condenser_lens_1": {
+          "current_a": -31.75358600496551,
+          "total_turns": 300,
+          "ampere_turns": -9526.075801489653,
+          "pack_centers_mm": [
+            500.0
+          ],
+          "pack_ampere_turns": [
+            -9526.075801489653
+          ],
+          "peak_t": -0.07778273404623853,
+          "peak_z_mm": 500.0,
+          "analytical_peak_abs_t": 0.07778273405727545,
+          "max_quadrature_error_t": 1.103692137682799e-11,
+          "gun_exit_t": -0.05004731710350042,
+          "specimen_t": -1.8188012053970028e-05,
+          "integral_b2_t2_mm": 0.5890180712078373
+        },
+        "condenser_lens_2": {
+          "current_a": 1.99207833676037,
+          "total_turns": 540,
+          "ampere_turns": 1075.7223018506,
+          "pack_centers_mm": [
+            650.0
+          ],
+          "pack_ampere_turns": [
+            1075.7223018506
+          ],
+          "peak_t": 0.006589479416329557,
+          "peak_z_mm": 650.0,
+          "analytical_peak_abs_t": 0.0065894872157476895,
+          "max_quadrature_error_t": 7.799418132170555e-09,
+          "gun_exit_t": 0.00038486493439431025,
+          "specimen_t": 3.2193522398239777e-06,
+          "integral_b2_t2_mm": 0.0061718591068872335
+        },
+        "condenser_lens_3": {
+          "current_a": -1.3895434873206145,
+          "total_turns": 510,
+          "ampere_turns": -708.6671785335134,
+          "pack_centers_mm": [
+            915.0
+          ],
+          "pack_ampere_turns": [
+            -708.6671785335134
+          ],
+          "peak_t": -0.004496465229135466,
+          "peak_z_mm": 915.0,
+          "analytical_peak_abs_t": 0.0044964677554241595,
+          "max_quadrature_error_t": 2.5262886938631768e-09,
+          "gun_exit_t": -1.8319355260415594e-05,
+          "specimen_t": -5.682988638406539e-06,
+          "integral_b2_t2_mm": 0.0027461554786464906
+        },
+        "adapter_lens": {
+          "current_a": 519.6267099122116,
+          "total_turns": 23,
+          "ampere_turns": 11951.414327980867,
+          "pack_centers_mm": [
+            1088.2
+          ],
+          "pack_ampere_turns": [
+            11951.414327980867
+          ],
+          "peak_t": 0.1656111955008307,
+          "peak_z_mm": 1088.2,
+          "analytical_peak_abs_t": 0.1656111955008308,
+          "max_quadrature_error_t": 2.538795801530964e-14,
+          "gun_exit_t": 5.1621077489478944e-05,
+          "specimen_t": 0.00010026191831966739,
+          "integral_b2_t2_mm": 1.5022441316365642
+        },
+        "probe_tl22_lens": {
+          "current_a": -209.12302140043252,
+          "total_turns": 19,
+          "ampere_turns": -3973.337406608218,
+          "pack_centers_mm": [
+            1166.35
+          ],
+          "pack_ampere_turns": [
+            -3973.337406608218
+          ],
+          "peak_t": -0.05626706818115831,
+          "peak_z_mm": 1166.3,
+          "analytical_peak_abs_t": 0.05626706818115833,
+          "max_quadrature_error_t": 9.46386576775e-15,
+          "gun_exit_t": -1.250470173982923e-05,
+          "specimen_t": -5.61971791536865e-05,
+          "integral_b2_t2_mm": 0.16742648227807785
+        },
+        "probe_tl21_lens": {
+          "current_a": 754.9816738960278,
+          "total_turns": 19,
+          "ampere_turns": 14344.651804024528,
+          "pack_centers_mm": [
+            1249.95
+          ],
+          "pack_ampere_turns": [
+            14344.651804024528
+          ],
+          "peak_t": 0.2033411602353521,
+          "peak_z_mm": 1249.9,
+          "analytical_peak_abs_t": 0.2033411602353522,
+          "max_quadrature_error_t": 3.2296399814213655e-14,
+          "gun_exit_t": 3.237541701891375e-05,
+          "specimen_t": 0.0003825931106411524,
+          "integral_b2_t2_mm": 2.1845098205473463
+        },
+        "probe_tl12_lens": {
+          "current_a": -823.4087519222896,
+          "total_turns": 19,
+          "ampere_turns": -15644.766286523503,
+          "pack_centers_mm": [
+            1366.3000000000002
+          ],
+          "pack_ampere_turns": [
+            -15644.766286523503
+          ],
+          "peak_t": -0.22147066034672633,
+          "peak_z_mm": 1366.3000000000002,
+          "analytical_peak_abs_t": 0.22147066034672627,
+          "max_quadrature_error_t": 3.132406951823676e-14,
+          "gun_exit_t": -2.3604705863697228e-05,
+          "specimen_t": -0.0013764498312098146,
+          "integral_b2_t2_mm": 2.594426911427987
+        },
+        "mini_condenser": {
+          "current_a": 92.21123453751798,
+          "total_turns": 17,
+          "ampere_turns": 1567.5909871378058,
+          "pack_centers_mm": [
+            1522.5
+          ],
+          "pack_ampere_turns": [
+            1567.5909871378058
+          ],
+          "peak_t": 0.043056041686101346,
+          "peak_z_mm": 1522.5,
+          "analytical_peak_abs_t": 0.04305604168610144,
+          "max_quadrature_error_t": 3.786955875803349e-15,
+          "gun_exit_t": 3.6515684730070275e-07,
+          "specimen_t": 0.0009089576438602059,
+          "integral_b2_t2_mm": 0.051273979165644946
+        },
+        "objective_lens": {
+          "current_a": 15.0,
+          "total_turns": 1160,
+          "ampere_turns": 17400.0,
+          "pack_centers_mm": [
+            1469.0,
+            1729.4
+          ],
+          "pack_ampere_turns": [
+            8700.0,
+            8700.0
+          ],
+          "peak_t": 0.06184350684069867,
+          "peak_z_mm": 1470.5,
+          "analytical_peak_abs_t": 0.06184365932995334,
+          "max_quadrature_error_t": 1.6953313160261718e-07,
+          "gun_exit_t": 2.239266441515426e-05,
+          "specimen_t": 0.017288549781855043,
+          "integral_b2_t2_mm": 0.9883760609807053
+        },
+        "diffraction_lens": {
+          "current_a": -31.809372421980783,
+          "total_turns": 360,
+          "ampere_turns": -11451.374071913082,
+          "pack_centers_mm": [
+            1896.9
+          ],
+          "pack_ampere_turns": [
+            -11451.374071913082
+          ],
+          "peak_t": -0.11012209502632259,
+          "peak_z_mm": 1896.9,
+          "analytical_peak_abs_t": 0.11012211053303707,
+          "max_quadrature_error_t": 1.550671448191654e-08,
+          "gun_exit_t": -5.7287233922424395e-06,
+          "specimen_t": -0.0006552210765769584,
+          "integral_b2_t2_mm": 1.0407160271781046
+        },
+        "intermediate_lens": {
+          "current_a": 3.0244768966365045,
+          "total_turns": 648,
+          "ampere_turns": 1959.861029020455,
+          "pack_centers_mm": [
+            2066.9
+          ],
+          "pack_ampere_turns": [
+            1959.861029020455
+          ],
+          "peak_t": 0.013058779746189353,
+          "peak_z_mm": 2066.9,
+          "analytical_peak_abs_t": 0.013060151179733056,
+          "max_quadrature_error_t": 1.3714335437026853e-06,
+          "gun_exit_t": 7.05027215614511e-07,
+          "specimen_t": 3.0213446442976395e-05,
+          "integral_b2_t2_mm": 0.023484442212443377
+        },
+        "projector_lens_1": {
+          "current_a": -20.263932097642442,
+          "total_turns": 432,
+          "ampere_turns": -8754.018666181535,
+          "pack_centers_mm": [
+            2246.9
+          ],
+          "pack_ampere_turns": [
+            -8754.018666181535
+          ],
+          "peak_t": -0.07635941884373385,
+          "peak_z_mm": 2246.9,
+          "analytical_peak_abs_t": 0.07635953269918948,
+          "max_quadrature_error_t": 1.1385545563291632e-07,
+          "gun_exit_t": -2.2877354481731437e-06,
+          "specimen_t": -4.900459331467885e-05,
+          "integral_b2_t2_mm": 0.5689815474574306
+        },
+        "projector_lens_2": {
+          "current_a": 27.123181775368884,
+          "total_turns": 648,
+          "ampere_turns": 17575.821790439037,
+          "pack_centers_mm": [
+            2449.4
+          ],
+          "pack_ampere_turns": [
+            17575.821790439037
+          ],
+          "peak_t": 0.11710972473100964,
+          "peak_z_mm": 2449.4,
+          "analytical_peak_abs_t": 0.11712202359873784,
+          "max_quadrature_error_t": 1.2298867728202656e-05,
+          "gun_exit_t": 3.3399309247431168e-06,
+          "specimen_t": 4.387496370760469e-05,
+          "integral_b2_t2_mm": 1.8886882076280018
+        }
+      },
+      "intervals": [
+        {
+          "z_mm": [
+            450.0,
+            765.0
+          ],
+          "half_turn_integral": {
+            "illumination": 0.6402829605878767,
+            "objective": 0.0009080544863616348,
+            "projector": 0.0001453725670777578,
+            "fixed": 0.0007626819192838772,
+            "total": 0.6402939452241367
+          },
+          "peak_abs_total_t": 0.07679470779822027,
+          "shortest_local_half_turn_mm": 171.87150638277933
+        },
+        {
+          "z_mm": [
+            765.0,
+            1320.0
+          ],
+          "half_turn_integral": {
+            "illumination": 1.8998404984738886,
+            "objective": 0.0314653667402653,
+            "projector": 0.0012438271796562843,
+            "fixed": 0.030221539560609013,
+            "total": 1.9145677594809651
+          },
+          "peak_abs_total_t": 0.19262925696037603,
+          "shortest_local_half_turn_mm": 68.51930137601317
+        },
+        {
+          "z_mm": [
+            1320.0,
+            1599.2
+          ],
+          "half_turn_integral": {
+            "illumination": 1.251479188761854,
+            "objective": 0.7950023729010649,
+            "projector": 0.005113511037539608,
+            "fixed": 0.7898888618635252,
+            "total": 1.488800180129292
+          },
+          "peak_abs_total_t": 0.19514143846036835,
+          "shortest_local_half_turn_mm": 67.63720825080452
+        },
+        {
+          "z_mm": [
+            1599.2,
+            1860.0
+          ],
+          "half_turn_integral": {
+            "illumination": 0.0033274027057554442,
+            "objective": 0.784907532552783,
+            "projector": 0.25347988728347176,
+            "fixed": 0.7650272960697302,
+            "total": 0.7621666890333724
+          },
+          "peak_abs_total_t": 0.0737213873312612,
+          "shortest_local_half_turn_mm": 179.03653999615648
+        },
+        {
+          "z_mm": [
+            1860.0,
+            2986.6499999999996
+          ],
+          "half_turn_integral": {
+            "illumination": 0.0008843134283951134,
+            "objective": 0.04277043085670143,
+            "projector": 2.919154381367452,
+            "fixed": 2.8894397563084753,
+            "total": 2.8897028697221656
+          },
+          "peak_abs_total_t": 0.11550921563964282,
+          "shortest_local_half_turn_mm": 114.2663989051939
+        }
+      ],
+      "specimen_total_t": 0.01659692653611896,
+      "objective_control": {
+        "z_mm": [
+          1320.0,
+          1599.2,
+          1860.0
+        ],
+        "installed_reference": {
+          "current_a": 1591.5285426144758,
+          "objective_peak_abs_t": 6.561713754156368,
+          "objective_at_specimen_t": 1.8343480292155714,
+          "total_at_specimen_t": 1.8336564059698353,
+          "zeros_before_specimen": 83,
+          "zeros_after_specimen": 83,
+          "shortest_local_half_turn_mm": 2.0125995361901072
+        },
+        "active": {
+          "current_a": 15.0,
+          "objective_peak_abs_t": 0.06184350684069867,
+          "objective_at_specimen_t": 0.017288549781855043,
+          "total_at_specimen_t": 0.01659692653611896,
+          "zeros_before_specimen": 2,
+          "zeros_after_specimen": 0,
+          "shortest_local_half_turn_mm": 67.63720825080452
+        }
+      },
+      "fixed_axis_sha256": "6a4b1a0bb2504dd4f34734a3e25c2ad9f798f5e2a20e8b4a18ab63f3fb2ee0a0",
+      "profile": "nano_probe",
+      "projection": "diffraction",
+      "capture": {
+        "sha256": "3afe0477bc4518b873560ddce39b2f99fb1a1b5f5caf3a0d0aad647fd3a74fb2",
+        "request_sha256": "f9125f743941923a473bebf98ae570bae70b159cdf1ddccb3c69abae217649e5",
+        "emitted": 100000,
+        "displayed": 98,
+        "specimen": 99024,
+        "detectors": {
+          "camera": 93798
+        },
+        "specimen_rms_nm": 1970.073317561814,
+        "to_specimen": {
+          "display_rays": 96,
+          "measurable": true,
+          "shared_records": 2304,
+          "edges_mm": [
+            450.0,
+            765.0,
+            1320.0,
+            1599.2
+          ],
+          "minima_per_interval": [
+            1,
+            2,
+            1
+          ],
+          "total": 4,
+          "counts_at_relative_prominence": {
+            "0.01": 4,
+            "0.1": 4,
+            "0.5": 4
+          },
+          "max_spacing_between_records_mm": 0.5,
+          "min_spacing_between_waists_mm": 119.0,
+          "minima_z_mm": [
+            541.5,
+            1102.0,
+            1264.5,
+            1383.5
+          ]
+        },
+        "to_camera": {
+          "display_rays": 91,
+          "measurable": true,
+          "shared_records": 5146,
+          "edges_mm": [
+            450.0,
+            765.0,
+            1320.0,
+            1599.2,
+            1860.0,
+            2986.6499999999996
+          ],
+          "minima_per_interval": [
+            1,
+            2,
+            1,
+            1,
+            4
+          ],
+          "total": 9,
+          "counts_at_relative_prominence": {
+            "0.01": 9,
+            "0.1": 9,
+            "0.5": 9
+          },
+          "max_spacing_between_records_mm": 0.5499999999999545,
+          "min_spacing_between_waists_mm": 119.0,
+          "minima_z_mm": [
+            541.5,
+            1102.0,
+            1264.5,
+            1383.5,
+            1599.2,
+            1869.75,
+            2206.75,
+            2443.75,
+            2605.2499999999995
+          ]
+        },
+        "after_specimen": {
+          "display_rays": 91,
+          "measurable": true,
+          "shared_records": 2843,
+          "edges_mm": [
+            1599.2,
+            1860.0,
+            2986.6499999999996
+          ],
+          "minima_per_interval": [
+            0,
+            4
+          ],
+          "total": 4,
+          "counts_at_relative_prominence": {
+            "0.01": 4,
+            "0.1": 4,
+            "0.5": 4
+          },
+          "max_spacing_between_records_mm": 0.5499999999999545,
+          "min_spacing_between_waists_mm": 161.49999999999955,
+          "minima_z_mm": [
+            1869.75,
+            2206.75,
+            2443.75,
+            2605.2499999999995
+          ]
+        }
+      }
+    },
+    "projection": {
+      "diffraction": {
+        "series_currents_a": {
+          "condenser_lens_1": -31.75358600496551,
+          "condenser_lens_2": 1.99207833676037,
+          "condenser_lens_3": -1.3895434873206145,
+          "adapter_lens": 519.6267099122116,
+          "probe_tl22_lens": -209.12302140043252,
+          "probe_tl21_lens": 754.9816738960278,
+          "probe_tl12_lens": -823.4087519222896,
+          "mini_condenser": 92.21123453751798,
+          "objective_lens": 15.0,
+          "diffraction_lens": -31.809372421980783,
+          "intermediate_lens": 3.0244768966365045,
+          "projector_lens_1": -20.263932097642442,
+          "projector_lens_2": 27.123181775368884
+        },
+        "projection": "diffraction",
+        "paraxial": {
+          "z_mm": [
+            1599.2,
+            2986.65
+          ],
+          "transfer": [
+            [
+              -3.2178166381457984e-13,
+              49.999999999999574
+            ],
+            [
+              -0.02000000000000115,
+              0.13291651146642341
+            ]
+          ],
+          "determinant": 1.000000000000006,
+          "intermediate_images_mm": [
+            1870.0002737434854,
+            2210.7323791813824,
+            2444.793998765545,
+            2610.746109214654
+          ],
+          "peak_abs_b_mm": 96.15134886681872,
+          "rotation_deg": 137.55073968536576,
+          "lab_position_gain": [
+            0.13331395977596144,
+            0.14574557076376007
+          ],
+          "lab_tilt_gain_mm": [
+            -36.89376665691061,
+            33.74685143632497
+          ],
+          "lab_position_gain_norm": 0.19752058947968149,
+          "camera_length_mm": 49.999999999999574,
+          "image_residual_b_mm": 49.999999999999574,
+          "diffraction_residual_a_larmor": -3.2178166381457984e-13,
+          "sample_larmor_rate_rad_mm": 0.003950411789593664
+        },
+        "finite_pairs": {
+          "energy_ev": 300000.0,
+          "sample_time_reference_s": 9.475e-09,
+          "angular_response": {
+            "tilts_mrad": [
+              0.001,
+              0.01
+            ],
+            "angular_gain_at_camera_mm": 49.99999852447732,
+            "max_saved_spacing_mm": 0.5499999999999545,
+            "reversals": [
+              {
+                "z_mm": 1870.0002729558082,
+                "bracket_mm": [
+                  1869.75,
+                  1870.25
+                ],
+                "distance_to_camera_mm": 1116.6497270441914
+              },
+              {
+                "z_mm": 2210.732352827712,
+                "bracket_mm": [
+                  2210.25,
+                  2210.75
+                ],
+                "distance_to_camera_mm": 775.9176471722876
+              },
+              {
+                "z_mm": 2444.793992736318,
+                "bracket_mm": [
+                  2444.75,
+                  2445.25
+                ],
+                "distance_to_camera_mm": 541.8560072636815
+              },
+              {
+                "z_mm": 2610.7460721788643,
+                "bracket_mm": [
+                  2610.2499999999995,
+                  2610.7499999999995
+                ],
+                "distance_to_camera_mm": 375.9039278211353
+              }
+            ]
+          },
+          "camera_z_mm": 2986.6499999999996,
+          "central_xy_mm": [
+            0.0,
+            0.0
+          ],
+          "pair_order": [
+            "+X",
+            "-X",
+            "+Y",
+            "-Y"
+          ],
+          "projection_trials": [
+            {
+              "radius_nm": 1.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  0.13331400838742968,
+                  -0.14574551839790853
+                ],
+                [
+                  0.14574551839790853,
+                  0.13331400838742968
+                ]
+              ],
+              "singular_values": [
+                0.1975205836499041,
+                0.1975205836499041
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 47.5507190282047,
+              "position_gain": 0.1975205836499041
+            },
+            {
+              "radius_nm": 10.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  0.13331400884307115,
+                  -0.14574551798585653
+                ],
+                [
+                  0.14574551798585653,
+                  0.13331400884307115
+                ]
+              ],
+              "singular_values": [
+                0.19752058365339062,
+                0.19752058365339062
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 47.55071885000707,
+              "position_gain": 0.1975205836533906
+            },
+            {
+              "radius_nm": 100.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  0.1333140543557308,
+                  -0.14574547676246316
+                ],
+                [
+                  0.14574547676246316,
+                  0.1333140543557308
+                ]
+              ],
+              "singular_values": [
+                0.19752058395387667,
+                0.19752058395387664
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 47.550701037702446,
+              "position_gain": 0.19752058395387667
+            },
+            {
+              "radius_nm": 1000.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  0.1333186056750886,
+                  -0.1457413544419162
+                ],
+                [
+                  0.1457413544419162,
+                  0.1333186056750886
+                ]
+              ],
+              "singular_values": [
+                0.19752061414878705,
+                0.19752061414878705
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 47.54891979976495,
+              "position_gain": 0.197520614148787
+            },
+            {
+              "radius_nm": 2500.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  0.13334283189893864,
+                  -0.1457194124221118
+                ],
+                [
+                  0.1457194124221118,
+                  0.13334283189893864
+                ]
+              ],
+              "singular_values": [
+                0.19752077859170697,
+                0.19752077859170694
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 47.53943858953839,
+              "position_gain": 0.19752077859170694
+            },
+            {
+              "tilt_mrad": 0.001,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  -36.89376556808245,
+                  -33.746850440370046
+                ],
+                [
+                  33.746850440370046,
+                  -36.89376556808245
+                ]
+              ],
+              "singular_values": [
+                49.99999852437328,
+                49.99999852437328
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 137.5507396853659,
+              "angular_gain_mm": 49.999998524373275,
+              "rms_offset_mm": 4.9999998524389936e-05
+            },
+            {
+              "tilt_mrad": 0.01,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  -36.893765564020924,
+                  -33.7468504295498
+                ],
+                [
+                  33.7468504295498,
+                  -36.893765564020924
+                ]
+              ],
+              "singular_values": [
+                49.9999985140734,
+                49.99999851407339
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 137.55073969137362,
+              "angular_gain_mm": 49.99999851407339,
+              "rms_offset_mm": 0.0004999999851574005
+            },
+            {
+              "tilt_mrad": 0.1,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  -36.893765157861836,
+                  -33.74684934769521
+                ],
+                [
+                  33.74684934769521,
+                  -36.893765157861836
+                ]
+              ],
+              "singular_values": [
+                49.99999748419491,
+                49.9999974841949
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 137.55074029199616,
+              "angular_gain_mm": 49.9999974841949,
+              "rms_offset_mm": 0.0049999997650861565
+            },
+            {
+              "tilt_mrad": 0.5,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  -36.89375558820052,
+                  -33.7468233742194
+                ],
+                [
+                  33.7468233742194,
+                  -36.89375558820052
+                ]
+              ],
+              "singular_values": [
+                49.99997289251903,
+                49.99997289251903
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 137.55075485231532,
+              "angular_gain_mm": 49.999972892519025,
+              "rms_offset_mm": 0.024999988529591927
+            },
+            {
+              "tilt_mrad": 1.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  -36.89372505584092,
+                  -33.74674163712378
+                ],
+                [
+                  33.74674163712378,
+                  -36.89372505584092
+                ]
+              ],
+              "singular_values": [
+                49.99989519607784,
+                49.99989519607784
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 137.55080035028692,
+              "angular_gain_mm": 49.99989519607784,
+              "rms_offset_mm": 0.04999991186271624
+            },
+            {
+              "tilt_mrad": 5.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  -36.892733327914655,
+                  -33.744115553605916
+                ],
+                [
+                  33.744115553605916,
+                  -36.892733327914655
+                ]
+              ],
+              "singular_values": [
+                49.99739100092857,
+                49.99739100092857
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 137.55225387223751,
+              "angular_gain_mm": 49.997391000928566,
+              "rms_offset_mm": 0.24998903825010033
+            },
+            {
+              "tilt_mrad": 10.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  -36.88954312391036,
+                  -33.73586216329472
+                ],
+                [
+                  33.73586216329472,
+                  -36.88954312391036
+                ]
+              ],
+              "singular_values": [
+                49.98946676842695,
+                49.989466768426944
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 137.55676628764255,
+              "angular_gain_mm": 49.98946676842695,
+              "rms_offset_mm": 0.4999113315064122
+            },
+            {
+              "tilt_mrad": 20.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  -36.87553040161535,
+                  -33.70223215571127
+                ],
+                [
+                  33.70223215571127,
+                  -36.87553040161535
+                ]
+              ],
+              "singular_values": [
+                49.95643296591458,
+                49.95643296591457
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 137.57438350113625,
+              "angular_gain_mm": 49.95643296591458,
+              "rms_offset_mm": 0.9992618977910636
+            },
+            {
+              "tilt_mrad": 30.0,
+              "camera_hits": 0,
+              "terminals": [
+                "@vacuum_drift:column:c3_probecorrector",
+                "@vacuum_drift:column:c3_probecorrector",
+                "@vacuum_drift:column:c3_probecorrector",
+                "@vacuum_drift:column:c3_probecorrector"
+              ],
+              "terminal_z_mm": [
+                1723.5000526980048,
+                1723.5000526980048,
+                1723.5000526980048,
+                1723.5000526980048
+              ]
+            }
+          ]
+        }
+      },
+      "fixed_objective_limit": {
+        "scope": "Centered paraxial round windings, fixed illumination, <=4 intermediate images",
+        "method": "Slab enclosures of the actual loop sum, Sturm comparison and logarithmic norm",
+        "qualification": "Numerical engineering bound with guard margins, no directed rounding",
+        "signed_variable_currents": [
+          "diffraction_lens",
+          "intermediate_lens",
+          "projector_lens_1",
+          "projector_lens_2"
+        ],
+        "slab_count": 463,
+        "split_current_a": 256.0,
+        "exterior_minimum_zeros": {
+          "diffraction_lens": 5,
+          "intermediate_lens": 5,
+          "projector_lens_1": 5,
+          "projector_lens_2": 5
+        },
+        "boxes_visited": 50207,
+        "boxes_excluded_by_zero_count": 9890,
+        "max_gain_estimate": 8102.4677734247825,
+        "excludes_100000x": true
+      },
+      "variable_objective_limit": {
+        "scope": "Centered paraxial round windings, fixed illumination, <=4 intermediate images",
+        "method": "Slab enclosures of the actual loop sum, Sturm comparison and logarithmic norm",
+        "qualification": "Numerical engineering bound with guard margins, no directed rounding",
+        "signed_variable_currents": [
+          "objective_lens",
+          "diffraction_lens",
+          "intermediate_lens",
+          "projector_lens_1",
+          "projector_lens_2"
+        ],
+        "slab_count": 463,
+        "split_current_a": 256.0,
+        "exterior_minimum_zeros": {
+          "objective_lens": 5,
+          "diffraction_lens": 5,
+          "intermediate_lens": 5,
+          "projector_lens_1": 5,
+          "projector_lens_2": 5
+        },
+        "boxes_visited": 147879,
+        "boxes_excluded_by_zero_count": 36360,
+        "max_gain_estimate": 59873.54263025655,
+        "excludes_100000x": true
+      }
+    }
+  },
+  "micro-imaging": {
+    "gui": {
+      "method": "coil",
+      "illumination": "micro_probe",
+      "mode": "imaging",
+      "request_sha256": "857eb2d686c599ac023a48bf3de6c1827c30e562b1f6b6b01649eebc8af2f7f8",
+      "count": 100000,
+      "gun_exits": 100000,
+      "specimen": 99996,
+      "detectors": {
+        "camera": 99996
+      },
+      "stops": {
+        "condenser_aperture_2": 4
+      },
+      "detector_current_pa": {
+        "camera": 14999400.000000002
+      },
+      "specimen_current_pa": 14999400.000000002,
+      "gun_seconds": 687.813098100014,
+      "column_seconds": 101.48888219986111,
+      "seconds": 789.3019802998751,
+      "batch_count": 196,
+      "batch_size": 512,
+      "step_mm": 0.05,
+      "paths_sha256": "daedfffd546e00a6742eb936098128e686581a605ca4fa840ac79dd297779a4b",
+      "electrons_sha256": "0739bef07065303f65f526ce745a6641266be6e6bf552745bc5c84265453605d",
+      "landmarks": [
+        [
+          "Tip",
+          0.0
+        ],
+        [
+          "Gun exit",
+          450.0
+        ],
+        [
+          "C1",
+          500.0
+        ],
+        [
+          "C2",
+          650.0
+        ],
+        [
+          "condenser_aperture_2",
+          765.0
+        ],
+        [
+          "C3",
+          915.0
+        ],
+        [
+          "condenser_aperture_3",
+          1010.0
+        ],
+        [
+          "ADL",
+          1088.2
+        ],
+        [
+          "Mini",
+          1522.5
+        ],
+        [
+          "OL / specimen",
+          1599.2
+        ],
+        [
+          "DL",
+          1896.9
+        ],
+        [
+          "IL",
+          2066.9
+        ],
+        [
+          "P1",
+          2246.9
+        ],
+        [
+          "P2",
+          2449.4
+        ],
+        [
+          "projection_chamber_dpa_aperture",
+          2586.9
+        ],
+        [
+          "camera",
+          2986.6499999999996
+        ]
+      ],
+      "mesh": {
+        "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+        "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "column": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        }
+      },
+      "stationary": true,
+      "reused_gun": false,
+      "gui_seconds": 792.3595324000344,
+      "peak_sampled_rss": 11728830464,
+      "beam_at_specimen": {
+        "d50_nm": 8803.244309853279,
+        "d95_nm": 19990.128960408,
+        "rms_radius_nm": 5545.452330901829,
+        "alpha95_mrad": 0.039659672856794795,
+        "centre_nm": [
+          0.0,
+          0.0
+        ],
+        "chief_slope_mrad": [
+          0.0,
+          0.0
+        ],
+        "effective_samples": 99995.99999999632
+      }
+    },
+    "solver": "4aa0adf95969cc73db74701fa0d7cf46be21fd7d3c20e963e1b34f506ea6360e",
+    "emitted_current_a": 1.5e-05,
+    "gun_dependency": "907148e8a1c6c17a7d947981fa4837c89a31833722fecaa087f24c4560a71b42",
+    "terminal_audit": {
+      "camera": {
+        "count": 99996,
+        "current_pa": 14999400.0,
+        "z_mm": [
+          2986.6499999999996,
+          2986.6499999999996
+        ],
+        "centre_mm": [
+          0.0,
+          0.0
+        ],
+        "r95_mm": 1.3139334169886019
+      },
+      "condenser_aperture_2": {
+        "count": 4,
+        "current_pa": 600.0000000000001,
+        "z_mm": [
+          764.9,
+          764.9
+        ],
+        "centre_mm": [
+          0.0,
+          0.0
+        ],
+        "r95_mm": 0.05282842464305462
+      }
+    },
+    "accepted_specimen_alpha95_mrad": 0.039659672856794795,
+    "incident": {
+      "request_sha256": "857eb2d686c599ac023a48bf3de6c1827c30e562b1f6b6b01649eebc8af2f7f8",
+      "electrons_sha256": "0739bef07065303f65f526ce745a6641266be6e6bf552745bc5c84265453605d",
+      "illumination": "micro_probe",
+      "projection": "imaging",
+      "emitted": 100000,
+      "gun_exits": 100000,
+      "specimen": 99996,
+      "measured_at_specimen": {
+        "d50_nm": 8803.244309853279,
+        "d95_nm": 19990.128960408,
+        "rms_radius_nm": 5545.452330901829,
+        "alpha95_mrad": 0.039659672856794795,
+        "centre_nm": [
+          0.0,
+          0.0
+        ],
+        "chief_slope_mrad": [
+          0.0,
+          0.0
+        ],
+        "effective_samples": 99995.99999999632,
+        "tangent_waist_offset_mm": -0.13337861588732514
+      },
+      "mean_exit_energy_ev": 300000.29990201147,
+      "series_currents_a": {
+        "condenser_lens_1": -31.75358600496551,
+        "condenser_lens_2": 5.9588315613777905,
+        "condenser_lens_3": -15.527064096415964,
+        "adapter_lens": 617.9964590154425,
+        "probe_tl22_lens": 15.909739720115725,
+        "probe_tl21_lens": 1035.2470936688626,
+        "probe_tl12_lens": -984.1671634449926,
+        "mini_condenser": 110.58958864216535,
+        "objective_lens": 15.0,
+        "diffraction_lens": -31.809372421980783,
+        "intermediate_lens": 3.0244768966365045,
+        "projector_lens_1": -29.623727758343044,
+        "projector_lens_2": 35.617267901009996
+      },
+      "replayed_envelope": {
+        "arrivals": 99996,
+        "max_abs_delta_x_tx_y_ty_time_energy": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_count": 2304,
+        "largest_record_spacing_mm": 0.5,
+        "minima": [
+          {
+            "bracket_mm": [
+              542.5,
+              543.5
+            ],
+            "estimated_z_mm": 543.070463003377,
+            "node_mm": 543.0,
+            "node_rms_um": 0.005615764495781593
+          },
+          {
+            "bracket_mm": [
+              1022.0,
+              1023.0
+            ],
+            "estimated_z_mm": 1022.7280022182941,
+            "node_mm": 1022.5,
+            "node_rms_um": 0.04652374705379518
+          },
+          {
+            "bracket_mm": [
+              1109.0,
+              1110.0
+            ],
+            "estimated_z_mm": 1109.5404583318548,
+            "node_mm": 1109.5,
+            "node_rms_um": 0.015477576007503586
+          },
+          {
+            "bracket_mm": [
+              1245.5,
+              1246.5
+            ],
+            "estimated_z_mm": 1246.1651387198071,
+            "node_mm": 1246.0,
+            "node_rms_um": 0.18797565033856356
+          },
+          {
+            "bracket_mm": [
+              1354.5,
+              1355.5
+            ],
+            "estimated_z_mm": 1355.2455081159937,
+            "node_mm": 1355.0,
+            "node_rms_um": 0.09466333252117477
+          },
+          {
+            "bracket_mm": [
+              1469.0,
+              1470.0
+            ],
+            "estimated_z_mm": 1469.6892586307733,
+            "node_mm": 1469.5,
+            "node_rms_um": 0.019122428018686344
+          }
+        ],
+        "specimen_rms_nm": 5545.45233090183
+      },
+      "paraxial_matched_arrivals": {
+        "gun_exit_z_mm": 450.0,
+        "specimen_z_mm": 1599.2,
+        "terminal_half_window_mm": 1.0,
+        "radial_exit_slope_per_mm": -0.0017064759950683637,
+        "signed_radial_zeros": {
+          "strictly_before_specimen_mm": [
+            543.0704556534884,
+            1022.7279939241557,
+            1109.5404631834256,
+            1246.1651953253145,
+            1355.2459916039143,
+            1469.6962946537822
+          ],
+          "intermediate_mm": [
+            543.0704556534884,
+            1022.7279939241557,
+            1109.5404631834256,
+            1246.1651953253145,
+            1355.2459916039143,
+            1469.6962946537822
+          ],
+          "intermediate_count": 6,
+          "near_specimen_mm": []
+        },
+        "rms_minima": {
+          "strictly_before_specimen_mm": [
+            543.0704556529313,
+            1022.7279939240007,
+            1109.5404631833387,
+            1246.1651953253058,
+            1355.2459916038565,
+            1469.6962946515937
+          ],
+          "intermediate_mm": [
+            543.0704556529313,
+            1022.7279939240007,
+            1109.5404631833387,
+            1246.1651953253058,
+            1355.2459916038565,
+            1469.6962946515937
+          ],
+          "intermediate_count": 6,
+          "near_specimen_mm": []
+        },
+        "alpha95_mrad": 0.03966187053285838,
+        "rms_radius_nm": 5545.635992005781
+      }
+    },
+    "field": {
+      "phase_bounds": [
+        {
+          "z_mm": [
+            450.0,
+            1599.2
+          ],
+          "bins": 1024,
+          "adjustable_currents": 8,
+          "abs_b_integral_lower_estimate_t_mm": 6.8772943156882,
+          "half_turn_scale_lower_estimate": 0.5210536408164198,
+          "max_weight": 1.0,
+          "max_orthogonality_residual_t_mm_per_a": 4.57503670635729e-17
+        },
+        {
+          "z_mm": [
+            450.0,
+            2986.6499999999996
+          ],
+          "bins": 1024,
+          "adjustable_currents": 8,
+          "abs_b_integral_lower_estimate_t_mm": 65.08825691670151,
+          "half_turn_scale_lower_estimate": 4.931368599927088,
+          "max_weight": 1.0,
+          "max_orthogonality_residual_t_mm_per_a": 4.5914903213577045e-17
+        }
+      ],
+      "beam_kv": 300.0,
+      "rad_per_t_mm": 0.23802068298588924,
+      "windings": {
+        "condenser_lens_1": {
+          "current_a": -31.75358600496551,
+          "total_turns": 300,
+          "ampere_turns": -9526.075801489653,
+          "pack_centers_mm": [
+            500.0
+          ],
+          "pack_ampere_turns": [
+            -9526.075801489653
+          ],
+          "peak_t": -0.07778273404623853,
+          "peak_z_mm": 500.0,
+          "analytical_peak_abs_t": 0.07778273405727545,
+          "max_quadrature_error_t": 1.103692137682799e-11,
+          "gun_exit_t": -0.05004731710350042,
+          "specimen_t": -1.8188012053970028e-05,
+          "integral_b2_t2_mm": 0.5890180712078373
+        },
+        "condenser_lens_2": {
+          "current_a": 5.9588315613777905,
+          "total_turns": 540,
+          "ampere_turns": 3217.769043144007,
+          "pack_centers_mm": [
+            650.0
+          ],
+          "pack_ampere_turns": [
+            3217.769043144007
+          ],
+          "peak_t": 0.019710870398264448,
+          "peak_z_mm": 650.0,
+          "analytical_peak_abs_t": 0.019710893728380578,
+          "max_quadrature_error_t": 2.3330116130648726e-08,
+          "gun_exit_t": 0.0011512324970442557,
+          "specimen_t": 9.629931403728234e-06,
+          "integral_b2_t2_mm": 0.05522368672198085
+        },
+        "condenser_lens_3": {
+          "current_a": -15.527064096415964,
+          "total_turns": 510,
+          "ampere_turns": -7918.802689172142,
+          "pack_centers_mm": [
+            915.0
+          ],
+          "pack_ampere_turns": [
+            -7918.802689172142
+          ],
+          "peak_t": -0.0502444899761406,
+          "peak_z_mm": 915.0,
+          "analytical_peak_abs_t": 0.05024451820544528,
+          "max_quadrature_error_t": 2.8229304678550893e-08,
+          "gun_exit_t": -0.00020470449894444842,
+          "specimen_t": -6.350296313351872e-05,
+          "integral_b2_t2_mm": 0.34289371703337884
+        },
+        "adapter_lens": {
+          "current_a": 617.9964590154425,
+          "total_turns": 23,
+          "ampere_turns": 14213.918557355177,
+          "pack_centers_mm": [
+            1088.2
+          ],
+          "pack_ampere_turns": [
+            14213.918557355177
+          ],
+          "peak_t": 0.19696280125807736,
+          "peak_z_mm": 1088.2,
+          "analytical_peak_abs_t": 0.19696280125807747,
+          "max_quadrature_error_t": 3.019411401407237e-14,
+          "gun_exit_t": 6.139338584894795e-05,
+          "specimen_t": 0.00011924235092941634,
+          "integral_b2_t2_mm": 2.124856257928705
+        },
+        "probe_tl22_lens": {
+          "current_a": 15.909739720115725,
+          "total_turns": 19,
+          "ampere_turns": 302.2850546821988,
+          "pack_centers_mm": [
+            1166.35
+          ],
+          "pack_ampere_turns": [
+            302.2850546821988
+          ],
+          "peak_t": 0.00428070713392238,
+          "peak_z_mm": 1166.3,
+          "analytical_peak_abs_t": 0.004280707133922382,
+          "max_quadrature_error_t": 7.199955281602516e-16,
+          "gun_exit_t": 9.51337392823026e-07,
+          "specimen_t": 4.275390090256301e-06,
+          "integral_b2_t2_mm": 0.0009690509511277533
+        },
+        "probe_tl21_lens": {
+          "current_a": 1035.2470936688626,
+          "total_turns": 19,
+          "ampere_turns": 19669.69477970839,
+          "pack_centers_mm": [
+            1249.95
+          ],
+          "pack_ampere_turns": [
+            19669.69477970839
+          ],
+          "peak_t": 0.27882576814161564,
+          "peak_z_mm": 1249.9,
+          "analytical_peak_abs_t": 0.2788257681416158,
+          "max_quadrature_error_t": 4.428551760195373e-14,
+          "gun_exit_t": 4.439386747255487e-05,
+          "specimen_t": 0.0005246198941559056,
+          "integral_b2_t2_mm": 4.1074210225345205
+        },
+        "probe_tl12_lens": {
+          "current_a": -984.1671634449926,
+          "total_turns": 19,
+          "ampere_turns": -18699.17610545486,
+          "pack_centers_mm": [
+            1366.3000000000002
+          ],
+          "pack_ampere_turns": [
+            -18699.17610545486
+          ],
+          "peak_t": -0.26470953954628085,
+          "peak_z_mm": 1366.3000000000002,
+          "analytical_peak_abs_t": 0.26470953954628074,
+          "max_quadrature_error_t": 3.7439630456753865e-14,
+          "gun_exit_t": -2.821317645652222e-05,
+          "specimen_t": -0.0016451813547567805,
+          "integral_b2_t2_mm": 3.7063653286719997
+        },
+        "mini_condenser": {
+          "current_a": 110.58958864216535,
+          "total_turns": 17,
+          "ampere_turns": 1880.023006916811,
+          "pack_centers_mm": [
+            1522.5
+          ],
+          "pack_ampere_turns": [
+            1880.023006916811
+          ],
+          "peak_t": 0.05163741666085751,
+          "peak_z_mm": 1522.5,
+          "analytical_peak_abs_t": 0.051637416660857645,
+          "max_quadrature_error_t": 4.5417231387697945e-15,
+          "gun_exit_t": 4.3793520101310707e-07,
+          "specimen_t": 0.0010901193594447859,
+          "integral_b2_t2_mm": 0.07374928852152939
+        },
+        "objective_lens": {
+          "current_a": 15.0,
+          "total_turns": 1160,
+          "ampere_turns": 17400.0,
+          "pack_centers_mm": [
+            1469.0,
+            1729.4
+          ],
+          "pack_ampere_turns": [
+            8700.0,
+            8700.0
+          ],
+          "peak_t": 0.06184350684069867,
+          "peak_z_mm": 1470.5,
+          "analytical_peak_abs_t": 0.06184365932995334,
+          "max_quadrature_error_t": 1.6953313160261718e-07,
+          "gun_exit_t": 2.239266441515426e-05,
+          "specimen_t": 0.017288549781855043,
+          "integral_b2_t2_mm": 0.9883760609807053
+        },
+        "diffraction_lens": {
+          "current_a": -31.809372421980783,
+          "total_turns": 360,
+          "ampere_turns": -11451.374071913082,
+          "pack_centers_mm": [
+            1896.9
+          ],
+          "pack_ampere_turns": [
+            -11451.374071913082
+          ],
+          "peak_t": -0.11012209502632259,
+          "peak_z_mm": 1896.9,
+          "analytical_peak_abs_t": 0.11012211053303707,
+          "max_quadrature_error_t": 1.550671448191654e-08,
+          "gun_exit_t": -5.7287233922424395e-06,
+          "specimen_t": -0.0006552210765769584,
+          "integral_b2_t2_mm": 1.0407160271781046
+        },
+        "intermediate_lens": {
+          "current_a": 3.0244768966365045,
+          "total_turns": 648,
+          "ampere_turns": 1959.861029020455,
+          "pack_centers_mm": [
+            2066.9
+          ],
+          "pack_ampere_turns": [
+            1959.861029020455
+          ],
+          "peak_t": 0.013058779746189353,
+          "peak_z_mm": 2066.9,
+          "analytical_peak_abs_t": 0.013060151179733056,
+          "max_quadrature_error_t": 1.3714335437026853e-06,
+          "gun_exit_t": 7.05027215614511e-07,
+          "specimen_t": 3.0213446442976395e-05,
+          "integral_b2_t2_mm": 0.023484442212443377
+        },
+        "projector_lens_1": {
+          "current_a": -29.623727758343044,
+          "total_turns": 432,
+          "ampere_turns": -12797.450391604196,
+          "pack_centers_mm": [
+            2246.9
+          ],
+          "pack_ampere_turns": [
+            -12797.450391604196
+          ],
+          "peak_t": -0.1116294026604656,
+          "peak_z_mm": 2246.9,
+          "analytical_peak_abs_t": 0.11162956910511243,
+          "max_quadrature_error_t": 1.6644464682913362e-07,
+          "gun_exit_t": -3.344427516497492e-06,
+          "specimen_t": -7.163953788767671e-05,
+          "integral_b2_t2_mm": 1.2159904240587658
+        },
+        "projector_lens_2": {
+          "current_a": 35.617267901009996,
+          "total_turns": 648,
+          "ampere_turns": 23079.989599854478,
+          "pack_centers_mm": [
+            2449.4
+          ],
+          "pack_ampere_turns": [
+            23079.989599854478
+          ],
+          "peak_t": 0.15378462873945686,
+          "peak_z_mm": 2449.4,
+          "analytical_peak_abs_t": 0.15380077920699353,
+          "max_quadrature_error_t": 1.61504675366686e-05,
+          "gun_exit_t": 4.385887153751001e-06,
+          "specimen_t": 5.7615155532378314e-05,
+          "integral_b2_t2_mm": 3.2568683628384516
+        }
+      },
+      "intervals": [
+        {
+          "z_mm": [
+            450.0,
+            765.0
+          ],
+          "half_turn_integral": {
+            "illumination": 0.6703962450882205,
+            "objective": 0.0009080544863616348,
+            "projector": 0.00014678977149842857,
+            "fixed": 0.0007612647148632065,
+            "total": 0.670576906648905
+          },
+          "peak_abs_total_t": 0.07520148228879583,
+          "shortest_local_half_turn_mm": 175.51279189974107
+        },
+        {
+          "z_mm": [
+            765.0,
+            1320.0
+          ],
+          "half_turn_integral": {
+            "illumination": 3.2509347302398126,
+            "objective": 0.0314653667402653,
+            "projector": 0.0012714765604270003,
+            "fixed": 0.030193890179838298,
+            "total": 3.2692771311825126
+          },
+          "peak_abs_total_t": 0.27250840834988077,
+          "shortest_local_half_turn_mm": 48.434549933443414
+        },
+        {
+          "z_mm": [
+            1320.0,
+            1599.2
+          ],
+          "half_turn_integral": {
+            "illumination": 1.4767506673943618,
+            "objective": 0.7950023729010649,
+            "projector": 0.005206189746851969,
+            "fixed": 0.7897961831542131,
+            "total": 1.6833246400468695
+          },
+          "peak_abs_total_t": 0.23451163502009634,
+          "shortest_local_half_turn_mm": 56.2821631872313
+        },
+        {
+          "z_mm": [
+            1599.2,
+            1860.0
+          ],
+          "half_turn_integral": {
+            "illumination": 0.003219407155060425,
+            "objective": 0.784907532552783,
+            "projector": 0.2540026370660041,
+            "fixed": 0.7648594846463022,
+            "total": 0.7620973929280248
+          },
+          "peak_abs_total_t": 0.0737847380378037,
+          "shortest_local_half_turn_mm": 178.88282133282166
+        },
+        {
+          "z_mm": [
+            1860.0,
+            2986.6499999999996
+          ],
+          "half_turn_integral": {
+            "illumination": 0.0008510197177919683,
+            "objective": 0.04277043085670143,
+            "projector": 3.68093407579484,
+            "fixed": 3.6505534754538718,
+            "total": 3.6508280770310626
+          },
+          "peak_abs_total_t": 0.15144617105888605,
+          "shortest_local_half_turn_mm": 87.15190367126189
+        }
+      ],
+      "specimen_total_t": 0.016670532365445585,
+      "objective_control": {
+        "z_mm": [
+          1320.0,
+          1599.2,
+          1860.0
+        ],
+        "installed_reference": {
+          "current_a": 1591.5285426144758,
+          "objective_peak_abs_t": 6.561713754156368,
+          "objective_at_specimen_t": 1.8343480292155714,
+          "total_at_specimen_t": 1.833730011799162,
+          "zeros_before_specimen": 83,
+          "zeros_after_specimen": 83,
+          "shortest_local_half_turn_mm": 2.0126061393354786
+        },
+        "active": {
+          "current_a": 15.0,
+          "objective_peak_abs_t": 0.06184350684069867,
+          "objective_at_specimen_t": 0.017288549781855043,
+          "total_at_specimen_t": 0.016670532365445585,
+          "zeros_before_specimen": 2,
+          "zeros_after_specimen": 1,
+          "shortest_local_half_turn_mm": 56.2821631872313
+        }
+      },
+      "fixed_axis_sha256": "75bab5546ce9eae315a5f1e731d648eb320ae20de3cc1b3dbb3d2a825747c256",
+      "profile": "micro_probe",
+      "projection": "imaging",
+      "capture": {
+        "sha256": "daedfffd546e00a6742eb936098128e686581a605ca4fa840ac79dd297779a4b",
+        "request_sha256": "857eb2d686c599ac023a48bf3de6c1827c30e562b1f6b6b01649eebc8af2f7f8",
+        "emitted": 100000,
+        "displayed": 96,
+        "specimen": 99996,
+        "detectors": {
+          "camera": 99996
+        },
+        "specimen_rms_nm": 5545.45233090183,
+        "to_specimen": {
+          "display_rays": 96,
+          "measurable": true,
+          "shared_records": 2304,
+          "edges_mm": [
+            450.0,
+            765.0,
+            1320.0,
+            1599.2
+          ],
+          "minima_per_interval": [
+            1,
+            3,
+            2
+          ],
+          "total": 6,
+          "counts_at_relative_prominence": {
+            "0.01": 6,
+            "0.1": 6,
+            "0.5": 6
+          },
+          "max_spacing_between_records_mm": 0.5,
+          "min_spacing_between_waists_mm": 87.0,
+          "minima_z_mm": [
+            543.0,
+            1022.5,
+            1109.5,
+            1246.0,
+            1355.0,
+            1469.5
+          ]
+        },
+        "to_camera": {
+          "display_rays": 96,
+          "measurable": true,
+          "shared_records": 5146,
+          "edges_mm": [
+            450.0,
+            765.0,
+            1320.0,
+            1599.2,
+            1860.0,
+            2986.6499999999996
+          ],
+          "minima_per_interval": [
+            1,
+            3,
+            2,
+            1,
+            4
+          ],
+          "total": 11,
+          "counts_at_relative_prominence": {
+            "0.01": 11,
+            "0.1": 11,
+            "0.5": 11
+          },
+          "max_spacing_between_records_mm": 0.5499999999999545,
+          "min_spacing_between_waists_mm": 87.0,
+          "minima_z_mm": [
+            543.0,
+            1022.5,
+            1109.5,
+            1246.0,
+            1355.0,
+            1469.5,
+            1773.2,
+            1942.75,
+            2267.25,
+            2434.75,
+            2527.2499999999995
+          ]
+        },
+        "after_specimen": {
+          "display_rays": 96,
+          "measurable": true,
+          "shared_records": 2843,
+          "edges_mm": [
+            1599.2,
+            1860.0,
+            2986.6499999999996
+          ],
+          "minima_per_interval": [
+            1,
+            4
+          ],
+          "total": 5,
+          "counts_at_relative_prominence": {
+            "0.01": 5,
+            "0.1": 5,
+            "0.5": 5
+          },
+          "max_spacing_between_records_mm": 0.5499999999999545,
+          "min_spacing_between_waists_mm": 92.49999999999955,
+          "minima_z_mm": [
+            1773.2,
+            1942.75,
+            2267.25,
+            2434.75,
+            2527.2499999999995
+          ]
+        }
+      }
+    },
+    "projection": {
+      "imaging": {
+        "series_currents_a": {
+          "condenser_lens_1": -31.75358600496551,
+          "condenser_lens_2": 5.9588315613777905,
+          "condenser_lens_3": -15.527064096415964,
+          "adapter_lens": 617.9964590154425,
+          "probe_tl22_lens": 15.909739720115725,
+          "probe_tl21_lens": 1035.2470936688626,
+          "probe_tl12_lens": -984.1671634449926,
+          "mini_condenser": 110.58958864216535,
+          "objective_lens": 15.0,
+          "diffraction_lens": -31.809372421980783,
+          "intermediate_lens": 3.0244768966365045,
+          "projector_lens_1": -29.623727758343044,
+          "projector_lens_2": 35.617267901009996
+        },
+        "projection": "imaging",
+        "paraxial": {
+          "z_mm": [
+            1599.2,
+            2986.65
+          ],
+          "transfer": [
+            [
+              -131.4582013669485,
+              1.4249185811990645e-11
+            ],
+            [
+              -0.28078496011708626,
+              -0.0076069806949863586
+            ]
+          ],
+          "determinant": 1.0000000000000073,
+          "intermediate_images_mm": [
+            1870.1532579600162,
+            2209.8417889911375,
+            2388.9160583298253,
+            2478.626940274454
+          ],
+          "peak_abs_b_mm": 96.1682080830309,
+          "rotation_deg": 162.50675540907466,
+          "lab_position_gain": [
+            125.37857486608648,
+            -39.51546116626151
+          ],
+          "lab_tilt_gain_mm": [
+            -1.3590195145927371e-11,
+            4.28321050151024e-12
+          ],
+          "lab_position_gain_norm": 131.45820136694846,
+          "camera_length_mm": 1.4249185811990645e-11,
+          "image_residual_b_mm": 1.4249185811990645e-11,
+          "diffraction_residual_a_larmor": -131.4582013669485,
+          "sample_larmor_rate_rad_mm": 0.003967931499361729
+        },
+        "finite_pairs": {
+          "energy_ev": 300000.0,
+          "sample_time_reference_s": 9.475e-09,
+          "angular_response": {
+            "tilts_mrad": [
+              0.001,
+              0.01
+            ],
+            "angular_gain_at_camera_mm": 8.800615471499049e-05,
+            "max_saved_spacing_mm": 0.5499999999999545,
+            "reversals": [
+              {
+                "z_mm": 1870.1532562909813,
+                "bracket_mm": [
+                  1869.75,
+                  1870.25
+                ],
+                "distance_to_camera_mm": 1116.4967437090183
+              },
+              {
+                "z_mm": 2209.841767338589,
+                "bracket_mm": [
+                  2209.75,
+                  2210.25
+                ],
+                "distance_to_camera_mm": 776.8082326614108
+              },
+              {
+                "z_mm": 2388.915960646202,
+                "bracket_mm": [
+                  2388.75,
+                  2389.25
+                ],
+                "distance_to_camera_mm": 597.7340393537975
+              },
+              {
+                "z_mm": 2478.626854883647,
+                "bracket_mm": [
+                  2478.25,
+                  2478.75
+                ],
+                "distance_to_camera_mm": 508.0231451163527
+              },
+              {
+                "z_mm": 2986.638431155202,
+                "bracket_mm": [
+                  2986.5999999999995,
+                  2986.6499999999996
+                ],
+                "distance_to_camera_mm": 0.0115688447976936
+              }
+            ]
+          },
+          "camera_z_mm": 2986.6499999999996,
+          "central_xy_mm": [
+            0.0,
+            0.0
+          ],
+          "pair_order": [
+            "+X",
+            "-X",
+            "+Y",
+            "-Y"
+          ],
+          "projection_trials": [
+            {
+              "radius_nm": 1.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  125.37857329800799,
+                  39.51546103872334
+                ],
+                [
+                  -39.51546103872334,
+                  125.37857329800799
+                ]
+              ],
+              "singular_values": [
+                131.45819983305273,
+                131.45819983305273
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.49324474334749,
+              "position_gain": 131.45819983305273
+            },
+            {
+              "radius_nm": 10.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  125.37857329968834,
+                  39.51546103434518
+                ],
+                [
+                  -39.51546103434518,
+                  125.37857329968834
+                ]
+              ],
+              "singular_values": [
+                131.45819983333934,
+                131.4581998333393
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.493244741307382,
+              "position_gain": 131.4581998333393
+            },
+            {
+              "radius_nm": 100.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  125.37857346770016,
+                  39.515460596450474
+                ],
+                [
+                  -39.515460596450474,
+                  125.37857346770016
+                ]
+              ],
+              "singular_values": [
+                131.45819986195278,
+                131.45819986195275
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.493244537266772,
+              "position_gain": 131.45819986195275
+            },
+            {
+              "radius_nm": 1000.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  125.37859252335106,
+                  39.51541751728422
+                ],
+                [
+                  -39.51541751728422,
+                  125.37859252335106
+                ]
+              ],
+              "singular_values": [
+                131.45820508702298,
+                131.45820508702298
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.493224133109425,
+              "position_gain": 131.45820508702298
+            },
+            {
+              "radius_nm": 2500.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  125.37868162718422,
+                  39.51518530274557
+                ],
+                [
+                  -39.51518530274557,
+                  125.37868162718422
+                ]
+              ],
+              "singular_values": [
+                131.4582202681945,
+                131.45822026819448
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.493115929882258,
+              "position_gain": 131.4582202681945
+            },
+            {
+              "tilt_mrad": 0.001,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  8.397983693393866e-05,
+                  2.646775142415113e-05
+                ],
+                [
+                  -2.646775142415113e-05,
+                  8.397983693393866e-05
+                ]
+              ],
+              "singular_values": [
+                8.805200098181518e-05,
+                8.805200098181518e-05
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.49318008570518,
+              "angular_gain_mm": 8.805200098181518e-05,
+              "rms_offset_mm": 8.805200098184452e-11
+            },
+            {
+              "tilt_mrad": 0.01,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  8.830872103532815e-05,
+                  2.7832042486201874e-05
+                ],
+                [
+                  -2.7832042486201874e-05,
+                  8.830872103532815e-05
+                ]
+              ],
+              "singular_values": [
+                9.259078139776743e-05,
+                9.259078139776742e-05
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.493159793683123,
+              "angular_gain_mm": 9.259078139776742e-05,
+              "rms_offset_mm": 9.259078140085379e-10
+            },
+            {
+              "tilt_mrad": 0.1,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  0.000521200394827446,
+                  0.00016426618861512885
+                ],
+                [
+                  -0.00016426618861512885,
+                  0.000521200394827446
+                ]
+              ],
+              "singular_values": [
+                0.0005464734506729733,
+                0.0005464734506729733
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.49323395588328,
+              "angular_gain_mm": 0.0005464734506729733,
+              "rms_offset_mm": 5.4647345249455154e-08
+            },
+            {
+              "tilt_mrad": 0.5,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  0.010972203240784179,
+                  0.003458097310845786
+                ],
+                [
+                  -0.003458097310845786,
+                  0.010972203240784179
+                ]
+              ],
+              "singular_values": [
+                0.01150424621469628,
+                0.011504246214696279
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.49323100933178,
+              "angular_gain_mm": 0.01150424621469628,
+              "rms_offset_mm": 5.752123586691781e-06
+            },
+            {
+              "tilt_mrad": 1.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  0.04376079929351327,
+                  0.01379201148485745
+                ],
+                [
+                  -0.01379201148485745,
+                  0.04376079929351327
+                ]
+              ],
+              "singular_values": [
+                0.045882754228637926,
+                0.045882754228637926
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.4931930999443,
+              "angular_gain_mm": 0.04588275422863792,
+              "rms_offset_mm": 4.588276952289545e-05
+            },
+            {
+              "tilt_mrad": 5.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  1.093197729573196,
+                  0.3445153264737578
+                ],
+                [
+                  -0.3445153264737578,
+                  1.093197729573196
+                ]
+              ],
+              "singular_values": [
+                1.1461989731801852,
+                1.146198973180185
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.491962455795143,
+              "angular_gain_mm": 1.146198973180185,
+              "rms_offset_mm": 0.005731042624669062
+            },
+            {
+              "tilt_mrad": 10.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  4.37309458864924,
+                  1.3778341314268503
+                ],
+                [
+                  -1.3778341314268503,
+                  4.37309458864924
+                ]
+              ],
+              "singular_values": [
+                4.585017249149456,
+                4.585017249149456
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.488114286642258,
+              "angular_gain_mm": 4.585017249149455,
+              "rms_offset_mm": 0.04585170089171364
+            },
+            {
+              "tilt_mrad": 20.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  17.497844267501353,
+                  5.507844564864616
+                ],
+                [
+                  -5.507844564864616,
+                  17.497844267501353
+                ]
+              ],
+              "singular_values": [
+                18.344233583348164,
+                18.344233583348164
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": -17.472581436365264,
+              "angular_gain_mm": 18.344233583348164,
+              "rms_offset_mm": 0.3669335974513259
+            },
+            {
+              "tilt_mrad": 30.0,
+              "camera_hits": 0,
+              "terminals": [
+                "@vacuum_drift:column:c3_probecorrector",
+                "@vacuum_drift:column:c3_probecorrector",
+                "@vacuum_drift:column:c3_probecorrector",
+                "@vacuum_drift:column:c3_probecorrector"
+              ],
+              "terminal_z_mm": [
+                1723.303527163937,
+                1723.303527163937,
+                1723.303527163937,
+                1723.303527163937
+              ]
+            }
+          ]
+        }
+      },
+      "fixed_objective_limit": {
+        "scope": "Centered paraxial round windings, fixed illumination, <=4 intermediate images",
+        "method": "Slab enclosures of the actual loop sum, Sturm comparison and logarithmic norm",
+        "qualification": "Numerical engineering bound with guard margins, no directed rounding",
+        "signed_variable_currents": [
+          "diffraction_lens",
+          "intermediate_lens",
+          "projector_lens_1",
+          "projector_lens_2"
+        ],
+        "slab_count": 463,
+        "split_current_a": 256.0,
+        "exterior_minimum_zeros": {
+          "diffraction_lens": 5,
+          "intermediate_lens": 5,
+          "projector_lens_1": 5,
+          "projector_lens_2": 5
+        },
+        "boxes_visited": 50217,
+        "boxes_excluded_by_zero_count": 9891,
+        "max_gain_estimate": 8102.588665870826,
+        "excludes_100000x": true
+      },
+      "variable_objective_limit": {
+        "scope": "Centered paraxial round windings, fixed illumination, <=4 intermediate images",
+        "method": "Slab enclosures of the actual loop sum, Sturm comparison and logarithmic norm",
+        "qualification": "Numerical engineering bound with guard margins, no directed rounding",
+        "signed_variable_currents": [
+          "objective_lens",
+          "diffraction_lens",
+          "intermediate_lens",
+          "projector_lens_1",
+          "projector_lens_2"
+        ],
+        "slab_count": 463,
+        "split_current_a": 256.0,
+        "exterior_minimum_zeros": {
+          "objective_lens": 5,
+          "diffraction_lens": 5,
+          "intermediate_lens": 5,
+          "projector_lens_1": 5,
+          "projector_lens_2": 5
+        },
+        "boxes_visited": 147919,
+        "boxes_excluded_by_zero_count": 36372,
+        "max_gain_estimate": 59873.99521258286,
+        "excludes_100000x": true
+      }
+    }
+  },
+  "micro-diffraction": {
+    "gui": {
+      "method": "coil",
+      "illumination": "micro_probe",
+      "mode": "diffraction",
+      "request_sha256": "6669be266fe8e6e46fae8343e2d4d5600bcac777b00f4308db88eb36f57a0edf",
+      "count": 100000,
+      "gun_exits": 100000,
+      "specimen": 99996,
+      "detectors": {
+        "camera": 99996
+      },
+      "stops": {
+        "condenser_aperture_2": 4
+      },
+      "detector_current_pa": {
+        "camera": 14999400.000000002
+      },
+      "specimen_current_pa": 14999400.000000002,
+      "gun_seconds": 712.0198064001743,
+      "column_seconds": 136.5108767999336,
+      "seconds": 848.5306832001079,
+      "batch_count": 196,
+      "batch_size": 512,
+      "step_mm": 0.05,
+      "paths_sha256": "8fe3c5b9391e4e81c7807b31d2b0273c707339a98944369ffbda40991b21ab37",
+      "electrons_sha256": "4e8ec497bad26dfa1e42eb35310a9b24c30b2e923abb4200594aebb91377f376",
+      "landmarks": [
+        [
+          "Tip",
+          0.0
+        ],
+        [
+          "Gun exit",
+          450.0
+        ],
+        [
+          "C1",
+          500.0
+        ],
+        [
+          "C2",
+          650.0
+        ],
+        [
+          "condenser_aperture_2",
+          765.0
+        ],
+        [
+          "C3",
+          915.0
+        ],
+        [
+          "condenser_aperture_3",
+          1010.0
+        ],
+        [
+          "ADL",
+          1088.2
+        ],
+        [
+          "Mini",
+          1522.5
+        ],
+        [
+          "OL / specimen",
+          1599.2
+        ],
+        [
+          "DL",
+          1896.9
+        ],
+        [
+          "IL",
+          2066.9
+        ],
+        [
+          "P1",
+          2246.9
+        ],
+        [
+          "P2",
+          2449.4
+        ],
+        [
+          "projection_chamber_dpa_aperture",
+          2586.9
+        ],
+        [
+          "camera",
+          2986.6499999999996
+        ]
+      ],
+      "mesh": {
+        "eels": "37576c8d4df3d55a2f8a9639c33f0168c4dac13882b0377d41915b2675a8c40f",
+        "projector": "25d85bf8aad03bdeba00f63cf0127c6795d7a25fae7864ae66641af16d63f732",
+        "column": {
+          "mesh_id": "normal-b-illumination-v1",
+          "mesh_sha256": "fb8db0a8084fcd091b6109eada211af34fcb8a2b93fef375717c221322959999"
+        }
+      },
+      "stationary": true,
+      "reused_gun": false,
+      "gui_seconds": 853.291987199802,
+      "peak_sampled_rss": 11713802240,
+      "beam_at_specimen": {
+        "d50_nm": 8798.319372879789,
+        "d95_nm": 19979.13016385125,
+        "rms_radius_nm": 5542.455504387505,
+        "alpha95_mrad": 0.03966006692967989,
+        "centre_nm": [
+          0.0,
+          0.0
+        ],
+        "chief_slope_mrad": [
+          0.0,
+          0.0
+        ],
+        "effective_samples": 99995.99999999632
+      }
+    },
+    "solver": "4aa0adf95969cc73db74701fa0d7cf46be21fd7d3c20e963e1b34f506ea6360e",
+    "emitted_current_a": 1.5e-05,
+    "gun_dependency": "e083ebbeb0805d225455297bf36c6679c301b8565852997b40e916a6fbcd365c",
+    "terminal_audit": {
+      "camera": {
+        "count": 99996,
+        "current_pa": 14999400.0,
+        "z_mm": [
+          2986.6499999999996,
+          2986.6499999999996
+        ],
+        "centre_mm": [
+          0.0,
+          0.0
+        ],
+        "r95_mm": 1.432690627932027e-05
+      },
+      "condenser_aperture_2": {
+        "count": 4,
+        "current_pa": 600.0000000000001,
+        "z_mm": [
+          764.9,
+          764.9
+        ],
+        "centre_mm": [
+          0.0,
+          0.0
+        ],
+        "r95_mm": 0.05282387724252344
+      }
+    },
+    "accepted_specimen_alpha95_mrad": 0.03966006692967989,
+    "incident": {
+      "request_sha256": "6669be266fe8e6e46fae8343e2d4d5600bcac777b00f4308db88eb36f57a0edf",
+      "electrons_sha256": "4e8ec497bad26dfa1e42eb35310a9b24c30b2e923abb4200594aebb91377f376",
+      "illumination": "micro_probe",
+      "projection": "diffraction",
+      "emitted": 100000,
+      "gun_exits": 100000,
+      "specimen": 99996,
+      "measured_at_specimen": {
+        "d50_nm": 8798.319372879789,
+        "d95_nm": 19979.13016385125,
+        "rms_radius_nm": 5542.455504387505,
+        "alpha95_mrad": 0.03966006692967989,
+        "centre_nm": [
+          0.0,
+          0.0
+        ],
+        "chief_slope_mrad": [
+          0.0,
+          0.0
+        ],
+        "effective_samples": 99995.99999999632,
+        "tangent_waist_offset_mm": 1.3608753712201764
+      },
+      "mean_exit_energy_ev": 300000.29990201135,
+      "series_currents_a": {
+        "condenser_lens_1": -31.75358600496551,
+        "condenser_lens_2": 5.9588315613777905,
+        "condenser_lens_3": -15.527064096415964,
+        "adapter_lens": 617.9964590154425,
+        "probe_tl22_lens": 15.909739720115725,
+        "probe_tl21_lens": 1035.2470936688626,
+        "probe_tl12_lens": -984.1671634449926,
+        "mini_condenser": 110.58958864216535,
+        "objective_lens": 15.0,
+        "diffraction_lens": -31.809372421980783,
+        "intermediate_lens": 3.0244768966365045,
+        "projector_lens_1": -20.263932097642442,
+        "projector_lens_2": 27.123181775368884
+      },
+      "replayed_envelope": {
+        "arrivals": 99996,
+        "max_abs_delta_x_tx_y_ty_time_energy": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_count": 2304,
+        "largest_record_spacing_mm": 0.5,
+        "minima": [
+          {
+            "bracket_mm": [
+              542.5,
+              543.5
+            ],
+            "estimated_z_mm": 543.0704856826908,
+            "node_mm": 543.0,
+            "node_rms_um": 0.0056175654924506884
+          },
+          {
+            "bracket_mm": [
+              1022.0,
+              1023.0
+            ],
+            "estimated_z_mm": 1022.7296041658534,
+            "node_mm": 1022.5,
+            "node_rms_um": 0.04684998537400477
+          },
+          {
+            "bracket_mm": [
+              1109.0,
+              1110.0
+            ],
+            "estimated_z_mm": 1109.5407141350513,
+            "node_mm": 1109.5,
+            "node_rms_um": 0.015574824689258141
+          },
+          {
+            "bracket_mm": [
+              1245.5,
+              1246.5
+            ],
+            "estimated_z_mm": 1246.1648356841981,
+            "node_mm": 1246.0,
+            "node_rms_um": 0.18762156784511239
+          },
+          {
+            "bracket_mm": [
+              1354.5,
+              1355.5
+            ],
+            "estimated_z_mm": 1355.2406408565653,
+            "node_mm": 1355.0,
+            "node_rms_um": 0.09277104087065195
+          },
+          {
+            "bracket_mm": [
+              1469.0,
+              1470.0
+            ],
+            "estimated_z_mm": 1469.626850928753,
+            "node_mm": 1469.5,
+            "node_rms_um": 0.012827955344390149
+          }
+        ],
+        "specimen_rms_nm": 5542.455504387505
+      },
+      "paraxial_matched_arrivals": {
+        "gun_exit_z_mm": 450.0,
+        "specimen_z_mm": 1599.2,
+        "terminal_half_window_mm": 1.0,
+        "radial_exit_slope_per_mm": -0.0017064754741127567,
+        "signed_radial_zeros": {
+          "strictly_before_specimen_mm": [
+            543.0704783330023,
+            1022.7295958666946,
+            1109.5407190122037,
+            1246.1648923187677,
+            1355.2411263020756,
+            1469.6338800422832
+          ],
+          "intermediate_mm": [
+            543.0704783330023,
+            1022.7295958666946,
+            1109.5407190122037,
+            1246.1648923187677,
+            1355.2411263020756,
+            1469.6338800422832
+          ],
+          "intermediate_count": 6,
+          "near_specimen_mm": []
+        },
+        "rms_minima": {
+          "strictly_before_specimen_mm": [
+            543.0704783324438,
+            1022.7295958665392,
+            1109.5407190121166,
+            1246.164892318759,
+            1355.2411263020176,
+            1469.6338800400904
+          ],
+          "intermediate_mm": [
+            543.0704783324438,
+            1022.7295958665392,
+            1109.5407190121166,
+            1246.164892318759,
+            1355.2411263020176,
+            1469.6338800400904
+          ],
+          "intermediate_count": 6,
+          "near_specimen_mm": []
+        },
+        "alpha95_mrad": 0.03966159790764944,
+        "rms_radius_nm": 5542.639317368765
+      }
+    },
+    "field": {
+      "phase_bounds": [
+        {
+          "z_mm": [
+            450.0,
+            1599.2
+          ],
+          "bins": 1024,
+          "adjustable_currents": 8,
+          "abs_b_integral_lower_estimate_t_mm": 6.8780605330722855,
+          "half_turn_scale_lower_estimate": 0.521111692768148,
+          "max_weight": 1.0,
+          "max_orthogonality_residual_t_mm_per_a": 4.57503670635729e-17
+        },
+        {
+          "z_mm": [
+            450.0,
+            2986.6499999999996
+          ],
+          "bins": 1024,
+          "adjustable_currents": 8,
+          "abs_b_integral_lower_estimate_t_mm": 55.04559841734538,
+          "half_turn_scale_lower_estimate": 4.170493241920567,
+          "max_weight": 1.0,
+          "max_orthogonality_residual_t_mm_per_a": 4.2555994061240117e-17
+        }
+      ],
+      "beam_kv": 300.0,
+      "rad_per_t_mm": 0.23802068298588924,
+      "windings": {
+        "condenser_lens_1": {
+          "current_a": -31.75358600496551,
+          "total_turns": 300,
+          "ampere_turns": -9526.075801489653,
+          "pack_centers_mm": [
+            500.0
+          ],
+          "pack_ampere_turns": [
+            -9526.075801489653
+          ],
+          "peak_t": -0.07778273404623853,
+          "peak_z_mm": 500.0,
+          "analytical_peak_abs_t": 0.07778273405727545,
+          "max_quadrature_error_t": 1.103692137682799e-11,
+          "gun_exit_t": -0.05004731710350042,
+          "specimen_t": -1.8188012053970028e-05,
+          "integral_b2_t2_mm": 0.5890180712078373
+        },
+        "condenser_lens_2": {
+          "current_a": 5.9588315613777905,
+          "total_turns": 540,
+          "ampere_turns": 3217.769043144007,
+          "pack_centers_mm": [
+            650.0
+          ],
+          "pack_ampere_turns": [
+            3217.769043144007
+          ],
+          "peak_t": 0.019710870398264448,
+          "peak_z_mm": 650.0,
+          "analytical_peak_abs_t": 0.019710893728380578,
+          "max_quadrature_error_t": 2.3330116130648726e-08,
+          "gun_exit_t": 0.0011512324970442557,
+          "specimen_t": 9.629931403728234e-06,
+          "integral_b2_t2_mm": 0.05522368672198085
+        },
+        "condenser_lens_3": {
+          "current_a": -15.527064096415964,
+          "total_turns": 510,
+          "ampere_turns": -7918.802689172142,
+          "pack_centers_mm": [
+            915.0
+          ],
+          "pack_ampere_turns": [
+            -7918.802689172142
+          ],
+          "peak_t": -0.0502444899761406,
+          "peak_z_mm": 915.0,
+          "analytical_peak_abs_t": 0.05024451820544528,
+          "max_quadrature_error_t": 2.8229304678550893e-08,
+          "gun_exit_t": -0.00020470449894444842,
+          "specimen_t": -6.350296313351872e-05,
+          "integral_b2_t2_mm": 0.34289371703337884
+        },
+        "adapter_lens": {
+          "current_a": 617.9964590154425,
+          "total_turns": 23,
+          "ampere_turns": 14213.918557355177,
+          "pack_centers_mm": [
+            1088.2
+          ],
+          "pack_ampere_turns": [
+            14213.918557355177
+          ],
+          "peak_t": 0.19696280125807736,
+          "peak_z_mm": 1088.2,
+          "analytical_peak_abs_t": 0.19696280125807747,
+          "max_quadrature_error_t": 3.019411401407237e-14,
+          "gun_exit_t": 6.139338584894795e-05,
+          "specimen_t": 0.00011924235092941634,
+          "integral_b2_t2_mm": 2.124856257928705
+        },
+        "probe_tl22_lens": {
+          "current_a": 15.909739720115725,
+          "total_turns": 19,
+          "ampere_turns": 302.2850546821988,
+          "pack_centers_mm": [
+            1166.35
+          ],
+          "pack_ampere_turns": [
+            302.2850546821988
+          ],
+          "peak_t": 0.00428070713392238,
+          "peak_z_mm": 1166.3,
+          "analytical_peak_abs_t": 0.004280707133922382,
+          "max_quadrature_error_t": 7.199955281602516e-16,
+          "gun_exit_t": 9.51337392823026e-07,
+          "specimen_t": 4.275390090256301e-06,
+          "integral_b2_t2_mm": 0.0009690509511277533
+        },
+        "probe_tl21_lens": {
+          "current_a": 1035.2470936688626,
+          "total_turns": 19,
+          "ampere_turns": 19669.69477970839,
+          "pack_centers_mm": [
+            1249.95
+          ],
+          "pack_ampere_turns": [
+            19669.69477970839
+          ],
+          "peak_t": 0.27882576814161564,
+          "peak_z_mm": 1249.9,
+          "analytical_peak_abs_t": 0.2788257681416158,
+          "max_quadrature_error_t": 4.428551760195373e-14,
+          "gun_exit_t": 4.439386747255487e-05,
+          "specimen_t": 0.0005246198941559056,
+          "integral_b2_t2_mm": 4.1074210225345205
+        },
+        "probe_tl12_lens": {
+          "current_a": -984.1671634449926,
+          "total_turns": 19,
+          "ampere_turns": -18699.17610545486,
+          "pack_centers_mm": [
+            1366.3000000000002
+          ],
+          "pack_ampere_turns": [
+            -18699.17610545486
+          ],
+          "peak_t": -0.26470953954628085,
+          "peak_z_mm": 1366.3000000000002,
+          "analytical_peak_abs_t": 0.26470953954628074,
+          "max_quadrature_error_t": 3.7439630456753865e-14,
+          "gun_exit_t": -2.821317645652222e-05,
+          "specimen_t": -0.0016451813547567805,
+          "integral_b2_t2_mm": 3.7063653286719997
+        },
+        "mini_condenser": {
+          "current_a": 110.58958864216535,
+          "total_turns": 17,
+          "ampere_turns": 1880.023006916811,
+          "pack_centers_mm": [
+            1522.5
+          ],
+          "pack_ampere_turns": [
+            1880.023006916811
+          ],
+          "peak_t": 0.05163741666085751,
+          "peak_z_mm": 1522.5,
+          "analytical_peak_abs_t": 0.051637416660857645,
+          "max_quadrature_error_t": 4.5417231387697945e-15,
+          "gun_exit_t": 4.3793520101310707e-07,
+          "specimen_t": 0.0010901193594447859,
+          "integral_b2_t2_mm": 0.07374928852152939
+        },
+        "objective_lens": {
+          "current_a": 15.0,
+          "total_turns": 1160,
+          "ampere_turns": 17400.0,
+          "pack_centers_mm": [
+            1469.0,
+            1729.4
+          ],
+          "pack_ampere_turns": [
+            8700.0,
+            8700.0
+          ],
+          "peak_t": 0.06184350684069867,
+          "peak_z_mm": 1470.5,
+          "analytical_peak_abs_t": 0.06184365932995334,
+          "max_quadrature_error_t": 1.6953313160261718e-07,
+          "gun_exit_t": 2.239266441515426e-05,
+          "specimen_t": 0.017288549781855043,
+          "integral_b2_t2_mm": 0.9883760609807053
+        },
+        "diffraction_lens": {
+          "current_a": -31.809372421980783,
+          "total_turns": 360,
+          "ampere_turns": -11451.374071913082,
+          "pack_centers_mm": [
+            1896.9
+          ],
+          "pack_ampere_turns": [
+            -11451.374071913082
+          ],
+          "peak_t": -0.11012209502632259,
+          "peak_z_mm": 1896.9,
+          "analytical_peak_abs_t": 0.11012211053303707,
+          "max_quadrature_error_t": 1.550671448191654e-08,
+          "gun_exit_t": -5.7287233922424395e-06,
+          "specimen_t": -0.0006552210765769584,
+          "integral_b2_t2_mm": 1.0407160271781046
+        },
+        "intermediate_lens": {
+          "current_a": 3.0244768966365045,
+          "total_turns": 648,
+          "ampere_turns": 1959.861029020455,
+          "pack_centers_mm": [
+            2066.9
+          ],
+          "pack_ampere_turns": [
+            1959.861029020455
+          ],
+          "peak_t": 0.013058779746189353,
+          "peak_z_mm": 2066.9,
+          "analytical_peak_abs_t": 0.013060151179733056,
+          "max_quadrature_error_t": 1.3714335437026853e-06,
+          "gun_exit_t": 7.05027215614511e-07,
+          "specimen_t": 3.0213446442976395e-05,
+          "integral_b2_t2_mm": 0.023484442212443377
+        },
+        "projector_lens_1": {
+          "current_a": -20.263932097642442,
+          "total_turns": 432,
+          "ampere_turns": -8754.018666181535,
+          "pack_centers_mm": [
+            2246.9
+          ],
+          "pack_ampere_turns": [
+            -8754.018666181535
+          ],
+          "peak_t": -0.07635941884373385,
+          "peak_z_mm": 2246.9,
+          "analytical_peak_abs_t": 0.07635953269918948,
+          "max_quadrature_error_t": 1.1385545563291632e-07,
+          "gun_exit_t": -2.2877354481731437e-06,
+          "specimen_t": -4.900459331467885e-05,
+          "integral_b2_t2_mm": 0.5689815474574306
+        },
+        "projector_lens_2": {
+          "current_a": 27.123181775368884,
+          "total_turns": 648,
+          "ampere_turns": 17575.821790439037,
+          "pack_centers_mm": [
+            2449.4
+          ],
+          "pack_ampere_turns": [
+            17575.821790439037
+          ],
+          "peak_t": 0.11710972473100964,
+          "peak_z_mm": 2449.4,
+          "analytical_peak_abs_t": 0.11712202359873784,
+          "max_quadrature_error_t": 1.2298867728202656e-05,
+          "gun_exit_t": 3.3399309247431168e-06,
+          "specimen_t": 4.387496370760469e-05,
+          "integral_b2_t2_mm": 1.8886882076280018
+        }
+      },
+      "intervals": [
+        {
+          "z_mm": [
+            450.0,
+            765.0
+          ],
+          "half_turn_integral": {
+            "illumination": 0.6703962450882205,
+            "objective": 0.0009080544863616348,
+            "projector": 0.0001453725670777578,
+            "fixed": 0.0007626819192838772,
+            "total": 0.670577549449694
+          },
+          "peak_abs_total_t": 0.07520146132947396,
+          "shortest_local_half_turn_mm": 175.51284081673066
+        },
+        {
+          "z_mm": [
+            765.0,
+            1320.0
+          ],
+          "half_turn_integral": {
+            "illumination": 3.2509347302398126,
+            "objective": 0.0314653667402653,
+            "projector": 0.0012438271796562843,
+            "fixed": 0.030221539560609013,
+            "total": 3.269292790734068
+          },
+          "peak_abs_total_t": 0.27250973374248294,
+          "shortest_local_half_turn_mm": 48.43431436463165
+        },
+        {
+          "z_mm": [
+            1320.0,
+            1599.2
+          ],
+          "half_turn_integral": {
+            "illumination": 1.4767506673943618,
+            "objective": 0.7950023729010649,
+            "projector": 0.005113511037539608,
+            "fixed": 0.7898888618635252,
+            "total": 1.6833776495463417
+          },
+          "peak_abs_total_t": 0.23450926297557956,
+          "shortest_local_half_turn_mm": 56.282732477309175
+        },
+        {
+          "z_mm": [
+            1599.2,
+            1860.0
+          ],
+          "half_turn_integral": {
+            "illumination": 0.003219407155060425,
+            "objective": 0.784907532552783,
+            "projector": 0.25347988728347176,
+            "fixed": 0.7650272960697302,
+            "total": 0.7622650932970411
+          },
+          "peak_abs_total_t": 0.07371968429823172,
+          "shortest_local_half_turn_mm": 179.040676003303
+        },
+        {
+          "z_mm": [
+            1860.0,
+            2986.6499999999996
+          ],
+          "half_turn_integral": {
+            "illumination": 0.0008510197177919683,
+            "objective": 0.04277043085670143,
+            "projector": 2.919154381367452,
+            "fixed": 2.8894397563084753,
+            "total": 2.8896889072410517
+          },
+          "peak_abs_total_t": 0.11550932124038504,
+          "shortest_local_half_turn_mm": 114.2662944407541
+        }
+      ],
+      "specimen_total_t": 0.016679427118193813,
+      "objective_control": {
+        "z_mm": [
+          1320.0,
+          1599.2,
+          1860.0
+        ],
+        "installed_reference": {
+          "current_a": 1591.5285426144758,
+          "objective_peak_abs_t": 6.561713754156368,
+          "objective_at_specimen_t": 1.8343480292155714,
+          "total_at_specimen_t": 1.83373890655191,
+          "zeros_before_specimen": 83,
+          "zeros_after_specimen": 83,
+          "shortest_local_half_turn_mm": 2.0125995488287125
+        },
+        "active": {
+          "current_a": 15.0,
+          "objective_peak_abs_t": 0.06184350684069867,
+          "objective_at_specimen_t": 0.017288549781855043,
+          "total_at_specimen_t": 0.01667942711819381,
+          "zeros_before_specimen": 2,
+          "zeros_after_specimen": 1,
+          "shortest_local_half_turn_mm": 56.282732477309175
+        }
+      },
+      "fixed_axis_sha256": "6a4b1a0bb2504dd4f34734a3e25c2ad9f798f5e2a20e8b4a18ab63f3fb2ee0a0",
+      "profile": "micro_probe",
+      "projection": "diffraction",
+      "capture": {
+        "sha256": "8fe3c5b9391e4e81c7807b31d2b0273c707339a98944369ffbda40991b21ab37",
+        "request_sha256": "6669be266fe8e6e46fae8343e2d4d5600bcac777b00f4308db88eb36f57a0edf",
+        "emitted": 100000,
+        "displayed": 96,
+        "specimen": 99996,
+        "detectors": {
+          "camera": 99996
+        },
+        "specimen_rms_nm": 5542.455504387506,
+        "to_specimen": {
+          "display_rays": 96,
+          "measurable": true,
+          "shared_records": 2304,
+          "edges_mm": [
+            450.0,
+            765.0,
+            1320.0,
+            1599.2
+          ],
+          "minima_per_interval": [
+            1,
+            3,
+            2
+          ],
+          "total": 6,
+          "counts_at_relative_prominence": {
+            "0.01": 6,
+            "0.1": 6,
+            "0.5": 6
+          },
+          "max_spacing_between_records_mm": 0.5000000000000568,
+          "min_spacing_between_waists_mm": 87.0,
+          "minima_z_mm": [
+            543.0,
+            1022.5,
+            1109.5,
+            1246.0,
+            1355.0,
+            1469.5
+          ]
+        },
+        "to_camera": {
+          "display_rays": 96,
+          "measurable": true,
+          "shared_records": 5146,
+          "edges_mm": [
+            450.0,
+            765.0,
+            1320.0,
+            1599.2,
+            1860.0,
+            2986.6499999999996
+          ],
+          "minima_per_interval": [
+            1,
+            3,
+            2,
+            1,
+            4
+          ],
+          "total": 11,
+          "counts_at_relative_prominence": {
+            "0.01": 11,
+            "0.1": 11,
+            "0.5": 11
+          },
+          "max_spacing_between_records_mm": 0.5499999999999545,
+          "min_spacing_between_waists_mm": 87.0,
+          "minima_z_mm": [
+            543.0,
+            1022.5,
+            1109.5,
+            1246.0,
+            1355.0,
+            1469.5,
+            1773.2,
+            1942.75,
+            2306.75,
+            2461.25,
+            2986.5999999999995
+          ]
+        },
+        "after_specimen": {
+          "display_rays": 96,
+          "measurable": true,
+          "shared_records": 2843,
+          "edges_mm": [
+            1599.2,
+            1860.0,
+            2986.6499999999996
+          ],
+          "minima_per_interval": [
+            1,
+            4
+          ],
+          "total": 5,
+          "counts_at_relative_prominence": {
+            "0.01": 5,
+            "0.1": 5,
+            "0.5": 5
+          },
+          "max_spacing_between_records_mm": 0.5499999999999545,
+          "min_spacing_between_waists_mm": 154.5,
+          "minima_z_mm": [
+            1773.2,
+            1942.75,
+            2306.75,
+            2461.25,
+            2986.5999999999995
+          ]
+        }
+      }
+    },
+    "projection": {
+      "diffraction": {
+        "series_currents_a": {
+          "condenser_lens_1": -31.75358600496551,
+          "condenser_lens_2": 5.9588315613777905,
+          "condenser_lens_3": -15.527064096415964,
+          "adapter_lens": 617.9964590154425,
+          "probe_tl22_lens": 15.909739720115725,
+          "probe_tl21_lens": 1035.2470936688626,
+          "probe_tl12_lens": -984.1671634449926,
+          "mini_condenser": 110.58958864216535,
+          "objective_lens": 15.0,
+          "diffraction_lens": -31.809372421980783,
+          "intermediate_lens": 3.0244768966365045,
+          "projector_lens_1": -20.263932097642442,
+          "projector_lens_2": 27.123181775368884
+        },
+        "projection": "diffraction",
+        "paraxial": {
+          "z_mm": [
+            1599.2,
+            2986.65
+          ],
+          "transfer": [
+            [
+              1.6043881067434596e-11,
+              49.99999999999544
+            ],
+            [
+              -0.01999999999995909,
+              0.13291596248138787
+            ]
+          ],
+          "determinant": 0.9999999999999957,
+          "intermediate_images_mm": [
+            1869.9987453547615,
+            2210.731652723541,
+            2444.7937608664247,
+            2610.7445297763525
+          ],
+          "peak_abs_b_mm": 96.14831966693673,
+          "rotation_deg": 137.57642462818566,
+          "lab_position_gain": [
+            0.13391096739920644,
+            0.1465300931913269
+          ],
+          "lab_tilt_gain_mm": [
+            -36.90889121802413,
+            33.73030905662747
+          ],
+          "lab_position_gain_norm": 0.19850243172427454,
+          "camera_length_mm": 49.99999999999544,
+          "image_residual_b_mm": 49.99999999999544,
+          "diffraction_residual_a_larmor": 1.6043881067434596e-11,
+          "sample_larmor_rate_rad_mm": 0.003970048634485853
+        },
+        "finite_pairs": {
+          "energy_ev": 300000.0,
+          "sample_time_reference_s": 9.475e-09,
+          "angular_response": {
+            "tilts_mrad": [
+              0.001,
+              0.01
+            ],
+            "angular_gain_at_camera_mm": 49.999998524555664,
+            "max_saved_spacing_mm": 0.5499999999999545,
+            "reversals": [
+              {
+                "z_mm": 1869.9987445814,
+                "bracket_mm": [
+                  1869.75,
+                  1870.25
+                ],
+                "distance_to_camera_mm": 1116.6512554185997
+              },
+              {
+                "z_mm": 2210.7316263655584,
+                "bracket_mm": [
+                  2210.25,
+                  2210.75
+                ],
+                "distance_to_camera_mm": 775.9183736344412
+              },
+              {
+                "z_mm": 2444.793754833514,
+                "bracket_mm": [
+                  2444.75,
+                  2445.25
+                ],
+                "distance_to_camera_mm": 541.8562451664857
+              },
+              {
+                "z_mm": 2610.7444927421166,
+                "bracket_mm": [
+                  2610.2499999999995,
+                  2610.7499999999995
+                ],
+                "distance_to_camera_mm": 375.9055072578831
+              }
+            ]
+          },
+          "camera_z_mm": 2986.6499999999996,
+          "central_xy_mm": [
+            0.0,
+            0.0
+          ],
+          "pair_order": [
+            "+X",
+            "-X",
+            "+Y",
+            "-Y"
+          ],
+          "projection_trials": [
+            {
+              "radius_nm": 1.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  0.13391101601367444,
+                  -0.14653004082726934
+                ],
+                [
+                  0.14653004082726934,
+                  0.13391101601367444
+                ]
+              ],
+              "singular_values": [
+                0.19850242586592184,
+                0.19850242586592182
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 47.576404078390404,
+              "position_gain": 0.19850242586592184
+            },
+            {
+              "radius_nm": 10.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  0.1339110164688822,
+                  -0.1465300404150459
+                ],
+                [
+                  0.1465300404150459,
+                  0.1339110164688822
+                ]
+              ],
+              "singular_values": [
+                0.1985024258687138,
+                0.1985024258687138
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 47.57640390113277,
+              "position_gain": 0.19850242586871378
+            },
+            {
+              "radius_nm": 100.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  0.13391106200058614,
+                  -0.14652999921456863
+                ],
+                [
+                  0.14652999921456863,
+                  0.13391106200058614
+                ]
+              ],
+              "singular_values": [
+                0.1985024261714358,
+                0.19850242617143576
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 47.57638617729959,
+              "position_gain": 0.19850242617143576
+            },
+            {
+              "radius_nm": 1000.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  0.13391561516378944,
+                  -0.1465258791373495
+                ],
+                [
+                  0.1465258791373495,
+                  0.13391561516378944
+                ]
+              ],
+              "singular_values": [
+                0.19850245651293413,
+                0.19850245651293413
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 47.57461379004376,
+              "position_gain": 0.1985024565129341
+            },
+            {
+              "radius_nm": 2500.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  0.13393985123057278,
+                  -0.1465039490423955
+                ],
+                [
+                  0.1465039490423955,
+                  0.13393985123057278
+                ]
+              ],
+              "singular_values": [
+                0.19850262172748445,
+                0.19850262172748445
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 47.56517968116233,
+              "position_gain": 0.19850262172748442
+            },
+            {
+              "tilt_mrad": 0.001,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  -36.9088901288103,
+                  -33.730308061216725
+                ],
+                [
+                  33.730308061216725,
+                  -36.9088901288103
+                ]
+              ],
+              "singular_values": [
+                49.999998524451705,
+                49.999998524451705
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 137.57642462818538,
+              "angular_gain_mm": 49.9999985244517,
+              "rms_offset_mm": 4.999999852446836e-05
+            },
+            {
+              "tilt_mrad": 0.01,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  -36.90889012474804,
+                  -33.73030805040339
+                ],
+                [
+                  33.73030805040339,
+                  -36.90889012474804
+                ]
+              ],
+              "singular_values": [
+                49.999998514158285,
+                49.999998514158285
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 137.57642463419197,
+              "angular_gain_mm": 49.99999851415829,
+              "rms_offset_mm": 0.0004999999851582496
+            },
+            {
+              "tilt_mrad": 0.1,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  -36.908889718503175,
+                  -33.73030696907522
+                ],
+                [
+                  33.73030696907522,
+                  -36.908889718503175
+                ]
+              ],
+              "singular_values": [
+                49.99999748480668,
+                49.99999748480668
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 137.57642523483187,
+              "angular_gain_mm": 49.99999748480668,
+              "rms_offset_mm": 0.004999999765147334
+            },
+            {
+              "tilt_mrad": 0.5,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  -36.908880146860135,
+                  -33.730281008223166
+                ],
+                [
+                  33.730281008223166,
+                  -36.908880146860135
+                ]
+              ],
+              "singular_values": [
+                49.99997290588252,
+                49.99997290588252
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 137.57643979557204,
+              "angular_gain_mm": 49.99997290588252,
+              "rms_offset_mm": 0.024999988536273676
+            },
+            {
+              "tilt_mrad": 1.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  -36.908849608152174,
+                  -33.73019931094915
+                ],
+                [
+                  33.73019931094915,
+                  -36.908849608152174
+                ]
+              ],
+              "singular_values": [
+                49.99989524942577,
+                49.99989524942577
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 137.5764852948594,
+              "angular_gain_mm": 49.99989524942576,
+              "rms_offset_mm": 0.049999911916064184
+            },
+            {
+              "tilt_mrad": 5.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  -36.9078576738456,
+                  -33.727574509187235
+                ],
+                [
+                  33.727574509187235,
+                  -36.9078576738456
+                ]
+              ],
+              "singular_values": [
+                49.99739233545706,
+                49.99739233545706
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 137.5779388592725,
+              "angular_gain_mm": 49.99739233545706,
+              "rms_offset_mm": 0.2499890449227984
+            },
+            {
+              "tilt_mrad": 10.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  -36.90466681911559,
+                  -33.719325173382195
+                ],
+                [
+                  33.719325173382195,
+                  -36.90466681911559
+                ]
+              ],
+              "singular_values": [
+                49.98947212342033,
+                49.98947212342032
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 137.582451411755,
+              "angular_gain_mm": 49.98947212342031,
+              "rms_offset_mm": 0.49991138505813093
+            },
+            {
+              "tilt_mrad": 20.0,
+              "camera_hits": 4,
+              "xy_transfer": [
+                [
+                  -36.89065141661158,
+                  -33.68571204724476
+                ],
+                [
+                  33.68571204724476,
+                  -36.89065141661158
+                ]
+              ],
+              "singular_values": [
+                49.956454618716066,
+                49.95645461871606
+              ],
+              "max_center_shift_mm": 0.0,
+              "rotation_deg": 137.600069234255,
+              "angular_gain_mm": 49.95645461871605,
+              "rms_offset_mm": 0.9992623309048431
+            },
+            {
+              "tilt_mrad": 30.0,
+              "camera_hits": 0,
+              "terminals": [
+                "@vacuum_drift:column:c3_probecorrector",
+                "@vacuum_drift:column:c3_probecorrector",
+                "@vacuum_drift:column:c3_probecorrector",
+                "@vacuum_drift:column:c3_probecorrector"
+              ],
+              "terminal_z_mm": [
+                1723.5423573819962,
+                1723.5423573819962,
+                1723.5423573819962,
+                1723.5423573819962
+              ]
+            }
+          ]
+        }
+      },
+      "fixed_objective_limit": {
+        "scope": "Centered paraxial round windings, fixed illumination, <=4 intermediate images",
+        "method": "Slab enclosures of the actual loop sum, Sturm comparison and logarithmic norm",
+        "qualification": "Numerical engineering bound with guard margins, no directed rounding",
+        "signed_variable_currents": [
+          "diffraction_lens",
+          "intermediate_lens",
+          "projector_lens_1",
+          "projector_lens_2"
+        ],
+        "slab_count": 463,
+        "split_current_a": 256.0,
+        "exterior_minimum_zeros": {
+          "diffraction_lens": 5,
+          "intermediate_lens": 5,
+          "projector_lens_1": 5,
+          "projector_lens_2": 5
+        },
+        "boxes_visited": 50217,
+        "boxes_excluded_by_zero_count": 9891,
+        "max_gain_estimate": 8102.588665870826,
+        "excludes_100000x": true
+      },
+      "variable_objective_limit": {
+        "scope": "Centered paraxial round windings, fixed illumination, <=4 intermediate images",
+        "method": "Slab enclosures of the actual loop sum, Sturm comparison and logarithmic norm",
+        "qualification": "Numerical engineering bound with guard margins, no directed rounding",
+        "signed_variable_currents": [
+          "objective_lens",
+          "diffraction_lens",
+          "intermediate_lens",
+          "projector_lens_1",
+          "projector_lens_2"
+        ],
+        "slab_count": 463,
+        "split_current_a": 256.0,
+        "exterior_minimum_zeros": {
+          "objective_lens": 5,
+          "diffraction_lens": 5,
+          "intermediate_lens": 5,
+          "projector_lens_1": 5,
+          "projector_lens_2": 5
+        },
+        "boxes_visited": 147919,
+        "boxes_excluded_by_zero_count": 36372,
+        "max_gain_estimate": 59873.99521258286,
+        "excludes_100000x": true
+      }
+    }
+  }
+}

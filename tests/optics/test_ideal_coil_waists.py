@@ -27,6 +27,15 @@ class CoilFieldChecks(unittest.TestCase):
         expected = width*(audit.uniform_annulus_bz(pack, z*.001) @ weights)/2.
         np.testing.assert_allclose(audit.integrated_packs([pack], edges), expected, rtol=1.e-11)
 
+    def test_series_current_control_counts_both_sides_of_specimen(self):
+        lo, _, hi = audit.EDGES[2:5]
+        z = np.linspace(lo, hi, 251)
+        rows = audit.objective_control(z, np.ones_like(z), np.zeros_like(z),
+                                       {"off": 0., "on": np.pi/90.}, 1.)
+        self.assertIsNone(rows["off"]["shortest_local_half_turn_mm"])
+        self.assertEqual(rows["on"]["zeros_before_specimen"], 3)
+        self.assertEqual(rows["on"]["zeros_after_specimen"], 3)
+
     def test_signed_phase_lower_estimate(self):
         self.assertAlmostEqual(audit.larmor_factor(300.), .238020683, places=8)
         # Each adjustable winding offsets two bins equally. The minimum L1
@@ -75,6 +84,15 @@ class RecordedEnvelopeChecks(unittest.TestCase):
         report, curve = audit.observed_waists(paths[:1], self.weights[:1], 450., 1599.2)
         self.assertFalse(report["measurable"])
         self.assertIsNone(curve)
+
+    def test_camera_segment_extends_past_retracted_bf(self):
+        z = np.array([450., 1599.2, 1800., 2874.15, 2900., 2986.65])
+        p = np.column_stack(([3., 2., 1., 3., .1, 4.], np.zeros_like(z), z))
+        paths = [p, p*[-1., 1., 1.]]
+        report, _ = audit.observed_waists(paths, self.weights[:2], 1599.2, z[-1])
+        self.assertEqual(report["minima_z_mm"], [1800., 2900.])
+        self.assertEqual(report["edges_mm"], [1599.2, 1860., 2986.65])
+        self.assertEqual(report["minima_per_interval"], [1, 1])
 
     def test_display_identifiers_match_the_detector_census(self):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory()))

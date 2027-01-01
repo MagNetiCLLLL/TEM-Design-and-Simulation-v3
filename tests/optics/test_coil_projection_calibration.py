@@ -11,6 +11,20 @@ from tools.nanoprobe_total_field import coil_projection_limit as bounds
 
 
 class RoundTransferTests(unittest.TestCase):
+    def test_fifth_zero_shooting_preserves_negative_image_parity(self):
+        from tools.nanoprobe_total_field.search_coil_branches import shoot
+
+        # In a uniform solenoid the fifth zero has unit gain and four
+        # interior conjugates. Opposite currents change only the rotation.
+        fields = np.zeros((5, 140))
+        fields[1] = .001
+        for sign in (1., -1.):
+            gain, currents, peak = shoot(fields, 100./140., np.array([sign, 0., 0., 0.]))
+            self.assertAlmostEqual(gain, 1., places=9)
+            self.assertAlmostEqual(peak, 20./np.pi, places=9)
+            np.testing.assert_allclose(currents, [sign*50.*np.pi, 0., 0., 0.])
+        self.assertIsNone(shoot(fields, 100./140., np.array([0., 1., 0., 0.])))
+
     def test_drift_and_immersed_solenoid(self):
         length = 80.
         data = optics.audit(np.zeros(3201), step=.05, start=0.)
@@ -29,6 +43,30 @@ class RoundTransferTests(unittest.TestCase):
         np.testing.assert_allclose(result["intermediate_images_mm"], [110., 120., 130., 140.])
         self.assertAlmostEqual(result["image_residual_b_mm"], 0., places=9)
         self.assertAlmostEqual(result["determinant"], 1., places=10)
+
+    def test_rotating_angular_crossings_keep_camera_bracket_and_remove_cubic_term(self):
+        z = np.arange(0., 11., .1)
+        tilts = [.001, .01]
+        distances = [2., 5.25, 10.88]
+        radial = z.copy()
+        for root_mm in distances:
+            radial *= (1.-z/root_mm)
+        # Camera is the last recorded plane at 10.9 mm. Unlike the two other
+        # reversals, a near-terminal focus can lie within its final step.
+        vectors = []
+        for angle in np.tan(np.asarray(tilts)*.001):
+            radius = angle*.001*(radial + 1.e10*angle**2*z)
+            point = radius*np.exp(1j*z*.9)
+            vectors.extend((point, -point, 1j*point, -1j*point))
+        paths = np.column_stack(vectors)+3.e-6j
+        result = optics.angular_crossings(z, paths.real, paths.imag, tilts)
+        np.testing.assert_allclose([cross["z_mm"] for cross in result["reversals"]],
+                                   distances, atol=.002)
+        self.assertAlmostEqual(result["angular_gain_at_camera_mm"], abs(radial[-1]), places=9)
+        self.assertLess(result["reversals"][-1]["distance_to_camera_mm"], .05)
+        paths[-1, -1] = np.nan
+        with self.assertRaises(ValueError):
+            optics.angular_crossings(z, paths.real, paths.imag, tilts)
 
     def test_opposite_laboratory_pairs_separate_offset_rotation_and_gain(self):
         # Every pair uses the actual count in native_pairs, including the clipping example.
@@ -55,6 +93,7 @@ class RoundTransferTests(unittest.TestCase):
         self.assertAlmostEqual(rows[-2]["angular_gain_mm"], 50.)
         self.assertEqual(rows[-1]["camera_hits"], 3)
         self.assertNotIn("angular_gain_mm", rows[-1])
+        self.assertEqual(rows[-1]["terminal_z_mm"], [2.]*4)
 
 
 class ProjectionLimits(unittest.TestCase):

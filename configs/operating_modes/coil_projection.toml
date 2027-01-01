@@ -1,16 +1,17 @@
-# Signed series currents in A. Both 580-turn objective packs always use the same drive.
-# C3 + Probe Corrector, 300 kV. Reference receiver is the inserted camera at 2986.65 mm.
+# Master currents in A. See coil_sections.toml for the electrical grouping.
+# 300 kV, C3 + Probe Corrector, inserted camera at 2986.65 mm.
+
 [objective]
-objective_lens = 15.0
+objective_lens = 249.99298497455172
 
 [imaging]
-diffraction_lens = -31.809372421980783
-intermediate_lens = 3.0244768966365045
-projector_lens_1 = -29.623727758343044
-projector_lens_2 = 35.617267901009996
+diffraction_lens = -273.46770070138945
+intermediate_lens = 76.35479559877214
+projector_lens_1 = -97.90670945206331
+projector_lens_2 = 233.9996523702415
 
 [diffraction]
-diffraction_lens = -31.809372421980783
-intermediate_lens = 3.0244768966365045
-projector_lens_1 = -20.263932097642442
-projector_lens_2 = 27.123181775368884
+diffraction_lens = -273.4677052021523
+intermediate_lens = 76.35479559877214
+projector_lens_1 = -70.04116377174186
+projector_lens_2 = 142.07910252526452

@@ -31,10 +31,31 @@ class CoilFieldChecks(unittest.TestCase):
         lo, _, hi = audit.EDGES[2:5]
         z = np.linspace(lo, hi, 251)
         rows = audit.objective_control(z, np.ones_like(z), np.zeros_like(z),
-                                       {"off": 0., "on": np.pi/90.}, 1.)
+                                       {"off": 0., "on": np.pi/90.}, 1.,
+                                       installed_reference=(4., np.full_like(z, .01)))
+        self.assertEqual(rows["installed_reference"]["current_a"], 4.)
+        self.assertEqual(rows["installed_reference"]["objective_peak_abs_t"], .01)
         self.assertIsNone(rows["off"]["shortest_local_half_turn_mm"])
         self.assertEqual(rows["on"]["zeros_before_specimen"], 3)
         self.assertEqual(rows["on"]["zeros_after_specimen"], 3)
+
+    def test_installed_control_restores_uniform_objective_without_changing_capture(self):
+        from copy import deepcopy
+        from temsim.coil_projector import _initialize_sections
+        from temsim.editable_optics import set_coil_current
+
+        state = audit.setup("installed")
+        key = audit.OBJECTIVE
+        z = np.array([1469., 1599.2, 1729.4])
+        original = audit.axis_fields(state, z)[0][key]
+        _initialize_sections(state, key, (1., -.5))
+        set_coil_current(state, key, 11.)
+        before = deepcopy((state.ideal_coil_inputs, state.lens_field_map_descriptors))
+        reference = audit.installed_objective(state, z)
+        np.testing.assert_allclose(reference, original, rtol=1.e-12)
+        self.assertEqual((state.ideal_coil_inputs, state.lens_field_map_descriptors), before)
+        active = audit.axis_fields(state, z)[0][key]
+        self.assertFalse(np.allclose(active/active[0], reference/reference[0]))
 
     def test_signed_phase_lower_estimate(self):
         self.assertAlmostEqual(audit.larmor_factor(300.), .238020683, places=8)

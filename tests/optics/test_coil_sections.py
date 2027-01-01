@@ -1,0 +1,137 @@
+"""Electrical section defaults on the installed Ideal Coil column."""
+from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from temsim import coil_projector as relay, input_io
+from temsim.editable_optics import lens_controls, select_optics_mode, set_coil_current
+from temsim.ideal_coil_segments import FIELD, SCHEMA, axial_recipe, set_current_segments
+from temsim.operating_modes import apply_operating_mode_pair, apply_projector_mode, initialize_editor_settings
+from temsim.optics.column import default_state
+
+
+KEYS = (relay.OBJECTIVE, *relay.PROJECTORS)
+RATIOS = {key: (1., -.5) for key in KEYS}
+
+
+def column():
+    state = default_state()
+    select_optics_mode(state, "coil")
+    initialize_editor_settings(state)
+    return state
+
+
+def cells(state, key):
+    winding, = state.lens_field_map_descriptors[key][FIELD]["windings"].values()
+    return winding
+
+
+class CoilSectionTests(unittest.TestCase):
+    def test_installed_relay_keeps_four_real_images_and_50_mm_camera_length(self):
+        import numpy as np
+        from tools.nanoprobe_total_field.calibrate_coil_projection import DRIVES, audit, column as field_basis
+        from tools.nanoprobe_total_field.diagnose_coil_waists import setup
+
+        state = setup("nano_probe", projection="imaging")
+        basis, _, _ = field_basis(state)
+        keys = (*DRIVES, *KEYS)
+        recipes = deepcopy(state.lens_field_map_descriptors)
+        for probe in ("nano_probe", "micro_probe"):
+            for mode in ("imaging", "diffraction"):
+                with self.subTest(probe=probe, projection=mode):
+                    apply_operating_mode_pair(state, probe, mode)
+                    self.assertEqual(state.lens_field_map_descriptors, recipes)
+                    currents = [state.ideal_coil_inputs[key]["current_a"] for key in keys]
+                    metrics = audit(np.asarray(currents) @ basis)
+                    self.assertLess(metrics["peak_abs_b_mm"] * np.tan(.030), 2.88)
+                    if mode == "imaging":
+                        self.assertEqual(len(metrics["intermediate_images_mm"]), 4)
+                        self.assertAlmostEqual(metrics["lab_position_gain_norm"], 1600., delta=.02)
+                        self.assertLess(abs(metrics["image_residual_b_mm"]), .001)
+                    else:
+                        self.assertAlmostEqual(metrics["camera_length_mm"], 50., delta=.001)
+                        self.assertLess(abs(metrics["diffraction_residual_a_larmor"]), 1.e-5)
+
+    def test_optional_recipe_and_schema(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.object(relay, "OPERATING_MODE_CONFIG_ROOT", folder))
+        path = folder/"coil_sections.toml"
+        read = relay.section_ratios.__wrapped__
+        self.assertEqual(read(), {})
+        path.write_text("", encoding="utf8")
+        self.assertEqual(read(), {})
+        settings = "[objective]\nobjective_lens = [2, -1, 0.5, 1.5]\n[projectors]\n"
+        settings += "".join(f"{key} = []\n" for key in relay.PROJECTORS)
+        path.write_text(settings, encoding="utf8")
+        self.assertEqual(read(), {relay.OBJECTIVE: (2., -1., .5, 1.5)})
+        for bad in ("nan", "inf", "true", "'a'"):
+            path.write_text(settings.replace("0.5", bad), encoding="utf8")
+            with self.assertRaises(ValueError):
+                read()
+        for bad in ("[imaging]\n", settings.replace("diffraction_lens", "bad_lens")):
+            path.write_text(bad, encoding="utf8")
+            with self.assertRaises(ValueError):
+                read()
+
+    def test_archive_without_sections_does_not_borrow_live_ratios(self):
+        from temsim.immutable_json import json_digest
+        from temsim.paths import CONFIG_ROOT
+
+        payload = dict(schema=input_io.ARCHIVE_SCHEMA, config_root=str(CONFIG_ROOT), files=[])
+        payload["digest"] = json_digest(payload)
+        live = relay.section_ratios()
+        with input_io.input_scope(dict(archive_inputs=payload)):
+            self.assertEqual(relay.section_ratios(), {})
+        self.assertEqual(relay.section_ratios(), live)
+
+    @patch.object(relay, "section_ratios", return_value=RATIOS)
+    def test_pack_order_turns_and_projection_changes(self, _):
+        from temsim.instrument_snapshot import decode_instrument, encode_instrument
+        state = column()
+        windings = {key: lens_controls(state, key)["windings"] for key in KEYS}
+        apply_operating_mode_pair(state, "nano_probe", "imaging")
+        for key in KEYS:
+            rows = cells(state, key)
+            order = [-.5, 1., 1., -.5] if key == relay.OBJECTIVE else [1., -.5]
+            self.assertEqual([cell["current_ratio"] for cell in rows], order)
+            self.assertEqual(sum(cell["turn_count"] for cell in rows), windings[key][0]["turns"])
+            self.assertEqual(windings[key], lens_controls(state, key)["windings"])
+        original = deepcopy(state.lens_field_map_descriptors)
+        set_coil_current(state, relay.OBJECTIVE, -1.25)
+        set_coil_current(state, relay.PROJECTORS[0], 2.5)
+        restored = decode_instrument(encode_instrument(state))
+        with input_io.input_scope(restored):
+            for mode in ("diffraction", "imaging"):
+                apply_projector_mode(restored, mode)
+                self.assertEqual(restored.lens_field_map_descriptors, original)
+                self.assertAlmostEqual(lens_controls(restored, relay.OBJECTIVE)["ampere_turns"],
+                                       -1.25*1160*.25)
+            self.assertEqual(lens_controls(restored, relay.PROJECTORS[0])["current_a"], 2.5)
+
+    @patch.object(relay, "section_ratios", return_value=RATIOS)
+    def test_explicit_objective_manual_projector_and_removed_recipe_are_retained(self, _):
+        state = column()
+        set_coil_current(state, relay.OBJECTIVE, -2.)
+        key = relay.PROJECTORS[-1]
+        winding, = lens_controls(state, key)["windings"]
+        manual = axial_recipe(winding["key"], [winding["turns"]], 2, current_ratios=[.2, .7])
+        set_current_segments(state, key, manual)
+        apply_operating_mode_pair(state, "nano_probe", "diffraction")
+        self.assertEqual(state.lens_field_map_descriptors[key][FIELD], manual)
+        self.assertEqual(lens_controls(state, relay.OBJECTIVE)["current_a"], -2.)
+        self.assertNotIn(FIELD, state.lens_field_map_descriptors.get(relay.OBJECTIVE, {}))
+        set_current_segments(state, key, dict(schema=SCHEMA, windings={}))
+        apply_projector_mode(state, "imaging")
+        apply_operating_mode_pair(state, "micro_probe", "diffraction")
+        self.assertNotIn(FIELD, state.lens_field_map_descriptors.get(key, {}))
+
+    def test_noninteger_turn_partition_cannot_partially_apply(self):
+        state = column()
+        before = state.to_dict()
+        ratios = dict(RATIOS, objective_lens=(1., 0., -1.))
+        with patch.object(relay, "section_ratios", return_value=ratios):
+            with self.assertRaisesRegex(ValueError, "equal-width"):
+                apply_operating_mode_pair(state, "nano_probe", "imaging")
+        self.assertEqual(state.to_dict(), before)

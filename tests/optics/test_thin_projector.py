@@ -160,6 +160,23 @@ class ThinProjectorTests(unittest.TestCase):
                 state.stem_detectors[0].readout_enabled = False
                 state.stem_detectors[-1].inserted = False
                 before = json.loads(json.dumps(state.to_dict()))
+                if method == "coil":
+                    # These pristine projector drives acquire their electrical
+                    # sections on first use. Check the exact four recipes in
+                    # both modes while retaining the full-state comparison.
+                    from temsim.coil_projector import PROJECTORS, section_ratios
+                    from temsim.ideal_coil_segments import FIELD, axial_recipe
+
+                    ratios = section_ratios()
+                    for key in PROJECTORS:
+                        if not ratios.get(key):
+                            continue
+                        winding, = (part for part in state._resolved_assembly.parts
+                                    if part.data.get("mechanical_profile") == "magnetic_excitation_coil"
+                                    and part.data.get("field_source_key") == key)
+                        recipe = axial_recipe(winding.key, (winding.data["winding_turn_count"],),
+                                              len(ratios[key]), current_ratios=ratios[key])
+                        before["lens_field_map_descriptors"][key] = {FIELD: json.loads(json.dumps(recipe))}
                 self.assertIs(tem_projection_reference_plane(state), state.camera)
                 with self.assertRaisesRegex(ValueError, "upstream STEM"):
                     active_tem_recording_plane(state)

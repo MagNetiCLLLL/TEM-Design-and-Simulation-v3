@@ -51,7 +51,7 @@ class GunVectorFields(unittest.TestCase):
             evaluate(xyz, (*table[:-1], table[-1][:-1]))
 
     def test_discrete_gradient_keeps_the_scalar_momentum_and_positions(self):
-        from temsim.physics.gun_closed_batch import _copper, _dg
+        from temsim.physics.gun_closed_batch import _copper, _dg, _pair, _pair_copper, _run, _run_copper
 
         rng = np.random.default_rng(113)
         table = self.table()
@@ -74,3 +74,13 @@ class GunVectorFields(unittest.TestCase):
         vector, new_cells = solve(np.empty((7, len(phase))))
         np.testing.assert_array_equal(vector, scalar)
         np.testing.assert_array_equal(new_cells, old_cells)
+
+        # The worker-safe cache entry points must use identical steps and
+        # arithmetic, both at crossings and on full integration intervals.
+        one = phase[:1].copy()
+        np.testing.assert_array_equal(_pair_copper(one, 2.e-15, field), _pair(one, 2.e-15, field, _copper))
+        args = (0., 2.e-15, 2, field, .05, np.empty((0, 2)), .5, np.empty((0, 3)), np.empty(0))
+        expected = _run(phase.copy(), *args, _copper)
+        actual = _run_copper(phase.copy(), *args)
+        for left, right in zip(expected, actual, strict=True):
+            np.testing.assert_array_equal(left, right)

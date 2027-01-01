@@ -42,6 +42,13 @@ def rate_enclosure(owners, edges_mm, kv, adjustable):
             if np.any(reg.origin_array_m[:2]) or not np.array_equal(reg.rotation_array, np.eye(3)):
                 raise ValueError("This rotationally symmetric estimate requires centered windings")
             radius, z0, amps = np.asarray(pack._loops).T
+            # The box corners and exterior-current test below both rely on
+            # nonnegative kernels per master ampere. Signed fixed fields
+            # still use the loop-wise min/max enclosure without this restriction.
+            if j and np.any(amps/drive < 0.):
+                raise ValueError(f"{key}: magnification bound does not support reversed groups "
+                                 "on adjustable windings. Omit --bound and --vary-objective "
+                                 "to measure the actual relay.")
             offsets = edges[:, None] - (z0 + reg.origin_array_m[2])
             start, end = offsets[:-1], offsets[1:]
             far = np.maximum(-start, end)

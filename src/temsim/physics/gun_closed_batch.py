@@ -102,7 +102,7 @@ def _displacement(out, stage, dt, k):
     return g, dt * (C * (a + ux) / g), dt * (C * (b + uy) / g), dt * (C * (d + uz) / g)
 
 
-@njit(cache=True, nogil=True)
+@njit(nogil=True)
 def _dg(q, out, dt, field, idx, stage, magnetic, buf=None):
     grid, table = field
     n = len(q)
@@ -233,7 +233,7 @@ def _event(q, fine, bores, planes):
     return False
 
 
-@njit(cache=True, nogil=True)
+@njit(nogil=True)
 def _run(q, clock, suggestion, limit, field, step, supports, upper, bores, planes, magnetic):
     full, half, fine = np.empty_like(q), np.empty_like(q), np.empty_like(q)
     stage, idx = np.empty_like(q), np.zeros((len(q), 2), dtype=np.int64)
@@ -301,7 +301,7 @@ def _limits(gun, liner):
     return np.array(rows).reshape((-1, 3))
 
 
-@njit(cache=True, nogil=True)
+@njit(nogil=True)
 def _pair(q, dt, field, magnetic):
     half, result = np.empty_like(q), np.empty_like(q)
     stage, idx = np.empty_like(q), np.zeros((1, 2), dtype=np.int64)
@@ -310,6 +310,30 @@ def _pair(q, dt, field, magnetic):
     ):
         raise ValueError("Discrete-gradient Lorentz iteration did not converge")
     return result
+
+
+# Disk cache keys must contain data only. A Numba dispatcher passed as
+# an argument has a process-local identity. Re-serializing stale weak
+# references in its cache index can abort an entire gun worker pool.
+# Cache the four entry points with the field evaluator bound statically.
+@njit(cache=True, nogil=True)
+def _run_copper(q, clock, suggestion, limit, field, step, supports, upper, bores, planes):
+    return _run(q, clock, suggestion, limit, field, step, supports, upper, bores, planes, _copper)
+
+
+@njit(cache=True, nogil=True)
+def _run_thin(q, clock, suggestion, limit, field, step, supports, upper, bores, planes):
+    return _run(q, clock, suggestion, limit, field, step, supports, upper, bores, planes, _thin)
+
+
+@njit(cache=True, nogil=True)
+def _pair_copper(q, dt, field):
+    return _pair(q, dt, field, _copper)
+
+
+@njit(cache=True, nogil=True)
+def _pair_thin(q, dt, field):
+    return _pair(q, dt, field, _thin)
 
 
 class _Execution:
@@ -322,7 +346,12 @@ class _Execution:
         self.upper = float(gun._instrument_magnetic_query_upper_m)
         self.bores = _limits(gun, electric.request["grounded_liner"])
         self.planes = np.array([gun.dpa_aperture.z_mm, gun.c1_aperture.z_mm, gun.exit_plane_z_mm]) * 0.001
-        self.magnetic = magnetic
+        if magnetic is _copper:
+            self.run, self.pair = _run_copper, _pair_copper
+        elif magnetic is _thin:
+            self.run, self.pair = _run_thin, _pair_thin
+        else:
+            raise ValueError("Unsupported gun field evaluator")
         self.suggestion = self.last = math.inf
         self.count = None
 
@@ -334,7 +363,7 @@ class _Execution:
 
         def residual(fraction):
             if fraction not in cache:
-                cache[fraction] = _pair(q, 0.5 * duration * fraction, self.field, self.magnetic)
+                cache[fraction] = self.pair(q, 0.5 * duration * fraction, self.field)
             return float(cache[fraction][0, 2] - plane)
 
         fraction = brentq(residual, 0.0, 1.0, xtol=1.0e-12)
@@ -346,7 +375,7 @@ class _Execution:
         q = np.column_stack((phase.position_m[active], phase.momentum_kg_m_per_s[active]))
         changed = self.count is not None and self.count != len(q)
         suggestion = self.last if changed else self.suggestion
-        old, new, stamp, self.last, self.suggestion, steps = _run(
+        old, new, stamp, self.last, self.suggestion, steps = self.run(
             q,
             phase.time_s,
             suggestion,
@@ -357,7 +386,6 @@ class _Execution:
             self.upper,
             self.bores,
             self.planes,
-            self.magnetic,
         )
         if changed:
             self.suggestion = self.last

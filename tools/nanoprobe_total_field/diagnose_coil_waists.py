@@ -173,20 +173,45 @@ def axis_fields(state, z_mm):
     return fields, info, owners
 
 
-def objective_control(z, winding, other, currents, factor):
-    """Change the common series current alone and count meridional ray zeros.
+def installed_objective(state, z_mm):
+    """Rebuild the original uniform OL at the manifest current on a private copy."""
+    from copy import copy
+    from temsim.editable_optics import _coil_geometry
+    from temsim.ideal_coil_segments import FIELD
+    from temsim.lens_pose import lens_pose_registration
+    from temsim.physics.copper_coil_field_provider import resolve_copper_coil_provider
+
+    trial = copy(state)
+    trial.ideal_coil_inputs = dict(state.ideal_coil_inputs)
+    trial.ideal_coil_inputs.pop(OBJECTIVE, None)
+    trial.lens_field_map_descriptors = dict(state.lens_field_map_descriptors)
+    original = trial.lens_field_map_descriptors.get(OBJECTIVE, {})
+    trial.lens_field_map_descriptors[OBJECTIVE] = {k: v for k, v in original.items() if k != FIELD}
+    _, native, binding, _ = _coil_geometry(trial, OBJECTIVE)
+    owner = resolve_copper_coil_provider(
+        trial, OBJECTIVE, native, binding, lens_pose_registration(trial, OBJECTIVE)).potential
+    z_m = np.asarray(z_mm)*.001
+    return sum(p.axial_derivatives(z_m-p.registration.origin_array_m[2], maximum_order=0)[0]
+               for p in owner.coils)
+
+
+def objective_control(z, winding, other, currents, factor, *, installed_reference=None):
+    """Count meridional zeros for each OL drive with all other fields fixed.
 
     The test uses a unit input displacement and zero radial slope at 1320 mm,
-    and no beam clipping. This isolates a focusing mechanism, not an arrival
-    count or an image calibration. Both packs and their remote tails scale.
+    and no beam clipping. Active trials scale both packs and their remote tails.
+    The optional installed reference supplies its own field because the original
+    uniform packs and a segmented operating point have different shapes.
     """
     from scipy.interpolate import CubicSpline
     from scipy.integrate import solve_ivp
 
     lo, specimen, hi = EDGES[2:5]
     report = {}
-    for label, current in currents.items():
-        field = winding*current
+    trials = {label: (current, winding*current) for label, current in currents.items()}
+    if installed_reference is not None:
+        trials["installed_reference"] = installed_reference
+    for label, (current, field) in trials.items():
         total = field+other
         peak = np.max(abs(total[(z >= lo) & (z <= hi)]))
         k = CubicSpline(z, total*factor)
@@ -234,8 +259,8 @@ def diagnose_fields(state, end_mm=EDGES[-1]):
     setting = windings[OBJECTIVE]["current_a"]
     if setting and reference_current is not None:
         summary["objective_control"] = objective_control(
-            z, objective/setting, illumination+projector,
-            {"installed_reference": float(reference_current), "active": setting}, factor)
+            z, objective/setting, illumination+projector, {"active": setting}, factor,
+            installed_reference=(float(reference_current), installed_objective(state, z)))
     # Include z and all five fields separately so opposite changes cannot cancel.
     reference = np.vstack([z, objective, *(fields[key] for key in PROJECTORS)])
     summary["fixed_axis_sha256"] = sha256(reference.astype("<f8", copy=False).tobytes()).hexdigest()

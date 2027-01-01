@@ -110,6 +110,23 @@ class ProjectionLimits(unittest.TestCase):
             self.assertTrue(np.all(lower[i, 1] <= value))
             self.assertTrue(np.all(upper[i, 1] >= value))
 
+    def test_reversed_groups_excluded_only_on_adjustable_lenses(self):
+        reg = SimpleNamespace(origin_array_m=np.zeros(3), rotation_array=np.eye(3))
+        forward = SimpleNamespace(registration=reg, _loops=[(.02, .012, -40.)])
+        reverse = SimpleNamespace(registration=reg, _loops=[(.02, .012, 5.)])
+        current = {"winding_current_definition": {"current_a": -2.}}
+        owners = {"DL": SimpleNamespace(coils=[forward, reverse], provenance=current),
+                  "P1": SimpleNamespace(coils=[forward], provenance=current)}
+        edges = [-15., 8., 14., 20.]
+        with self.assertRaisesRegex(ValueError, "DL: .*reversed groups"):
+            bounds.rate_enclosure(owners, edges, 300., ["DL"])
+        # A negative master current alone is valid. The counter-wound DL
+        # contributes its actual signed field in the fixed column.
+        lo, hi = bounds.rate_enclosure(owners, edges, 300., ["P1"])
+        self.assertTrue(np.all(lo[:, 1] > 0.))
+        self.assertTrue(np.all(lo[:, 0] < 0.))
+        self.assertTrue(np.all(hi >= lo))
+
     def test_comparison_excludes_last_slab_and_bounds_transfer(self):
         widths = np.full(100, .1)
         self.assertEqual(bounds._crossings(np.full(100, np.pi/2.), widths), 4)

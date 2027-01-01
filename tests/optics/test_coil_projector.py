@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from temsim import input_io
-from temsim.coil_projector import OBJECTIVE, PROJECTORS, validated_edits, working_points
+from temsim.coil_projector import OBJECTIVE, PROJECTORS, section_ratios, validated_edits, working_points
 from temsim.editable_optics import lens_controls, select_optics_mode, set_coil_current
 from temsim.operating_modes import (apply_condenser_mode, apply_operating_mode_pair,
                                     apply_projector_mode, initialize_editor_settings)
@@ -38,7 +38,14 @@ class CoilRelayTests(unittest.TestCase):
             owner = next(r.potential for r in runtime.snapshot.contributions if r.source_id == OBJECTIVE)
             return [p.ampere_turns for p in owner.coils]
 
-        self.assertEqual(packs(), [580*current, 580*current])
+        def expected(master):
+            ratios = section_ratios().get(OBJECTIVE, (1.,))
+            if len(set(ratios)) == 1:
+                return [580*master*ratios[0]]*2
+            side = [(580//len(ratios))*(master*ratio) for ratio in ratios]
+            return [*reversed(side), *side]
+
+        self.assertEqual(packs(), expected(current))
         set_coil_current(state, OBJECTIVE, -1.25)
         for mode in ("imaging", "diffraction"):
             apply_projector_mode(state, mode)
@@ -46,7 +53,7 @@ class CoilRelayTests(unittest.TestCase):
             for illumination in ("micro_probe", "nano_probe"):
                 apply_condenser_mode(state, illumination)
                 self.assertEqual(projectors(state), working_points()[mode])
-                self.assertEqual(packs(), [-725., -725.])
+                self.assertEqual(packs(), expected(-1.25))
         self.assertEqual(before, {key: lens_controls(state, key)["windings"] for key in (*PROJECTORS, OBJECTIVE)})
 
     def test_edited_currents_remain_separate_across_portable_and_dict_round_trips(self):

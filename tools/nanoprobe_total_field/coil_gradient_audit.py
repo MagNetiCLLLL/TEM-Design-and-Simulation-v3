@@ -277,6 +277,8 @@ def projection(state, count, data=None, replay_all=False):
         indices = indices[largest]
     margins = {}
     max_delta = 0.
+    nodes = None
+    total_weight = weights[received].sum()
     for start in range(0, len(indices), 8192):
         subset = indices[start:start+8192]
         _, alive, blocked, labels, z, x, y = _transport(state, plan, sample[subset], False)
@@ -287,9 +289,28 @@ def projection(state, count, data=None, replay_all=False):
         max_delta = max(max_delta, float(np.max(abs(ends-expected[subset]))))
         accepted = received[subset]
         update_margins(margins, geometry, z, x[:, accepted], y[:, accepted], ids[subset[accepted]], camera.z_mm)
+        # A finite converging beam can have a waist away from a specimen
+        # conjugate. Use radius in both transverse axes to exclude rotation.
+        if replay_all and accepted.any() and total_weight > 0.:
+            stop = np.searchsorted(z, camera.z_mm+1.e-9)
+            if nodes is None:
+                nodes = z[:stop].copy()
+                moments = np.zeros((3, len(nodes)))
+            if not np.array_equal(z[:stop], nodes):
+                raise ValueError("Inconsistent recording nodes in projection replay")
+            w = weights[subset[accepted]]/total_weight
+            for mean, coordinates in zip(moments[:2], (x, y), strict=True):
+                u = coordinates[:stop, accepted]
+                mean += u @ w
+                moments[2] += np.einsum("ij,ij,j->i", u, u, w)
     output["replay"] = dict(all_incident=bool(replay_all), replayed=len(indices),
                             max_endpoint_difference_mm=max_delta, max_saved_spacing_mm=float(np.diff(z).max()),
                             camera_survivor_margins=list(margins.values()))
+    if nodes is not None:
+        from tools.nanoprobe_total_field.check_coil_condenser import measured_minima
+
+        variance = moments[2]-moments[0]**2-moments[1]**2
+        output["replay"]["camera_cohort_rms_minima"] = measured_minima(nodes, variance)
     return output
 
 

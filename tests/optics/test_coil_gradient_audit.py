@@ -102,6 +102,7 @@ class AcceptanceChecks(unittest.TestCase):
             self.assertEqual(row["losses"], {"tube": 1})
             self.assertEqual(row["current_fraction"], .4)
             self.assertEqual(row["replay"]["replayed"], 2)
+            self.assertEqual(row["replay"]["camera_cohort_rms_minima"], [])
             terminals[1, 0] = .5
             with self.assertRaisesRegex(ValueError, "endpoints"):
                 audit.projection(s, 3, data, True)

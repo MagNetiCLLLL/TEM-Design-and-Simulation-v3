@@ -48,7 +48,7 @@ class CoilSectionTests(unittest.TestCase):
                     self.assertLess(metrics["peak_abs_b_mm"] * np.tan(.030), 2.88)
                     if mode == "imaging":
                         self.assertEqual(len(metrics["intermediate_images_mm"]), 4)
-                        self.assertAlmostEqual(metrics["lab_position_gain_norm"], 1600., delta=.02)
+                        self.assertAlmostEqual(metrics["lab_position_gain_norm"], 3200., delta=.02)
                         self.assertLess(abs(metrics["image_residual_b_mm"]), .001)
                     else:
                         self.assertAlmostEqual(metrics["camera_length_mm"], 50., delta=.001)

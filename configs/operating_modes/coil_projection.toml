@@ -2,16 +2,16 @@
 # 300 kV, C3 + Probe Corrector, inserted camera at 2986.65 mm.
 
 [objective]
-objective_lens = 1320.0
+objective_lens = 1884.0817920281495
 
 [imaging]
-diffraction_lens = 388.7907093561736
-intermediate_lens = -149.89895875720848
-projector_lens_1 = 159.5217934558127
-projector_lens_2 = 215.17858079318094
+diffraction_lens = 36.509498325389174
+intermediate_lens = 798.8310959342699
+projector_lens_1 = -649.639868396311
+projector_lens_2 = -798.7221707415413
 
 [diffraction]
-diffraction_lens = 388.79071967096627
-intermediate_lens = -149.89895875720848
-projector_lens_1 = 72.72423752073945
-projector_lens_2 = 101.44877854491146
+diffraction_lens = 36.509500491840015
+intermediate_lens = 798.8310959342699
+projector_lens_1 = 270.51556852568916
+projector_lens_2 = -594.9343913578422

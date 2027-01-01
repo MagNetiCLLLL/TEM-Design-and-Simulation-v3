@@ -90,14 +90,16 @@ def plot(path, records):
     a, b, c, d = fig.subplots(2, 2).flat
     ink = "#172f49"
     fig.text(.045, .93, "Objective field and spherical aberration", color=ink, fontsize=19, weight="bold")
+    upper = max(records, key=lambda label: records[label][0]["integral_c3_mm"])
     for (label, (info, data)), color in zip(records.items(), ("#b15c1a", "#007a79"), strict=True):
         z, ol, total, post, r, cs = data
         a.plot(z, ol, color=color, lw=2, label=label)
         b.plot(z, total, color=color, lw=1.7)
         c.plot(post, r, color=color, lw=1.8)
         d.plot(post, cs, color=color, lw=1.8)
-        d.annotate(f"{info['integral_c3_mm']:.2f} mm", xy=(2850., cs[-1]), xytext=(0., 7.),
-                   textcoords="offset points", ha="right", color=color, weight="bold")
+        d.annotate(f"{info['integral_c3_mm']:.2f} mm", xy=(2850., cs[-1]),
+                   xytext=(0., 6. if label == upper else -6.), textcoords="offset points",
+                   va="bottom" if label == upper else "top", ha="right", color=color, weight="bold")
     fig.legend(*a.get_legend_handles_labels(), loc="upper left", bbox_to_anchor=(.075, .915),
                ncol=2, frameon=False, handlelength=3)
     for ax, title, units, limits in (

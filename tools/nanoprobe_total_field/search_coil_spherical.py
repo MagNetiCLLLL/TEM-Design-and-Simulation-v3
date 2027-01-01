@@ -105,7 +105,33 @@ def basis(state, z):
     return fixed, np.ascontiguousarray(np.stack(variables).transpose(1, 0, 2)), np.array(seed), sizes
 
 
-def search(state, gain, pitch=.8, ol_limit=1320., relay_limit=520.):
+def cancellation_rows(response, sizes):
+    """Require P1 and P2 to cancel their *own* field at each upstream station.
+
+    Distant sections produce nearly parallel field vectors. Orthonormalizing
+    each block makes all independent constraints visible at the same scale.
+    Keeping the two blocks separate also preserves cancellation when either
+    master current changes sign or magnitude during a projection switch.
+    """
+    response = np.asarray(response, dtype=float)
+    if (response.ndim != 2 or len(sizes) != len(LENSES) or sum(sizes) != len(response)
+            or not np.isfinite(response).all() or response.shape[1] == 0):
+        raise ValueError("Expected one upstream response per section and station")
+    start = sum(sizes[:-2])
+    constraints = []
+    for count in sizes[-2:]:
+        block = response[start:start+count]
+        if count <= block.shape[1] or np.linalg.matrix_rank(block) < block.shape[1]:
+            raise ValueError("Insufficient independent winding sections for leakage constraints")
+        q, _ = np.linalg.qr(block)
+        rows = np.zeros((block.shape[1], len(response)))
+        rows[:, start:start+count] = q.T
+        constraints.append(rows)
+        start += count
+    return np.vstack(constraints)
+
+
+def search(state, gain, pitch=.8, ol_limit=2000., relay_limit=800.):
     if not np.isfinite([gain, pitch, ol_limit, relay_limit]).all() or min(gain, pitch, ol_limit, relay_limit) <= 0.:
         raise ValueError("Specify positive gain, step and section limits")
     if not np.allclose([state.sample.z_mm, state.camera.z_mm], [BREAKS_MM[0], BREAKS_MM[-1]], atol=1.e-7, rtol=0.):
@@ -113,7 +139,11 @@ def search(state, gain, pitch=.8, ol_limit=1320., relay_limit=520.):
     parts = [np.linspace(a, b, 1+int(np.ceil((b-a)/pitch)))[:-1] for a, b in zip(BREAKS_MM, BREAKS_MM[1:])]
     z = np.concatenate([*parts, [BREAKS_MM[-1]]])
     cuts, spacing = np.searchsorted(z, BREAKS_MM), np.diff(z)
-    fixed, fields, seed, sizes = basis(state, (z[1:]+z[:-1])*.5)
+    stations = np.linspace(0., BREAKS_MM[0], 3)
+    fixed, fields, seed, sizes = basis(state, np.r_[stations, (z[1:]+z[:-1])*.5])
+    constraints = cancellation_rows(fields[0, :, :len(stations)], sizes)
+    fixed = fixed[:, len(stations):]
+    fields = np.ascontiguousarray(fields[:, :, len(stations):])
     scale = 180.
     groups = len(sizes)
 
@@ -131,12 +161,13 @@ def search(state, gain, pitch=.8, ol_limit=1320., relay_limit=520.):
     def continuity(x):
         rows = evaluate(x)
         # Four interior zeros and the fifth angular zero on the camera.
-        return np.r_[rows[:, 0]-np.r_[x[len(seed):], 5*np.pi], rows[:, 1].sum()+np.log(gain)]
+        return np.r_[rows[:, 0]-np.r_[x[len(seed):], 5*np.pi], rows[:, 1].sum()+np.log(gain),
+                     constraints @ x[:len(seed)]]
 
     def limits(x):
         rows = evaluate(x)
         _, peak, _ = observables(rows)
-        return np.r_[1.-peak/[53., 80., 70., 90., 85.], 3.6-rows[0, 3]]
+        return np.r_[1.-peak/[59., 80., 70., 90., 85.], 3.6-rows[0, 3]]
 
     x = np.r_[seed/scale, np.zeros(groups-1)]
     for j in range(groups-1):
@@ -163,6 +194,7 @@ def search(state, gain, pitch=.8, ol_limit=1320., relay_limit=520.):
                 constraints_met=bool(residual <= 1.e-6 and violation <= 1.e-6),
                 max_equality_residual=residual, max_limit_violation=violation,
                 target_gain=gain, integration_pitch_mm=pitch, estimated_gain=estimate,
+                cancellation_stations_mm=stations.tolist(),
                 estimated_c3_mm=c3, peak_angular_response_mm=peak.tolist(),
                 candidate_section_currents_a={name: a.tolist() for name, a in zip(LENSES, drives, strict=True)})
 
@@ -171,7 +203,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("request", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--gain", type=float, default=3200.)
+    parser.add_argument("--gain", type=float, default=4000.)
     parser.add_argument("--pitch", type=float, default=.8, help="Design quadrature only, in mm")
     args = parser.parse_args()
     request = json.loads(args.request.read_bytes())

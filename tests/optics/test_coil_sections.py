@@ -31,10 +31,17 @@ def cells(state, key):
 class CoilSectionTests(unittest.TestCase):
     def test_installed_relay_keeps_four_real_images_and_50_mm_camera_length(self):
         import numpy as np
-        from tools.nanoprobe_total_field.calibrate_coil_projection import DRIVES, audit, column as field_basis
+        from tools.nanoprobe_total_field.calibrate_coil_projection import (
+            DRIVES, audit, column as field_basis, native_pairs,
+        )
+        from temsim.gui.calculation_request import apply_request_numerics
         from tools.nanoprobe_total_field.diagnose_coil_waists import setup
 
         state = setup("nano_probe", projection="imaging")
+        apply_request_numerics(state, "High accuracy", 100000, .05)
+        state.ac_deflector.scan_enabled = state.descan_deflector.scan_enabled = False
+        for plane in state.recording_planes:
+            plane.inserted = plane.key == "camera"
         basis, _, _ = field_basis(state)
         keys = (*DRIVES, *KEYS)
         recipes = deepcopy(state.lens_field_map_descriptors)
@@ -46,12 +53,25 @@ class CoilSectionTests(unittest.TestCase):
                     currents = [state.ideal_coil_inputs[key]["current_a"] for key in keys]
                     metrics = audit(np.asarray(currents) @ basis)
                     self.assertLess(metrics["peak_abs_b_mm"] * np.tan(.030), 2.88)
+                    pairs = native_pairs(state)
+                    response = pairs["angular_response"]
+                    trials = pairs["projection_trials"]
+                    self.assertEqual(trials[-1]["camera_hits"], 4)
+                    self.assertEqual(trials[-1]["tilt_mrad"], 30.)
                     if mode == "imaging":
                         self.assertEqual(len(metrics["intermediate_images_mm"]), 4)
-                        self.assertAlmostEqual(metrics["lab_position_gain_norm"], 3200., delta=.02)
-                        self.assertLess(abs(metrics["image_residual_b_mm"]), .001)
+                        self.assertAlmostEqual(metrics["lab_position_gain_norm"], 4000., delta=.02)
+                        # Compare the continuous paraxial estimate in object units.
+                        # The production transport directly determines camera focus.
+                        linear_pm = abs(metrics["image_residual_b_mm"])*np.tan(.030)*1.e9
+                        self.assertLess(linear_pm/metrics["lab_position_gain_norm"], 10.)
+                        self.assertLess(response["angular_gain_at_camera_mm"], 1.e-5)
+                        self.assertEqual(len(response["reversals"]), 4)
+                        self.assertAlmostEqual(trials[0]["position_gain"], 4000., delta=.02)
+                        self.assertLess(trials[-1]["rms_offset_mm"]*1.e3/trials[0]["position_gain"], 1.36)
                     else:
                         self.assertAlmostEqual(metrics["camera_length_mm"], 50., delta=.001)
+                        self.assertAlmostEqual(response["angular_gain_at_camera_mm"], 50., delta=.001)
                         self.assertLess(abs(metrics["diffraction_residual_a_larmor"]), 1.e-5)
 
     def test_optional_recipe_and_schema(self):

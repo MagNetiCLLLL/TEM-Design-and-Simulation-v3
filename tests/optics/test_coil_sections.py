@@ -32,7 +32,7 @@ class CoilSectionTests(unittest.TestCase):
     def test_installed_relay_keeps_four_real_images_and_50_mm_camera_length(self):
         import numpy as np
         from tools.nanoprobe_total_field.calibrate_coil_projection import (
-            DRIVES, audit, column as field_basis, native_pairs,
+            DRIVES, audit, column as field_basis, electric_audit, native_pairs,
         )
         from tools.nanoprobe_total_field.coil_spherical import measure
         from temsim.gui.calculation_request import apply_request_numerics
@@ -52,7 +52,11 @@ class CoilSectionTests(unittest.TestCase):
                     apply_operating_mode_pair(state, probe, mode)
                     self.assertEqual(state.lens_field_map_descriptors, recipes)
                     currents = [state.ideal_coil_inputs[key]["current_a"] for key in keys]
-                    metrics = audit(np.asarray(currents) @ basis)
+                    rates = np.asarray(currents) @ basis
+                    metrics = audit(rates)
+                    caps = (1750., 1750., 1610.) if mode == "imaging" else (1750., 640., 1410.)
+                    for drive, cap in zip(currents[-3:], caps, strict=True):
+                        self.assertLess(abs(drive), cap)
                     self.assertLess(metrics["peak_abs_b_mm"] * np.tan(.030), 2.88)
                     pairs = native_pairs(state)
                     response = pairs["angular_response"]
@@ -61,18 +65,23 @@ class CoilSectionTests(unittest.TestCase):
                     self.assertEqual(trials[-1]["tilt_mrad"], 30.)
                     if mode == "imaging":
                         self.assertEqual(len(metrics["intermediate_images_mm"]), 4)
-                        self.assertAlmostEqual(metrics["lab_position_gain_norm"], 4500., delta=.02)
-                        # Compare the continuous paraxial estimate in object units.
-                        # The production transport directly determines camera focus.
-                        linear_pm = abs(metrics["image_residual_b_mm"])*np.tan(.030)*1.e9
-                        self.assertLess(linear_pm/metrics["lab_position_gain_norm"], 10.)
+                        self.assertAlmostEqual(metrics["lab_position_gain_norm"], 4700., delta=.02)
+                        # Transport includes the residual radial field in the scalar table.
+                        # Bound the magnetic contribution separately, as for the C3 integral.
+                        self.assertLess(abs(metrics["image_residual_b_mm"]), .002)
+                        electric = electric_audit(state, rates, metrics)
+                        linear_pm = abs(electric["image_residual_combined_b_mm"])*np.tan(.030)*1.e9
+                        self.assertLess(linear_pm/metrics["lab_position_gain_norm"], .1)
                         self.assertLess(response["angular_gain_at_camera_mm"], 1.e-5)
                         self.assertEqual(len(response["reversals"]), 4)
-                        self.assertAlmostEqual(trials[0]["position_gain"], 4500., delta=.02)
+                        self.assertAlmostEqual(trials[0]["position_gain"], 4700., delta=.02)
                         result = measure({"imaging": {"projection": mode, "paraxial": metrics,
                                                       "finite_pairs": pairs}})
-                        self.assertLess(result["rms_30_mrad_um"], 1.345)
-                        self.assertLess(abs(result["fit_through_20_mrad"]["radial_mm"]["C5"]), 15.)
+                        self.assertLess(result["rms_30_mrad_um"], 1.32)
+                        fit = result["fit_through_20_mrad"]
+                        self.assertLess(abs(fit["radial_mm"]["C3"]), 48.88)
+                        self.assertLess(abs(fit["radial_mm"]["C5"]), 10.)
+                        self.assertLess(abs(fit["tangential_mm"]["C5"]), 18.)
                     else:
                         self.assertAlmostEqual(metrics["camera_length_mm"], 50., delta=.001)
                         self.assertAlmostEqual(response["angular_gain_at_camera_mm"], 50., delta=.001)

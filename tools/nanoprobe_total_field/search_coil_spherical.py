@@ -137,7 +137,35 @@ def cancellation_rows(response, sizes):
     return np.vstack(constraints)
 
 
-def search(state, gain, pitch=.8, ol_limit=2000., relay_limit=2010., c5_weight=.02):
+def diffraction_currents(currents, sizes, ratios):
+    """Scale only P1 and P2 while retaining all section ratios."""
+    values = np.asarray(currents, dtype=float).copy()
+    if (len(sizes) != len(LENSES) or values.shape != (sum(sizes),)
+            or np.shape(ratios) != (2,) or not np.isfinite(ratios).all()):
+        raise ValueError("Need a complete relay and two signed P1/P2 ratios")
+    offset = sum(sizes[:-2])
+    values[offset:] *= np.repeat(ratios, sizes[-2:])
+    return values
+
+
+def diffraction_match(rows, phases):
+    """Match a unit-slope ray traced backwards from the camera.
+
+    For unit determinant, the reverse transfer in increasing reverse distance
+    has second column (B, A). A phase of 4.5 pi and final unit amplitude in
+    (r / LENGTH, p) require A=0 and B=+50 mm with four interior crossings.
+    """
+    return np.r_[rows[:, 0]-np.r_[phases, 4.5*np.pi], rows[:, 1].sum()]
+
+
+def search(state, gain, pitch=.8, ol_limit=1550., relay_limit=1750., c5_weight=.02,
+           *, c5_limit=21.6, diffraction_ratios=None):
+    if not np.isfinite(c5_limit) or c5_limit <= 0.:
+        raise ValueError("Specify a positive differential C5 limit")
+    dual = diffraction_ratios is not None
+    if dual and (np.shape(diffraction_ratios) != (2,) or not np.isfinite(diffraction_ratios).all()
+                 or np.any(np.abs(diffraction_ratios) > 2.)):
+        raise ValueError("Supply two initial P1/P2 ratios within [-2, 2]")
     if not np.isfinite(c5_weight) or c5_weight < 0.:
         raise ValueError("Specify a non-negative C5 weight")
     if not np.isfinite([gain, pitch, ol_limit, relay_limit]).all() or min(gain, pitch, ol_limit, relay_limit) <= 0.:
@@ -158,7 +186,7 @@ def search(state, gain, pitch=.8, ol_limit=2000., relay_limit=2010., c5_weight=.
     # The final report below uses the original, unprojected fields.
     free_nt = influence_nt - constraints.T @ (constraints @ influence_nt)
     groups_p = (slice(-sum(sizes[-2:]), -sizes[-1]), slice(-sizes[-1], None))
-    caps_nt = np.array([4.5, 1.3])
+    caps_nt = np.array([4.35, 1.24])
 
     def peaks_nt(currents, influence):
         return np.array([np.max(abs(currents[s] @ influence[s])) for s in groups_p])
@@ -167,16 +195,26 @@ def search(state, gain, pitch=.8, ol_limit=2000., relay_limit=2010., c5_weight=.
     fields = np.ascontiguousarray(fields[:, :, len(upstream):])
     scale = 180.
     groups = len(sizes)
+    phases = slice(len(seed), len(seed)+groups-1)
+    reverse_spacing, reverse_cuts = spacing[::-1].copy(), len(spacing)-cuts[::-1]
 
     def evaluate(x, *, differential=False):
         currents = scale*x[:len(seed)]
         k = fixed[0]+currents @ fields[0]
         dd = fixed[1]+currents @ fields[1]
-        theta = np.r_[0., x[len(seed):]]
+        theta = np.r_[0., x[phases]]
         if differential:
             fourth = fixed[2]+currents @ fields[2]
             return angular_terms(k, dd, fourth, spacing, cuts, theta, LENGTH)
         return intervals(k, dd, spacing, cuts, theta)
+
+    def reverse_rows(currents, angles):
+        k = fixed[0]+currents @ fields[0]
+        dd = fixed[1]+currents @ fields[1]
+        return intervals(k[::-1], dd[::-1], reverse_spacing, reverse_cuts, angles)
+
+    def switched(x):
+        return diffraction_currents(x[:len(seed)]*scale, sizes, x[-6:-4])
 
     def loss(x):
         c3, radial, tangential = evaluate(x, differential=True)
@@ -184,31 +222,55 @@ def search(state, gain, pitch=.8, ol_limit=2000., relay_limit=2010., c5_weight=.
         # Penalize both components so a change of image rotation at large
         # tilt cannot evade the C5 objective. The reference scale is 110 mm.
         fifth = c5_weight*((radial/110.)**2+(tangential/110.)**2)
-        return c3/100.+fifth+.0005*np.sum((amps/1000.)**2)+.001*np.sum(((amps-seed)/400.)**2)
+        drive = np.sum((amps/1000.)**2)
+        if dual:
+            drive += np.sum((switched(x)[sum(sizes[:-2]):]/1000.)**2)
+        return c3/100.+fifth+.0005*drive+.001*np.sum(((amps-seed)/400.)**2)
 
     def continuity(x):
         rows = evaluate(x)
         # Four interior zeros and the fifth angular zero on the camera.
-        return np.r_[rows[:, 0]-np.r_[x[len(seed):], 5*np.pi], rows[:, 1].sum()+np.log(gain),
-                     constraints @ x[:len(seed)]]
+        error = np.r_[rows[:, 0]-np.r_[x[phases], 5*np.pi], rows[:, 1].sum()+np.log(gain),
+                      constraints @ x[:len(seed)]]
+        if dual:
+            reverse = reverse_rows(switched(x), np.r_[0., x[-4:]])
+            error = np.r_[error, diffraction_match(reverse, x[-4:])]
+        return error
 
     def limits(x):
         rows = evaluate(x)
         _, peak, _ = observables(rows)
         leakage = peaks_nt(x[:len(seed)]*scale, free_nt)
-        return np.r_[1.-peak/[59., 80., 70., 90., 85.], 3.6-rows[0, 3], 1.-leakage/caps_nt]
+        _, radial, tangential = evaluate(x, differential=True)
+        # The first interval includes a 2.88 mm bore. Keep the marginal
+        # angular response below 65.8 mm for the approximately 43 mrad edge.
+        remaining = np.r_[1.-peak/[65.8, 80., 70., 90., 85.], 3.6-rows[0, 3],
+                          1.-leakage/caps_nt, 1.-(radial**2+tangential**2)/c5_limit**2]
+        if dual:
+            diff = switched(x)
+            caps = np.repeat(np.minimum([730., 1410.], relay_limit), sizes[-2:])
+            span = sum(sizes[:-2])
+            change = (diff-x[:len(seed)]*scale) @ free_nt
+            remaining = np.r_[remaining, 1.-(diff[span:]/caps)**2,
+                              1.-peaks_nt(diff, free_nt)/[1.59, .88], 1.-np.max(abs(change))/3.1]
+        return remaining
 
     x = np.r_[seed/scale, np.zeros(groups-1)]
     # The upstream angular ray can magnify a small matching error by
     # thousands at the camera. Seed the matching phases from the camera.
     rev = np.zeros(groups)
-    k = (fixed[0]+seed @ fields[0])[::-1].copy()
-    dd = (fixed[1]+seed @ fields[1])[::-1].copy()
     for j in range(groups-1):
-        rev[j+1] = intervals(k, dd, spacing[::-1], len(spacing)-cuts[::-1], rev)[j, 0]
-    x[len(seed):] = 5*np.pi-rev[1:][::-1]
+        rev[j+1] = reverse_rows(seed, rev)[j, 0]
+    x[phases] = 5*np.pi-rev[1:][::-1]
     caps = np.repeat([ol_limit]+[relay_limit]*(groups-1), sizes)/scale
     bounds = [(-cap, cap) for cap in caps]+[(.01, 5*np.pi-.01)]*(groups-1)
+    if dual:
+        diff = diffraction_currents(seed, sizes, diffraction_ratios)
+        target = np.zeros(groups)
+        for j in range(groups-1):
+            target[j+1] = reverse_rows(diff, target)[j, 0]
+        x = np.r_[x, diffraction_ratios, target[1:]]
+        bounds += [(-2., 2.)]*2+[(.01, 4.5*np.pi-.01)]*(groups-1)
     result = minimize(loss, x, method="SLSQP", bounds=bounds,
                       constraints=({"type": "eq", "fun": continuity}, {"type": "ineq", "fun": limits}),
                       options=dict(ftol=5.e-9, maxiter=360, eps=2.e-7))
@@ -226,6 +288,19 @@ def search(state, gain, pitch=.8, ol_limit=2000., relay_limit=2010., c5_weight=.
     residual = float(np.max(abs(continuity(sol))))
     leakage = peaks_nt(sol[:len(seed)]*scale, influence_nt)
     violation = float(max(0., -np.min(limits(sol)), np.max(leakage/caps_nt-1.)))
+    diffraction = None
+    if dual:
+        diff = switched(sol)
+        original = sol[:len(seed)]*scale
+        peaks = peaks_nt(diff, influence_nt)
+        switch = float(np.max(abs((diff-original) @ influence_nt)))
+        violation = max(violation, float(np.max(peaks/[1.59, .88]-1.)), switch/3.1-1.)
+        reverse = reverse_rows(diff, np.r_[0., sol[-4:]])
+        radius = np.exp(reverse[:, 1].sum())
+        diffraction = dict(p1_p2_ratios=sol[-6:-4].tolist(), p1_p2_peak_nt=peaks.tolist(),
+                           switch_peak_nt=switch, estimated_a=float(radius*np.cos(reverse[-1, 0])),
+                           estimated_b_mm=float(LENGTH*radius*np.sin(reverse[-1, 0])),
+                           p1_p2_peak_a=[float(np.max(abs(diff[s]))) for s in groups_p])
     return dict(search_message=result.message, objective_converged=bool(result.success),
                 matching_message=matched.message, matching_converged=bool(matched.success),
                 constraints_met=bool(residual <= 1.e-6 and violation <= 1.e-6),
@@ -234,6 +309,7 @@ def search(state, gain, pitch=.8, ol_limit=2000., relay_limit=2010., c5_weight=.
                 cancellation_stations_mm=upstream[::128].tolist(), upstream_samples=len(upstream),
                 p1_p2_peak_nt=leakage.tolist(), p1_p2_limit_nt=caps_nt.tolist(),
                 ol_limit_a=ol_limit, relay_limit_a=relay_limit, c5_weight=c5_weight,
+                c5_limit_mm=c5_limit, diffraction=diffraction,
                 estimated_c3_mm=c3, estimated_c5_radial_mm=radial, estimated_c5_tangential_mm=tangential,
                 estimated_c5_norm_mm=float(np.hypot(radial, tangential)), peak_angular_response_mm=peak.tolist(),
                 candidate_section_currents_a={name: a.tolist() for name, a in zip(LENSES, drives, strict=True)})
@@ -243,19 +319,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("request", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--gain", type=float, default=4500.)
+    parser.add_argument("--gain", type=float, default=4700.)
     parser.add_argument("--pitch", type=float, default=.8, help="Design quadrature only, in mm")
-    parser.add_argument("--ol-limit", type=float, default=2000., help="Absolute current limit per objective group (A)")
-    parser.add_argument("--relay-limit", type=float, default=2010., help="Absolute current limit per projector group (A)")
+    parser.add_argument("--ol-limit", type=float, default=1550., help="Absolute current limit per objective group (A)")
+    parser.add_argument("--relay-limit", type=float, default=1750., help="Absolute current limit per projector group (A)")
     parser.add_argument("--c5-weight", type=float, default=.02,
                         help="Weight on squared C5 magnitude divided by (110 mm)^2. Zero for C3 only.")
+    parser.add_argument("--c5-limit", type=float, default=21.6, help="Maximum differential C5 magnitude (mm)")
+    parser.add_argument("--diffraction-ratios", type=float, nargs=2, metavar=("P1", "P2"),
+                        help="Also match +50 mm using these initial diffraction/imaging current ratios")
     args = parser.parse_args()
     request = json.loads(args.request.read_bytes())
     if request["context"]["method"] != "coil" or request["context"]["mode"] != "imaging":
         raise ValueError("Use an Ideal Coil imaging request")
     state = restore_job(request)
     with input_io.input_scope(state, inherit=False):
-        report = search(state, args.gain, args.pitch, args.ol_limit, args.relay_limit, args.c5_weight)
+        report = search(state, args.gain, args.pitch, args.ol_limit, args.relay_limit, args.c5_weight,
+                        c5_limit=args.c5_limit, diffraction_ratios=args.diffraction_ratios)
     args.output.write_text(json.dumps(report, allow_nan=False, indent=2)+"\n", encoding="utf8")
     print(report["search_message"], report["matching_message"], "Constraints met", report["constraints_met"])
 

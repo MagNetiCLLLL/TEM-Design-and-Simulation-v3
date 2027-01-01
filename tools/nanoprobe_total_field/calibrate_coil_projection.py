@@ -4,6 +4,7 @@ Use --request with an unmodified GUI batch request to audit the actual state.
 Alternatively supply eight signed --illumination currents to fit a pair of
 local projection settings. Nothing in the active instrument is overwritten.
 The 300 kV paraxial calculation uses the *entire* round-winding field.
+Reported camera B includes a separate first-order radial electric check.
 --check injects independent same-energy position and angle pairs into the
 production high-accuracy specimen-to-camera transport, including its clipping.
 --bound evaluates a separate engineering bound for four real intermediates.
@@ -14,6 +15,8 @@ from pathlib import Path
 
 from numba import njit
 import numpy as np
+from scipy.constants import c, e, m_e
+from scipy.integrate import simpson, solve_ivp
 from scipy.interpolate import CubicSpline
 from scipy.optimize import minimize, root, root_scalar
 
@@ -84,6 +87,77 @@ def audit(k, step=STEP_MM, start=SAMPLE_MM):
                 lab_position_gain_norm=float(abs(lab_a)), camera_length_mm=abs(b),
                 image_residual_b_mm=b, diffraction_residual_a_larmor=a,
                 sample_larmor_rate_rad_mm=float(rates[0]))
+
+
+def _radial_shift(z_mm, rates, radial_per_mm2):
+    """First variation of camera B for y'' = (-k² + radial) y.
+
+    The response from an angular kick at z to the camera is the unit-slope
+    solution started at the camera and run in reverse distance. Multiply
+    that signed response by the forward signed ray height and the electric
+    coefficient. This also works away from exact image conjugacy.
+    """
+    curves = CubicSpline(z_mm, np.stack((rates, rates[::-1])), axis=1)
+
+    def rhs(at, rays):
+        forward, reverse = curves(at)
+        return rays[1], -forward**2*rays[0], rays[3], -reverse**2*rays[2]
+
+    result = solve_ivp(rhs, (z_mm[0], z_mm[-1]), (0., 1., 0., 1.), t_eval=z_mm,
+                       method="DOP853", rtol=2.e-12, atol=1.e-13, max_step=1.)
+    if not result.success:
+        raise ValueError(result.message)
+    return float(simpson(result.y[0]*result.y[2, ::-1]*radial_per_mm2, x=z_mm))
+
+
+def electric_audit(state, rates, transfer):
+    """Report the radial contribution from the captured scalar voltage table.
+
+    Keep magnetic transfer and rotation intact. This first-order diagnostic
+    holds the beam energy fixed and excludes longitudinal electric forces.
+    The small residual includes the interpolation and precision of the
+    actual voltage table. It does not imply a separate physical corrector.
+    """
+    from temsim import input_io
+    from temsim.physics.electric_potential_snapshot import ElectricPotentialSnapshot, _BILINEAR
+    from temsim.physics.unified_field_runtime import get_unified_field_runtime
+
+    rates = np.asarray(rates, dtype=float)
+    start, stop = transfer["z_mm"]
+    if (rates.ndim != 1 or len(rates) < 3 or len(rates) % 2 != 1 or not np.isfinite(rates).all()
+            or stop <= start or not np.allclose([start, stop], [state.sample.z_mm, state.camera.z_mm],
+                                              rtol=0., atol=1.e-8)):
+        raise ValueError("Expected magnetic half steps from the specimen to the camera")
+    with input_io.input_scope(state, inherit=False):
+        rows = [row for row in get_unified_field_runtime(state).snapshot.contributions
+                if row.kind == "electric"]
+    if (len(rows) != 1 or type(rows[0].potential) is not ElectricPotentialSnapshot
+            or rows[0].potential.metadata["basis"] != _BILINEAR):
+        raise ValueError("Expected one captured bilinear electric potential")
+    scalar = rows[0].potential
+    arrays = scalar.arrays
+    r, axial, voltage = (arrays[k] for k in ("r", "z", "voltage"))
+    z_mm = np.linspace(start, stop, len(rates))
+    z_m = .001*z_mm
+    bounds = scalar.metadata["instrument_bounds_m"]
+    if (r[0] != 0. or not axial[0] <= z_m[0] < z_m[-1] <= axial[-1]
+            or (bounds is not None and not bounds[0][2] <= z_m[0] < z_m[-1] <= bounds[1][2])):
+        raise ValueError("Electric table must cover the full projection axis")
+    # Match single_coil_transport._electric. Subtract the two samples before
+    # interpolating in z to retain small differences at large common voltage.
+    derivative = np.interp(z_m, axial, (voltage[1]-voltage[0])/(r[1]**2-r[0]**2))
+    energy = state.beam_voltage_kv*1.e3*e
+    # Electron charge -e, E_r = -2r dPhi/d(r²). Convert m^-2 to mm^-2.
+    radial = (2.*e*(energy+m_e*c*c)/(energy*(energy+2.*m_e*c*c))*1.e-6)*derivative
+    shift = _radial_shift(z_mm, rates, radial)
+    return dict(electric_shift_b_mm=shift,
+                image_residual_combined_b_mm=float(transfer["image_residual_b_mm"]+shift),
+                electric_radial_audit=dict(
+                    source_id=rows[0].source_id, potential_sha256=scalar.digest,
+                    basis=scalar.metadata["basis"], first_cell_radius_m=float(r[1]),
+                    energy_ev=float(state.beam_voltage_kv*1.e3), axial_samples=len(rates),
+                    radial_coefficient_range_per_mm2=[float(radial.min()), float(radial.max())],
+                    approximation="First-order radial force at fixed kinetic energy in the Larmor frame"))
 
 
 def column(state):
@@ -245,7 +319,9 @@ def native_pairs(state):
 
 
 def _report(state, mode, basis, currents, check):
-    paraxial = audit(currents @ basis)
+    rates = currents @ basis
+    paraxial = audit(rates)
+    paraxial.update(electric_audit(state, rates, paraxial))
     info = dict(series_currents_a=dict(zip((*DRIVES, OBJECTIVE, *PROJECTORS),
                                            currents.tolist(), strict=True)),
                 projection=mode, paraxial=paraxial)

@@ -1,21 +1,21 @@
 # Incident round-lens currents in A for the shared, mirrored Ideal Coil objective.
 
 [nano_probe]
-condenser_lens_1 = -37.016445125765486
-condenser_lens_2 = 3.733274976632429
-condenser_lens_3 = -0.7709325104099136
-adapter_lens = 722.9051981691248
-probe_tl22_lens = -1091.5613916857708
-probe_tl21_lens = 846.9197861952243
-probe_tl12_lens = 37.27156715768245
-mini_condenser = 9.320025752514693
+condenser_lens_1 = -36.89845688283706
+condenser_lens_2 = 3.6334038966861013
+condenser_lens_3 = -0.43025451842983425
+adapter_lens = 724.7674499727952
+probe_tl22_lens = -1018.0770760916813
+probe_tl21_lens = 848.1111460238025
+probe_tl12_lens = -7.976078727080578
+mini_condenser = 26.461474483613017
 
 [micro_probe]
-condenser_lens_1 = -37.016445125765486
-condenser_lens_2 = 12.591813569121685
-condenser_lens_3 = -11.73934559851178
-adapter_lens = 519.4168283787938
-probe_tl22_lens = -505.39224081435464
-probe_tl21_lens = 691.759755382889
-probe_tl12_lens = 25.138878079647856
-mini_condenser = 11.096675463689083
+condenser_lens_1 = -36.89845688283706
+condenser_lens_2 = 12.581512403253148
+condenser_lens_3 = -11.578311466849478
+adapter_lens = 566.4323953314973
+probe_tl22_lens = -519.7986800635983
+probe_tl21_lens = 740.8865003707676
+probe_tl12_lens = -26.85203912436351
+mini_condenser = 28.665976575041707

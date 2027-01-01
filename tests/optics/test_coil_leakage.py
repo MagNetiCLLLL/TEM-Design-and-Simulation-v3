@@ -44,11 +44,11 @@ class LeakageTests(unittest.TestCase):
             with input_io.input_scope(state, inherit=False):
                 fields, _ = audit.signed_fields(state, z)
             by_lens = audit.channels(fields[:, 0]*1.e9)
-            self.assertLess(np.max(np.abs(by_lens["P1"])), 4.5 if mode == "imaging" else 1.7)
-            self.assertLess(np.max(np.abs(by_lens["P2"])), 1.3 if mode == "imaging" else 1.0)
+            self.assertLess(np.max(np.abs(by_lens["P1"])), 3.7 if mode == "imaging" else 1.35)
+            self.assertLess(np.max(np.abs(by_lens["P2"])), 1.0 if mode == "imaging" else .88)
             pair.append(by_lens["all_projectors"])
         delta = pair[1]-pair[0]
-        self.assertLess(np.max(np.abs(delta)), 4.)
+        self.assertLess(np.max(np.abs(delta)), 2.65)
         self.assertLess(abs(delta[-1]), .01)
 
     def test_both_intervals_keep_sign_and_include_their_edges(self):

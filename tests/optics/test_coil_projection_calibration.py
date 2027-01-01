@@ -4,13 +4,60 @@ import unittest
 from unittest.mock import patch
 
 import numpy as np
-from scipy.constants import mu_0
+from scipy.constants import c, e, m_e, mu_0
 
 from tools.nanoprobe_total_field import calibrate_coil_projection as optics
 from tools.nanoprobe_total_field import coil_projection_limit as bounds
 
 
 class RoundTransferTests(unittest.TestCase):
+    def test_electric_shift_uses_signed_unit_rays_on_both_sides(self):
+        length = 60.
+        z = np.linspace(0., length, 2401)
+        radial = 2.e-8
+        # Differentiate sin(sqrt(k²-q) L) / sqrt(k²-q) at q=0.
+        # The first and second conjugates have opposite sensitivities.
+        for n in (1, 2):
+            k = n*np.pi/length
+            shift = optics._radial_shift(z, np.full_like(z, k), np.full_like(z, radial))
+            self.assertAlmostEqual(shift, (-1)**(n+1)*radial*length/(2.*k*k), places=12)
+
+    def test_radial_audit_matches_captured_first_cell_and_preserves_magnetic_transfer(self):
+        from temsim.physics.electric_potential_snapshot import ElectricPotentialSnapshot
+        from temsim.physics.planar_gun_field import PlanarGunField
+
+        length = 60.
+        start, stop = optics.SAMPLE_MM, optics.SAMPLE_MM+length
+        state = SimpleNamespace(beam_voltage_kv=300., sample=SimpleNamespace(z_mm=start),
+                                camera=SimpleNamespace(z_mm=stop))
+        # Linear gradient in z. The third radial row must not enter the result.
+        radius, delta = .001, .0001220703125
+        grid = PlanarGunField({}, [0., radius, 2*radius], [.001*start, .001*stop],
+                              [[300000., 300000.], [300000., 300000.+delta], [0., 0.]])
+        field = ElectricPotentialSnapshot.from_provider(grid)
+        row = SimpleNamespace(kind="electric", source_id="fixture", potential=field)
+        runtime = SimpleNamespace(snapshot=SimpleNamespace(contributions=[row]))
+        currents = np.ones(len(optics.DRIVES)+1+len(optics.PROJECTORS))
+        basis = np.zeros((len(currents), 2*round(length/optics.STEP_MM)+1))
+        magnetic = optics.audit(currents @ basis)
+        with patch("temsim.input_io.input_scope"), \
+                patch("temsim.physics.unified_field_runtime.get_unified_field_runtime", return_value=runtime):
+            paraxial = optics._report(state, "imaging", basis, currents, False)["paraxial"]
+            runtime.snapshot.contributions.clear()
+            with self.assertRaisesRegex(ValueError, "one captured"):
+                optics.electric_audit(state, currents @ basis, magnetic)
+        for key, value in magnetic.items():
+            self.assertEqual(paraxial[key], value)
+        # Integrate the drift Green function z*(L-z) against the ramp.
+        energy = 300000.
+        rest = m_e*c*c/e
+        mean = (energy+rest)/(energy*(energy+2.*rest))*delta/(radius*1000.)**2
+        shift = mean*length**3/6.
+        self.assertAlmostEqual(paraxial["electric_shift_b_mm"], shift, places=13)
+        self.assertAlmostEqual(paraxial["image_residual_combined_b_mm"],
+                               magnetic["image_residual_b_mm"]+shift, places=13)
+        self.assertEqual(paraxial["electric_radial_audit"]["potential_sha256"], field.digest)
+
     def test_fifth_zero_shooting_preserves_negative_image_parity(self):
         from tools.nanoprobe_total_field.search_coil_branches import shoot
 

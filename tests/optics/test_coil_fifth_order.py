@@ -7,7 +7,9 @@ from unittest.mock import patch
 import numpy as np
 
 from tools.nanoprobe_total_field import coil_fifth_order as fifth
-from tools.nanoprobe_total_field.search_coil_spherical import LENGTH, basis, intervals, observables, search
+from tools.nanoprobe_total_field.search_coil_spherical import (
+    LENGTH, basis, diffraction_currents, diffraction_match, intervals, observables, search,
+)
 
 
 class FifthOrderTests(unittest.TestCase):
@@ -70,13 +72,36 @@ class FifthOrderTests(unittest.TestCase):
             self.assertNotEqual(higher[1], 0.)
             np.testing.assert_allclose(np.diff(lower, n=2)[0]/.1**2, higher[1], rtol=.001)
 
+    def test_diffraction_rescales_only_p1_and_p2(self):
+        original = np.arange(1., 10.)
+        scaled = diffraction_currents(original, [1, 2, 1, 2, 3], [-.5, .25])
+        np.testing.assert_array_equal(scaled[:4], original[:4])
+        np.testing.assert_array_equal(scaled[4:6], -.5*original[4:6])
+        np.testing.assert_array_equal(scaled[6:], .25*original[6:])
+        np.testing.assert_array_equal(original, np.arange(1., 10.))
+        with self.assertRaises(ValueError):
+            diffraction_currents(original, [1]*5, [1., 1.])
+
+    def test_reverse_quarter_turn_selects_positive_camera_length(self):
+        # A uniform round field with k=1/L transports (0, 1) to (L, 0)
+        # after four complete half turns and a final quarter turn.
+        n = 1000
+        k = np.full(n, 1./LENGTH)
+        h = np.full(n, 4.5*np.pi*LENGTH/n)
+        angles = np.arange(5)*.9*np.pi
+        rows = intervals(k, 0.*k, h, np.arange(6)*200, angles)
+        np.testing.assert_allclose(diffraction_match(rows, angles[1:]), 0., atol=2.e-12)
+        rows[-1, 0] -= np.pi
+        self.assertAlmostEqual(diffraction_match(rows, angles[1:])[-2], -np.pi)
+
     def test_reject_invalid_sampling_and_search_bounds(self):
         z = np.arange(7.)
         for axis in (z[::-1], z[:5], np.r_[z, 6.], np.r_[z, np.inf]):
             with self.assertRaises(ValueError):
                 fifth.differential(axis, axis)
         for options in ({"c5_weight": -1.}, {"c5_weight": np.nan},
-                        {"ol_limit": 0.}, {"relay_limit": np.inf}):
+                        {"c5_limit": 0.}, {"diffraction_ratios": [1., np.nan]},
+                        {"diffraction_ratios": [.7]}, {"ol_limit": 0.}, {"relay_limit": np.inf}):
             with self.assertRaises(ValueError):
                 search(None, 4000., **options)
 

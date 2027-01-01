@@ -1,0 +1,85 @@
+{
+  "total": {
+    "rays": 76584,
+    "parent_count": 1275,
+    "current_fraction": 1.0,
+    "object_RMS_pm": {
+      "ni": 37.48534281009487,
+      "ti": 37.49048161855982,
+      "ui": 37.48112060717979
+    }
+  },
+  "mean_eV": 300000.5510803412,
+  "fit_ray_count": 2400,
+  "fit_distinct_rays": 2400,
+  "outside_fit_ids": {
+    "rays": 74184,
+    "parent_count": 1257,
+    "current_fraction": 0.8005031569064153,
+    "object_RMS_pm": {
+      "ni": 35.796984745398916,
+      "ti": 35.80288878981762,
+      "ui": 35.79268529373393
+    }
+  },
+  "separate_parents": {
+    "rays": 10410,
+    "parent_count": 377,
+    "current_fraction": 0.10434522280351904,
+    "object_RMS_pm": {
+      "ni": 33.63357134971721,
+      "ti": 33.630938582882344,
+      "ui": 33.625966404401794
+    }
+  },
+  "by_absolute_energy_offset_eV": [
+    {
+      "low": 0,
+      "high": 0.1,
+      "rays": 15604,
+      "parent_count": 125,
+      "current_fraction": 0.21507955040274065,
+      "object_RMS_pm": {
+        "ni": 7.725675674046531,
+        "ti": 7.752419703653958,
+        "ui": 7.7085717354163314
+      }
+    },
+    {
+      "low": 0.1,
+      "high": 0.3,
+      "rays": 39128,
+      "parent_count": 684,
+      "current_fraction": 0.499779165107331,
+      "object_RMS_pm": {
+        "ni": 23.3118747416671,
+        "ti": 23.310826844819154,
+        "ui": 23.302735303390754
+      }
+    },
+    {
+      "low": 0.3,
+      "high": 0.6,
+      "rays": 17398,
+      "parent_count": 410,
+      "current_fraction": 0.21950805077632748,
+      "object_RMS_pm": {
+        "ni": 42.188364800136156,
+        "ti": 42.1924643768569,
+        "ui": 42.18403113217497
+      }
+    },
+    {
+      "low": 0.6,
+      "high": null,
+      "rays": 4454,
+      "parent_count": 56,
+      "current_fraction": 0.06563323371360086,
+      "object_RMS_pm": {
+        "ni": 105.4642102601837,
+        "ti": 105.48188720176243,
+        "ui": 105.46662554687063
+      }
+    }
+  ]
+}

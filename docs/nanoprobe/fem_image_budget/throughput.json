@@ -1,0 +1,134 @@
+{
+  "mi": {
+    "outcomes": {
+      "camera": {
+        "count": 67874,
+        "pA": 495.1431275685337
+      },
+      "missed": {
+        "count": 9248,
+        "pA": 306.6216082899296
+      },
+      "0 grounded_liner": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "1 ol_cartridge": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "2 grounded_liner": {
+        "count": 7266,
+        "pA": 803.6961006227491
+      },
+      "3 grounded_liner": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "4 grounded_liner": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "5 projection_chamber_dpa_aperture": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "6 camera_adapter": {
+        "count": 3112,
+        "pA": 260.27686232357007
+      }
+    },
+    "width_um": 0.573439999444066,
+    "clear_diameter_um": 0.57344,
+    "paraxial_square": {
+      "count": 67810,
+      "pA": 493.0460452106252
+    },
+    "paraxial_circle": {
+      "count": 62816,
+      "pA": 390.2663043877865
+    },
+    "square_losses": {
+      "missed": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "0 grounded_liner": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "1 ol_cartridge": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "2 grounded_liner": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "3 grounded_liner": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "4 grounded_liner": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "5 projection_chamber_dpa_aperture": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "6 camera_adapter": {
+        "count": 0,
+        "pA": 0.0
+      }
+    },
+    "circle_losses": {
+      "count": 0,
+      "pA": 0.0
+    },
+    "hits_outside_square": {
+      "count": 64,
+      "pA": 2.097082357908442
+    }
+  },
+  "md": {
+    "outcomes": {
+      "camera": {
+        "count": 87500,
+        "pA": 1865.7376988047822
+      },
+      "missed": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "0 grounded_liner": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "1 ol_cartridge": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "2 grounded_liner": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "3 grounded_liner": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "4 grounded_liner": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "5 projection_chamber_dpa_aperture": {
+        "count": 0,
+        "pA": 0.0
+      },
+      "6 camera_adapter": {
+        "count": 0,
+        "pA": 0.0
+      }
+    }
+  }
+}

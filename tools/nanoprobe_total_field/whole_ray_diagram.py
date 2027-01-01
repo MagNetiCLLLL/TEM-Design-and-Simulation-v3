@@ -2,14 +2,15 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtGui import QFontMetrics
 
 from temsim.fem import normal_default
 from temsim.fem.profiles import default_fem_profile, load_profile, validate_active_fem_profile
-from temsim.gui.illumination_controls import tem_b_options
+from temsim.gui.illumination_controls import TEM_B, tem_b_options
 from temsim.gui.joint_fem_page import JointFEMPage
 
 
@@ -90,6 +91,12 @@ def capture(incident, projection, output, *, imaging=False, diffraction_camera=F
         if imaging or diffraction_camera:
             page.projector.scale.setValue(load_profile(projection / "projection.json")["calibration"]["target"])
         illumination, options = _launch(load_profile(incident / "proposal.json"))
+        # This private export page has no user-selected readout. Match the
+        # receiver recorded in the trace without changing live GUI defaults.
+        if illumination == "micro_probe":
+            with QSignalBlocker(page.working_point):
+                page.working_point.setCurrentIndex(page.working_point.findData(TEM_B))
+        page.readout.setCurrentIndex(page.readout.findData(receiver))
         page.resize(2460, 1160)
         page.show()
         page._show_illumination(incident, illumination, options, projection=projection)
@@ -101,7 +108,10 @@ def capture(incident, projection, output, *, imaging=False, diffraction_camera=F
         survey = page.projection[0].get("zoom_survey")
         if survey is not None and survey.get("illumination_mode", normal_default.MODE) != illumination:
             raise ValueError("The projected field survey does not match the displayed illumination")
-        page.beam_panel.receiver.click()
+        # The Receiver button also requests a separate specimen observation.
+        # Show the recorded endpoint census immediately in Position X-Y.
+        page.beam_panel.select_z(page.projection[1].z_mm[-1])
+        page.beam_panel.tabs.setCurrentIndex(0)
         for width in (2460, 3100, 3840):
             page.resize(width, 1160)
             for _ in range(3):
@@ -125,6 +135,8 @@ def capture(incident, projection, output, *, imaging=False, diffraction_camera=F
             if (not page.projector.length.isVisible()
                     or page.projector.length.currentData() != calibration["target"]):
                 raise ValueError("The displayed camera length does not match the calibrated projection")
+        if page.readout.currentData() != receiver or page.beam_panel.tabs.currentIndex() != 0:
+            raise ValueError("The exported beam panel no longer shows the selected receiver census")
         if not page.grab().save(str(output), "PNG"):
             raise OSError(f"Cannot write {output}")
         print(page.projector.info.text())
@@ -139,6 +151,10 @@ def capture(incident, projection, output, *, imaging=False, diffraction_camera=F
 
 
 def main(argv=None):
+    # A redirected Windows console can reject the delta symbol in the Qt
+    # status label before the remaining field captures are written.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("incident", type=Path, help="Completed B Nanoprobe Normal or B Microprobe TEM replay")
     parser.add_argument("projection", type=Path, help="Matching diffraction or camera imaging projection")

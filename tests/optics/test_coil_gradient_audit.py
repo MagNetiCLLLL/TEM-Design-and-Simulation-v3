@@ -83,6 +83,7 @@ class AcceptanceChecks(unittest.TestCase):
         def transport(state, plan, phase, incident):
             n = len(phase)
             x = np.zeros((4, n))
+            x[1, 0] = .0001
             z = np.arange(1., 5.)
             labels = np.array(["camera"]*(n-1)+["tube"])
             return None, np.zeros(n, bool), np.r_[np.full(n-1, 4.), 3.], labels, z, x, x
@@ -95,6 +96,7 @@ class AcceptanceChecks(unittest.TestCase):
         data["sample"][-1] = np.nan
         plan = SimpleNamespace(unified_runtime=SimpleNamespace(geometry=object()))
         with patch.object(audit, "_plan", return_value=plan), patch.object(audit, "_transport", transport), \
+                patch.object(audit, "_landmarks", return_value=[["P1", 2.], ["P2", 2.5]]), \
                 patch("temsim.physics.particle_sections.section_limits", return_value=(0., 4.)), \
                 patch("temsim.physics.instrument_magnetic.active_column_events", return_value=()), \
                 patch("temsim.physics.unified_particle_contacts.compile_contact_geometry", return_value=self.geometry):
@@ -103,6 +105,10 @@ class AcceptanceChecks(unittest.TestCase):
             self.assertEqual(row["current_fraction"], .4)
             self.assertEqual(row["replay"]["replayed"], 2)
             self.assertEqual(row["replay"]["camera_cohort_rms_minima"], [])
+            sizes = row["replay"]["projector_diameters"]
+            self.assertAlmostEqual(sizes["P1"]["centroid_mm"][0], .1)
+            self.assertAlmostEqual(sizes["P2"]["centroid_mm"][0], .05)
+            self.assertAlmostEqual(sizes["P2"]["d100_mm"], 0., places=14)
             terminals[1, 0] = .5
             with self.assertRaisesRegex(ValueError, "endpoints"):
                 audit.projection(s, 3, data, True)

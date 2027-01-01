@@ -34,6 +34,7 @@ class CoilSectionTests(unittest.TestCase):
         from tools.nanoprobe_total_field.calibrate_coil_projection import (
             DRIVES, audit, column as field_basis, native_pairs,
         )
+        from tools.nanoprobe_total_field.coil_spherical import measure
         from temsim.gui.calculation_request import apply_request_numerics
         from tools.nanoprobe_total_field.diagnose_coil_waists import setup
 
@@ -60,15 +61,18 @@ class CoilSectionTests(unittest.TestCase):
                     self.assertEqual(trials[-1]["tilt_mrad"], 30.)
                     if mode == "imaging":
                         self.assertEqual(len(metrics["intermediate_images_mm"]), 4)
-                        self.assertAlmostEqual(metrics["lab_position_gain_norm"], 4000., delta=.02)
+                        self.assertAlmostEqual(metrics["lab_position_gain_norm"], 4500., delta=.02)
                         # Compare the continuous paraxial estimate in object units.
                         # The production transport directly determines camera focus.
                         linear_pm = abs(metrics["image_residual_b_mm"])*np.tan(.030)*1.e9
                         self.assertLess(linear_pm/metrics["lab_position_gain_norm"], 10.)
                         self.assertLess(response["angular_gain_at_camera_mm"], 1.e-5)
                         self.assertEqual(len(response["reversals"]), 4)
-                        self.assertAlmostEqual(trials[0]["position_gain"], 4000., delta=.02)
-                        self.assertLess(trials[-1]["rms_offset_mm"]*1.e3/trials[0]["position_gain"], 1.36)
+                        self.assertAlmostEqual(trials[0]["position_gain"], 4500., delta=.02)
+                        result = measure({"imaging": {"projection": mode, "paraxial": metrics,
+                                                      "finite_pairs": pairs}})
+                        self.assertLess(result["rms_30_mrad_um"], 1.345)
+                        self.assertLess(abs(result["fit_through_20_mrad"]["radial_mm"]["C5"]), 15.)
                     else:
                         self.assertAlmostEqual(metrics["camera_length_mm"], 50., delta=.001)
                         self.assertAlmostEqual(response["angular_gain_at_camera_mm"], 50., delta=.001)

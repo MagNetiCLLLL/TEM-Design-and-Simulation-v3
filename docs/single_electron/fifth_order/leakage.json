@@ -1,0 +1,1209 @@
+{
+  "baseline": {
+    "inputs": {
+      "imaging": {
+        "windings": {
+          "condenser_lens_1": {
+            "master_current_a": -37.170502762694795,
+            "turns": 300,
+            "geometry_sha256": "b8b3cd124178fe02f4868e5dfe85b8f4ece9592788c9fa3bdd2fc6f4190071ad",
+            "partitioned": false,
+            "net_ampere_turns": -11151.150828808439,
+            "absolute_ampere_turns": 11151.150828808439,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 1.040765293613634
+          },
+          "condenser_lens_2": {
+            "master_current_a": 4.008586944826625,
+            "turns": 540,
+            "geometry_sha256": "dce2761ada051a3898391d4c1c3d12f9809c8e1c77d5fabfcf00b97928a79201",
+            "partitioned": false,
+            "net_ampere_turns": 2164.6369502063776,
+            "absolute_ampere_turns": 2164.6369502063776,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 0.1295522284202439
+          },
+          "condenser_lens_3": {
+            "master_current_a": 0.06927835763491305,
+            "turns": 510,
+            "geometry_sha256": "a70afa0e1ec3b7c3e7914ab6aa503a85f9f5c28db3c3d855c35ea217d3861895",
+            "partitioned": false,
+            "net_ampere_turns": 35.331962393805654,
+            "absolute_ampere_turns": 35.331962393805654,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 0.0022219906454869947
+          },
+          "adapter_lens": {
+            "master_current_a": 529.1009957763464,
+            "turns": 23,
+            "geometry_sha256": "8531a91cda4b121e078819594e2476873c0fde439761269f3e2c617c19da85ed",
+            "partitioned": false,
+            "net_ampere_turns": 12169.322902855967,
+            "absolute_ampere_turns": 12169.322902855967,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 3.1800503577933448
+          },
+          "probe_tl22_lens": {
+            "master_current_a": -102.1588343312007,
+            "turns": 19,
+            "geometry_sha256": "c2d12ae79a5d3786433dce899cc6b91567d659493762d19c88427a60baceed7d",
+            "partitioned": false,
+            "net_ampere_turns": -1941.0178522928131,
+            "absolute_ampere_turns": 1941.0178522928131,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 0.5304482691317212
+          },
+          "probe_tl21_lens": {
+            "master_current_a": 932.6096038028782,
+            "turns": 19,
+            "geometry_sha256": "3c20590fc646ca781404d132f50921609dbb44ed1cb7da930c9c39f93327e762",
+            "partitioned": false,
+            "net_ampere_turns": 17719.582472254686,
+            "absolute_ampere_turns": 17719.582472254686,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 4.852114134589403
+          },
+          "probe_tl12_lens": {
+            "master_current_a": -845.634820477816,
+            "turns": 19,
+            "geometry_sha256": "7b7c6568fbb20cbb11b576950e66c0ae8d2d7495ccc36c7545035dc714797cb6",
+            "partitioned": false,
+            "net_ampere_turns": -16067.061589078505,
+            "absolute_ampere_turns": 16067.061589078505,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 4.387913308868678
+          },
+          "mini_condenser": {
+            "master_current_a": 77.61735325275893,
+            "turns": 17,
+            "geometry_sha256": "95e7c910b9fb68c625bfc06bae47981e77f2efb2f0da103ff489c070bf502945",
+            "partitioned": false,
+            "net_ampere_turns": 1319.4950052969018,
+            "absolute_ampere_turns": 1319.4950052969018,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 1.3608435668503867
+          },
+          "objective_lens": {
+            "master_current_a": 1884.0817920281495,
+            "turns": 1160,
+            "geometry_sha256": "d96226b053e735d385e21d7f2d01407733563c0f892fa5f20cb61d61f435bd53",
+            "partitioned": true,
+            "net_ampere_turns": 15913.384827167807,
+            "absolute_ampere_turns": 1155722.3039677765,
+            "source_annuli": 20,
+            "window_peak_gradient_t_per_m": 2.569138106461993
+          },
+          "diffraction_lens": {
+            "master_current_a": 36.509498325389174,
+            "turns": 360,
+            "geometry_sha256": "af5c31e740780b2202e264adeb296ef57bab464f612f53779dc6544ee439c730",
+            "partitioned": true,
+            "net_ampere_turns": 1462.0814123932712,
+            "absolute_ampere_turns": 8401.67984350972,
+            "source_annuli": 6,
+            "window_peak_gradient_t_per_m": 0.001035799452968288
+          },
+          "intermediate_lens": {
+            "master_current_a": 798.8310959342699,
+            "turns": 648,
+            "geometry_sha256": "727e5154617613e148ddb3b939d36c5294b1790273c92fb68dc1ebffc1a49d89",
+            "partitioned": true,
+            "net_ampere_turns": -188.8573828911476,
+            "absolute_ampere_turns": 246003.05700451072,
+            "source_annuli": 9,
+            "window_peak_gradient_t_per_m": 0.0007801229902694496
+          },
+          "projector_lens_1": {
+            "master_current_a": -649.639868396311,
+            "turns": 432,
+            "geometry_sha256": "7cb457d7a579c6f6aa0206b621e3e118c011074344d5004302595bb50be3c9cb",
+            "partitioned": true,
+            "net_ampere_turns": 11.082993025760516,
+            "absolute_ampere_turns": 144411.40111414558,
+            "source_annuli": 6,
+            "window_peak_gradient_t_per_m": 2.787768204028573e-07
+          },
+          "projector_lens_2": {
+            "master_current_a": -798.7221707415413,
+            "turns": 648,
+            "geometry_sha256": "d03db56da92a9e50d923af4a00d313aef5aa91b6614f50c6c215d28a7209738b",
+            "partitioned": true,
+            "net_ampere_turns": 10.30266206410738,
+            "absolute_ampere_turns": 232308.09072884257,
+            "source_annuli": 9,
+            "window_peak_gradient_t_per_m": 4.737852292991383e-08
+          }
+        },
+        "objective": {
+          "master_current_a": 1884.0817920281495,
+          "physical_turns": [
+            580,
+            580
+          ],
+          "matched_annuli_per_side": 10,
+          "current_groups_per_side": 10
+        },
+        "sensitivity": {
+          "P1": {
+            "relative_error": 0.0001,
+            "section_specimen_ut": [
+              -89.39339442514336,
+              67.37330803200696,
+              244.50167398866256,
+              -247.95186777337105,
+              -60.48039185487382,
+              85.95067203236357
+            ],
+            "common_delta_bound_nt": 3.551576810423285e-11,
+            "independent_delta_bound_nt": 79.56513081064213
+          },
+          "P2": {
+            "relative_error": 0.0001,
+            "section_specimen_ut": [
+              -16.915542225909135,
+              30.672474476226178,
+              -33.881478907242666,
+              59.033898790109156,
+              -99.31006120892206,
+              115.41245379429168,
+              -1.5267853428390525,
+              -117.30825184233927,
+              63.823292468034914
+            ],
+            "common_delta_bound_nt": 1.4097381040301118e-10,
+            "independent_delta_bound_nt": 53.788423905591415
+          }
+        },
+        "illumination": "nano_probe",
+        "request_sha256": "30a9d7cd8ed15ccf8be078afa45d54ed845d1db2b3469d8fdca003ffdc2ac2fc"
+      },
+      "diffraction": {
+        "windings": {
+          "condenser_lens_1": {
+            "master_current_a": -37.170502762694795,
+            "turns": 300,
+            "geometry_sha256": "b8b3cd124178fe02f4868e5dfe85b8f4ece9592788c9fa3bdd2fc6f4190071ad",
+            "partitioned": false,
+            "net_ampere_turns": -11151.150828808439,
+            "absolute_ampere_turns": 11151.150828808439,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 1.040765293613634
+          },
+          "condenser_lens_2": {
+            "master_current_a": 4.008586944826625,
+            "turns": 540,
+            "geometry_sha256": "dce2761ada051a3898391d4c1c3d12f9809c8e1c77d5fabfcf00b97928a79201",
+            "partitioned": false,
+            "net_ampere_turns": 2164.6369502063776,
+            "absolute_ampere_turns": 2164.6369502063776,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 0.1295522284202439
+          },
+          "condenser_lens_3": {
+            "master_current_a": 0.06927835763491305,
+            "turns": 510,
+            "geometry_sha256": "a70afa0e1ec3b7c3e7914ab6aa503a85f9f5c28db3c3d855c35ea217d3861895",
+            "partitioned": false,
+            "net_ampere_turns": 35.331962393805654,
+            "absolute_ampere_turns": 35.331962393805654,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 0.0022219906454869947
+          },
+          "adapter_lens": {
+            "master_current_a": 529.1009957763464,
+            "turns": 23,
+            "geometry_sha256": "8531a91cda4b121e078819594e2476873c0fde439761269f3e2c617c19da85ed",
+            "partitioned": false,
+            "net_ampere_turns": 12169.322902855967,
+            "absolute_ampere_turns": 12169.322902855967,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 3.1800503577933448
+          },
+          "probe_tl22_lens": {
+            "master_current_a": -102.1588343312007,
+            "turns": 19,
+            "geometry_sha256": "c2d12ae79a5d3786433dce899cc6b91567d659493762d19c88427a60baceed7d",
+            "partitioned": false,
+            "net_ampere_turns": -1941.0178522928131,
+            "absolute_ampere_turns": 1941.0178522928131,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 0.5304482691317212
+          },
+          "probe_tl21_lens": {
+            "master_current_a": 932.6096038028782,
+            "turns": 19,
+            "geometry_sha256": "3c20590fc646ca781404d132f50921609dbb44ed1cb7da930c9c39f93327e762",
+            "partitioned": false,
+            "net_ampere_turns": 17719.582472254686,
+            "absolute_ampere_turns": 17719.582472254686,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 4.852114134589403
+          },
+          "probe_tl12_lens": {
+            "master_current_a": -845.634820477816,
+            "turns": 19,
+            "geometry_sha256": "7b7c6568fbb20cbb11b576950e66c0ae8d2d7495ccc36c7545035dc714797cb6",
+            "partitioned": false,
+            "net_ampere_turns": -16067.061589078505,
+            "absolute_ampere_turns": 16067.061589078505,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 4.387913308868678
+          },
+          "mini_condenser": {
+            "master_current_a": 77.61735325275893,
+            "turns": 17,
+            "geometry_sha256": "95e7c910b9fb68c625bfc06bae47981e77f2efb2f0da103ff489c070bf502945",
+            "partitioned": false,
+            "net_ampere_turns": 1319.4950052969018,
+            "absolute_ampere_turns": 1319.4950052969018,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 1.3608435668503867
+          },
+          "objective_lens": {
+            "master_current_a": 1884.0817920281495,
+            "turns": 1160,
+            "geometry_sha256": "d96226b053e735d385e21d7f2d01407733563c0f892fa5f20cb61d61f435bd53",
+            "partitioned": true,
+            "net_ampere_turns": 15913.384827167807,
+            "absolute_ampere_turns": 1155722.3039677765,
+            "source_annuli": 20,
+            "window_peak_gradient_t_per_m": 2.569138106461993
+          },
+          "diffraction_lens": {
+            "master_current_a": 36.509500491840015,
+            "turns": 360,
+            "geometry_sha256": "af5c31e740780b2202e264adeb296ef57bab464f612f53779dc6544ee439c730",
+            "partitioned": true,
+            "net_ampere_turns": 1462.081499152269,
+            "absolute_ampere_turns": 8401.680342060157,
+            "source_annuli": 6,
+            "window_peak_gradient_t_per_m": 0.0010357995144319805
+          },
+          "intermediate_lens": {
+            "master_current_a": 798.8310959342699,
+            "turns": 648,
+            "geometry_sha256": "727e5154617613e148ddb3b939d36c5294b1790273c92fb68dc1ebffc1a49d89",
+            "partitioned": true,
+            "net_ampere_turns": -188.8573828911476,
+            "absolute_ampere_turns": 246003.05700451072,
+            "source_annuli": 9,
+            "window_peak_gradient_t_per_m": 0.0007801229902694496
+          },
+          "projector_lens_1": {
+            "master_current_a": 270.51556852568916,
+            "turns": 432,
+            "geometry_sha256": "7cb457d7a579c6f6aa0206b621e3e118c011074344d5004302595bb50be3c9cb",
+            "partitioned": true,
+            "net_ampere_turns": -4.615052593264409,
+            "absolute_ampere_turns": 60134.13611824793,
+            "source_annuli": 6,
+            "window_peak_gradient_t_per_m": 1.1608503993018626e-07
+          },
+          "projector_lens_2": {
+            "master_current_a": -594.9343913578422,
+            "turns": 648,
+            "geometry_sha256": "d03db56da92a9e50d923af4a00d313aef5aa91b6614f50c6c215d28a7209738b",
+            "partitioned": true,
+            "net_ampere_turns": 7.674017585842648,
+            "absolute_ampere_turns": 173036.47955202326,
+            "source_annuli": 9,
+            "window_peak_gradient_t_per_m": 3.529025953608782e-08
+          }
+        },
+        "objective": {
+          "master_current_a": 1884.0817920281495,
+          "physical_turns": [
+            580,
+            580
+          ],
+          "matched_annuli_per_side": 10,
+          "current_groups_per_side": 10
+        },
+        "sensitivity": {
+          "P1": {
+            "relative_error": 0.0001,
+            "section_specimen_ut": [
+              37.2241700237007,
+              -28.054818696281597,
+              -101.81257734042936,
+              103.24926738763692,
+              25.184549753182228,
+              -35.790591127661024
+            ],
+            "common_delta_bound_nt": 1.4787104873903448e-11,
+            "independent_delta_bound_nt": 33.13159743288918
+          },
+          "P2": {
+            "relative_error": 0.0001,
+            "section_specimen_ut": [
+              -12.599672561130925,
+              22.846630032832138,
+              -25.236881822461243,
+              43.971856463640044,
+              -73.97186779751827,
+              85.96585955473698,
+              -1.1372378806421728,
+              -87.37795940518369,
+              47.539273416777164
+            ],
+            "common_delta_bound_nt": 1.0500258440515609e-10,
+            "independent_delta_bound_nt": 40.06472389349227
+          }
+        },
+        "illumination": "nano_probe",
+        "request_sha256": "d42a8c244dafaaa3e10306a27cc7aa69930eac734eb814d34c58bea98c92a794"
+      }
+    },
+    "imaging": {
+      "P1": {
+        "tip_ut": -8.837518255177743e-12,
+        "gun_exit_ut": -8.930332360137605e-05,
+        "specimen_ut": -3.55130421597627e-10,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.009743241462264563,
+          "signed_at_peak_ut": 0.009743241462264563,
+          "peak_z_mm": 1499.75,
+          "min_ut": -0.00010062909838188378,
+          "max_ut": 0.009743241462264563
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.009743241462264563,
+          "signed_at_peak_ut": 0.009743241462264563,
+          "peak_z_mm": 1499.75,
+          "min_ut": -0.00010062909838188378,
+          "max_ut": 0.009743241462264563
+        }
+      },
+      "P2": {
+        "tip_ut": 5.0645793982229126e-11,
+        "gun_exit_ut": -4.210790444352918e-05,
+        "specimen_ut": 1.4097338747742771e-09,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.0020503378145688214,
+          "signed_at_peak_ut": 0.0020503378145688214,
+          "peak_z_mm": 1477.7,
+          "min_ut": -4.552768114713361e-05,
+          "max_ut": 0.0020503378145688214
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.0020503378145688214,
+          "signed_at_peak_ut": 0.0020503378145688214,
+          "peak_z_mm": 1477.7,
+          "min_ut": -4.552768114713361e-05,
+          "max_ut": 0.0020503378145688214
+        }
+      },
+      "P1_P2": {
+        "tip_ut": 4.1808275727051383e-11,
+        "gun_exit_ut": -0.00013141122804490523,
+        "specimen_ut": 1.0546034531766502e-09,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.011762997485610726,
+          "signed_at_peak_ut": 0.011762997485610726,
+          "peak_z_mm": 1496.45,
+          "min_ut": -0.00014603049258153812,
+          "max_ut": 0.011762997485610726
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.011762997485610726,
+          "signed_at_peak_ut": 0.011762997485610726,
+          "peak_z_mm": 1496.45,
+          "min_ut": -0.00014603049258153812,
+          "max_ut": 0.011762997485610726
+        }
+      },
+      "all_projectors": {
+        "tip_ut": 0.6424391787419195,
+        "gun_exit_ut": 1.5821653686363153,
+        "specimen_ut": 196.47567573352748,
+        "tip_to_specimen": {
+          "peak_abs_ut": 196.47567573352748,
+          "signed_at_peak_ut": 196.47567573352748,
+          "peak_z_mm": 1599.2,
+          "min_ut": 0.6424391787419195,
+          "max_ut": 196.47567573352748
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 196.47567573352748,
+          "signed_at_peak_ut": 196.47567573352748,
+          "peak_z_mm": 1599.2,
+          "min_ut": 1.5821653686363153,
+          "max_ut": 196.47567573352748
+        }
+      }
+    },
+    "diffraction": {
+      "P1": {
+        "tip_ut": 3.679722881109494e-12,
+        "gun_exit_ut": 3.718666376424209e-05,
+        "specimen_ut": 1.4787162379986674e-10,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.004057168643231045,
+          "signed_at_peak_ut": -0.004057168643231045,
+          "peak_z_mm": 1499.75,
+          "min_ut": -0.004057168643231045,
+          "max_ut": 4.190281274564565e-05
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.004057168643231045,
+          "signed_at_peak_ut": -0.004057168643231045,
+          "peak_z_mm": 1499.75,
+          "min_ut": -0.004057168643231045,
+          "max_ut": 4.190281274564565e-05
+        }
+      },
+      "P2": {
+        "tip_ut": 3.772303582244389e-11,
+        "gun_exit_ut": -3.136439856103572e-05,
+        "specimen_ut": 1.050022698997899e-09,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.0015272099917432603,
+          "signed_at_peak_ut": 0.0015272099917432603,
+          "peak_z_mm": 1477.7,
+          "min_ut": -3.391164570833681e-05,
+          "max_ut": 0.0015272099917432603
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.0015272099917432603,
+          "signed_at_peak_ut": 0.0015272099917432603,
+          "peak_z_mm": 1477.7,
+          "min_ut": -3.391164570833681e-05,
+          "max_ut": 0.0015272099917432603
+        }
+      },
+      "P1_P2": {
+        "tip_ut": 4.140275870355339e-11,
+        "gun_exit_ut": 5.822265203206373e-06,
+        "specimen_ut": 1.1978943227977656e-09,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.0025702959659937626,
+          "signed_at_peak_ut": -0.0025702959659937626,
+          "peak_z_mm": 1509.5500000000002,
+          "min_ut": -0.0025702959659937626,
+          "max_ut": 8.571680868656834e-06
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.0025702959659937626,
+          "signed_at_peak_ut": -0.0025702959659937626,
+          "peak_z_mm": 1509.5500000000002,
+          "min_ut": -0.0025702959659937626,
+          "max_ut": 8.571680868656834e-06
+        }
+      },
+      "all_projectors": {
+        "tip_ut": 0.6424391984534407,
+        "gun_exit_ut": 1.5823026468698593,
+        "specimen_ut": 196.47568153710884,
+        "tip_to_specimen": {
+          "peak_abs_ut": 196.47568153710884,
+          "signed_at_peak_ut": 196.47568153710884,
+          "peak_z_mm": 1599.2,
+          "min_ut": 0.6424391984534407,
+          "max_ut": 196.47568153710884
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 196.47568153710884,
+          "signed_at_peak_ut": 196.47568153710884,
+          "peak_z_mm": 1599.2,
+          "min_ut": 1.5823026468698593,
+          "max_ut": 196.47568153710884
+        }
+      }
+    },
+    "diffraction_minus_imaging": {
+      "P1": {
+        "tip_ut": 1.2517241136287237e-11,
+        "gun_exit_ut": 0.00012648998736561814,
+        "specimen_ut": 5.030020453974937e-10,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.013800410105495608,
+          "signed_at_peak_ut": -0.013800410105495608,
+          "peak_z_mm": 1499.75,
+          "min_ut": -0.013800410105495608,
+          "max_ut": 0.00014253191112752943
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.013800410105495608,
+          "signed_at_peak_ut": -0.013800410105495608,
+          "peak_z_mm": 1499.75,
+          "min_ut": -0.013800410105495608,
+          "max_ut": 0.00014253191112752943
+        }
+      },
+      "P2": {
+        "tip_ut": -1.2922758159785233e-11,
+        "gun_exit_ut": 1.0743505882493463e-05,
+        "specimen_ut": -3.5971117577637823e-10,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.0005231278228255611,
+          "signed_at_peak_ut": -0.0005231278228255611,
+          "peak_z_mm": 1477.7,
+          "min_ut": -0.0005231278228255611,
+          "max_ut": 1.16160354387968e-05
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.0005231278228255611,
+          "signed_at_peak_ut": -0.0005231278228255611,
+          "peak_z_mm": 1477.7,
+          "min_ut": -0.0005231278228255611,
+          "max_ut": 1.16160354387968e-05
+        }
+      },
+      "P1_P2": {
+        "tip_ut": -4.055170234979963e-13,
+        "gun_exit_ut": 0.0001372334932481116,
+        "specimen_ut": 1.4329086962111548e-10,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.014314573242648093,
+          "signed_at_peak_ut": -0.014314573242648093,
+          "peak_z_mm": 1499.1000000000001,
+          "min_ut": -0.014314573242648093,
+          "max_ut": 0.00015410495728950148
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.014314573242648093,
+          "signed_at_peak_ut": -0.014314573242648093,
+          "peak_z_mm": 1499.1000000000001,
+          "min_ut": -0.014314573242648093,
+          "max_ut": 0.00015410495728950148
+        }
+      },
+      "all_projectors": {
+        "tip_ut": 1.9711521296025066e-08,
+        "gun_exit_ut": 0.0001372782335440241,
+        "specimen_ut": 5.80358137651938e-06,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.014312233689671211,
+          "signed_at_peak_ut": -0.014312233689671211,
+          "peak_z_mm": 1499.0500000000002,
+          "min_ut": -0.014312233689671211,
+          "max_ut": 0.0001541629166456894
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.014312233689671211,
+          "signed_at_peak_ut": -0.014312233689671211,
+          "peak_z_mm": 1499.0500000000002,
+          "min_ut": -0.014312233689671211,
+          "max_ut": 0.0001541629166456894
+        }
+      }
+    }
+  },
+  "active": {
+    "inputs": {
+      "imaging": {
+        "windings": {
+          "condenser_lens_1": {
+            "master_current_a": -37.016445125765486,
+            "turns": 300,
+            "geometry_sha256": "b8b3cd124178fe02f4868e5dfe85b8f4ece9592788c9fa3bdd2fc6f4190071ad",
+            "partitioned": false,
+            "net_ampere_turns": -11104.933537729647,
+            "absolute_ampere_turns": 11104.933537729647,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 1.0364517161848918
+          },
+          "condenser_lens_2": {
+            "master_current_a": 3.733274976632429,
+            "turns": 540,
+            "geometry_sha256": "dce2761ada051a3898391d4c1c3d12f9809c8e1c77d5fabfcf00b97928a79201",
+            "partitioned": false,
+            "net_ampere_turns": 2015.9684873815115,
+            "absolute_ampere_turns": 2015.9684873815115,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 0.1206545097275378
+          },
+          "condenser_lens_3": {
+            "master_current_a": -0.7709325104099136,
+            "turns": 510,
+            "geometry_sha256": "a70afa0e1ec3b7c3e7914ab6aa503a85f9f5c28db3c3d855c35ea217d3861895",
+            "partitioned": false,
+            "net_ampere_turns": -393.17558030905593,
+            "absolute_ampere_turns": 393.17558030905593,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 0.024726406411940675
+          },
+          "adapter_lens": {
+            "master_current_a": 722.9051981691248,
+            "turns": 23,
+            "geometry_sha256": "8531a91cda4b121e078819594e2476873c0fde439761269f3e2c617c19da85ed",
+            "partitioned": false,
+            "net_ampere_turns": 16626.81955788987,
+            "absolute_ampere_turns": 16626.81955788987,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 4.344869793176764
+          },
+          "probe_tl22_lens": {
+            "master_current_a": -1091.5613916857708,
+            "turns": 19,
+            "geometry_sha256": "c2d12ae79a5d3786433dce899cc6b91567d659493762d19c88427a60baceed7d",
+            "partitioned": false,
+            "net_ampere_turns": -20739.666442029644,
+            "absolute_ampere_turns": 20739.666442029644,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 5.667809883123248
+          },
+          "probe_tl21_lens": {
+            "master_current_a": 846.9197861952243,
+            "turns": 19,
+            "geometry_sha256": "3c20590fc646ca781404d132f50921609dbb44ed1cb7da930c9c39f93327e762",
+            "partitioned": false,
+            "net_ampere_turns": 16091.475937709263,
+            "absolute_ampere_turns": 16091.475937709263,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 4.4062933179164
+          },
+          "probe_tl12_lens": {
+            "master_current_a": 37.27156715768245,
+            "turns": 19,
+            "geometry_sha256": "7b7c6568fbb20cbb11b576950e66c0ae8d2d7495ccc36c7545035dc714797cb6",
+            "partitioned": false,
+            "net_ampere_turns": 708.1597759959665,
+            "absolute_ampere_turns": 708.1597759959665,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 0.19339838144457994
+          },
+          "mini_condenser": {
+            "master_current_a": 9.320025752514693,
+            "turns": 17,
+            "geometry_sha256": "95e7c910b9fb68c625bfc06bae47981e77f2efb2f0da103ff489c070bf502945",
+            "partitioned": false,
+            "net_ampere_turns": 158.44043779274978,
+            "absolute_ampere_turns": 158.44043779274978,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 0.16340543134584054
+          },
+          "objective_lens": {
+            "master_current_a": 1548.871197916224,
+            "turns": 1160,
+            "geometry_sha256": "d96226b053e735d385e21d7f2d01407733563c0f892fa5f20cb61d61f435bd53",
+            "partitioned": true,
+            "net_ampere_turns": 16052.221701367242,
+            "absolute_ampere_turns": 948686.3196516309,
+            "source_annuli": 20,
+            "window_peak_gradient_t_per_m": 2.224313098141318
+          },
+          "diffraction_lens": {
+            "master_current_a": 29.341048270360865,
+            "turns": 360,
+            "geometry_sha256": "af5c31e740780b2202e264adeb296ef57bab464f612f53779dc6544ee439c730",
+            "partitioned": true,
+            "net_ampere_turns": 2346.651181127678,
+            "absolute_ampere_turns": 7188.46649682484,
+            "source_annuli": 6,
+            "window_peak_gradient_t_per_m": 0.001375563893134711
+          },
+          "intermediate_lens": {
+            "master_current_a": -2001.075638210909,
+            "turns": 648,
+            "geometry_sha256": "727e5154617613e148ddb3b939d36c5294b1790273c92fb68dc1ebffc1a49d89",
+            "partitioned": true,
+            "net_ampere_turns": -21585.52596025537,
+            "absolute_ampere_turns": 666823.7435840731,
+            "source_annuli": 9,
+            "window_peak_gradient_t_per_m": 0.0019583238140148864
+          },
+          "projector_lens_1": {
+            "master_current_a": -1999.962972763551,
+            "turns": 432,
+            "geometry_sha256": "7cb457d7a579c6f6aa0206b621e3e118c011074344d5004302595bb50be3c9cb",
+            "partitioned": true,
+            "net_ampere_turns": 4.304504803209966,
+            "absolute_ampere_turns": 350219.647590883,
+            "source_annuli": 6,
+            "window_peak_gradient_t_per_m": 1.2740282735192697e-07
+          },
+          "projector_lens_2": {
+            "master_current_a": 1999.9357027980002,
+            "turns": 648,
+            "geometry_sha256": "d03db56da92a9e50d923af4a00d313aef5aa91b6614f50c6c215d28a7209738b",
+            "partitioned": true,
+            "net_ampere_turns": 6.839314371910973,
+            "absolute_ampere_turns": 457241.71801361436,
+            "source_annuli": 9,
+            "window_peak_gradient_t_per_m": 2.86649826012177e-08
+          }
+        },
+        "objective": {
+          "master_current_a": 1548.871197916224,
+          "physical_turns": [
+            580,
+            580
+          ],
+          "matched_annuli_per_side": 10,
+          "current_groups_per_side": 10
+        },
+        "sensitivity": {
+          "P1": {
+            "relative_error": 0.0001,
+            "section_specimen_ut": [
+              -67.40488596503435,
+              20.14960287806386,
+              438.10981835798987,
+              -763.3376255039,
+              468.6169694138094,
+              -96.1338791637386
+            ],
+            "common_delta_bound_nt": 1.719017461709882e-09,
+            "independent_delta_bound_nt": 185.3752781282536
+          },
+          "P2": {
+            "relative_error": 0.0001,
+            "section_specimen_ut": [
+              -3.0012343728047446,
+              -1.083356606857432,
+              10.4037729666327,
+              -28.094314749149305,
+              73.13818312204533,
+              -172.65998547741617,
+              311.93100188220353,
+              -288.8557457501574,
+              98.22167899568166
+            ],
+            "common_delta_bound_nt": 1.0178183629250271e-09,
+            "independent_delta_bound_nt": 98.73892739229483
+          }
+        },
+        "illumination": "nano_probe",
+        "request_sha256": "49e0c57a85d345152da1f530707fd70d08fbffdd8b7bbc77ddec005aa97281dc"
+      },
+      "diffraction": {
+        "windings": {
+          "condenser_lens_1": {
+            "master_current_a": -37.016445125765486,
+            "turns": 300,
+            "geometry_sha256": "b8b3cd124178fe02f4868e5dfe85b8f4ece9592788c9fa3bdd2fc6f4190071ad",
+            "partitioned": false,
+            "net_ampere_turns": -11104.933537729647,
+            "absolute_ampere_turns": 11104.933537729647,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 1.0364517161848918
+          },
+          "condenser_lens_2": {
+            "master_current_a": 3.733274976632429,
+            "turns": 540,
+            "geometry_sha256": "dce2761ada051a3898391d4c1c3d12f9809c8e1c77d5fabfcf00b97928a79201",
+            "partitioned": false,
+            "net_ampere_turns": 2015.9684873815115,
+            "absolute_ampere_turns": 2015.9684873815115,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 0.1206545097275378
+          },
+          "condenser_lens_3": {
+            "master_current_a": -0.7709325104099136,
+            "turns": 510,
+            "geometry_sha256": "a70afa0e1ec3b7c3e7914ab6aa503a85f9f5c28db3c3d855c35ea217d3861895",
+            "partitioned": false,
+            "net_ampere_turns": -393.17558030905593,
+            "absolute_ampere_turns": 393.17558030905593,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 0.024726406411940675
+          },
+          "adapter_lens": {
+            "master_current_a": 722.9051981691248,
+            "turns": 23,
+            "geometry_sha256": "8531a91cda4b121e078819594e2476873c0fde439761269f3e2c617c19da85ed",
+            "partitioned": false,
+            "net_ampere_turns": 16626.81955788987,
+            "absolute_ampere_turns": 16626.81955788987,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 4.344869793176764
+          },
+          "probe_tl22_lens": {
+            "master_current_a": -1091.5613916857708,
+            "turns": 19,
+            "geometry_sha256": "c2d12ae79a5d3786433dce899cc6b91567d659493762d19c88427a60baceed7d",
+            "partitioned": false,
+            "net_ampere_turns": -20739.666442029644,
+            "absolute_ampere_turns": 20739.666442029644,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 5.667809883123248
+          },
+          "probe_tl21_lens": {
+            "master_current_a": 846.9197861952243,
+            "turns": 19,
+            "geometry_sha256": "3c20590fc646ca781404d132f50921609dbb44ed1cb7da930c9c39f93327e762",
+            "partitioned": false,
+            "net_ampere_turns": 16091.475937709263,
+            "absolute_ampere_turns": 16091.475937709263,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 4.4062933179164
+          },
+          "probe_tl12_lens": {
+            "master_current_a": 37.27156715768245,
+            "turns": 19,
+            "geometry_sha256": "7b7c6568fbb20cbb11b576950e66c0ae8d2d7495ccc36c7545035dc714797cb6",
+            "partitioned": false,
+            "net_ampere_turns": 708.1597759959665,
+            "absolute_ampere_turns": 708.1597759959665,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 0.19339838144457994
+          },
+          "mini_condenser": {
+            "master_current_a": 9.320025752514693,
+            "turns": 17,
+            "geometry_sha256": "95e7c910b9fb68c625bfc06bae47981e77f2efb2f0da103ff489c070bf502945",
+            "partitioned": false,
+            "net_ampere_turns": 158.44043779274978,
+            "absolute_ampere_turns": 158.44043779274978,
+            "source_annuli": 1,
+            "window_peak_gradient_t_per_m": 0.16340543134584054
+          },
+          "objective_lens": {
+            "master_current_a": 1548.871197916224,
+            "turns": 1160,
+            "geometry_sha256": "d96226b053e735d385e21d7f2d01407733563c0f892fa5f20cb61d61f435bd53",
+            "partitioned": true,
+            "net_ampere_turns": 16052.221701367242,
+            "absolute_ampere_turns": 948686.3196516309,
+            "source_annuli": 20,
+            "window_peak_gradient_t_per_m": 2.224313098141318
+          },
+          "diffraction_lens": {
+            "master_current_a": 29.341049846117567,
+            "turns": 360,
+            "geometry_sha256": "af5c31e740780b2202e264adeb296ef57bab464f612f53779dc6544ee439c730",
+            "partitioned": true,
+            "net_ampere_turns": 2346.6513071542363,
+            "absolute_ampere_turns": 7188.466882880381,
+            "source_annuli": 6,
+            "window_peak_gradient_t_per_m": 0.0013755639670091683
+          },
+          "intermediate_lens": {
+            "master_current_a": -2001.075638210909,
+            "turns": 648,
+            "geometry_sha256": "727e5154617613e148ddb3b939d36c5294b1790273c92fb68dc1ebffc1a49d89",
+            "partitioned": true,
+            "net_ampere_turns": -21585.52596025537,
+            "absolute_ampere_turns": 666823.7435840731,
+            "source_annuli": 9,
+            "window_peak_gradient_t_per_m": 0.0019583238140148864
+          },
+          "projector_lens_1": {
+            "master_current_a": -734.6590380753427,
+            "turns": 432,
+            "geometry_sha256": "7cb457d7a579c6f6aa0206b621e3e118c011074344d5004302595bb50be3c9cb",
+            "partitioned": true,
+            "net_ampere_turns": 1.581200952819927,
+            "absolute_ampere_turns": 128648.39645439896,
+            "source_annuli": 6,
+            "window_peak_gradient_t_per_m": 4.6799685726565954e-08
+          },
+          "projector_lens_2": {
+            "master_current_a": 1414.8594596982966,
+            "turns": 648,
+            "geometry_sha256": "d03db56da92a9e50d923af4a00d313aef5aa91b6614f50c6c215d28a7209738b",
+            "partitioned": true,
+            "net_ampere_turns": 4.838489869142393,
+            "absolute_ampere_turns": 323476.78437620535,
+            "source_annuli": 9,
+            "window_peak_gradient_t_per_m": 2.0279112843070608e-08
+          }
+        },
+        "objective": {
+          "master_current_a": 1548.871197916224,
+          "physical_turns": [
+            580,
+            580
+          ],
+          "matched_annuli_per_side": 10,
+          "current_groups_per_side": 10
+        },
+        "sensitivity": {
+          "P1": {
+            "relative_error": 0.0001,
+            "section_specimen_ut": [
+              -24.760262744376732,
+              7.401680965894897,
+              160.9336483272466,
+              -280.4016340885087,
+              172.1400329225164,
+              -35.31346537645788
+            ],
+            "common_delta_bound_nt": 6.314628819836798e-10,
+            "independent_delta_bound_nt": 68.09507244250013
+          },
+          "P2": {
+            "relative_error": 0.0001,
+            "section_specimen_ut": [
+              -2.123230680463216,
+              -0.7664233111566703,
+              7.3601749185235885,
+              -19.87539245934953,
+              51.7417885538013,
+              -122.14873379295176,
+              220.67635882931157,
+              -204.3517118030546,
+              69.48716975253983
+            ],
+            "common_delta_bound_nt": 7.200512186500418e-10,
+            "independent_delta_bound_nt": 69.85309841011521
+          }
+        },
+        "illumination": "nano_probe",
+        "request_sha256": "df86ae97c7d999e068d110558e74ed13e551e643462c9290eb2778aa3c54b710"
+      }
+    },
+    "imaging": {
+      "P1": {
+        "tip_ut": 3.9965301440415477e-10,
+        "gun_exit_ut": -3.700421817279438e-05,
+        "specimen_ut": 1.719017452255639e-08,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.0043708089094113105,
+          "signed_at_peak_ut": 0.0043708089094113105,
+          "peak_z_mm": 1501.5500000000002,
+          "min_ut": -4.188042775871517e-05,
+          "max_ut": 0.0043708089094113105
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.0043708089094113105,
+          "signed_at_peak_ut": 0.0043708089094113105,
+          "peak_z_mm": 1501.5500000000002,
+          "min_ut": -4.188042775871517e-05,
+          "max_ut": 0.0043708089094113105
+        }
+      },
+      "P2": {
+        "tip_ut": 4.1094481062400184e-10,
+        "gun_exit_ut": -2.6877682528965983e-05,
+        "specimen_ut": 1.017816473464217e-08,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.0012551575443331842,
+          "signed_at_peak_ut": 0.0012551575443331842,
+          "peak_z_mm": 1476.4,
+          "min_ut": -2.900085645465996e-05,
+          "max_ut": 0.0012551575443331842
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.0012551575443331842,
+          "signed_at_peak_ut": 0.0012551575443331842,
+          "peak_z_mm": 1476.4,
+          "min_ut": -2.900085645465996e-05,
+          "max_ut": 0.0012551575443331842
+        }
+      },
+      "P1_P2": {
+        "tip_ut": 8.105978250281566e-10,
+        "gun_exit_ut": -6.388190070176036e-05,
+        "specimen_ut": 2.736833925719856e-08,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.005602952167819367,
+          "signed_at_peak_ut": 0.005602952167819367,
+          "peak_z_mm": 1496.75,
+          "min_ut": -7.078971529394276e-05,
+          "max_ut": 0.005602952167819367
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.005602952167819367,
+          "signed_at_peak_ut": 0.005602952167819367,
+          "peak_z_mm": 1496.75,
+          "min_ut": -7.078971529394276e-05,
+          "max_ut": 0.005602952167819367
+        }
+      },
+      "all_projectors": {
+        "tip_ut": -3.178925144660875,
+        "gun_exit_ut": -6.549112603458797,
+        "specimen_ut": -176.10631071587053,
+        "tip_to_specimen": {
+          "peak_abs_ut": 176.10631071587053,
+          "signed_at_peak_ut": -176.10631071587053,
+          "peak_z_mm": 1599.2,
+          "min_ut": -176.10631071587053,
+          "max_ut": -3.178925144660875
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 176.10631071587053,
+          "signed_at_peak_ut": -176.10631071587053,
+          "peak_z_mm": 1599.2,
+          "min_ut": -176.10631071587053,
+          "max_ut": -6.549112603458797
+        }
+      }
+    },
+    "diffraction": {
+      "P1": {
+        "tip_ut": 1.468071151434049e-10,
+        "gun_exit_ut": -1.359299331550247e-05,
+        "specimen_ut": 6.314596740462919e-09,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.0016055568591585932,
+          "signed_at_peak_ut": 0.0016055568591585932,
+          "peak_z_mm": 1501.5500000000002,
+          "min_ut": -1.5384202199371193e-05,
+          "max_ut": 0.0016055568591585932
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.0016055568591585932,
+          "signed_at_peak_ut": 0.0016055568591585932,
+          "peak_z_mm": 1501.5500000000002,
+          "min_ut": -1.5384202199371193e-05,
+          "max_ut": 0.0016055568591585932
+        }
+      },
+      "P2": {
+        "tip_ut": 2.9072203628841e-10,
+        "gun_exit_ut": -1.9014682997121944e-05,
+        "specimen_ut": 7.200525440655137e-09,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.0008879643092460409,
+          "signed_at_peak_ut": 0.0008879643092460409,
+          "peak_z_mm": 1476.4,
+          "min_ut": -2.051672762786599e-05,
+          "max_ut": 0.0008879643092460409
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.0008879643092460409,
+          "signed_at_peak_ut": 0.0008879643092460409,
+          "peak_z_mm": 1476.4,
+          "min_ut": -2.051672762786599e-05,
+          "max_ut": 0.0008879643092460409
+        }
+      },
+      "P1_P2": {
+        "tip_ut": 4.3752915143181487e-10,
+        "gun_exit_ut": -3.2607676312624415e-05,
+        "specimen_ut": 1.3515122181118056e-08,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.002479813498212831,
+          "signed_at_peak_ut": 0.002479813498212831,
+          "peak_z_mm": 1493.65,
+          "min_ut": -3.585373795917518e-05,
+          "max_ut": 0.002479813498212831
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.002479813498212831,
+          "signed_at_peak_ut": 0.002479813498212831,
+          "peak_z_mm": 1493.65,
+          "min_ut": -3.585373795917518e-05,
+          "max_ut": 0.002479813498212831
+        }
+      },
+      "all_projectors": {
+        "tip_ut": -3.178925117211286,
+        "gun_exit_ut": -6.549081266623846,
+        "specimen_ut": -176.10630348823238,
+        "tip_to_specimen": {
+          "peak_abs_ut": 176.10630348823238,
+          "signed_at_peak_ut": -176.10630348823238,
+          "peak_z_mm": 1599.2,
+          "min_ut": -176.10630348823238,
+          "max_ut": -3.178925117211286
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 176.10630348823238,
+          "signed_at_peak_ut": -176.10630348823238,
+          "peak_z_mm": 1599.2,
+          "min_ut": -176.10630348823238,
+          "max_ut": -6.549081266623846
+        }
+      }
+    },
+    "diffraction_minus_imaging": {
+      "P1": {
+        "tip_ut": -2.5284589926074987e-10,
+        "gun_exit_ut": 2.3411224857291908e-05,
+        "specimen_ut": -1.087557778209347e-08,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.002765252050252717,
+          "signed_at_peak_ut": -0.002765252050252717,
+          "peak_z_mm": 1501.5500000000002,
+          "min_ut": -0.002765252050252717,
+          "max_ut": 2.6496225559343974e-05
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.002765252050252717,
+          "signed_at_peak_ut": -0.002765252050252717,
+          "peak_z_mm": 1501.5500000000002,
+          "min_ut": -0.002765252050252717,
+          "max_ut": 2.6496225559343974e-05
+        }
+      },
+      "P2": {
+        "tip_ut": -1.2022277433559186e-10,
+        "gun_exit_ut": 7.862999531844039e-06,
+        "specimen_ut": -2.9776392939870333e-09,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.00036719323508714336,
+          "signed_at_peak_ut": -0.00036719323508714336,
+          "peak_z_mm": 1476.4,
+          "min_ut": -0.00036719323508714336,
+          "max_ut": 8.484128826793968e-06
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.00036719323508714336,
+          "signed_at_peak_ut": -0.00036719323508714336,
+          "peak_z_mm": 1476.4,
+          "min_ut": -0.00036719323508714336,
+          "max_ut": 8.484128826793968e-06
+        }
+      },
+      "P1_P2": {
+        "tip_ut": -3.7306867359634174e-10,
+        "gun_exit_ut": 3.127422438913595e-05,
+        "specimen_ut": -1.3853217076080504e-08,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.003124895045572291,
+          "signed_at_peak_ut": -0.003124895045572291,
+          "peak_z_mm": 1499.1000000000001,
+          "min_ut": -0.003124895045572291,
+          "max_ut": 3.494618627813842e-05
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.003124895045572291,
+          "signed_at_peak_ut": -0.003124895045572291,
+          "peak_z_mm": 1499.1000000000001,
+          "min_ut": -0.003124895045572291,
+          "max_ut": 3.494618627813842e-05
+        }
+      },
+      "all_projectors": {
+        "tip_ut": 2.744958917069338e-08,
+        "gun_exit_ut": 3.13368349507601e-05,
+        "specimen_ut": 7.22763812904554e-06,
+        "tip_to_specimen": {
+          "peak_abs_ut": 0.003121884164682199,
+          "signed_at_peak_ut": -0.003121884164682199,
+          "peak_z_mm": 1499.0,
+          "min_ut": -0.003121884164682199,
+          "max_ut": 3.5026675572129664e-05
+        },
+        "exit_to_specimen": {
+          "peak_abs_ut": 0.003121884164682199,
+          "signed_at_peak_ut": -0.003121884164682199,
+          "peak_z_mm": 1499.0,
+          "min_ut": -0.003121884164682199,
+          "max_ut": 3.5026675572129664e-05
+        }
+      }
+    }
+  },
+  "tip_to_specimen_peak_reduction_percent": {
+    "imaging": {
+      "P1": 55.1400945328165,
+      "P2": 38.78289053566818,
+      "P1_P2": 52.367989751989086,
+      "all_projectors": 10.367372419822162
+    },
+    "diffraction": {
+      "P1": 60.426666960534305,
+      "P2": 41.857091425098744,
+      "P1_P2": 3.520313184864987,
+      "all_projectors": 10.367378746071044
+    },
+    "diffraction_minus_imaging": {
+      "P1": 79.96253713393968,
+      "P2": 29.80812354735235,
+      "P1_P2": 78.16983438764251,
+      "all_projectors": 78.18730302779232
+    }
+  },
+  "axis_mm": {
+    "tip": 0.0,
+    "gun_exit": 450.0,
+    "specimen": 1599.2,
+    "pitch": 0.05,
+    "nodes": 31985
+  }
+}

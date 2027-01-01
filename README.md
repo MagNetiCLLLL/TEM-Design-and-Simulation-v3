@@ -44,7 +44,7 @@ Thin lens and ideal coil each have their own initial settings under `editor_defa
 
 All three methods share the **Ray Diagram** navigation and **Position X-Y** panel. **Tip**, **Specimen** and **Receiver** use the selected method's own coordinates. **Specimen arrivals only** filters the drawing. Measurements use the original weighted population. The full Thin Lens Normal calculation opens at the specimen. See the [illumination and local startup checks](docs/thin_normal_startup.md).
 
-The 300 kV **Ideal Coil** column uses mirrored current groups in the two objective packs and separately driven sections of the four projector windings. The relay gives **4,000×** with four intermediate real images and **50 mm** near-axis diffraction camera length. P1 and P2 suppress their upstream fields independently. The largest change in projector field on the incident axis when switching projection is less than 14.32 nT. The geometric 30 mrad object-space error falls from 1.422 µm to 1.349 µm. See the [projector field audit, measurements and GUI ray diagrams](docs/single_electron/balanced/README.md) and the [previous 3,200× calibration](docs/single_electron/spherical/README.md).
+The 300 kV **Ideal Coil** column gives **4,500×** imaging with four intermediate real images and **50 mm** near-axis diffraction camera length. The mirrored objective and separately driven projector groups reduce the magnitude of the differential fifth-order coefficient by 84.8%. At 30 mrad the Nanoprobe geometric error referred to the specimen falls from 1.349 to 1.341 µm. The largest upstream change in projector field on switching is 3.13 nT or less. The [four 100,000-electron GUI runs](docs/single_electron/fifth_order/README.md) compare the final beam diameters, reverse fields and electrical requirements with the [previous 4,000× calibration](docs/single_electron/balanced/README.md).
 
 For the default 300 kV Thin Lens Normal column, use **Optical operating preset → Receiver…** to select the STEM stack, camera or fluorescent screen without retuning illumination. The 100,000× image relay has four intermediate specimen images. The 50 mm diffraction relay feeds the inserted receiver. See [full GUI ray diagrams, current accounting and the Si [110] scan](docs/thin_projector/README.md).
 
@@ -103,7 +103,7 @@ flowchart TD
     Rays --> Scan[HAADF]
 ```
 
-The methods share mechanical definitions. Each keeps its own lens drives, deflector commands and gun voltage. Ideal coils start from installed winding currents and multipole biases. These electrical defaults have no implied imaging calibration.
+The methods share mechanical definitions. Each keeps its own lens drives, deflector commands and gun voltage. Ideal coils start from installed winding currents and multipole biases. The imaging calibration above applies to the specified 300 kV configuration with the camera inserted.
 
 ## Where to make a change
 

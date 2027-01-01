@@ -21,12 +21,29 @@ from temsim.coil_projector import OBJECTIVE, PROJECTORS
 from temsim.editor_batch_gun import digest, restore_job
 from temsim.editor_batch_job import _plan, _positions, _transport
 from temsim.editor_illumination import DRIVES
+from temsim.editor_single_ray import _landmarks
+from temsim.physics.beam_statistics import _weighted_quantile
 from temsim.ideal_coil_segments import FIELD
 from tools.nanoprobe_total_field.check_editor_batch_gui import specimen_metrics
 from tools.nanoprobe_total_field.diagnose_coil_waists import larmor_factor
 
 
 KEYS = (*DRIVES, OBJECTIVE, *PROJECTORS)
+
+
+DIAMETERS = {"d50_mm": .5, "d95_mm": .95, "d99_9_mm": .999, "d100_mm": 1.}
+
+
+def diameters(xy_mm, weights):
+    """Smallest circles around the current centroid enclosing each fraction."""
+    xy, w = np.asarray(xy_mm, dtype=float), np.asarray(weights, dtype=float)
+    if (w.ndim != 1 or xy.shape != (w.size, 2) or not np.isfinite(xy).all()
+            or not np.isfinite(w).all() or np.any(w < 0.) or w.sum() <= 0.):
+        raise ValueError("Require finite XY arrivals and nonnegative weights with positive current")
+    centre = np.average(xy, axis=0, weights=w)
+    r = np.hypot(*(xy-centre).T)
+    return dict(centroid_mm=centre.tolist(), **{
+        name: 2.*_weighted_quantile(r, w, fraction) for name, fraction in DIAMETERS.items()})
 
 
 def uniform_control(state, folder, context):
@@ -279,6 +296,10 @@ def projection(state, count, data=None, replay_all=False):
     max_delta = 0.
     nodes = None
     total_weight = weights[received].sum()
+    # Sample the same camera survivors at the installed projector centres.
+    stations = {k: v for k, v in _landmarks(state)
+                if k in ("P1", "P2") and state.sample.z_mm < v < camera.z_mm}
+    spots = {k: [] for k in stations}
     for start in range(0, len(indices), 8192):
         subset = indices[start:start+8192]
         _, alive, blocked, labels, z, x, y = _transport(state, plan, sample[subset], False)
@@ -298,6 +319,11 @@ def projection(state, count, data=None, replay_all=False):
                 moments = np.zeros((3, len(nodes)))
             if not np.array_equal(z[:stop], nodes):
                 raise ValueError("Inconsistent recording nodes in projection replay")
+            for lens, position in stations.items():
+                if not z[0] <= position <= z[-1]:
+                    raise ValueError("Projector station lies outside the saved trace")
+                xyz = _positions(z, x, y, np.full(len(subset), position))
+                spots[lens].append(xyz[accepted, :2])
             w = weights[subset[accepted]]/total_weight
             for mean, coordinates in zip(moments[:2], (x, y), strict=True):
                 u = coordinates[:stop, accepted]
@@ -309,6 +335,9 @@ def projection(state, count, data=None, replay_all=False):
     if nodes is not None:
         from tools.nanoprobe_total_field.check_coil_condenser import measured_minima
 
+        output["replay"]["projector_diameters"] = {
+            key: dict(z_mm=stations[key], **diameters(np.concatenate(rows), weights[received]))
+            for key, rows in spots.items()}
         variance = moments[2]-moments[0]**2-moments[1]**2
         output["replay"]["camera_cohort_rms_minima"] = measured_minima(nodes, variance)
     return output

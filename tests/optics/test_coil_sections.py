@@ -35,6 +35,8 @@ class CoilSectionTests(unittest.TestCase):
             DRIVES, audit, column as field_basis, electric_audit, native_pairs,
         )
         from tools.nanoprobe_total_field.coil_spherical import measure
+        from tools.nanoprobe_total_field.coil_spherical_field import spherical_integral
+        from tools.nanoprobe_total_field.coil_regional_c3 import planes
         from temsim.gui.calculation_request import apply_request_numerics
         from tools.nanoprobe_total_field.diagnose_coil_waists import setup
 
@@ -54,7 +56,7 @@ class CoilSectionTests(unittest.TestCase):
                     currents = [state.ideal_coil_inputs[key]["current_a"] for key in keys]
                     rates = np.asarray(currents) @ basis
                     metrics = audit(rates)
-                    caps = (1750., 1750., 1610.) if mode == "imaging" else (1750., 640., 1410.)
+                    caps = (2320., 2250., 1970.) if mode == "imaging" else (2320., 790., 1560.)
                     for drive, cap in zip(currents[-3:], caps, strict=True):
                         self.assertLess(abs(drive), cap)
                     self.assertLess(metrics["peak_abs_b_mm"] * np.tan(.030), 2.88)
@@ -65,7 +67,17 @@ class CoilSectionTests(unittest.TestCase):
                     self.assertEqual(trials[-1]["tilt_mrad"], 30.)
                     if mode == "imaging":
                         self.assertEqual(len(metrics["intermediate_images_mm"]), 4)
-                        self.assertAlmostEqual(metrics["lab_position_gain_norm"], 4700., delta=.02)
+                        # Evaluate the installed field on its original 0.05 mm grid.
+                        # The entrance half of IL lies outside the centre interval.
+                        z = np.linspace(state.sample.z_mm, state.camera.z_mm, len(rates[::2]))
+                        _, _, integral = spherical_integral(z, rates[::2])
+                        cs = {k: np.interp(v, z, integral) for k, v in planes(state).items()}
+                        self.assertLess(abs(cs["P1"]-cs["IL"]), .030)
+                        self.assertLess(abs(cs["P1_end"]-cs["IL_start"]), 1.81)
+                        self.assertLess(abs(cs["P1_P2_midpoint"]-cs["DL_IL_midpoint"]), 1.82)
+                        self.assertLess(abs(cs["camera"]-cs["1900"]), 2.21)
+                        self.assertLess(abs(cs["camera"]), 48.81)
+                        self.assertAlmostEqual(metrics["lab_position_gain_norm"], 4800., delta=.02)
                         # Transport includes the residual radial field in the scalar table.
                         # Bound the magnetic contribution separately, as for the C3 integral.
                         self.assertLess(abs(metrics["image_residual_b_mm"]), .002)
@@ -74,14 +86,14 @@ class CoilSectionTests(unittest.TestCase):
                         self.assertLess(linear_pm/metrics["lab_position_gain_norm"], .1)
                         self.assertLess(response["angular_gain_at_camera_mm"], 1.e-5)
                         self.assertEqual(len(response["reversals"]), 4)
-                        self.assertAlmostEqual(trials[0]["position_gain"], 4700., delta=.02)
+                        self.assertAlmostEqual(trials[0]["position_gain"], 4800., delta=.02)
                         result = measure({"imaging": {"projection": mode, "paraxial": metrics,
                                                       "finite_pairs": pairs}})
-                        self.assertLess(result["rms_30_mrad_um"], 1.32)
+                        self.assertLess(result["rms_30_mrad_um"], 1.318)
                         fit = result["fit_through_20_mrad"]
-                        self.assertLess(abs(fit["radial_mm"]["C3"]), 48.88)
-                        self.assertLess(abs(fit["radial_mm"]["C5"]), 10.)
-                        self.assertLess(abs(fit["tangential_mm"]["C5"]), 18.)
+                        self.assertLess(abs(fit["radial_mm"]["C3"]), 48.81)
+                        self.assertLess(abs(fit["radial_mm"]["C5"]), 9.2)
+                        self.assertLess(abs(fit["tangential_mm"]["C5"]), 16.4)
                     else:
                         self.assertAlmostEqual(metrics["camera_length_mm"], 50., delta=.001)
                         self.assertAlmostEqual(response["angular_gain_at_camera_mm"], 50., delta=.001)
